@@ -177,6 +177,11 @@ def journal_path(work):
 def collect(args, runner, head, observed, recorded, persist):
     if not runner or not any("{junit}" in arg for arg in runner):
         raise ValueError("the runner command must include its {junit} output path")
+    # vitest writes a test that passed on retry as a plain pass; a config-level retry
+    # is the only one the command line can turn off.
+    if (any(Path(arg).name == "vitest" for arg in runner) and "--retry=0" not in runner
+            and ("--retry", "0") not in zip(runner, runner[1:])):
+        raise ValueError("vitest does not report retried tests in JUnit: add --retry=0 to the runner command")
     for source in args.source:
         read_source(pdh.git, head, source, args.work)
     # Identical invocations replace their previous batch. Filtered commands replace only
