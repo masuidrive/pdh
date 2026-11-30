@@ -5,8 +5,14 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 command=ready
 if [[ ${1:-} == decision ]]; then
     command=decision
-    work=${2:?Expected the current feature ticket directory}
-    shift 2
+    shift
+    # ticket.sh links the started ticket here; the base branch has no such link.
+    link=$(readlink current-ticket 2>/dev/null || :)
+    work=${link%/}
+    if [[ ! -f "$work/ticket.md" ]] || ! git symbolic-ref --quiet HEAD >/dev/null; then
+        printf '%s\n' "Run pdh-ticket-ready.sh decision in the ticket's feature worktree." >&2
+        exit 1
+    fi
 elif (( $# == 0 )); then
     work="tickets/${TICKET_NAME:?Run this check through ticket.sh close}"
     ticket_dir=${TICKET_DIR:-}
@@ -17,7 +23,7 @@ elif (( $# == 0 )); then
         exit 1
     fi
 else
-    printf '%s\n' 'Use ticket.sh decision or ticket.sh close.' >&2
+    printf '%s\n' 'Use pdh-ticket-ready.sh decision or ticket.sh close.' >&2
     exit 1
 fi
 if [[ ! "$work" =~ ^tickets/[^./][^/]*$ ]]; then

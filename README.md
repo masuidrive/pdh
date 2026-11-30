@@ -15,7 +15,7 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 | ディレクトリ | 何があるか |
 | --- | --- |
 | [skills/](skills/) | 開発を進める `pdh` と、導入済みの PDH を更新する `pdh-update` の指示書。 |
-| [integration/](integration/) | 導入先のプロジェクト直下に置く `ticket.sh`、チケットの設定、PDH の進め方を案内する文書の原本。 |
+| [integration/](integration/) | 導入先のプロジェクト直下に置くチケットの設定と、PDH の進め方を案内する文書の原本。`ticket.sh` は含まない。 |
 | [scripts/](scripts/README.md) | 製品のテストを実行し、結果をチケットに記録して、完了条件を満たしたか確認するスクリプト。 |
 | [checks/](checks/) | チケット名やチェックリスト、完了条件とテスト結果の対応など、各チケットに共通する検査。 |
 | [claude/](claude/INSTALL.md) | Claude Code を使う人向けの導入・更新手順への案内。 |

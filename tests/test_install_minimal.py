@@ -244,30 +244,44 @@ worktree_copy_files:
         self.assertIn("pdh-ticket-ready.sh", (self.project / ".ticket-config.yaml").read_text())
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
-    def test_migration_preserves_ticket_records_and_the_installed_bot(self):
+    def test_migration_with_installed_bot_keeps_records_and_one_configuration(self):
         name = self.legacy(bot=True)
         self.install()
         configuration = (self.project / ".ticket-config.yaml").read_text()
         self.assertIn('post_start_command: "printf preparing"', configuration)
         self.assertIn('repository: "product-remote"', configuration)
         self.assertIn('pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"', configuration)
-        self.assertIn('require_checklist_groups:', (self.project / ".pdh-legacy/ticket-config.yaml").read_text())
         self.assertTrue((self.project / "tickets" / name / "ticket.md").is_file())
-        self.assertFalse((self.project / ".pdh-legacy/tickets").exists())
+        # ticket.sh reads one configuration: bot tickets no longer get a saved stage copy.
+        self.assertFalse((self.project / ".pdh-legacy").exists())
         self.commit(self.project, "migrate")
         new = self.ticket("new", "issue-12", "--created-at", "261126-093000", "--branch", "agent/issue-12",
                           extra={"GITHUB_ACTIONS": "true", "ISSUE_NUMBER": "12"})
         self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
         bot = self.project / "tickets/261126-093000-issue-12"
-        self.assertIn("pdh_workflow: legacy-bot", (bot / "ticket.md").read_text())
-        self.assertIn("PDH-ticket-write", (bot / "note.md").read_text())
-        self.assertFalse((bot / "scope.md").exists())
-        self.commit(self.project, "bot created ticket")
-        started = self.ticket("start", bot.name, "--no-worktree", "--no-post-start")
-        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
-        closed = self.ticket("close", "--dry-run", "--no-push")
-        self.assertEqual(closed.returncode, 0, closed.stdout + closed.stderr)
-        self.assertIn("legacy-pre-close", closed.stdout)
+        self.assertNotIn("pdh_workflow", (bot / "ticket.md").read_text())
+        self.assertIn("## 独立検収", (bot / "scope.md").read_text())
+
+    def test_ticket_script_always_comes_from_upstream(self):
+        upstream = Path(os.environ["PDH_TICKET_SH"]).read_bytes()
+        # A copy patched by an earlier PDH release is replaced by the published script.
+        self.write(self.project / "ticket.sh", "#!/bin/bash\ncmd_decision() {\n  :\n}\n", 0o755)
+        self.commit(self.project, "ticket.sh from an earlier PDH release")
+        self.install()
+        self.assertEqual((self.project / "ticket.sh").read_bytes(), upstream)
+        self.assertNotIn("ticket.sh", json.loads((self.project / ".pdh-install.lock").read_text())["files"])
+        self.assertFalse((self.project / "pdh/integration/ticket.sh").exists())
+        self.commit(self.project, "installed")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        # Without a reachable source, a project that has no upstream copy cannot be installed.
+        (self.project / "ticket.sh").unlink()
+        self.commit(self.project, "ticket.sh removed")
+        missing = dict(os.environ, PDH_TICKET_SH=str(self.work / "unreachable"))
+        result = subprocess.run(
+            [sys.executable, str(self.release / "install.py"), "--target", str(self.project), "--check"],
+            cwd=self.work, capture_output=True, text=True, env=missing)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Install it first", result.stderr)
 
     def test_new_close_stays_on_shared_gate_with_missing_scope(self):
         self.legacy(bot=True)
@@ -276,16 +290,13 @@ worktree_copy_files:
         new = self.ticket("new", "issue-42", "--created-at", "261126-093000")
         self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
         ticket = self.project / "tickets/261126-093000-issue-42"
-        self.assertIn("pdh_workflow: shared", (ticket / "ticket.md").read_text())
         self.assertIn("## 独立検収", (ticket / "scope.md").read_text())
         self.commit(self.project, "create with shared workflow")
         started = self.ticket("start", ticket.name, "--no-worktree", "--no-post-start")
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
         (ticket / "scope.md").unlink()
-        metadata = ticket / "ticket.md"
-        metadata.write_text(metadata.read_text().replace("pdh_workflow: shared", "pdh_workflow: legacy-bot"))
-        self.commit(self.project, "simulate missing scope and edited marker")
-        result = self.ticket("close", "--dry-run", "--no-push", extra={"PDH_USE_LEGACY_TICKETS": "1"})
+        self.commit(self.project, "simulate missing scope")
+        result = self.ticket("close", "--dry-run", "--no-push")
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("bash pdh/scripts/pdh-ticket-ready.sh", result.stdout)
         self.assertNotIn("legacy-pre-close", result.stdout)

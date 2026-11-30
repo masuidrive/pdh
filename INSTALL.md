@@ -25,7 +25,8 @@ git -C "$project" status --short
 | `.claude/skills/`、`.agents/skills/` | それぞれの `pdh` と `pdh-update` が原本を指す相対シンボリックリンク |
 | `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
-| `ticket.sh`、`.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
+| `ticket.sh` | [上流](https://github.com/masuidrive/ticket.sh)が公開しているものをそのまま置く。PDH は配布も改変もしない |
+| `.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 
@@ -33,11 +34,11 @@ git -C "$project" status --short
 
 ## 既知の移行手順
 
-新しいチケットは `pdh` を使う。進行中の旧チケットは更新前のプロジェクトの worktree で完了する。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでは、その bot が新たに作る Issue チケットにプロジェクト内の設定を使う。[bot の手順](github-bot/INSTALL.md)
+新しいチケットは `pdh` を使う。進行中の旧チケットは更新前のプロジェクトの worktree で完了する。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot が新たに作る Issue チケットも、この設定の `pre_close_command` で close する。[bot の手順](github-bot/INSTALL.md)
 
-PDHの次の更新も `pdh-update` を使う。単体の `ticket.sh selfupdate` はPDH用の検収機能を含む版を置き換えるので使用しない。独立検収を送信する前に `ticket.sh decision` のプレビューを読み、外部へ送ってよい資料か確認する。最終的なcloseは対象の版への人の承認を得てから実行する。
+PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに上流の `main` から `ticket.sh` を取得して置き換える。取得できないときは、製品にある上流の `ticket.sh` をそのまま使う。無いか、以前の PDH が改変したものなら、導入を止めて取得のコマンドを表示する。`ticket.sh selfupdate` で先に更新してもよい。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、検収を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。独立検収を送信する前に `bash pdh/scripts/pdh-ticket-ready.sh decision` のプレビューを読み、外部へ送ってよい資料か確認する。最終的なcloseは対象の版への人の承認を得てから実行する。
 
-更新した共通ファイルの記録は `.pdh-install.lock` に置く。導入済みの bot が使う設定は導入先に保持する。以前の配布ファイルを検査する導入先では `.pdh-lock` を引き続き使う。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
+更新した共通ファイルの記録は `.pdh-install.lock` に置く。以前の配布ファイルを検査する導入先では `.pdh-lock` を引き続き使う。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 
 ## プロジェクト固有のチェックが旧配置を前提にしているとき
 

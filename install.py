@@ -15,6 +15,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 
 # Checking a project must also leave the release checkout unchanged when importing
 # the side-effect-free migration planner.
@@ -23,15 +25,12 @@ sys.dont_write_bytecode = True
 RELEASE = Path(__file__).resolve().parent
 INSTALL_LOCK = ".pdh-install.lock"
 OLD_LOCK = ".pdh-lock"
-OLD_CONFIG = ".pdh-legacy/ticket-config.yaml"
 OLD_CLOSE = "bash scripts/check-pdh-ticket.sh"
 FORMER_CLOSE = "bash scripts/pdh-ticket-ready.sh"
 NEW_CLOSE = "bash pdh/scripts/pdh-ticket-ready.sh"
 UPSTREAM = "https://github.com/masuidrive/pdh/blob/"
-OLD_TICKET_SHA256 = {
-    # The vendor script installed in both legacy downstream versions.
-    "ca9b4a925987b05fa79750ebb311aa85f008c673c863fe572b6b90d0050b9b4f",
-}
+# ticket.sh is not part of this distribution: every project runs the upstream script as published.
+TICKET_SH = "https://raw.githubusercontent.com/masuidrive/ticket.sh/main/ticket.sh"
 KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]|$)")
 CONFIG_KEYS = (
     "default_content", "note_content", "ticket_files", "require_checklist_groups",
@@ -173,6 +172,9 @@ def adapt_legacy_checker(current):
     route = b"""  pdh_name=${d##*/}
   pdh_ticket_path="$tickets_dir/$pdh_name/ticket.md"
   pdh_first=$(git log --diff-filter=A --format=%H HEAD -- "$pdh_ticket_path" | tail -1)
+  if [ -f "$d/scope.md" ]; then
+    continue
+  fi
   if [ -n "$pdh_first" ] &&
      git show "$pdh_first:$pdh_ticket_path" | awk '
        NR == 1 && $0 != "---" { exit }
@@ -183,8 +185,35 @@ def adapt_legacy_checker(current):
     continue
   fi
 """
+    former = route.replace(b'  if [ -f "$d/scope.md" ]; then\n    continue\n  fi\n', b"")
+    if current.data.count(target + former) == 1:
+        # An earlier release recognised new tickets only by a marker its own ticket.sh wrote.
+        return File(current.data.replace(target + former, target + route, 1), current.mode)
+    if current.data.count(target + route) == 1:
+        return current
     data = current.data.replace(target, target + route, 1)
     return File(data, current.mode)
+
+
+def upstream_ticket(target):
+    """Return the published ticket.sh, or the project's own copy when it cannot be fetched."""
+    current = read_file(target, "ticket.sh")
+    source = os.environ.get("PDH_TICKET_SH")
+    try:
+        if source:
+            data = Path(source).read_bytes()
+        else:
+            with urllib.request.urlopen(TICKET_SH, timeout=30) as response:
+                data = response.read()
+    except (OSError, urllib.error.URLError) as error:
+        if current is None or b"\ncmd_decision() {" in current.data:
+            raise ValueError(
+                f"ticket.sh: could not fetch the upstream script ({error}). Install it first: "
+                f"curl -fsSL {TICKET_SH} -o ticket.sh && chmod +x ticket.sh") from error
+        return current, current
+    if not data.startswith(b"#!") or b"\ncmd_close() {" not in data:
+        raise ValueError("ticket.sh: the fetched file is not the upstream ticket.sh")
+    return File(data, 0o755), current
 
 
 def parse_config(data, location):
@@ -383,7 +412,7 @@ def release_files(release):
     files = {name: File(object_ids[oid], 0 if mode == b"120000" else
                         0o755 if mode == b"100755" else 0o644, mode == b"120000")
              for name, (mode, oid) in entries.items()}
-    for required in ("integration/ticket.sh", "integration/.ticket-config.yaml", "integration/pdh-flow.md",
+    for required in ("integration/.ticket-config.yaml", "integration/pdh-flow.md",
                      "scripts/pdh-ticket-ready.sh", "skills/pdh/SKILL.md", "skills/pdh-update/SKILL.md",
                      "README.md", "USAGE.md"):
         if required not in files:
@@ -587,8 +616,14 @@ def build_plan(release, target):
     plan.add(config_name, File(updated, config.mode if config else 0o644), config)
     avoid_generated_files(target, plan, updated, config_name)
     files["current_ticket"] = File(b"current-ticket", 0, True)
-    for name in ("ticket.sh", "pdh-flow.md"):
-        files[name] = source[f"integration/{name}"]
+    files["pdh-flow.md"] = source["integration/pdh-flow.md"]
+    ticket, current_ticket = upstream_ticket(target)
+    if ticket != current_ticket and current_ticket is not None and git_modified(target, "ticket.sh"):
+        raise ValueError("ticket.sh: commit existing changes before installing")
+    plan.add("ticket.sh", ticket, current_ticket)
+    installed.pop("ticket.sh", None)
+    if "ticket.sh" in legacy_rows:
+        legacy_rows["ticket.sh"][2] = ticket.digest
 
     checker = "scripts/check-pdh-ticket.sh"
     if legacy:
@@ -600,16 +635,7 @@ def build_plan(release, target):
         old_checker = read_file(target, checker)
         if old_checker is None or old_checker.lock() != saved["files"][checker]:
             raise ValueError(f"{checker}: legacy checker changed")
-        files[checker] = old_checker
-    if legacy and (target / ".github/workflows/coding-bot.yml").is_file():
-        if read_file(target, OLD_CONFIG) is not None:
-            raise ValueError("The installed bot already has a saved ticket configuration")
-        files[OLD_CONFIG] = File(config.data, config.mode)
-    elif OLD_CONFIG in saved["files"]:
-        current = read_file(target, OLD_CONFIG)
-        if current is None or current.lock() != saved["files"][OLD_CONFIG]:
-            raise ValueError(f"{OLD_CONFIG}: installed configuration changed")
-        files[OLD_CONFIG] = current
+        files[checker] = adapt_legacy_checker(old_checker)
 
     files.update(assets)
     files.update(SKILL_ALIASES)
@@ -623,10 +649,9 @@ def build_plan(release, target):
             row = legacy_rows.get(name)
             tracked = current.lock() == installed.get(name)
             legacy_clean = not current.link and row is not None and current.digest == row[2]
-            stock_ticket = name == "ticket.sh" and not current.link and current.digest in OLD_TICKET_SHA256
             former_alias = (alias and name.startswith(".agents/") and current.link
                             and current.data == f"../../.claude/skills/{name.rsplit('/', 1)[1]}".encode())
-            if not (tracked or legacy_clean or stock_ticket or former_alias) or git_modified(target, name):
+            if not (tracked or legacy_clean or former_alias) or git_modified(target, name):
                 raise ValueError(f"{name}: existing contents differ from the known installed version")
         plan.add(name, expected, current)
         if name in legacy_rows and not expected.link:
