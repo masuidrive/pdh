@@ -285,7 +285,7 @@ worktree_copy_files:
             "scripts/checks/required-pdh-files.check", "scripts/checks/bin/pdh-stage-skill-sections.sh",
             ".pdh-legacy/ticket-config.yaml",
         )
-        kept = (".claude/agents/reviewer.md", ".codex/agents/reviewer.toml", "scripts/fast-checks.sh",
+        kept = (".claude/agents/reviewer.md", ".codex/agents/reviewer.toml", "scripts/fast-checks.sh", "scripts/spawn-worker.sh",
                 "scripts/checks/product.check", "scripts/pdh-own.sh", "docs/pdh-review-eval/results/one.md")
         for name in (*stage_paths, *kept):
             self.write(self.project / name, "from the stage release or the product\n")
