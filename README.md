@@ -20,8 +20,7 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 | [checks/](checks/) | チケット名やチェックリスト、完了条件とテスト結果の対応など、各チケットに共通する検査。 |
 | [claude/](claude/INSTALL.md) | Claude Code を使う人向けの導入・更新手順への案内。 |
 | [codex/](codex/INSTALL.md) | Codex CLI を使う人向けの導入・更新手順への案内。 |
-| [github-bot/](github-bot/) | GitHub Issue のコメントからエージェントを動かす、任意の coding-bot の実装と運用手順。 |
-| [tests/](tests/) | PDH 自体の導入・更新、チケットの検収、coding-bot の動作を確かめるテスト。 |
+| [tests/](tests/) | PDH 自体の導入・更新とチケットの検収を確かめるテスト。 |
 | [tools/](tools/) | PDH の開発に使うコマンド。全テストの実行や文書のリンク切れの確認に使います。 |
 | [.github/](.github/) | このリポジトリへの push とプルリクエストで PDH のテストを実行する GitHub Actions の設定。 |
 

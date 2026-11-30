@@ -262,6 +262,53 @@ worktree_copy_files:
         self.assertNotIn("pdh_workflow", (bot / "ticket.md").read_text())
         self.assertIn("## 独立検収", (bot / "scope.md").read_text())
 
+    def test_former_pdh_skills_are_deleted_and_other_skills_stay(self):
+        stage = "stage skill\n"
+        self.write(self.project / ".claude/skills/pdh-pm/SKILL.md", stage)
+        self.write(self.project / ".claude/skills/pdh-pm/_records.md", "edited in this product\n")
+        self.write(self.project / ".claude/skills/pdh-decision-board/kit/board.css", "body {}\n")
+        self.write(self.project / ".claude/skills/deploy/SKILL.md", "product skill\n")
+        self.write(self.project / ".claude/skills/pdhx/SKILL.md", "product skill\n")
+        (self.project / ".agents/skills").mkdir(parents=True)
+        os.symlink("../../.claude/skills/pdh-pm", self.project / ".agents/skills/pdh-pm")
+        os.symlink("../../.claude/skills/deploy", self.project / ".agents/skills/deploy")
+        self.write(self.project / ".pdh-lock", (
+            f"# upstream: masuidrive/pdh@{self.old_revision}\n"
+            f".claude/skills/pdh-pm/SKILL.md\tclaude/skills/pdh-pm/SKILL.md\t{hashlib.sha256(stage.encode()).hexdigest()}\n"
+            f"scripts/kept.sh\tclaude/templates/kept.sh\t{hashlib.sha256(b'kept').hexdigest()}\n"
+        ))
+        self.commit(self.project, "project with stage skills")
+        planned = self.install("--check").stdout
+        for name in (".claude/skills/pdh-pm", ".claude/skills/pdh-decision-board", ".agents/skills/pdh-pm"):
+            self.assertIn(f"delete\t{name}\n", planned)
+            self.assertTrue(os.path.lexists(self.project / name))
+        self.install()
+        for engine in (".claude", ".agents"):
+            self.assertEqual(sorted(path.name for path in (self.project / engine / "skills").iterdir()
+                                    if path.name.startswith("pdh")),
+                             ["pdh", "pdh-update"] + (["pdhx"] if engine == ".claude" else []))
+        self.assertEqual((self.project / ".claude/skills/deploy/SKILL.md").read_text(), "product skill\n")
+        self.assertEqual(os.readlink(self.project / ".agents/skills/deploy"), "../../.claude/skills/deploy")
+        lock = (self.project / ".pdh-lock").read_text()
+        self.assertNotIn("pdh-pm", lock)
+        self.assertIn("scripts/kept.sh", lock)
+        self.commit(self.project, "installed")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        # A skill that reappears is deleted by the next update as well.
+        self.write(self.project / ".claude/skills/pdh-review/SKILL.md", stage)
+        self.commit(self.project, "stage skill restored by hand")
+        self.assertEqual(self.install().stdout.count("delete\t"), 1)
+        self.assertFalse((self.project / ".claude/skills/pdh-review").exists())
+
+    def test_former_pdh_skill_with_uncommitted_files_stops_the_update(self):
+        self.write(self.project / ".claude/skills/pdh-pm/SKILL.md", "stage skill\n")
+        self.commit(self.project, "project with a stage skill")
+        self.write(self.project / ".claude/skills/pdh-pm/draft.md", "not in Git\n")
+        stopped = self.install(expect=1)
+        self.assertIn(".claude/skills/pdh-pm: commit or remove", stopped.stderr)
+        self.assertEqual((self.project / ".claude/skills/pdh-pm/draft.md").read_text(), "not in Git\n")
+        self.assertFalse((self.project / "pdh").exists())
+
     def test_ticket_script_always_comes_from_upstream(self):
         upstream = Path(os.environ["PDH_TICKET_SH"]).read_bytes()
         # A copy patched by an earlier PDH release is replaced by the published script.

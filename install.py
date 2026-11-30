@@ -541,7 +541,7 @@ def retire_former_assets(plan, assets, installed, legacy_rows):
             continue
         if current is None:
             continue
-        # A stage lock still claiming a path can be used by the old bot/checker.
+        # A stage lock still claiming a path can be used by the old checker.
         if former in legacy_rows or current.lock() != installed_version or git_modified(plan.target, former):
             plan.retained.add(former)
         else:
@@ -574,6 +574,26 @@ def retire_skill_directory(plan, name, current, installed, legacy_rows):
             raise ValueError(f"{child}: commit existing changes before replacing the skill directory")
         installed.pop(child, None)
         legacy_rows.pop(child, None)
+
+
+def retire_other_pdh_skills(plan, installed, legacy_rows):
+    # The distribution owns every pdh-* skill name. Only pdh and pdh-update exist now,
+    # so skills left by earlier releases must not stay selectable beside them.
+    for engine in ("claude", "agents"):
+        skills = plan.target / f".{engine}" / "skills"
+        if skills.is_symlink() or not skills.is_dir():
+            continue
+        for entry in sorted(skills.iterdir()):
+            name = f".{engine}/skills/{entry.name}"
+            if not entry.name.startswith("pdh-") or name in SKILL_ALIASES:
+                continue
+            # Delete only what Git can give back.
+            if git(plan.target, "status", "--porcelain", "--ignored", "-z", "--", name):
+                raise ValueError(f"{name}: commit or remove its uncommitted files before the installer deletes this former PDH skill")
+            plan.add(name, None, read_file(plan.target, name, link_ok=True, directory_ok=True))
+            for known in (installed, legacy_rows):
+                for child in [path for path in known if path == name or path.startswith(name + "/")]:
+                    del known[child]
 
 
 def check_vendor_directory(target):
@@ -640,6 +660,7 @@ def build_plan(release, target):
     files.update(assets)
     files.update(SKILL_ALIASES)
     retire_former_assets(plan, assets, installed, legacy_rows)
+    retire_other_pdh_skills(plan, installed, legacy_rows)
     for name, expected in sorted(files.items()):
         alias = name in SKILL_ALIASES
         current = read_file(target, name, link_ok=True, directory_ok=alias)

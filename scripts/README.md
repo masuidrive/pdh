@@ -28,4 +28,4 @@
 | --- | --- |
 | [check_ticket_name.py](check_ticket_name.py) | [ticket-name.sh](../checks/ticket-name.sh) が呼び出します。チケットのパスと、名前に含まれる作成日時・短い名前（slug）が命名規則に合っているかを調べます。 |
 | [pdh-prose.txt](pdh-prose.txt) | `pdh.py` が読む設定です。ここに載っている文書だけを変更した場合は、同じ製品版のテスト結果を使えます。現在の対象は `docs/known-limits.md` です。 |
-| [pdh-session-context.sh](pdh-session-context.sh) | 旧版から更新したプロジェクト用です。セッション開始時に旧 stage 方式の GitHub bot 用チケットを使う条件がそろっていれば、既存の `scripts/pdh-session-hook.sh` を実行します。 |
+| [pdh-session-context.sh](pdh-session-context.sh) | 旧版から更新したプロジェクト用です。セッション開始時に旧 stage 方式のチケットを使う条件がそろっていれば、既存の `scripts/pdh-session-hook.sh` を実行します。 |
