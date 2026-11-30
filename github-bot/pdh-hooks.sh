@@ -1,42 +1,33 @@
 #!/usr/bin/env bash
-# pdh-hooks.sh — github-bot 層の runner hook。PDH mode（product-brief.md と tickets/ がある repo）の
-# ときだけ run-action.sh が最終レポートの投稿直前に呼ぶ。
+# pdh-hooks.sh — coding-bot の runner が呼ぶ hook。PDH のリポジトリ（product-brief.md と tickets/ がある）でだけ動く。
 #
-# 人との受け渡し経路（GitHub Issue）で、agent の申告に依らず runner が保証するもの:
-#   1. note の `## Status: PDH-*` を issue の stage ラベルに写す
-#   2. Status が human gate なら、最終レポートにその gate の承認語（🤖 承認 / 🤖 クローズ承認）が無ければ導線を足す
-#   3. Status が human gate なら、note の Checklist に «発行先:» + URL か path の未了行が無ければ足す
-#      （URL は今回の gate コメント）
-#   4. note の Checklist に «未了 + 発行先:» の行があれば awaiting-reply ラベルを付け、無ければ外す
-#      （bot の PR が開いていれば Issue から外して PR にだけ付ける。PR が無ければ Issue に付ける）
-#   5. 導入検査（ラベル・Actions の PR 作成許可）で要追加があれば報告に足す
-#
-# ⚠ awaiting-reply は run の «始め» と «終わり» の両方で動かす。終わりだけだと、人が答えて
-# run が始まっても付いたままになり、«自分の番» を誤って言い続ける。engine が失敗した run では
-# final が呼ばれないので、失敗側からも付ける（止まっていて人の手が要る、という意味は同じ）。
-# ⚠ failed でも PR が開いていれば Issue から外して PR にだけ付ける。開始時は両方から外す。
+# agent の申告に頼らず、runner が行うこと:
+#   1. 人の返事を待って止まった Issue / PR に awaiting-reply を付け、run が始まったら外す
+#   2. 最終レポートに返事のしかたが無ければ足す
+#   3. 人の確認が要る 3 か所（完了条件の合意・独立検収への送信・close）で、確認に出した版が
+#      run の開始前に push 済みだったかを git の記録から数える（gate）
+#   4. 止まった理由を host の通知 step へ渡す
+#   5. 導入検査（ラベル・Actions の PR 作成許可）
 #
 # usage:
-#   pdh-hooks.sh final <issue> <branch> <comment-id>   # stdin: 最終レポート → stdout: 補正後の本文
-#   pdh-hooks.sh start <issue>                          # run の開始: awaiting-reply を外す
-#   pdh-hooks.sh progress <issue>                       # 進捗コメント用の AC 一覧を stdout へ
-#   pdh-hooks.sh failed <issue> <branch> <comment-id>   # engine 失敗: awaiting-reply を付ける
-#   pdh-hooks.sh setup [owner/repo]                     # 導入検査だけ。要追加があれば exit 1
-# 依存: bash / git / awk / grep / sed / gh。GITHUB_REPOSITORY を使う（setup は引数でも可）。
+#   pdh-hooks.sh final <issue> <branch> <comment-id>     # stdin: 最終レポート → stdout: 補った本文
+#   pdh-hooks.sh start <issue> [branch]                  # run の開始: awaiting-reply を外す
+#   pdh-hooks.sh failed <issue> [branch] [comment-id]    # engine 失敗: awaiting-reply を付ける
+#   pdh-hooks.sh progress <issue>                        # 進捗コメント用の完了条件の一覧を stdout へ
+#   pdh-hooks.sh gate <start-sha> <head-sha> <push|final> <issue>   # 違反を 1 行ずつ出し、あれば exit 1
+#   pdh-hooks.sh setup [owner/repo]                      # 導入検査だけ。要追加があれば exit 1
+# 依存: bash / git / awk / grep / sed / jq / gh。GITHUB_REPOSITORY を使う（setup は引数でも可）。
 set -uo pipefail
 
-# A dispatched PR instruction owns only its specified task, not ticket stages or labels.
+# 既存 PR への指定仕事（PR_INSTRUCTION）は、チケットの進行もラベルも変えない。
 if [ -n "${PR_INSTRUCTION:-}" ]; then exit 0; fi
 
 REPO="${GITHUB_REPOSITORY:-}"
-STAGES="PDH-ticket-write PDH-open PDH-ticket-review PDH-ticket-human-review PDH-implement PDH-review PDH-verify PDH-human-review PDH-close"
-# ⚠ stage ラベルとは別系統。stage は «どこにいるか» しか言わないので、gate でない場所で
-# 止まったとき（非収束での escalate・blocker・質問）に «自分の番か» が一覧から分からない。
-# STAGES に入れてはならない — 入れると stage を付けるときに他として外される。
 AWAITING_LABEL="awaiting-reply"
+log() { printf 'pdh-hooks: %s\n' "$*" >&2; }
 
-# Issue / PR の待ち印は表示だけに使う。起動の合図は 🤖 である。
-# ⚠ AWAITING_PR は通知にも使うので、呼び手はこの関数をコマンド置換で実行しない。
+# 待ち印は表示だけに使う。起動の合図は 🤖 である。bot の PR が開いていれば PR にだけ付ける。
+# AWAITING_PR は通知にも使うので、呼び手はこの関数をコマンド置換で実行しない。
 AWAITING_PR=""
 set_awaiting() {  # $1=add|remove  $2=issue  $3=branch  $4=理由
   local action="$1" issue="$2" branch="$3" reason="$4" issue_action="$1"
@@ -48,20 +39,33 @@ set_awaiting() {  # $1=add|remove  $2=issue  $3=branch  $4=理由
   [ -z "$AWAITING_PR" ] || issue_action=remove
   gh issue edit "$issue" --repo "$REPO" "--${issue_action}-label" "$AWAITING_LABEL" >/dev/null 2>&1 \
     && log "$AWAITING_LABEL を Issue #$issue に ${issue_action} した（${reason}）" \
-    || { [ "$issue_action" = remove ] || log "$AWAITING_LABEL を Issue #$issue に付けられない（ラベルが無いか権限不足。github-bot/INSTALL.md「3. stage ラベルを作る」）"; }
+    || { [ "$issue_action" = remove ] || log "$AWAITING_LABEL を Issue #$issue に付けられない（ラベルが無いか権限不足。github-bot/INSTALL.md「3. ラベルを作る」）"; }
   if [ -n "$AWAITING_PR" ]; then
     gh issue edit "$AWAITING_PR" --repo "$REPO" "--${action}-label" "$AWAITING_LABEL" >/dev/null 2>&1 \
       && log "$AWAITING_LABEL を PR #$AWAITING_PR に ${action} した（${reason}）" \
-      || { [ "$action" = remove ] || log "$AWAITING_LABEL を PR #$AWAITING_PR に付けられない（ラベルが無いか権限不足。github-bot/INSTALL.md「3. stage ラベルを作る」）"; }
+      || { [ "$action" = remove ] || log "$AWAITING_LABEL を PR #$AWAITING_PR に付けられない（ラベルが無いか権限不足。github-bot/INSTALL.md「3. ラベルを作る」）"; }
   fi
 }
-log() { printf 'pdh-hooks: %s\n' "$*" >&2; }
+
+# stdin の ticket.md の frontmatter が、この Issue のチケットだと言っていれば matched を出す。
+frontmatter_match() {  # $1=issue
+  awk -v issue="$1" '
+    NR == 1 {if ($0 != "---") exit; next}
+    /^---[[:space:]]*$/ {exit}
+    /^(branch|issue):[[:space:]]*/ {
+      key=$0; sub(/:.*/, "", key)
+      sub(/^(branch|issue):[[:space:]]*/, ""); sub(/[[:space:]]+#.*/, "")
+      sub(/[[:space:]]+$/, "")
+      if ($0 ~ /^".*"$/ || $0 ~ /^\047.*\047$/) $0=substr($0, 2, length($0)-2)
+      if ((key == "branch" && $0 == "agent/issue-" issue) ||
+          (key == "issue" && $0 == issue)) { print "matched"; exit }
+    }'
+}
 
 # 呼び手はコマンド置換を使わず、TICKET_DIR / TICKET_STATE（active|done|空）を読む。
-# active の名前 → active の frontmatter → done の名前 → done の frontmatter の順。
-# 同じ優先度では各 dir の名前順で選ぶ。
+# 作業中の名前 → 作業中の frontmatter → done の名前 → done の frontmatter の順。同じ優先度では名前順。
 find_ticket() {
-  local issue="$1" root mode d matched
+  local issue="$1" root mode d
   local LC_ALL=C
   local -a candidates matches
   TICKET_DIR="" TICKET_STATE=""
@@ -76,19 +80,7 @@ find_ticket() {
       for d in "${candidates[@]}"; do
         [ -f "$d/ticket.md" ] || continue
         if [ "$mode" = frontmatter ]; then
-          matched=$(awk -v issue="$issue" '
-            NR == 1 {if ($0 != "---") exit; next}
-            /^---[[:space:]]*$/ {exit}
-            /^(branch|issue):[[:space:]]*/ {
-              key=$0; sub(/:.*/, "", key)
-              sub(/^(branch|issue):[[:space:]]*/, ""); sub(/[[:space:]]+#.*/, "")
-              sub(/[[:space:]]+$/, "")
-              if ($0 ~ /^".*"$/ || $0 ~ /^\047.*\047$/) $0=substr($0, 2, length($0)-2)
-              if ((key == "branch" && $0 == "agent/issue-" issue) ||
-                  (key == "issue" && $0 == issue)) { print "matched"; exit }
-            }
-          ' "$d/ticket.md")
-          [ "$matched" = matched ] || continue
+          [ "$(frontmatter_match "$issue" < "$d/ticket.md")" = matched ] || continue
         fi
         matches+=("$d")
       done
@@ -104,19 +96,107 @@ find_ticket() {
   return 0
 }
 
+# stdin の .ticket-config.yaml から github_bot.close を読む（引用符と行末コメントを許す）。未設定は merge。
+close_mode() {
+  local mode
+  mode=$(awk '
+    /^github_bot:[[:space:]]*(#.*)?$/ { section=1; next }
+    section && /^[^[:space:]#]/ { section=0 }
+    section && /^  close:/ {
+      sub(/^  close:[[:space:]]*/, ""); sub(/[[:space:]]+#.*/, "")
+      gsub(/[\047\042[:space:]]/, ""); print; exit
+    }')
+  printf '%s' "${mode:-merge}"
+}
+
+# --- gate ---
+# 人の確認が要る操作を、確認に出す前の版でしていないかを git の記録から数える。
+# 数えるのは «確認に出した版が、run の開始前に push 済みだったか» だけである。run は人の 🤖 でしか
+# 始まらないので、これが成り立てば、出した版と操作の間に人の番が 1 回あったと言える。
+# 人の返事が承認だったかどうかは数えない。それは agent が読む。
+ticket_file_at() {  # $1=rev  $2=ticket 名  $3=ファイル → stdout
+  git show "$1:tickets/$2/$3" 2>/dev/null || git show "$1:tickets/done/$2/$3" 2>/dev/null
+}
+owned_at() {  # $1=rev  $2=ticket 名  $3=issue
+  local dir
+  [[ "$2" == *-issue-"$3" ]] && return 0
+  for dir in "tickets/$2" "tickets/done/$2"; do
+    [ "$(git show "$1:$dir/ticket.md" 2>/dev/null | frontmatter_match "$3")" = matched ] && return 0
+  done
+  return 1
+}
+gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=issue
+  local start="$1" head="$2" phase="$3" issue="$4" path name suite had candidate found=0
+  if ! git cat-file -e "$start^{commit}" 2>/dev/null || ! git cat-file -e "$head^{commit}" 2>/dev/null; then
+    log "gate: 比べる版を読めない（start=${start} head=${head}）。数えない"
+    return 0
+  fi
+
+  # 1. 完了条件の合意: 「初回合意」を記録した run の開始前に、完了条件が push されていたか。
+  while IFS= read -r path; do
+    [[ "$path" =~ ^tickets/(done/)?([^/]+)/progress\.md$ ]] || continue
+    name="${BASH_REMATCH[2]}"
+    # cancel は done の下に別名で移すだけで、合意も close もしていない。
+    [[ "$name" != *-CANCELED-* ]] || continue
+    owned_at "$head" "$name" "$issue" || continue
+    git show "$head:$path" 2>/dev/null | grep -q '^- 初回合意 | ' || continue
+    ticket_file_at "$start" "$name" progress.md | grep -q '^- 初回合意 | ' && continue
+    ticket_file_at "$start" "$name" scope.md | grep -q '^- [^[:space:]]' && continue
+    printf '%s\n' "完了条件の合意: $name に「初回合意」を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。"
+    found=1
+  done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/progress.md')
+
+  # 2. close: done へ移した版の全体試験と判定が、run の開始前に push されていたか。
+  #    pr-merge は人の Merge が承認なので、done への移動を承認の前に PR へ載せる。ここでは数えない。
+  if [ "$(git show "$head:.ticket-config.yaml" 2>/dev/null | close_mode)" != pr-merge ]; then
+    while IFS= read -r path; do
+      [[ "$path" =~ ^tickets/done/([^/]+)/ticket\.md$ ]] || continue
+      name="${BASH_REMATCH[1]}"
+      [[ "$name" != *-CANCELED-* ]] || continue
+      owned_at "$head" "$name" "$issue" || continue
+      # scope.md が無いのは旧方式のチケット。新方式の検収の記録を持たないので数えない。
+      git cat-file -e "$head:tickets/done/$name/scope.md" 2>/dev/null || continue
+      suite=$(git show "$head:tickets/done/$name/suite-pass" 2>/dev/null | head -n 1)
+      if git cat-file -e "$start:tickets/$name/decision.json" 2>/dev/null &&
+         [[ "$suite" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] &&
+         git merge-base --is-ancestor "$suite" "$start" 2>/dev/null; then
+        continue
+      fi
+      printf '%s\n' "close: $name を done へ移していますが、全体試験に通った版と独立検収の判定は、この run より前に push されていません。人はその版への完了承認を求められていません。"
+      found=1
+    done < <(git diff --no-renames --diff-filter=A --name-only "$start" "$head" -- 'tickets/done/*/ticket.md')
+  fi
+
+  # 3. 独立検収への送信: 送った版が run の開始前に push されていたか。
+  #    送った資料は取り消せないので push は止めず、最終レポートで知らせる。
+  if [ "$phase" = final ] && [ "${CODING_BOT_PDH_DECISION_SEND:-ask}" != auto ]; then
+    while IFS= read -r path; do
+      [[ "$path" =~ ^tickets/(done/)?([^/]+)/decision\.json$ ]] || continue
+      name="${BASH_REMATCH[2]}"
+      [[ "$name" != *-CANCELED-* ]] || continue
+      owned_at "$head" "$name" "$issue" || continue
+      had=$(ticket_file_at "$start" "$name" decision.json | jq 'length' 2>/dev/null)
+      [[ "$had" =~ ^[0-9]+$ ]] || had=0
+      while IFS= read -r candidate; do
+        [ -n "$candidate" ] || continue
+        git merge-base --is-ancestor "$candidate" "$start" 2>/dev/null && continue
+        printf '%s\n' "独立検収への送信: $name の検収資料を、この run の中で作った版（${candidate:0:12}）で送っています。送る資料を人が確かめる前でした（CODING_BOT_PDH_DECISION_SEND が auto ではありません）。"
+        found=1
+      done < <(git show "$head:$path" 2>/dev/null | jq -r --argjson n "$had" '.[$n:][] | .candidate' 2>/dev/null)
+    done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/decision.json')
+  fi
+  return "$found"
+}
+
 setup_check() {
   # 出力: 要追加の行（無ければ空）。exit code は呼び手が判断する。
-  local repo="$1" missing="" have
+  local repo="$1" have perm
   have=$(gh label list --repo "$repo" --limit 200 --json name -q '.[].name' 2>/dev/null || echo "__gh_failed__")
   if [ "$have" = "__gh_failed__" ]; then
-    printf '%s\n' "- stage ラベルを確認できない（gh label list が失敗）"
-  else
-    for s in $STAGES $AWAITING_LABEL; do
-      grep -qx "$s" <<<"$have" || missing="$missing $s"
-    done
-    [ -z "$missing" ] || printf '%s\n' "- ラベルが無い:${missing}（github-bot/INSTALL.md「3. stage ラベルを作る」）"
+    printf '%s\n' "- ラベルを確認できない（gh label list が失敗）"
+  elif ! grep -qx "$AWAITING_LABEL" <<<"$have"; then
+    printf '%s\n' "- ラベルが無い: ${AWAITING_LABEL}（github-bot/INSTALL.md「3. ラベルを作る」）"
   fi
-  local perm
   perm=$(gh api "repos/$repo/actions/permissions/workflow" -q .can_approve_pull_request_reviews 2>/dev/null || echo "unknown")
   case "$perm" in
     true) ;;
@@ -125,75 +205,38 @@ setup_check() {
   esac
 }
 
-# 進捗コメントに出す AC 一覧。⚠ AC の本当の状態は ticket.md にあるので、そこだけを読む。
-# agent に別ファイルを書かせると «書き忘れ» と «実体とのズレ» の 2 つを新しく抱える。
-ac_progress_block() {
-  local issue="$1" dir lines total done_n
+# 進捗コメントに出す完了条件の一覧。条件は scope.md、確かめた記録は evidence.md にあるので、そこだけを読む。
+# evidence.md に同じ条件の行（- 条件の原文 | SHA | 観察）があれば確認済みとして出す。
+progress_block() {
+  local issue="$1" lines total done_n
   find_ticket "$issue"
-  [ "$TICKET_STATE" = active ] || return 0
-  dir="$TICKET_DIR"
-  lines=$(awk '
-    /^#+[[:space:]]+(What([[:space:]]|$)|.*Acceptance Criteria)/ {f=1; next}
-    f && /^#+[[:space:]]/ {exit}
-    f && /^- \[[ x]\]/ {print}
-  ' "$dir/ticket.md" | awk 'NR <= 12')
+  [ "$TICKET_STATE" = active ] && [ -f "$TICKET_DIR/scope.md" ] || return 0
+  lines=$(awk -v evidence="$TICKET_DIR/evidence.md" '
+    BEGIN {
+      while ((getline line < evidence) > 0)
+        if (line ~ /^- /) { sub(/ [|] .*/, "", line); seen[line] = 1 }
+    }
+    /^- [^[:space:]]/ { printf "%s %s\n", (($0 in seen) ? "✅" : "⬜"), substr($0, 3) }
+  ' "$TICKET_DIR/scope.md" 2>/dev/null | awk 'NR <= 12')
   [ -n "$lines" ] || return 0
-  total=$(printf '%s\n' "$lines" | grep -c '^- \[')
-  done_n=$(printf '%s\n' "$lines" | grep -c '^- \[x\]')
-  printf '**AC %s/%s**\n' "$done_n" "$total"
-  # ⚠ `- [ ]` のまま出すと GitHub が «押せる checkbox» として描く。押しても次の更新で
-  # 上書きされて消えるだけなので、押せない記号にする。
-  printf '%s\n' "$lines" | sed -E 's/^- \[x\][[:space:]]*/✅ /; s/^- \[ \][[:space:]]*/⬜ /'
+  total=$(printf '%s\n' "$lines" | grep -c .)
+  done_n=$(printf '%s\n' "$lines" | grep -c '^✅')
+  printf '**完了条件 %s/%s**\n%s\n' "$done_n" "$total" "$lines"
 }
 
-# ⚠ host へ渡すのはデータだけ。ローカル実行では通知先ファイルを作らない。
-write_notify() {  # issue kind stage comment_id pr
+# host へ渡すのはデータだけ。ローカル実行では通知先ファイルを作らない。
+# stage は旧方式の受け口との互換のために残した欄で、いつも空にする。
+write_notify() {  # issue kind comment_id pr
   [ -n "${CODING_BOT_NOTIFY_FILE:-}" ] || return 0
   local key value
   {
-    for key in issue kind stage comment_id pr; do
+    for key in issue kind comment_id pr; do
       value="${1:-}"; shift
       value="${value//$'\n'/}"; value="${value//$'\r'/}"; value="${value//=/}"
       printf '%s=%s\n' "$key" "$value"
     done
+    printf 'stage=\n'
   } > "$CODING_BOT_NOTIFY_FILE" || log '通知ファイルを書けない（続行）'
-}
-
-read_status() {
-  local note="$1" status=""
-  if [ -f "$note" ]; then
-    status=$(grep -m1 '^## Status:' "$note" | sed -E 's/^## Status:[[:space:]]*(PDH-[a-z-]+).*/\1/')
-    case "$status" in PDH-*) ;; *) status="" ;; esac
-  fi
-  printf '%s' "$status"
-}
-
-set_stage_label() {
-  local status="$1" issue="$2" have others
-  if [ -n "$status" ] && grep -qx "$status" <<<"${STAGES// /$'\n'}"; then
-    have=$(gh label list --repo "$REPO" --limit 200 --json name -q '.[].name' 2>/dev/null || true)
-    if grep -qx "$status" <<<"$have"; then
-      others=$(printf '%s\n' $STAGES | grep -vx "$status" | paste -sd, -)
-      if gh issue edit "$issue" --repo "$REPO" --remove-label "$others" --add-label "$status" >/dev/null 2>&1; then
-        log "ラベルを $status にした"
-      else
-        log "ラベル更新に失敗（続行）"
-      fi
-    fi
-  fi
-}
-
-# active ticket の無い run は、閉じた issue だけ回答待ちを外す。
-# 状態が読めない・空のときも、依頼者の «あなたの番» を消さない。
-finalize_without_active_ticket() {
-  local issue_state
-  issue_state=$(gh issue view "$ISSUE" --repo "$REPO" --json state -q .state 2>/dev/null) || issue_state=""
-  if [ "$issue_state" = CLOSED ]; then
-    set_awaiting remove "$ISSUE" "$BRANCH" "active ticket の無い issue を閉じた"
-  else
-    set_awaiting add "$ISSUE" "$BRANCH" "active ticket の無いまま run が終わった＝人に聞いている"
-    write_notify "$ISSUE" question "" "$CID" "$AWAITING_PR"
-  fi
 }
 
 cmd="${1:-}"
@@ -202,204 +245,94 @@ case "$cmd" in
     repo="${2:-$REPO}"; [ -n "$repo" ] || { log "owner/repo が要る"; exit 2; }
     out=$(setup_check "$repo")
     if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-    echo "pdh-hooks setup: ok（ラベル 9 段・PR 作成許可）"; exit 0 ;;
+    echo "pdh-hooks setup: ok（ラベル・PR 作成許可）"; exit 0 ;;
   progress)
     issue="${2:-}"; [ -n "$issue" ] || exit 0
-    ac_progress_block "$issue"; exit 0 ;;
+    progress_block "$issue"; exit 0 ;;
+  gate)
+    [ "$#" -eq 5 ] || { log "usage: pdh-hooks.sh gate <start-sha> <head-sha> <push|final> <issue>"; exit 2; }
+    gate_check "$2" "$3" "$4" "$5"; exit $? ;;
   start|failed)
     issue="${2:-}"; branch="${3:-}"
     [ -n "$issue" ] && [ -n "$REPO" ] || { log "$cmd: issue / GITHUB_REPOSITORY が要る"; exit 2; }
     if [ "$cmd" = start ]; then
-      # run が始まった＝bot の番。人が答えたかどうかに関係なく、いま待ってはいない。
+      # run が始まった＝bot の番。いま人を待ってはいない。
       set_awaiting remove "$issue" "$branch" "run 開始"
     else
-      # engine が失敗した＝止まっていて人の手が要る（認証・quota・環境）。final は呼ばれない。
+      # engine が失敗した＝止まっていて人の手が要る（認証・利用枠・環境）。final は呼ばれない。
       set_awaiting add "$issue" "$branch" "engine 失敗"
-      status=""
-      find_ticket "$issue"
-      [ -z "$TICKET_DIR" ] || status=$(read_status "$TICKET_DIR/note.md")
-      write_notify "$issue" failed "$status" "${4:-}" "$AWAITING_PR"
+      write_notify "$issue" failed "${4:-}" "$AWAITING_PR"
     fi
     exit 0 ;;
   final) ;;
-  *) log "usage: pdh-hooks.sh final <issue> <branch> <comment-id> | start <issue> [branch] | failed <issue> [branch] [comment-id] | progress <issue> | setup [owner/repo]"; exit 2 ;;
+  *) log "usage: pdh-hooks.sh final <issue> <branch> <comment-id> | start <issue> [branch] | failed <issue> [branch] [comment-id] | progress <issue> | gate <start-sha> <head-sha> <push|final> <issue> | setup [owner/repo]"; exit 2 ;;
 esac
 
 ISSUE="${2:-}"; BRANCH="${3:-}"; CID="${4:-}"
 [ -n "$ISSUE" ] && [ -n "$BRANCH" ] && [ -n "$REPO" ] || { log "final: issue / branch / GITHUB_REPOSITORY が要る"; cat; exit 1; }
 report=$(cat)
 
-# --- ticket dir（active / done / 未作成） ---
-find_ticket "$ISSUE"
-dir="$TICKET_DIR"
-if [ "$TICKET_STATE" != active ]; then
-  # active ticket が無いとき、done の PDH-human-review かつ open PR があれば Merge 待ち。
-  # それ以外は未作成・done とも質問への回答待ちとして扱う。
-  # done の古い ticket が残る再依頼でも、依頼者に «あなたの番» を表示する。
-  if [ -z "$TICKET_STATE" ]; then
-    finalize_without_active_ticket
-  else
-    log "issue #$ISSUE は done 済み。note の Status をラベルへ反映する"
-    status=$(read_status "$dir/note.md")
-    if [ "$status" = "PDH-human-review" ]; then
-      pr=$(gh pr list --head "$BRANCH" --state open --repo "$REPO" --json number --jq '.[0].number' 2>/dev/null || true)
-      if [[ "$pr" =~ ^[0-9]+$ ]]; then
-        set_stage_label "$status" "$ISSUE"
-        set_awaiting add "$ISSUE" "$BRANCH" "close gate: PR #$pr の Merge 待ち"
-        write_notify "$ISSUE" close_gate "$status" "$CID" "$pr"
-      else
-        finalize_without_active_ticket
-      fi
-    else
-      finalize_without_active_ticket
-    fi
-  fi
+# --- 1. 待ち印と通知 ---
+# run は人の 🤖（か Merge）でしか始まらない。だから run が終わって Issue が開いていれば、次は人の番である。
+# 状態が読めない・空のときも、依頼者の番であることを消さない。
+issue_state=$(gh issue view "$ISSUE" --repo "$REPO" --json state -q .state 2>/dev/null) || issue_state=""
+if [ "$issue_state" = CLOSED ]; then
+  set_awaiting remove "$ISSUE" "$BRANCH" "Issue を閉じた"
   printf '%s' "$report"; exit 0
 fi
-note="$dir/note.md"; changed=0
-
-# --- Status ---
-# note の Status は «## Status: PDH-stage» の行から読む。
-status=$(read_status "$note")
-gate=0; case "$status" in PDH-ticket-human-review|PDH-human-review) gate=1 ;; esac
-
-set_stage_label "$status" "$ISSUE"
-
-# --- 2. 承認導線 ---
-# close gate の答え方は `github_bot.close` で変わる。⚠ `pr-merge` では merge そのものが
-# 承認なので、承認語を求めると承認が 2 回になる（コメント + merge）。
-# 読み方は coding-bot-finalize.yml と同じ（引用符と行末コメントを許す）。
-close_mode=$(awk '
-  /^github_bot:[[:space:]]*(#.*)?$/ { section=1; next }
-  section && /^[^[:space:]#]/ { section=0 }
-  section && /^  close:/ {
-    sub(/^  close:[[:space:]]*/, ""); sub(/[[:space:]]+#.*/, "")
-    gsub(/[\047\042[:space:]]/, ""); print; exit
-  }' .ticket-config.yaml 2>/dev/null)
-if [ "$status" = "PDH-ticket-human-review" ]; then
-  word="🤖 承認"
-  guide="この Issue にコメントで返してください: 承認は \`$word\`、直してほしい点は \`🤖 修正して: …\`、差し戻しは \`🤖 差し戻す: …\`。decision-board を HTML で出している場合は「回答をコピー」の貼り戻し文を 🤖 付きで貼ってください。⚠ **返信には必ず 🤖 を付けてください** — 付いていないコメントは bot に届きません（この Issue では人同士の会話やメモも書かれるため、🤖 が唯一の合図です）。"
-elif [ "$close_mode" = "pr-merge" ]; then
-  # ⚠ 単語 `merge` で判定すると、説明文に一度出ただけで導線追加が抑止される。
-  # 導線そのものの文を目印にする。
-  word="merge が close 承認です"
-  # ⚠ 人のクリック数は CODING_BOT_GH_PAT の有無で変わる。案内も変える。
-  # 有り: PR の作者が人になるので CI が自動で走る → 押すのは Merge の 1 回だけ
-  # 無し: GITHUB_TOKEN が作った PR なので workflow が承認待ちになる → «Approve and run» が要る
-  if [ -n "${CODING_BOT_GH_PAT:-}" ]; then
-    guide="**この PR の CI が緑になったら Merge を 1 回押してください。それが close 承認です。**CI は自動で走っています。直してほしい点があれば、merge せずに \`🤖 修正して: …\` とコメントしてください。"
+find_ticket "$ISSUE"
+set_awaiting add "$ISSUE" "$BRANCH" "run が終わり、Issue は開いている"
+# 何を待っているかは、チケットの記録から決める。
+kind=question
+if [ "$TICKET_STATE" = done ]; then
+  [ -z "$AWAITING_PR" ] || kind=close_gate
+elif [ "$TICKET_STATE" = active ]; then
+  if ! grep -q '^- 初回合意 | ' "$TICKET_DIR/progress.md" 2>/dev/null; then
+    kind=ticket_gate
+  elif [ "$(jq -r '.[-1].result.verdict' "$TICKET_DIR/decision.json" 2>/dev/null)" = present ]; then
+    kind=close_gate
   else
-    guide="**この PR で 2 つ押してください。**① Checks タブの **«Approve and run»**（bot が作った PR なので workflow が承認待ちで止まっています）② 緑になったら **Merge**。⚠ **merge が close 承認です。**直してほしい点があれば、merge せずに \`🤖 修正して: …\` とコメントしてください（修正後はもう一度 «Approve and run» が要ります）。⚠ **`CODING_BOT_GH_PAT` を設定すると、この ① が要らなくなります**（`github-bot/INSTALL.md`）。"
+    kind=blocked
   fi
-else
-  word="🤖 クローズ承認"
-  guide="この Issue にコメントで返してください: 承認は \`$word\`、直してほしい点は \`🤖 修正して: …\`、差し戻しは \`🤖 差し戻す: …\`。decision-board を HTML で出している場合は「回答をコピー」の貼り戻し文を 🤖 付きで貼ってください。⚠ **返信には必ず 🤖 を付けてください** — 付いていないコメントは bot に届きません（この Issue では人同士の会話やメモも書かれるため、🤖 が唯一の合図です）。"
 fi
-# decision-board が backtick 付きの 🤖 回答手順を持つときは、別の承認語を追加しない。
-has_answer_path() {
-  grep -qF "$word" <<<"$report" && return 0
-  [ "$status" = "PDH-ticket-human-review" ] || [ "$close_mode" != "pr-merge" ] || return 1
-  grep -q '`🤖' <<<"$report"
-}
-if [ "$gate" -eq 1 ] && ! has_answer_path; then
+write_notify "$ISSUE" "$kind" "$CID" "$AWAITING_PR"
+
+# --- 2. 返事のしかた ---
+mode=$(close_mode < .ticket-config.yaml 2>/dev/null)
+# Merge を案内するのは、done への移動が PR に載っているときだけ。載る前の Merge では Issue が閉じない。
+if [ "$TICKET_STATE" = done ] && [ "$mode" = pr-merge ] && [ -n "$AWAITING_PR" ]; then
+  if ! grep -qi 'merge' <<<"$report"; then
+    # 人が押す回数は CODING_BOT_GH_PAT の有無で変わる。GITHUB_TOKEN が作った PR の CI は承認待ちで止まる。
+    if [ -n "${CODING_BOT_GH_PAT:-}" ]; then
+      guide="PR #$AWAITING_PR の CI が緑になったら Merge を押してください。Merge が完了の承認です。直してほしい点があれば、Merge せずに \`🤖 修正して: …\` とコメントしてください。"
+    else
+      guide="PR #$AWAITING_PR で 2 つ押してください。(1) Checks タブの «Approve and run»（bot が作った PR の CI は承認待ちで止まります）、(2) 緑になったら Merge。Merge が完了の承認です。直してほしい点があれば、Merge せずに \`🤖 修正して: …\` とコメントしてください。"
+    fi
+    report="$report
+
+### 返事のしかた
+$guide"
+    log "Merge の案内を足した（agent の報告に無かった）"
+  fi
+elif ! grep -q '`🤖' <<<"$report"; then
   report="$report
 
-### 回答のしかた
-$guide"
-  log "承認導線を足した（agent の報告に無かった）"
+### 返事のしかた
+この Issue に 🤖 を付けたコメントで返してください（例: \`🤖 Q1=1\`、\`🤖 承認\`、\`🤖 修正して: …\`）。🤖 が無いコメントは bot に届きません。"
+  log "返事のしかたを足した（agent の報告に無かった）"
 fi
 
-# 内部文書へのリンク行を投稿前に除く。文中の語は下で観測するだけにする。
-if [ "$gate" -eq 1 ]; then
-  cut=$(printf '%s\n' "$report" | grep -nE '\]\([^)]*(\.claude/skills/|PDH-AGENTS\.md|tickets/)[^)]*\)' || true)
-  if [ -n "$cut" ]; then
-    printf '%s\n' "$cut" | while IFS= read -r l; do log "⚠ board から行を消した: $(printf '%s' "$l" | cut -c1-140)"; done
-    report=$(printf '%s\n' "$report" | grep -vE '\]\([^)]*(\.claude/skills/|PDH-AGENTS\.md|tickets/)[^)]*\)')
-  fi
-fi
+# --- 3. gate ---
+if [ -n "${CODING_BOT_START_SHA:-}" ]; then
+  violations=$(gate_check "$CODING_BOT_START_SHA" HEAD final "$ISSUE")
+  if [ -n "$violations" ]; then
+    log "⚠ gate: 人の確認より先に進んだ記録がある"
+    report="$report
 
-# 文中の process 語は数えてログに出すだけにする。自動置換で文意を変えない。
-if [ "$gate" -eq 1 ]; then
-  leak=0
-  n=$(printf '%s' "$report" | grep -oE 'PDH-[A-Za-z-]+' | sort -u | paste -sd, - )
-  [ -n "$n" ] && { log "⚠ board に process 語が漏れている: $n"; leak=1; }
-  n=$(printf '%s' "$report" | grep -oE 'tickets/[A-Za-z0-9./-]+' | sort -u | paste -sd, - )
-  [ -n "$n" ] && { log "⚠ board に ticket のパスが漏れている: $n"; leak=1; }
-  n=$(printf '%s' "$report" | grep -oE '(SKILL\.md|PDH-AGENTS\.md|_flow\.md|pdh-pm|pdh-pm)' | sort -u | paste -sd, - )
-  [ -n "$n" ] && { log "⚠ board に skill のファイルが漏れている: $n"; leak=1; }
-  n=$(printf '%s' "$report" | grep -owE 'AC' | sort -u | paste -sd, - )
-  [ -n "$n" ] && { log "⚠ board に AC という語が漏れている（依頼者の語ではない）"; leak=1; }
-  [ "$leak" -eq 0 ] && log "board の process 語: 漏れなし"
-fi
+### ⚠ 人の確認より先に進んだ記録があります
+$(printf '%s\n' "$violations" | sed 's/^/- /')
 
-# note の Checklist に «未了 + 発行先:» の行があるか。PDH-AGENTS.md「受け渡し経路」が
-# «待つものを出したらこの行を書く» と定めているので、これがそのまま «人の答え待ち» の印になる。
-has_waiting_line() {
-  [ -f "$note" ] || return 1
-  awk '
-    /^## Checklist[[:space:]]*$/ {f=1; next}
-    /^##? / {f=0}
-    f && /^- \[ \].*発行先:.*(https?:\/\/|\/)/ {found=1}
-    END {exit !found}
-  ' "$note"
-}
-
-# --- 3. 待ち行 ---
-waiting_unwritten=0
-if [ "$gate" -eq 1 ] && [ -f "$note" ]; then
-  if ! has_waiting_line; then
-    url="https://github.com/$REPO/issues/$ISSUE"; [ -n "$CID" ] && url="$url#issuecomment-$CID"
-    line="- [ ] $status: 回答待ち。発行先: ${url}（答えを ticket へ反映した手で [x]）"
-    tmp=$(mktemp)
-    if awk -v line="$line" '
-      /^## Checklist[[:space:]]*$/ {print; f=1; seen=1; next}
-      f && /^##? / {print line; print ""; f=0}
-      {print}
-      END {if (f) print line; exit !seen}
-    ' "$note" > "$tmp"; then
-      mv "$tmp" "$note"
-      log "note の Checklist に待ち行を足した（agent は書いていなかった）"; changed=1
-    else
-      rm -f "$tmp"
-      # 足せなかったのに回答待ちのラベルを外すと、人の番であることが一覧から消える。
-      log "note に «## Checklist» の見出しが無く、待ち行を足せなかった。回答待ちのまま扱う"
-      waiting_unwritten=1
-    fi
-  fi
-fi
-
-# --- 4. 回答待ちラベル ---
-# ⚠ 手順 3 が待ち行を足しうるので、必ずその後で判定する。
-# gate かどうかを見ない — gate でない場所で止まったとき（非収束での escalate・blocker・質問）に
-# こそ要る。実際に起きた: レビュー 3 巡目の escalate で止まったが、ラベルは
-# PDH-review のままで «動いているのか待っているのか» が一覧から区別できなかった。
-# 答えを反映した手で [x] にすると、次の run のこの節がラベルを外す（自動で戻る）。
-if [ -f "$note" ]; then
-  if has_waiting_line; then
-    set_awaiting add "$ISSUE" "$BRANCH" "回答待ちの行がある"
-  elif [ "$waiting_unwritten" -eq 1 ]; then
-    set_awaiting add "$ISSUE" "$BRANCH" "gate で止まったが、待ち行を足せなかった"
-  else
-    set_awaiting remove "$ISSUE" "$BRANCH" "回答待ちの行が無い"
-  fi
-fi
-
-# ⚠ 待ち行を補った後の状態を使い、ラベルと通知の理由を一致させる。
-kind=""
-if [ "$status" = PDH-ticket-human-review ]; then
-  kind=ticket_gate
-elif [ "$status" = PDH-human-review ] && [ -n "$AWAITING_PR" ]; then
-  kind=close_gate
-elif has_waiting_line; then
-  kind=blocked
-fi
-[ -z "$kind" ] || write_notify "$ISSUE" "$kind" "$status" "$CID" "$AWAITING_PR"
-
-# --- commit / push（待ち行を足したとき） ---
-if [ "$changed" -eq 1 ]; then
-  git add "$note" 2>/dev/null
-  if git -c user.name="pdh-hooks" -c user.email="pdh-hooks@users.noreply.github.com" commit -q -m "chore(pdh-hooks): gate の待ち行を補う（issue #${ISSUE}）" 2>/dev/null; then
-    git push --no-verify -q origin "$BRANCH" 2>/dev/null || log "push に失敗（ローカルには commit 済み）"
+runner が git の記録から数えた結果です。内容を見て、取り消すか、このまま認めるかを 🤖 で返してください。"
   fi
 fi
 

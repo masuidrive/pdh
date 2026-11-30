@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the installed GitHub bot keeps its human approval step and runner wiring.
+# Verify the GitHub bot follows the pdh skill, keeps its stops for human approval, and keeps the runner wiring.
 set -uo pipefail
 cd "$(cd "$(dirname "$0")/.." && pwd)" || exit 1
 
@@ -8,15 +8,12 @@ failed=0
 # --- 骨格ファイルが在るか ---
 required=(
   github-bot/_pdh.md
-  github-bot/_github-issue.md
   github-bot/pdh-hooks.sh
   github-bot/INSTALL.md
   github-bot/.ticket-config.snippet.yaml
-  github-bot/pdh-gh-pull/SKILL.md
   github-bot/ROBOT.md
   github-bot/.github/workflows/coding-bot.yml
   github-bot/.github/coding-bot/run-in-container.sh
-  github-bot/.github/coding-bot/engines/_stub.sh
   github-bot/.github/coding-bot/run-action.sh
   github-bot/.github/coding-bot/notify-devbot.sh
   github-bot/.github/coding-bot/codex-auth.sh
@@ -31,48 +28,65 @@ for f in "${required[@]}"; do
   fi
 done
 
-# --- 安全核: gate 停止の guard が _pdh.md と _github-issue.md の両方に在るか ---
-# 句は load-bearing（消えると cloud agent が gate を越えうる）。言い換えに強い最小断片。
-gate_guard="自己承認しない"
-for f in github-bot/_pdh.md github-bot/_github-issue.md; do
-  if [ -f "$f" ] && ! grep -q -- "$gate_guard" "$f"; then
-    printf 'github-bot: MISSING gate-stop guard "%s" in %s\n' "$gate_guard" "$f" >&2
-    failed=1
-  fi
-done
+# --- bot の指示文が、PDH の進め方を pdh/ の文書に任せ、人に聞いて止まる所を持っているか ---
+# 守るのは 2 つ。(1) 進め方の原本は pdh/skills/pdh/SKILL.md と pdh/USAGE.md で、bot はそれを読んで従う。
+# (2) 完了条件の合意・独立検収への送信・完了の承認で、bot は自分で承認せず Issue で聞いて止まる。
+pdh=github-bot/_pdh.md
+if [ -f "$pdh" ]; then
+  for required in 'pdh/skills/pdh/SKILL.md' 'pdh/USAGE.md' \
+    '## 必ず止まって、Issue で聞く所' '完了条件の合意（agree-scope）' \
+    '独立検収の資料を送る前（check-readiness）' '完了の承認（close-ticket）' \
+    '自分で承認したことにして先へ進まない'; do
+    if ! grep -qF -- "$required" "$pdh"; then
+      printf 'github-bot: _pdh.md に «%s» が無い\n' "$required" >&2
+      failed=1
+    fi
+  done
+fi
 
-# The route and resume instructions must reach the bot prompt.
-for tag in '<Human-Agent-Interface>' '</Human-Agent-Interface>'; do
-  if [ -f github-bot/_pdh.md ] && ! grep -qF -- "$tag" github-bot/_pdh.md; then
-    printf 'github-bot: MISSING route block %s in github-bot/_pdh.md\n' "$tag" >&2
-    failed=1
-  fi
-done
-if [ -f github-bot/_github-issue.md ] && ! grep -qF -- '## Checklist' github-bot/_github-issue.md; then
-  printf 'github-bot: _github-issue.md に再開時 note の ## Checklist を読む規則が無い\n' >&2
+# --- stage 版の skill・agent・記録に頼っていないか ---
+# 導入先には pdh と pdh-update 以外の skill が無い。bot の指示文とスクリプトが旧方式の名前を
+# 指していると、その run は存在しないファイルを探して止まる。
+stage_refs='pdh-pm|pdh-implement|pdh-review|pdh-verify|pdh-close|pdh-open|pdh-ticket-(write|review)|pdh-resume|pdh-decision-board|pdh-gh-pull|PDH-AGENTS|SKILLS_PATH|\.claude/agents/pdh-|decision-board|pdh-stage-checklist|check-pdh-ticket|pdh-review-range|_github-issue\.md|PDH-(ticket-write|open|ticket-review|ticket-human-review|implement|review|verify|human-review|close)'
+# INSTALL.md の移行手順だけは、消すファイルを名前で挙げるので除く。
+stage_hits=$(
+  grep -rnE --exclude=INSTALL.md -- "$stage_refs" github-bot
+  awk '/^## 旧方式（stage 版）の bot から更新する$/ {skip=1; next} /^## / {skip=0}
+       !skip {print FILENAME ":" FNR ":" $0}' github-bot/INSTALL.md | grep -E -- "$stage_refs"
+)
+if [ -n "$stage_hits" ]; then
+  printf '%s\n' "$stage_hits" >&2
+  printf 'github-bot: stage 版の skill・agent・記録を指している（上の行）\n' >&2
   failed=1
 fi
 
-# --- 配線: gate 停止句が «実際に agent の prompt に載る» ことを保証する ---
-# run-action.sh は _pdh.md と _github-issue.md を system prompt に連結する。よって「gate 停止句が _pdh.md に在る」かつ
-# 「run-action.sh が PDH project で _pdh.md を append する」の 2 つが揃って初めて、停止指示
-# が agent に必ず届く。上で前者を検査済み。ここで後者（machinery がその append を今も
-# するか）を検査する。upstream の再同期で detection/append が変わればここが落ちて気づける。
+# --- 配線: 指示文と検査が、実際に agent と push に届くか ---
+# run-action.sh は PDH のリポジトリで _pdh.md を system prompt に連結し、push 前の hook と
+# 最終レポートの両方で pdh-hooks.sh の gate を通す。どれかが消えると、止まる所が文だけになる。
 ra="github-bot/.github/coding-bot/run-action.sh"
 if [ -f "$ra" ]; then
   if ! grep -q 'product-brief.md' "$ra" || ! grep -q -- '-d tickets' "$ra"; then
     printf 'github-bot: run-action.sh の PDH 検出（product-brief.md && tickets/）が見当たらない\n' >&2
     failed=1
   fi
-  # PDH 側パッチ: 最終レポート投稿前に pdh-hooks.sh を通す（VENDOR.md）。消えると agent の申告頼みに戻る
-  if ! grep -q 'pdh-hooks.sh" final' "$ra"; then
-    printf 'github-bot: run-action.sh が pdh-hooks.sh final を呼んでいない（VENDOR.md の PDH 側パッチ）\n' >&2
-    failed=1
-  fi
   if ! grep -q 'append_prompt "\$SCRIPT_DIR/_pdh.md"' "$ra"; then
-    printf 'github-bot: run-action.sh が _pdh.md を system prompt へ append していない（gate 停止句が agent に届かない恐れ）\n' >&2
+    printf 'github-bot: run-action.sh が _pdh.md を system prompt へ append していない（止まる所が agent に届かない）\n' >&2
     failed=1
   fi
+  if ! grep -q 'pdh-hooks.sh" final' "$ra"; then
+    printf 'github-bot: run-action.sh が pdh-hooks.sh final を呼んでいない（待ち印・返事のしかた・gate が働かない）\n' >&2
+    failed=1
+  fi
+  if ! grep -q '^export CODING_BOT_START_SHA=' "$ra" || ! grep -q 'pdh-hooks.sh") gate ' "$ra"; then
+    printf 'github-bot: run-action.sh が run の開始時の版を渡して push 前の gate を置いていない\n' >&2
+    failed=1
+  fi
+fi
+# 独立検収の送信の設定は、workflow が container へ渡す。渡らないと auto を選んでも ask のままになる。
+wf_main="github-bot/.github/workflows/coding-bot.yml"
+if [ -f "$wf_main" ] && [ "$(grep -c 'CODING_BOT_PDH_DECISION_SEND' "$wf_main")" -lt 2 ]; then
+  printf 'github-bot: coding-bot.yml が CODING_BOT_PDH_DECISION_SEND を env と -e の両方で渡していない\n' >&2
+  failed=1
 fi
 
 # --- 所有と «直す場所» が ROBOT.md に書かれているか ---
@@ -224,4 +238,4 @@ if [ "$failed" -ne 0 ]; then
   printf 'check-github-bot: FAILED\n' >&2
   exit 1
 fi
-printf 'check-github-bot: files present, gate-stop guard present & wired into prompt, ownership declared\n'
+printf 'check-github-bot: files present, stops for human approval present and wired, no stage-version references, ownership declared\n'

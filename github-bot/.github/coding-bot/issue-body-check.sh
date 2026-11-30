@@ -28,7 +28,6 @@ issue_body_warning() {
 本文が ticket の参照だけのため、issue を開いた人が課題を判断できません。
 本文に、誰が何をすると困るか、何が起きているか（具体例・実測値）、原因（`file:行`）、直すと何ができるようになるかを書いてください。
 決めること（あれば）、大きさと関連 issue も書き、最後に `ticket: tickets/<名前>/ticket.md` を 1 行置いてください。
-書き方: `.github/coding-bot/_github-issue.md`「issue の作り方」。
 WARNING
 }
 

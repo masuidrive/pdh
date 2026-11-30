@@ -1,6 +1,6 @@
 name: coding-bot-finalize
 
-# pr-merge は merge を close 承認とし、API で Issue と stage ラベルを更新する。
+# pr-merge は merge を完了の承認とし、API で Issue を閉じてラベルを外す。
 # merge / pr の Issue close は bot の次の run に任せる。
 # checkout は slack-desk への通知 script（notify-devbot.sh）だけ。repo のほかのコードは実行せず、default branch へ push しない。
 # done への移動は PR 作成後、ready にする前にその PR の差分へ載せる。
@@ -120,16 +120,14 @@ jobs:
           fi
 
           if gh issue close "$ISSUE_NUMBER" --repo "$REPO" --reason completed \
-            --comment "PR #${PR_NUMBER} が merge されました。merge が close 承認です（\`github_bot.close: pr-merge\`）。ticket の \`tickets/done/\` への移動と \`closed_at\` は、この PR の差分に含まれています。"; then
-            # 閉じた Issue の待ち印を外し、到達 stage を PDH-close にする。
+            --comment "PR #${PR_NUMBER} が merge されました。Merge が完了の承認です（\`github_bot.close: pr-merge\`）。ticket の \`tickets/done/\` への移動と \`closed_at\` は、この PR の差分に含まれています。"; then
+            # 閉じた Issue の待ち印を外す。旧方式の stage ラベル（PDH-*）が残っていれば一緒に外す。
             stale=$(gh issue view "$ISSUE_NUMBER" --repo "$REPO" --json labels -q '.labels[].name' \
-              | grep -E '^PDH-|^awaiting-reply$' | grep -vx 'PDH-close' || true)
-            rm_args=()
-            for l in $stale; do rm_args+=(--remove-label "$l"); done
-            gh issue edit "$ISSUE_NUMBER" --repo "$REPO" --add-label PDH-close \
-              ${rm_args[@]+"${rm_args[@]}"} >/dev/null 2>&1 \
-              && echo "stage ラベルを PDH-close へ付け替えた（外した: ${stale:-なし}）" \
-              || echo "Warning: failed to swap the stage label"
+              | grep -E '^PDH-|^awaiting-reply$' || true)
+            for l in $stale; do
+              gh issue edit "$ISSUE_NUMBER" --repo "$REPO" --remove-label "$l" >/dev/null 2>&1 \
+                && echo "ラベル $l を外した" || echo "Warning: failed to remove label $l"
+            done
           else
             echo "Warning: gh issue close failed; issue stays open."
           fi
@@ -199,7 +197,7 @@ jobs:
   # ⚠ **消してよいのはここだけである。**`github_bot.close: merge` では bot 自身が
   # `ticket.sh close --no-delete-remote` で squash merge するが、**その run はまだ終わっていない。**
   # `run-action.sh` は engine が止まったあとにも `HEAD:$BRANCH_NAME` へ push する経路を持つ
-  # （画像の後始末・待ち行の反映）ので、そこで branch を消しても **その push が作り直す。**
+  # （画像の後始末など）ので、そこで branch を消しても **その push が作り直す。**
   # 残るのは «PR を持たず default branch にも無い commit を載せた branch» — つまり消したせいで
   # 置き去りの branch を作ることになる。この job は run の外（人が merge した後）で走るため、
   # 作り直すものが無い。

@@ -296,6 +296,8 @@ jobs:
           CODING_BOT_CI_WORKFLOW: ${{ vars.CODING_BOT_CI_WORKFLOW || 'ci.yml' }}
           CODING_BOT_PROGRESS_INTERVAL: ${{ vars.CODING_BOT_PROGRESS_INTERVAL || 60 }}
           CODING_BOT_TIMEOUT: ${{ vars.CODING_BOT_TIMEOUT || 5400 }}
+          # 独立検収の資料を OpenAI へ送る前に人へ確かめるか。未設定は ask（確かめる）。auto は確かめずに送る。
+          CODING_BOT_PDH_DECISION_SEND: ${{ vars.CODING_BOT_PDH_DECISION_SEND || 'ask' }}
           VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.issue == '' && inputs.pr == '' && inputs.verify_only && 'true' || '' }}
         run: |
           set -euo pipefail
@@ -336,8 +338,26 @@ jobs:
             -e COMMENT_ID \
             -e DEVCONTAINER_CONFIG_PATH \
             -e CODING_BOT_TIMEOUT \
+            -e CODING_BOT_PDH_DECISION_SEND \
             -e VERIFY_ONLY \
             "$CODING_BOT_SERVICE" bash .github/coding-bot/run-in-container.sh
+
+      # 独立検収に送る前の資料を、人が run の画面（Summary）で読めるようにする。
+      # agent は送信を人に確かめるとき、資料を workspace のこのファイルに書く（_pdh.md「独立検収」）。
+      # agent が書いたファイルをそのまま出す。資料の元は branch に commit 済みのファイルと差分である。symlink は読まない。
+      - name: Show the acceptance material before it is sent
+        if: always()
+        run: |
+          f="$GITHUB_WORKSPACE/.coding-bot-decision-preview"
+          if [ ! -f "$f" ] || [ -L "$f" ]; then exit 0; fi
+          {
+            echo '## 独立検収に送る資料'
+            echo
+            echo '````````text'
+            head -c 900000 "$f"
+            echo
+            echo '````````'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # エラー時の処理: 👀 を削除して 😟 を追加
       - name: Handle error - Remove eyes and add confused reaction

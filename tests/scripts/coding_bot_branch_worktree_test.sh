@@ -29,7 +29,7 @@ repo="$TMP_DIR/project space"
 branch=agent/issue-1
 slug=261014-000001-bot-worktree
 expected="$TMP_DIR/project space.worktrees/agent-issue-1"
-must mkdir -p "$repo/tickets" "$repo/scripts"
+must mkdir -p "$repo/tickets"
 must git -C "$repo" init -q -b main
 must git -C "$repo" config user.name 'Worktree Test'
 must git -C "$repo" config user.email worktree-test@example.invalid
@@ -41,20 +41,9 @@ branch_prefix: features/
 repository: origin
 worktree_mode: true
 auto_push: false
-note_content: |
-  ## Status: PDH-open
-  ## Checklist
 CONFIG
 printf 'worktree test\n' > "$repo/product-brief.md"
 printf 'current-ticket\ncurrent-ticket.md\ncurrent-note.md\n' > "$repo/.gitignore"
-# hook の実行先・push する SHA を記録し、push は拒否する。
-cat > "$repo/scripts/check-pdh-ticket.sh" <<'CHECKER'
-#!/usr/bin/env bash
-printf '%s\n' "$(git rev-parse --show-toplevel) $(git rev-parse HEAD)" >> "$CHECK_LOG"
-[ -f hook-reject ] || exit 0
-echo 'check-pdh-ticket: worktree test rejection'
-exit 1
-CHECKER
 must git -C "$repo" add .
 must git -C "$repo" commit -qm seed
 base_sha=$(git -C "$repo" rev-parse HEAD)
@@ -81,12 +70,11 @@ equal 'start reuses bot worktree' "$(count_worktrees)" 2
 equal 'start keeps ticket branch' "$(git -C "$wt" branch --show-current)" "$branch"
 equal 'base branch after start' "$(git -C "$repo" branch --show-current)" main
 equal 'base HEAD after start' "$(git -C "$repo" rev-parse HEAD)" "$base_sha"
-for file in ticket.md note.md; do
+for file in ticket.md; do
   equal "worktree has $file" "$([ -f "$wt/tickets/$slug/$file" ] && echo yes)" yes
   equal "base has no $file" "$([ ! -e "$repo/tickets/$slug/$file" ] && echo yes)" yes
 done
 equal 'current ticket points into worktree' "$(resolved_link "$wt/current-ticket.md")" "$wt/tickets/$slug/ticket.md"
-equal 'current note points into worktree' "$(resolved_link "$wt/current-note.md")" "$wt/tickets/$slug/note.md"
 
 # remote に無い新規 branch の再試行でも、既存 worktree の未保存ファイルを残す。
 printf 'unsaved\n' > "$wt/unsaved.txt"
@@ -109,7 +97,6 @@ equal 'restore reuses recreated worktree' "$(count_worktrees)" 2
 equal 'restore keeps base branch' "$(git -C "$repo" branch --show-current)" main
 equal 'restore keeps base HEAD' "$(git -C "$repo" rev-parse HEAD)" "$base_sha"
 equal 'restored current ticket' "$(resolved_link "$wt/current-ticket.md")" "$wt/tickets/$slug/ticket.md"
-equal 'restored current note' "$(resolved_link "$wt/current-note.md")" "$wt/tickets/$slug/note.md"
 
 # 元の checkout だけ信頼されている状態では、linked worktree は信頼されない。
 export GIT_SAFE_DIRECTORY="$repo"
@@ -123,25 +110,25 @@ equal 'reuse registers safe.directory' "$(GIT_TEST_ASSUME_DIFFERENT_OWNER=1 ente
 must env GIT_TEST_ASSUME_DIFFERENT_OWNER=1 git -C "$wt" status --porcelain > "$TMP_DIR/safe-status.log"
 equal 'explicit worktree trust' "$(git config --global --get-all safe.directory | tail -1)" "$wt"
 
-# 共通 hooks dir に実際の installer を置き、linked worktree から hook を実行する。
+# 共通 hooks dir に実際の installer を置き、linked worktree からの push で gate が働くことを確かめる。
+# この run の開始前（base）に完了条件は push されていないので、合意の記録を含む push は断られる。
 must awk '/^install_pdh_pre_push_hook\(\)/{copy=1} copy{print} copy && /^}$/{exit}' \
   "$ROOT_DIR/.github/coding-bot/run-action.sh" > "$TMP_DIR/install.sh"
-export CHECK_LOG="$TMP_DIR/check.log"
-printf 'reject this push\n' > "$wt/hook-reject"
-must git -C "$wt" add hook-reject
-must git -C "$wt" commit -qm 'hook rejection probe'
+printf -- '- 初回合意 | %s\n' "$base_sha" > "$wt/tickets/$slug/progress.md"
+must git -C "$wt" add "tickets/$slug/progress.md"
+must git -C "$wt" commit -qm 'agreement recorded before a person saw the scope'
 (
   cd "$wt"
   source "$TMP_DIR/install.sh"
-  install_pdh_pre_push_hook
+  SCRIPT_DIR="$ROOT_DIR/.github/coding-bot" CODING_BOT_START_SHA=$base_sha ISSUE_NUMBER=1 install_pdh_pre_push_hook
 )
 equal 'shared hooks directory' "$(git -C "$wt" rev-parse --git-path hooks)" "$repo/.git/hooks"
 equal 'installed shared hook is executable' "$([ -x "$repo/.git/hooks/pre-push" ] && echo yes)" yes
 rc=0
 git -C "$wt" push origin "$branch" > "$TMP_DIR/push.log" 2>&1 || rc=$?
 equal 'linked worktree push runs rejecting hook' "$rc" 1
-equal 'hook checks pushed SHA' "$(awk -v sha="$(git -C "$wt" rev-parse HEAD)" '$NF == sha{n++} END{print n+0}' "$CHECK_LOG")" 1
-equal 'hook cleans temporary worktree' "$(count_worktrees)" 2
+equal 'hook names the refused record' "$(grep -c '^完了条件の合意: ' "$TMP_DIR/push.log")" 1
+equal 'hook adds no worktree' "$(count_worktrees)" 2
 
 # remote にだけ在る branch も worktree add の追跡 branch 作成を使える。
 remote_branch=agent/issue-2
