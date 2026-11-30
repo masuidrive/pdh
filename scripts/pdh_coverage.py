@@ -108,7 +108,8 @@ def case_name(case):
 def passed_case(case, test):
     if (case.tag != "testcase" or case_name(case) != test or not case.get("name")
             or case.get("status", "").lower() in {"notrun", "disabled", "skipped", "failed", "error"}
-            or any(child.tag in {"skipped", "failure", "error"} for child in case)):
+            or any(child.tag in {"skipped", "failure", "error", "flakyFailure", "flakyError",
+                                 "rerunFailure", "rerunError"} for child in case)):
         raise ValueError(f"{test}: expected one executed, passing JUnit testcase")
     return ET.tostring(ET.Element("testcase", {k: case.attrib[k] for k in ("classname", "name")
                                                if k in case.attrib}), encoding="unicode")

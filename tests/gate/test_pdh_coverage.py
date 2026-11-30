@@ -134,6 +134,8 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         for xml in ('<testcase name="case"><skipped/></testcase>',
                     '<testcase name="case"><error/></testcase>',
                     '<testcase name="case"><failure/></testcase>',
+                    '<testcase name="case"><flakyFailure/></testcase>',
+                    '<testcase name="case"><rerunFailure/></testcase>',
                     '<testcase name="case" status="notrun"/>',
                     '<testcase name="case"/><testcase name="case"/>',
                     '<testcase name="case-longer"/>'):
