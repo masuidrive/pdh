@@ -11,7 +11,12 @@ from pdh_judge_api import (EFFORT, INSTRUCTIONS, MODEL, VERDICT_SCHEMA,
 
 RECEIPT = "decision.json"
 LIMITS = "docs/known-limits.md"
-MAX_PACKET = 900_000
+# Sizes are in characters. A file whose diff exceeds FILE_DIFF_LIMIT is sent as its line counts.
+FILE_DIFF_LIMIT = 20_000
+PACKET_NOTICE = 100_000
+MAX_PACKET = 300_000
+# Receipts saved before these limits keep the full diff they were given.
+EARLIER_MAX_PACKET = 900_000
 # Receipts from the removed CLI transports stay verifiable; new requests use the API only.
 RETIRED_MODELS = {"codex": MODEL, "claude": "claude-opus-5-5"}
 COVERAGE_MATRIX = "tests/coverage.tsv"
@@ -82,7 +87,31 @@ def committed_receipts(git, work, agreed, head, rows):
     return count
 
 
-def make_packet(git, changed, work, agreed, agreement, candidate, materials):
+def shorten_diff(patch, limit):
+    """Replace each file section longer than the limit with its added and removed line counts."""
+    sections, omitted = [], []
+    for section in re.split(r"(?m)^(?=diff --git )", patch):
+        if len(section) > limit and section.startswith("diff --git "):
+            header, _, body = section.partition("\n")
+            lines = body.splitlines()
+            added = sum(line.startswith("+") and not line.startswith("+++ ") for line in lines)
+            removed = sum(line.startswith("-") and not line.startswith("--- ") for line in lines)
+            omitted.append((len(section), header))
+            section = f"{header}\n差分 {len(section)} 文字を省略（追加 {added} 行、削除 {removed} 行）\n"
+        sections.append(section)
+    return "".join(sections), omitted
+
+
+def largest_parts(payload):
+    """Name the largest parts of the packet so that a person can see what to reduce."""
+    parts = [(len(text), name) for group in ("materials", "coverage_test_sources")
+             for name, text in payload.get(group, {}).items()]
+    parts += [(len(section), re.sub(r"^diff --git a/(.*) b/.*$", r"\1 の差分", section.split("\n", 1)[0]))
+              for section in re.split(r"(?m)^(?=diff --git )", payload["diff"]) if section]
+    return "、".join(f"{name}（{size} 文字）" for size, name in sorted(parts, reverse=True)[:5])
+
+
+def make_packet(git, changed, work, agreed, agreement, candidate, materials, *, file_limit, source_limit):
     contents = {name: git("show", f"{candidate}:{name}").decode() for name in materials
                 if git("ls-tree", candidate, "--", name)}
     # Keep other tickets and their records out of the transmitted evidence.
@@ -95,6 +124,8 @@ def make_packet(git, changed, work, agreed, agreement, candidate, materials):
     payload = {"ticket": work, "initial_agreement": agreed, "agreement": agreement,
                "candidate": candidate, "materials": contents, "history": history.decode(),
                "diff": patch.decode(errors="replace")}
+    if file_limit:
+        payload["diff"], _ = shorten_diff(payload["diff"], file_limit)
     if f"{work}/{COVERAGE_RESULTS}" in contents:
         from pdh_coverage import read_source
 
@@ -102,12 +133,13 @@ def make_packet(git, changed, work, agreed, agreement, candidate, materials):
         source_paths = {path for row in results["rows"] if row["mode"] == "auto"
                         for path in row["sources"]}
         sources = {}
-        remaining = MAX_PACKET
+        remaining = source_limit
         for path in sorted(source_paths):
             source = read_source(git, candidate, path, work)
-            remaining -= len(source.encode("utf-8"))
+            remaining -= len(source)
             if remaining < 0:
-                raise ValueError("判定資料が送信上限を超えました。独立検収を保留して人に戻してください")
+                raise ValueError(f"試験のソースだけで判定資料の上限 {source_limit} 文字を超えました（{path} まで）。"
+                                 "独立検収を保留して人に戻してください")
             sources[path] = source
         payload["coverage_test_sources"] = sources
     if agreed != agreement:
@@ -176,9 +208,18 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
             raise ValueError("判定対象版が現在の履歴にありません")
         if not changed(old, head) - {f"{work}/{RECEIPT}", f"{work}/progress.md"}:
             candidate = old
-    payload = make_packet(git, changed, work, agreed, agreement, candidate, materials)
+    payload = make_packet(git, changed, work, agreed, agreement, candidate, materials,
+                          file_limit=FILE_DIFF_LIMIT, source_limit=MAX_PACKET)
     base_hash = digest(encode(payload))
     same = last and last["input_sha256"] == base_hash
+    if last and not same:
+        try:
+            earlier = make_packet(git, changed, work, agreed, agreement, candidate, materials,
+                                  file_limit=None, source_limit=EARLIER_MAX_PACKET)
+        except ValueError:
+            earlier = None
+        if earlier and last["input_sha256"] == digest(encode(earlier)):
+            payload, base_hash, same = earlier, last["input_sha256"], True
     previous = (rows[-2] if len(rows) > 1 else None) if same else last
     followup = previous and previous["agreement"] == agreement and previous["result"]["verdict"] == "hold"
     scope_text = payload["materials"][f"{work}/scope.md"]
@@ -224,8 +265,9 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
     if use_ids:
         payload["criteria"] = choices
     packet = encode(payload)
-    if len(packet.encode()) > MAX_PACKET:
-        raise ValueError("判定資料が送信上限を超えました。独立検収を保留して人に戻してください")
+    if not same and len(packet) > MAX_PACKET:
+        raise ValueError(f"判定資料が {len(packet)} 文字で、送信上限 {MAX_PACKET} 文字を超えました。"
+                         f"大きい項目: {largest_parts(payload)}。独立検収を保留して人に戻してください")
     # A receipt keeps the transport that produced it, including the removed ones.
     backend = last.get("backend", "responses") if last and last["agreement"] == agreement else "responses"
     if backend != "responses" and not same:
@@ -252,6 +294,13 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
             raise ValueError("現在の版・証拠に対応する decision.json を生成して commit してください")
     elif send is None:
         print(packet)
+        if len(packet) > PACKET_NOTICE:
+            print(f"判定資料が {len(packet)} 文字あります（目安 {PACKET_NOTICE} 文字、上限 {MAX_PACKET} 文字）。"
+                  f"大きい項目: {largest_parts(payload)}", file=sys.stderr)
+        omitted = re.findall(r"(?m)^diff --git a/(.*) b/.*\n差分 \d+ 文字を省略", payload["diff"])
+        if omitted:
+            print(f"差分が {FILE_DIFF_LIMIT} 文字を超える {len(omitted)} ファイルは、行数だけを送ります: "
+                  + "、".join(omitted), file=sys.stderr)
         print(f"{backend} / {model} / {EFFORT}。資料を確認後、同じコマンドに --send {signature} を付けて実行", file=sys.stderr)
         return
     elif send != signature:

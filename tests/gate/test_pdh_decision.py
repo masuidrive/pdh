@@ -321,6 +321,70 @@ def judge(packet, criteria):
         self.submit()
         self.gate("ready")
 
+    def add_generated_file(self, lines):
+        self.write("dist/worker.mjs", "".join(f"export const v{i} = {i};\n" for i in range(lines)))
+        self.commit("Build the bundle")
+        self.refresh_evidence()
+
+    def test_large_file_diff_is_sent_as_line_counts(self):
+        self.prepare()
+        self.write("small.txt", "kept in full\n")
+        self.add_generated_file(2000)
+        preview = self.decision()
+        diff = json.loads(preview.stdout)["diff"]
+        self.assertIn("diff --git a/dist/worker.mjs b/dist/worker.mjs\n差分 ", diff)
+        self.assertIn("（追加 2000 行、削除 0 行）", diff)
+        self.assertNotIn("export const v1999", diff)
+        self.assertIn("+kept in full", diff)
+        self.assertIn("dist/worker.mjs", preview.stderr)
+        self.submit()
+        self.gate("ready")
+        self.assertEqual(self.calls(), ["sent"])
+
+    def test_receipt_saved_with_the_full_diff_is_still_verified(self):
+        import pdh_decision
+        self.prepare()
+        self.add_generated_file(2000)
+
+        def git(*args):
+            return subprocess.run(
+                ["git", "--literal-pathspecs", *args], cwd=self.repo, check=True, capture_output=True,
+            ).stdout
+
+        def changed(old, new):
+            return set(git("diff", "--name-only", old, new).decode().splitlines())
+
+        def review(send=None):
+            out, err = StringIO(), StringIO()
+            verdict = {"verdict": "present", "criterion": "C1", "reason": "結果が表示された", "next": "承認を依頼する"}
+            with (redirect_stdout(out), redirect_stderr(err), patch.object(pdh_decision, "FILE_DIFF_LIMIT", 10**9),
+                  patch.object(pdh_decision, "judge",
+                               lambda packet, criteria: {**verdict, "criterion": criteria["C1"]})):
+                pdh_decision.review("decision", self.repo, self.ticket, self.agreed, self.agreed,
+                                    self.git("rev-parse", "HEAD"), {fixture.CRITERION}, send,
+                                    git, changed, lambda: None)
+            return out.getvalue(), err.getvalue()
+
+        preview, diagnostic = review()
+        self.assertIn("export const v1999", json.loads(preview)["diff"])
+        review(re.search(r"--send ([0-9a-f]{64})", diagnostic)[1])
+        self.commit("Record judgment made before the diff limit")
+        self.gate("ready")
+        self.assertEqual(self.calls(), [])
+
+    def test_oversized_packet_names_its_largest_parts(self):
+        self.prepare()
+        # Each diff stays under the per-file limit, so none is replaced by its line counts.
+        for index in range(20):
+            self.write(f"generated/part{index:02}.txt", "".join(f"row {i:05}\n" for i in range(1500)))
+        self.commit("Add many files under the per-file limit")
+        self.refresh_evidence()
+        message = self.decision(success=False).stderr
+        self.assertIn("送信上限 300000 文字を超えました", message)
+        self.assertIn("generated/part19.txt の差分（", message)
+        self.assertNotIn("行数だけを送ります", message)
+        self.assertEqual(self.calls(), [])
+
     def test_api_is_the_only_transport(self):
         self.prepare()
         default_hash = self.preview()
