@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 has_judge() {
-    git cat-file -e "$1:pdh/scripts/pdh_judge_codex.py" 2>/dev/null ||
+    git cat-file -e "$1:pdh/scripts/pdh_judge_api.py" 2>/dev/null ||
+        git cat-file -e "$1:pdh/scripts/pdh_judge_codex.py" 2>/dev/null ||
         git cat-file -e "$1:scripts/pdh_judge_codex.py" 2>/dev/null
 }
 

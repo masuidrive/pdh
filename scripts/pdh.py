@@ -296,7 +296,7 @@ def check_evidence(path, scope, head, allowed, agreement, work=None):
     check_counterexample(*counterexample, head, allowed, agreement, work)
 
 
-def run(command, work, agreed, send=None, backend=None):
+def run(command, work, agreed, send=None):
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
@@ -339,8 +339,10 @@ def run(command, work, agreed, send=None, backend=None):
             if check_tree(work, agreed)[0] != head:
                 raise GateError("HEAD changed during readiness validation")
             named_ticket = ticket_tests_prefix(work) is not None
-            standard_review = named_ticket and tracked_at(agreed, f"{SCRIPTS}/pdh_judge_codex.py",
-                                                          "scripts/pdh_judge_codex.py")
+            # The judge files mark an agreement made after independent acceptance became standard.
+            standard_review = named_ticket and tracked_at(
+                agreed, f"{SCRIPTS}/pdh_judge_api.py", f"{SCRIPTS}/pdh_judge_codex.py",
+                "scripts/pdh_judge_codex.py")
             selected_review = "## 独立検収" in (directory / "scope.md").read_text(encoding="utf-8").splitlines()
             if command == "decision" and not (standard_review or selected_review):
                 raise GateError("以前のチケットで独立検収を使うには scope.md の再合意が必要です")
@@ -353,7 +355,7 @@ def run(command, work, agreed, send=None, backend=None):
                         raise GateError("HEAD changed during independent review")
 
                 pdh_decision.review(command, ROOT, work, agreed, agreement, head, scope,
-                                    send, git, changed_paths, stable, backend, coverage=coverage)
+                                    send, git, changed_paths, stable, coverage=coverage)
                 if command == "decision":
                     return
                 stable()
@@ -368,12 +370,12 @@ def main():
     parser.add_argument("work")
     parser.add_argument("agreed")
     parser.add_argument("--send", metavar="SHA256", help="send the previewed decision packet")
-    parser.add_argument("--backend", choices=("codex", "responses", "claude"), help="select the first judge transport")
+    parser.add_argument("--backend", choices=("responses",), help="accepted for older instructions; the API is the only transport")
     args = parser.parse_args()
     if (args.send is not None or args.backend) and args.command != "decision":
         parser.error("--send and --backend are valid only for decision")
     try:
-        run(args.command, args.work, args.agreed, args.send, args.backend)
+        run(args.command, args.work, args.agreed, args.send)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         print(f"pdh: {error}", file=sys.stderr)
         return 1

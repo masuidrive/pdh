@@ -1,7 +1,6 @@
 """Build and verify one ticket's independent acceptance review."""
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 import sys
@@ -13,6 +12,8 @@ from pdh_judge_api import (EFFORT, INSTRUCTIONS, MODEL, VERDICT_SCHEMA,
 RECEIPT = "decision.json"
 LIMITS = "docs/known-limits.md"
 MAX_PACKET = 900_000
+# Receipts from the removed CLI transports stay verifiable; new requests use the API only.
+RETIRED_MODELS = {"codex": MODEL, "claude": "claude-opus-5-5"}
 COVERAGE_MATRIX = "tests/coverage.tsv"
 COVERAGE_RESULTS = "coverage-results.json"
 
@@ -160,7 +161,7 @@ def save_receipt(path, rows, row):
 
 
 def review(command, root, work, agreed, agreement, head, scope, send, git, changed, check_stable,
-           backend=None, *, coverage=False):
+           *, coverage=False):
     directory = root / work
     path = directory / RECEIPT
     materials = committed_materials(root, work, head, git, coverage)
@@ -225,17 +226,12 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
     packet = encode(payload)
     if len(packet.encode()) > MAX_PACKET:
         raise ValueError("判定資料が送信上限を超えました。独立検収を保留して人に戻してください")
-    # Keep the transport fixed for this agreement, including its one allowed recheck.
-    if last and last["agreement"] == agreement:
-        recorded = last.get("backend", "responses")
-        if backend and backend != recorded:
-            raise ValueError("同じ合意の判定方式は変更できません")
-        backend = recorded
-    backend = backend or ("claude" if os.environ.get("CLAUDECODE") == "1" else "codex")
-    if backend == "claude":
-        from pdh_judge_claude import MODEL as model
-    else:
-        model = MODEL
+    # A receipt keeps the transport that produced it, including the removed ones.
+    backend = last.get("backend", "responses") if last and last["agreement"] == agreement else "responses"
+    if backend != "responses" and not same:
+        raise ValueError(f"この合意の検収は {backend} で始めましたが、その方式は廃止されました。"
+                         "検収条件を再合意してから検収してください")
+    model = RETIRED_MODELS.get(backend, MODEL)
     instructions = packet_instructions(packet) if use_ids else INSTRUCTIONS
     request = {"model": model, "instructions": instructions, "packet": packet}
     if not (same and "backend" not in last):
@@ -256,19 +252,12 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
             raise ValueError("現在の版・証拠に対応する decision.json を生成して commit してください")
     elif send is None:
         print(packet)
-        print(f"{backend} / {model} / {EFFORT}。資料を確認後、同じコマンドに --backend {backend} --send {signature} を付けて実行", file=sys.stderr)
+        print(f"{backend} / {model} / {EFFORT}。資料を確認後、同じコマンドに --send {signature} を付けて実行", file=sys.stderr)
         return
     elif send != signature:
         raise ValueError("プレビューのハッシュと送信資料が一致しません")
     elif not same:
-        if backend == "codex":
-            from pdh_judge_codex import judge as judge_codex
-            result = validate(judge_codex(packet, choices))
-        elif backend == "claude":
-            from pdh_judge_claude import judge as judge_claude
-            result = validate(judge_claude(packet, choices))
-        else:
-            result = validate(judge(packet, choices))
+        result = validate(judge(packet, choices))
         if result["criterion"] not in scope:
             raise ValueError("判定が参照したACが scope.md の原文と一致しません")
         check_stable()

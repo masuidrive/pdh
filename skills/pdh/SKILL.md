@@ -110,7 +110,7 @@ flowchart TD
 **作業**　worktree で `WORK` をチケットの相対パス、`AGREED` を初回合意の完全 SHA として次の順で進める。
 
 1. `python3 pdh/scripts/pdh.py test "$WORK" "$AGREED"` で製品の `scripts/test-all.sh` を実行する。製品・application test・通常スイートの実行条件を変えたら最終候補で全体を1回通す。ticket test だけを追加・変更した場合は通常スイートの成功を使えるが、変更後の版での AC と反例の観察が要る。製品と独立した説明の修正として同じ結果を使えるファイルは `pdh/scripts/pdh-prose.txt` にある。
-2. `suite-pass` と検証・反例の記録を commit する。新しく合意したチケットは `bash pdh/scripts/pdh-ticket-ready.sh decision` で送信資料を確認し、同じコマンドに `--send <表示されたハッシュ>` を付けて判定を取得する。Claude 単独はプレビュー・送信とも `--backend claude`、Codex 単独と混成は `--backend codex` を使う。macOS で正式検収する場合は最初のプレビューから `--backend responses` を選び、OpenAI API キーを用意する。検収者は実装の会話を引き継がない。[独立検収の操作手順](../../USAGE.md#独立検収)
+2. `suite-pass` と検証・反例の記録を commit する。新しく合意したチケットは `bash pdh/scripts/pdh-ticket-ready.sh decision` で送信資料を確認し、同じコマンドに `--send <表示されたハッシュ>` を付けて判定を取得する。判定は OpenAI の API で取るので、環境変数 `OPENAI_API_KEY` を用意する。検収者は実装の会話を引き継がない。[独立検収の操作手順](../../USAGE.md#独立検収)
 3. 判定を commit し、`python3 pdh/scripts/pdh.py ready "$WORK" "$AGREED"` を実行する。導入前に合意したチケットは当時の検収条件に従う。
 
 **成果物**　`suite-pass` は全体試験に通った版、`decision.json` は正式検収の判定と理由を示す。`ready` は記録が合意と候補版に対応しているかを確かめる。
