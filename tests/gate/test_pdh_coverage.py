@@ -78,6 +78,14 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         return self.cli("collect", self.ticket, "--source", self.source, "--", sys.executable,
                         self.source, "{junit}", *options, **kw)
 
+    def test_vitest_runner_must_disable_retry(self):
+        refused = "add --retry=0"
+        self.assertIn(refused, self.cli("collect", self.ticket, "--source", self.source, "--", "node_modules/.bin/vitest", "run",
+                                        "--outputFile={junit}", ok=False))
+        for flag in (["--retry=0"], ["--retry", "0"]):
+            self.assertNotIn(refused, self.cli("collect", self.ticket, "--source", self.source, "--", "node_modules/.bin/vitest", "run",
+                                               *flag, "--outputFile={junit}", ok=False))
+
     def test_run_before_mapping_then_add_only_missing_probe(self):
         self.write(self.matrix, self.header)
         self.write(self.ticket + "/tests/helper.feature", "Feature: refresh\n")
@@ -134,6 +142,8 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         for xml in ('<testcase name="case"><skipped/></testcase>',
                     '<testcase name="case"><error/></testcase>',
                     '<testcase name="case"><failure/></testcase>',
+                    '<testcase name="case"><flakyFailure/></testcase>',
+                    '<testcase name="case"><rerunFailure/></testcase>',
                     '<testcase name="case" status="notrun"/>',
                     '<testcase name="case"/><testcase name="case"/>',
                     '<testcase name="case-longer"/>'):

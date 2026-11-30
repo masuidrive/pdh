@@ -108,7 +108,8 @@ def case_name(case):
 def passed_case(case, test):
     if (case.tag != "testcase" or case_name(case) != test or not case.get("name")
             or case.get("status", "").lower() in {"notrun", "disabled", "skipped", "failed", "error"}
-            or any(child.tag in {"skipped", "failure", "error"} for child in case)):
+            or any(child.tag in {"skipped", "failure", "error", "flakyFailure", "flakyError",
+                                 "rerunFailure", "rerunError"} for child in case)):
         raise ValueError(f"{test}: expected one executed, passing JUnit testcase")
     return ET.tostring(ET.Element("testcase", {k: case.attrib[k] for k in ("classname", "name")
                                                if k in case.attrib}), encoding="unicode")
@@ -176,6 +177,11 @@ def journal_path(work):
 def collect(args, runner, head, observed, recorded, persist):
     if not runner or not any("{junit}" in arg for arg in runner):
         raise ValueError("the runner command must include its {junit} output path")
+    # vitest writes a test that passed on retry as a plain pass; a config-level retry
+    # is the only one the command line can turn off.
+    if (any(Path(arg).name == "vitest" for arg in runner) and "--retry=0" not in runner
+            and ("--retry", "0") not in zip(runner, runner[1:])):
+        raise ValueError("vitest does not report retried tests in JUnit: add --retry=0 to the runner command")
     for source in args.source:
         read_source(pdh.git, head, source, args.work)
     # Identical invocations replace their previous batch. Filtered commands replace only
