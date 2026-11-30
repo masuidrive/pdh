@@ -72,24 +72,19 @@ Start with this plan and adapt the middle to the user's request:
    made and how, from `github_bot.close`
 6. Write final report to `/tmp/agent-result.md`
 
-### PDH mode add-ons (when `product-brief.md` + `tickets/` exist)
+### PDH mode add-on (when `product-brief.md` + `tickets/` exist)
 
-`pdh-verify` (PDH-verify) enforces a **Report ↔ reality contract**: the
-final report can only claim `VERIFIED` / `PASS` / `[x] AC1` for things that
-already exist as **committed** state in the ticket file and its note (the paths
-`ticket.sh start` / `restore` prints as `ticket:` / `note:`) at the time the report is written. The
-report is a *view* of state, never a *creation* of it.
+The final report is a *view* of the ticket records, never a place where state
+is created. A claim that a completion criterion was confirmed must already
+exist as a **committed** line in the ticket's `evidence.md` (and `checklist.md`,
+`suite-pass`, `decision.json` for what they record — see `pdh/USAGE.md`).
 
-To make that contract trackable in the plan, insert these THREE steps
-**before** "Write final report":
+Insert this step **before** "Write final report":
 
-- `Update ticket AC checkboxes ([x]) in the ticket file`
-- `Update note process checklist ([x]) in the note file`
-- `Commit ticket + note changes and push`
+- `Commit the ticket records that back the report, and push`
 
-Do NOT mark any of those three `completed` until the corresponding file
-edit / `git status --porcelain tickets/` empty / push has actually
-happened — verify with `Read` and `git status` between transitions.
+Do NOT mark it `completed` until `git status --porcelain tickets/` is empty
+and the push has actually happened.
 
 ### Before marking "Write final report" completed (self-check)
 
@@ -99,14 +94,12 @@ before posting:
 1. The plan you got from your most recent `update_plan` call shows every
    step except the final-report step as `completed`.
 2. **(PDH mode)** `git status --porcelain tickets/` returns empty (no
-   uncommitted ticket / note edits).
-3. **(PDH mode)** For every `VERIFIED` / `PASS` / `達成` / `[x] AC<N>`
-   claim you are about to write, the backing line exists in the ticket
-   / note on the current HEAD. Sanity check:
-   `git grep -n "\[x\] AC" <ticket file>` should list the
-   same ACs you claim. If a claim has no backing line, **do not write
-   the claim** — fix the file first, or downgrade the claim to
-   `pending` / `NOT VERIFIED` with a reason.
+   uncommitted ticket records).
+3. **(PDH mode)** For every `確認した` / `PASS` / `達成` claim about a completion
+   criterion that you are about to write, the backing line exists in the
+   ticket's `evidence.md` on the current HEAD. If a claim has no backing
+   line, **do not write the claim** — record the observation first, or
+   downgrade the claim to `NOT VERIFIED` with a reason.
 
 ### Fallback if `update_plan` is unavailable
 
@@ -121,8 +114,8 @@ applies — read the plan file back to verify state, do not rely on memory.
 You cannot pause mid-run. Pick the most reasonable default, proceed, and record
 the assumption. Put any questions for the user where `system.md` "Final Report
 Format" puts what the reader must do — right after the summary, not at the
-bottom — as concrete numbered options. ⚠ In PDH mode, `_issue.md` A0 (ask before
-opening a ticket) and the human gates override "proceed": there you stop and ask. The user will
+bottom — as concrete numbered options. ⚠ In PDH mode, `_issue.md` (ask before
+opening a ticket) and `_pdh.md` 「必ず止まって、Issue で聞く所」 override "proceed": there you stop and ask. The user will
 reply with another 🤖 comment, and the next run continues from there.
 
 Only stop early (write the report and finish) if proceeding would clearly produce
@@ -135,7 +128,7 @@ the wrong result — e.g. the request is impossible, unsafe, or contradicts itse
 
 ## Constraints
 
-- **This run is a single `codex exec` session.** When you send your final message, the run ends. Nothing wakes you up later, and anything still running in the background is killed. Never finish while a worker, reviewer, test run or other process you started is still running, or while work remains; wait for it with a command that blocks until it finishes. Finish only when `/tmp/agent-result.md` describes the finished state of this run.
+- **This run is a single `codex exec` session.** When you send your final message, the run ends. Nothing wakes you up later, and anything still running in the background is killed. Never finish while a subagent, test run or other process you started is still running, or while work remains; wait for it with a command that blocks until it finishes. Finish only when `/tmp/agent-result.md` describes the finished state of this run.
 - Do not commit half-finished or placeholder code; keep tests green at each commit.
 - Do not touch files outside the scope of the request.
 - Do not log or echo secrets/tokens.

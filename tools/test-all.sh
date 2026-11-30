@@ -11,7 +11,6 @@ bash tools/fast-checks.sh
 FORCE_COLOR=3 bash tools/fast-checks.sh
 python3 tools/check-links.py
 bash tools/check-github-bot.sh
-bash tools/test-pdh-hooks-awaiting.sh
 bash tools/test-bot-attachments.sh
 bash tools/test-distributed-scripts.sh
 while IFS= read -r -d '' script; do

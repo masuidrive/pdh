@@ -24,7 +24,7 @@ exclude_runner_markers() {
   exclude_file=$(git rev-parse --git-path info/exclude) || return 1
   mkdir -p "$(dirname "$exclude_file")" || return 1
   touch "$exclude_file" || return 1
-  for marker in /.coding-bot-task-progress /.coding-bot-reported /.coding-bot-notify; do
+  for marker in /.coding-bot-task-progress /.coding-bot-reported /.coding-bot-notify /.coding-bot-decision-preview; do
     grep -qxF "$marker" "$exclude_file" || printf '%s\n' "$marker" >> "$exclude_file" || return 1
   done
 }
@@ -50,109 +50,22 @@ install_pdh_pre_push_hook() {
     python3 "$SCRIPT_DIR/pr-instruction-scope.py" install "$BRANCH_NAME" "$HEAD_SHA" "$PR_ALLOWED_PATHS" || return $?
     return 0
   fi
-  [ -f scripts/check-pdh-ticket.sh ] || return 0
+  # PDH のリポジトリでは、人の確認が要る操作（完了条件の合意・close）を、確認に出す前の版で
+  # している push を断る。数え方は pdh-hooks.sh の gate にある。
+  [ -f "$SCRIPT_DIR/pdh-hooks.sh" ] && [ -f product-brief.md ] && [ -d tickets ] || return 0
+  [ -n "${CODING_BOT_START_SHA:-}" ] || return 0
   mkdir -p "$hooks_dir" || return 1
   hook_temp=$(mktemp "$hooks_dir/.pre-push.XXXXXX") || return 1
-  if ! cat > "$hook_temp" <<'PDH_PRE_PUSH'
+  if ! cat > "$hook_temp" <<PDH_PRE_PUSH
 #!/usr/bin/env bash
 # coding-bot-pdh-pre-push
-set -euo pipefail
-# Git's hook environment can pin commands to the pushing checkout's index/HEAD.
-repo_root=$(git rev-parse --show-toplevel)
-cd "$repo_root"
-unset $(git rev-parse --local-env-vars)
-temp_dir=''
-cleanup() { if [ -n "$temp_dir" ]; then git worktree remove --force "$temp_dir/tree" >/dev/null 2>&1 || true; rm -rf "$temp_dir"; fi; }
-trap cleanup EXIT
-trap 'exit 1' HUP INT TERM
-diagnostics() {
-  # Keep each missing item under its headline; line shifts are not new failures.
-  awk '
-    # 通過の行は検査を足すたびに文言が変わるので、末尾だけで見分ける。
-    /^check-pdh-ticket: FAILED$/ ||
-    /^check-pdh-ticket: .*の検査を通過$/ {
-      headline=""; next
-    }
-    /^check-pdh-ticket:/ { headline=$0; print; next }
-    headline && NF {
-      sub(/^[[:space:]]*/, ""); sub(/[[:space:]]*$/, "")
-      print headline " | " $0
-    }
-  ' "$1" \
-    | sed -E 's@([^[:space:]:]*/[^[:space:]:]+|[^[:space:]:]+\.[^[:space:]:]+):[0-9]+(:|[[:space:]]|$)@\1\2@g' \
-    | LC_ALL=C sort -u
-  }
-while read -r local_ref local_sha remote_ref remote_sha; do
-  [[ "$local_sha" =~ ^0+$ ]] && continue
-  push_branch=''
-  case "$remote_ref" in
-    refs/heads/*) push_branch=${remote_ref#refs/heads/} ;;
-  esac
-  temp_dir=$(mktemp -d)
-  git worktree add --quiet --detach "$temp_dir/tree" "$local_sha" </dev/null
-  if [ ! -f "$temp_dir/tree/scripts/check-pdh-ticket.sh" ]; then
-    cleanup
-    temp_dir=''
-    continue
-  fi
-  # Resolve from the pushed tree, as the checker does. Base destinations have
-  # no ticket branch to check, even when local base work is ahead of origin.
-  base_ref=$(
-    cd "$temp_dir/tree" || exit 1
-    if [ -f scripts/pdh-review-range.sh ]; then
-      source scripts/pdh-review-range.sh || exit 1
-      pdh_review_base_tip || exit 1
-    fi
-    printf '%s\n' "${pdh_review_base:-origin/HEAD}"
-  ) || base_ref=''
-  base_branch=${GITHUB_BASE_REF:-$base_ref}
-  if [ "$base_branch" = origin/HEAD ]; then
-    base_branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base_branch=''
-  fi
-  base_branch=${base_branch#origin/}
-  if [ -n "$base_branch" ] && [ "$remote_ref" = "refs/heads/$base_branch" ]; then
-    cleanup
-    temp_dir=''
-    continue
-  fi
-  # Shared refs and the inherited GITHUB_BASE_REF preserve pdh_review_base_tip.
-  # Preserve ticket ownership when check-pdh-ticket runs with a detached HEAD.
-  if (cd "$temp_dir/tree" && GITHUB_HEAD_REF="$push_branch" \
-      bash scripts/check-pdh-ticket.sh --require-branch-ticket "$base_ref" </dev/null) > "$temp_dir/push-check.log" 2>&1; then
-    cat "$temp_dir/push-check.log"
-  else
-    cat "$temp_dir/push-check.log" >&2
-    if merge_base=$(git merge-base "$local_sha" "$base_ref") && \
-       [ "$merge_base" != "$local_sha" ] && \
-       git -C "$temp_dir/tree" checkout --quiet --detach "$merge_base" </dev/null; then
-      if [ -f "$temp_dir/tree/scripts/check-pdh-ticket.sh" ]; then
-        base_status=0
-        (cd "$temp_dir/tree" && GITHUB_HEAD_REF="$push_branch" \
-          bash scripts/check-pdh-ticket.sh </dev/null) > "$temp_dir/base-check.log" 2>&1 || base_status=$?
-        cat "$temp_dir/base-check.log" >&2
-        diagnostics "$temp_dir/push-check.log" > "$temp_dir/push-diagnostics"
-        diagnostics "$temp_dir/base-check.log" > "$temp_dir/base-diagnostics"
-        LC_ALL=C comm -23 "$temp_dir/push-diagnostics" "$temp_dir/base-diagnostics" > "$temp_dir/new-diagnostics"
-        if [ "$base_status" -ne 0 ] && [ "$base_status" -ne 127 ] && \
-           [ -s "$temp_dir/push-diagnostics" ] && [ ! -s "$temp_dir/new-diagnostics" ]; then
-          echo 'coding-bot: warning: pre-existing failure on the base branch; allowing push' >&2
-          cleanup
-          temp_dir=''
-          continue
-        fi
-        if [ -s "$temp_dir/new-diagnostics" ]; then
-          echo 'coding-bot: new diagnostics:' >&2
-          cat "$temp_dir/new-diagnostics" >&2
-        fi
-      else
-        echo 'coding-bot: base checker is missing; no pre-existing failure allowance' >&2
-      fi
-    fi
-    echo 'coding-bot: push refused; fix the ticket/note in a new commit and push again. Do not use --no-verify.' >&2
+while read -r _ local_sha _ _; do
+  case "\$local_sha" in *[!0]*) ;; *) continue ;; esac
+  if ! bash $(printf '%q' "$SCRIPT_DIR/pdh-hooks.sh") gate $(printf '%q' "$CODING_BOT_START_SHA") "\$local_sha" push $(printf '%q' "${TRUSTED_LINKED_ISSUE:-$ISSUE_NUMBER}") >&2; then
+    echo 'coding-bot: push を断りました。上の操作は、人に確かめてもらう前の版でしています。' >&2
+    echo 'coding-bot: 新しい commit で取り消してから（「初回合意」の行を消す、./ticket.sh reopen で done から戻す、default branch への merge は push せずに捨てる）、最終レポートで人に確かめ、次の run でやり直してください。--no-verify は使わないでください。' >&2
     exit 1
   fi
-  cleanup
-  temp_dir=''
 done
 PDH_PRE_PUSH
   then
@@ -191,7 +104,7 @@ save_unpushed_commits() {
     echo "coding-bot: saved unpushed commits for $BRANCH_NAME"
     # Keep the warning when PR lookup fails; only a confirmed absence suppresses it.
     if ! open_pr=$(gh pr list --head "$BRANCH_NAME" --state open --json number -q '.[0].number') || [ -n "$open_pr" ]; then
-      RUNNER_PUSH_NOTE='⚠ agent が push していなかった commit を、ticket の検査を通さずに push しました。PR の CI が赤くなることがあります。'
+      RUNNER_PUSH_NOTE='⚠ agent が push していなかった commit を、push 前の検査を通さずに push しました。PR の CI が赤くなることがあります。'
     fi
   else
     echo 'Warning: failed to save unpushed commits' >&2
@@ -880,10 +793,9 @@ else
   append_prompt "$SCRIPT_DIR/_issue.md"
 fi
 
-# _github-issue.md も prompt に連結し、コメントの規則を必ず届ける。
+# PDH のリポジトリでは、bot だけの補足（_pdh.md）を必ず届ける。進め方は pdh/skills/pdh/SKILL.md にある。
 if [ -z "${PR_INSTRUCTION:-}" ] && [ -f product-brief.md ] && [ -d tickets ]; then
   append_prompt "$SCRIPT_DIR/_pdh.md"
-  append_prompt "$SCRIPT_DIR/_github-issue.md"
 fi
 
 # 通常の PR の draft / 早期 push 手順より優先する指示を最後に渡す。
@@ -959,6 +871,10 @@ ENVIRONMENT_SECTION=""
   [ -n "$_keys" ] || _keys=" （1 つも無い）"
   _pat="無し（PR の CI が承認待ちで止まる）"
   [ -n "${CODING_BOT_GH_PAT:-}" ] && _pat="有り"
+  # 独立検収（pdh-ticket-ready.sh decision）は OPENAI_API_KEY で OpenAI に資料を送る。
+  if [ -z "${OPENAI_API_KEY:-}" ]; then _decision="送れない（OPENAI_API_KEY が無い）"
+  elif [ "${CODING_BOT_PDH_DECISION_SEND:-ask}" = auto ]; then _decision="auto（資料を自分で確かめて送る）"
+  else _decision="ask（送る前に Issue で人に確かめる）"; fi
   ENVIRONMENT_SECTION="
 <environment>
 この run で使えるもの（走り出す前に調べた値である。⚠ **これを前提に計画を立てること。**
@@ -970,6 +886,7 @@ Incomplete のテンプレで category `blocker` として、何が無くて何�
 - ブラウザ: $_browser
 - provider の鍵:$_keys
 - CODING_BOT_GH_PAT: $_pat
+- 独立検収の送信: $_decision
 - codex: $CODEX_AUTH_STATUS
 </environment>"
 } 2>/dev/null || true
@@ -1058,8 +975,8 @@ Rules:
 - **There is no reserve. Work until the deadline.** Do not stop early to
   keep a margin for yourself. Budget left unspent is budget wasted.
 - **Because there is no reserve, commit and push after every completed unit
-  of work** — one fix, one test that passes, one review round written into
-  the note. SIGKILL then costs you the unit in flight, not the run. ⚠ **Never
+  of work** — one fix, one test that passes, one observation written into
+  the ticket records. SIGKILL then costs you the unit in flight, not the run. ⚠ **Never
   hold finished work in the worktree while you start the next thing.** This
   bullet is what makes a zero reserve safe; without it a hard kill loses
   everything, which is why the reserve existed.
@@ -1071,7 +988,7 @@ Rules:
   expected runtime against \$REMAINING. If it would not finish before the
   deadline, run a scoped subset instead — the point is to spend the
   remaining time on something that completes, not to idle into the kill.
-  Record what you scoped down and why in the note / final report.
+  Record what you scoped down and why in the ticket's progress.md / final report.
 - **Never sit idle waiting for a long process to finish.** If something runs
   longer than expected, spend the wait on work you can commit, and keep the
   report current. ⚠ **Do not exit early just because the deadline is near** —
@@ -1091,6 +1008,9 @@ TASK_STATUS_FILE="/tmp/agent-tasks-$ISSUE_NUMBER.txt"         # タスク状態�
 # injected into the agent prompt; reuse them for the rest of the harness.
 TIMEOUT_VALUE=$RUN_TIMEOUT_SECONDS
 
+# run の開始時の版。pdh-hooks.sh の gate が、人に確かめてもらう版が先に push されていたかを数える基点にする。
+CI_AUTOFIX_START_SHA=$(git rev-parse HEAD)
+export CODING_BOT_START_SHA="$CI_AUTOFIX_START_SHA"
 if [ -n "${PR_INSTRUCTION:-}" ]; then
   install_pdh_pre_push_hook
 else
@@ -1098,7 +1018,6 @@ else
 fi
 
 # 実行（エンジン実装に委譲）。バックグラウンドで起動し ENGINE_PID をセットする。
-CI_AUTOFIX_START_SHA=$(git rev-parse HEAD)
 engine_run
 
 # engine 起動直後に待ち印を外す。終了後だけでは、run 中も人の番と表示される。
@@ -1161,8 +1080,8 @@ ${PLAN_SUMMARY}"
     fi
   fi
 
-  # PDH 側パッチ: AC の進み具合を計画要約の直後に出す（github-bot/pdh-hooks.sh。PDH mode のみ）。
-  # ⚠ AC の本当の状態は ticket.md にあるので、そこから読む。API は呼ばない。
+  # 完了条件の進み具合を計画要約の直後に出す（pdh-hooks.sh。PDH のリポジトリだけ）。
+  # 条件は scope.md、確かめた記録は evidence.md から読む。API は呼ばない。
   if [ -f "$SCRIPT_DIR/pdh-hooks.sh" ] && [ -f product-brief.md ] && [ -d tickets ]; then
     AC_BLOCK=$(bash "$SCRIPT_DIR/pdh-hooks.sh" progress "${TRUSTED_LINKED_ISSUE:-$ISSUE_NUMBER}" 2>/dev/null || true)
     if [ -n "$AC_BLOCK" ]; then
@@ -1521,7 +1440,7 @@ PYEOF
 ${IMG_NOTE}"
   fi
 
-  # PDH 側パッチ: 受け渡し経路（issue）の保証を runner が担う（github-bot/pdh-hooks.sh。PDH mode のみ。VENDOR.md）
+  # 待ち印・返事のしかた・gate を runner が担う（pdh-hooks.sh。PDH のリポジトリだけ）
   if [ -f "$SCRIPT_DIR/pdh-hooks.sh" ] && [ -f product-brief.md ] && [ -d tickets ]; then
     # ⚠ PR run では ISSUE_NUMBER は PR 番号。ticket は Issue 番号で探す
     # （名前 *-issue-<N> か frontmatter の branch: agent/issue-<N> / issue: <N>）。
@@ -1557,7 +1476,7 @@ else
   echo "❌ Task failed with exit code $ENGINE_EXIT_CODE"
 
   # ⚠ この経路では pdh-hooks の final が呼ばれない（成功側の中にしかない）。止まっていて人の手が
-  # 要るという意味は gate 停止と同じなので、失敗側からも awaiting-reply を付ける。
+  # 要るという意味は、人の返事を待つ停止と同じなので、失敗側からも awaiting-reply を付ける。
   if [ -f "$SCRIPT_DIR/pdh-hooks.sh" ] && [ -f product-brief.md ] && [ -d tickets ]; then
     bash "$SCRIPT_DIR/pdh-hooks.sh" failed "${TRUSTED_LINKED_ISSUE:-$ISSUE_NUMBER}" "$BRANCH_NAME" "$PROGRESS_COMMENT_ID" || true
   fi

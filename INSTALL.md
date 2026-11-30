@@ -30,11 +30,11 @@ git -C "$project" status --short
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 
-配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。この版のインストーラーは新規プロジェクトに bot を設定しない。導入済みの stage 版 bot の保守範囲と対応版は [bot のガイド](github-bot/INSTALL.md) にある。
+配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意、独立検収の資料の送信（既定）、完了の承認で止まって Issue で人に聞く。
 
 ## 既知の移行手順
 
-新しいチケットは `pdh` を使う。進行中の旧チケットは更新前のプロジェクトの worktree で完了する。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot が新たに作る Issue チケットも、この設定の `pre_close_command` で close する。[bot の手順](github-bot/INSTALL.md)
+新しいチケットは `pdh` を使う。進行中の旧チケットは更新前のプロジェクトの worktree で完了する。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot は stage 版の skill を前提にしていて、更新後の PDH では動かない。PDH の更新と同じ作業で bot も更新する。[stage 版の bot から更新する手順](github-bot/INSTALL.md#旧方式stage-版の-bot-から更新する)
 
 PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに上流の `main` から `ticket.sh` を取得して置き換える。取得できないときは、製品にある上流の `ticket.sh` をそのまま使う。無いか、以前の PDH が改変したものなら、導入を止めて取得のコマンドを表示する。`ticket.sh selfupdate` で先に更新してもよい。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、検収を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。独立検収を送信する前に `bash pdh/scripts/pdh-ticket-ready.sh decision` のプレビューを読み、外部へ送ってよい資料か確認する。最終的なcloseは対象の版への人の承認を得てから実行する。
 
@@ -44,4 +44,4 @@ PDHの次の更新も `pdh-update` を使う。インストーラーは実行の
 
 インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
 
-> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある4つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。旧版の bot が使っている入口と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。
+> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある4つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。GitHub coding-bot の入口（`.github/coding-bot/` と workflow）と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。
