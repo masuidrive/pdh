@@ -32,37 +32,41 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(cwd, "git", "commit", "-qm", message)
         return self.run_command(cwd, "git", "rev-parse", "HEAD").strip()
 
+    def make_base(self, temporary):
+        base = Path(temporary) / "base"
+        base.mkdir()
+        config = (ROOT / ".ticket-config.yaml").read_text(encoding="utf-8")
+        base_branch = re.search(r'^default_branch: "([^"]+)"$', config, re.M)[1]
+        self.run_command(base, "git", "init", "-qb", base_branch)
+        self.run_command(base, "git", "config", "user.name", "PDH Test")
+        self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
+        self.run_command(base, "git", "config", "commit.gpgsign", "false")
+        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py",
+                     "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_decision.py", "pdh/scripts/pdh_coverage.py",
+                     "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh-prose.txt",
+                     "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
+            target = base / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        shutil.copytree(ROOT / "pdh/checks", base / "pdh/checks")
+        self.write(base, ".ticket-config.yaml",
+                   config + 'post_start_command: "echo run >> .post-start"\n')
+        (base / "current_ticket").symlink_to((ROOT / "current_ticket").readlink())
+        self.write(base, ".git/info/exclude", ".post-start\n")
+        self.write(base, "product-brief.md", "# Brief\n")
+        self.write(base, "scripts/test-all.sh", "exit 0\n")
+        verdict = {"verdict": "present", "criterion": CRITERION,
+                   "reason": "結果が表示された", "next": "承認を依頼する"}
+        with (base / "pdh/scripts/pdh_judge_api.py").open("a", encoding="utf-8") as transport:
+            transport.write(f"\n\ndef judge(packet, criteria):\n    assert {CRITERION!r} in packet\n    return {verdict!r}\n")
+        self.commit(base, "Set up isolated PDH")
+        return base
+
     def test_ticket_worktree_restore_and_normal_close(self):
         temporary_root = ROOT / "tmp"
         temporary_root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
-            base = Path(temporary) / "base"
-            base.mkdir()
-            config = (ROOT / ".ticket-config.yaml").read_text(encoding="utf-8")
-            base_branch = re.search(r'^default_branch: "([^"]+)"$', config, re.M)[1]
-            self.run_command(base, "git", "init", "-qb", base_branch)
-            self.run_command(base, "git", "config", "user.name", "PDH Test")
-            self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
-            self.run_command(base, "git", "config", "commit.gpgsign", "false")
-            for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py",
-                         "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_decision.py", "pdh/scripts/pdh_coverage.py",
-                         "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh-prose.txt",
-                         "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
-                target = base / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(ROOT / name, target)
-            shutil.copytree(ROOT / "pdh/checks", base / "pdh/checks")
-            self.write(base, ".ticket-config.yaml",
-                       config + 'post_start_command: "echo run >> .post-start"\n')
-            (base / "current_ticket").symlink_to((ROOT / "current_ticket").readlink())
-            self.write(base, ".git/info/exclude", ".post-start\n")
-            self.write(base, "product-brief.md", "# Brief\n")
-            self.write(base, "scripts/test-all.sh", "exit 0\n")
-            verdict = {"verdict": "present", "criterion": CRITERION,
-                       "reason": "結果が表示された", "next": "承認を依頼する"}
-            with (base / "pdh/scripts/pdh_judge_api.py").open("a", encoding="utf-8") as transport:
-                transport.write(f"\n\ndef judge(packet, criteria):\n    assert {CRITERION!r} in packet\n    return {verdict!r}\n")
-            self.commit(base, "Set up isolated PDH")
+            base = self.make_base(temporary)
             self.run_command(base, "./ticket.sh", "new", "pdh-close",
                              "--created-at", "261125-120000")
             self.assertIn("[完了条件](scope.md)", (base / WORK / "ticket.md").read_text())
@@ -169,3 +173,65 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(base, "Lose the acceptance record")
             reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
             self.assertIn(f"{done}: decision.json", reported)
+
+    def test_bot_branch_ticket_and_close_without_merge(self):
+        # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,
+        # and closes it there with close --no-merge so that the move rides on the pull request.
+        name = "261125-120000-issue-7"
+        work = Path("tickets") / name
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
+            base = self.make_base(temporary)
+            # The installer puts the ticket links into the product's .gitignore.
+            with (base / ".gitignore").open("a", encoding="utf-8") as ignore:
+                ignore.write("/current-ticket\n/current-ticket.md\n/current-note.md\n")
+            self.commit(base, "Ignore the ticket links")
+            base_before = self.run_command(base, "git", "rev-parse", "HEAD")
+            bot = Path(temporary) / "bot"
+            self.run_command(base, "git", "worktree", "add", "-qb", "agent/issue-7", str(bot))
+            self.run_command(bot, "bash", "pdh/checks/ticket-name.sh", str(work))
+            self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
+                             "--branch", "agent/issue-7")
+            self.write(bot, work / "scope.md", f"## 独立検収\n- {CRITERION}\n")
+            agreed = self.commit(bot, "Propose the scope")
+            self.write(bot, work / "progress.md", f"- 初回合意 | {agreed}\n")
+            self.commit(bot, "Record original agreement SHA")
+            self.run_command(bot, "./ticket.sh", "start", name)
+            worktrees = self.run_command(base, "git", "worktree", "list", "--porcelain")
+            self.assertEqual(worktrees.count("worktree "), 2, worktrees)
+            self.assertEqual(self.run_command(bot, "git", "branch", "--show-current").strip(), "agent/issue-7")
+            self.assertTrue((bot / "current_ticket").is_dir())
+
+            revision = self.run_command(bot, "git", "rev-parse", "HEAD").strip()
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "test", str(work), agreed)
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(work),
+                             "一覧の表示", "一覧に結果の名前が表示された")
+            self.write(bot, work / "tests/coverage.tsv",
+                       "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
+            self.commit(bot, "Map the observed result to the agreement")
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
+            self.write(bot, work / "evidence.md",
+                       f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
+                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n")
+            self.write(bot, work / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
+            self.commit(bot, "Record observations")
+
+            # The bot shows this hash to a person and sends in a later run: the same
+            # commit must give the same hash.
+            def preview():
+                output = self.run_command(bot, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision")
+                return re.search(r"--send ([a-f0-9]{64})", output)[1]
+            signature = preview()
+            self.assertEqual(preview(), signature)
+            self.run_command(bot, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", "--send", signature)
+            self.commit(bot, "Record independent acceptance")
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
+            self.write(bot, work / "progress.md",
+                       f"- 初回合意 | {agreed}\n- 完了承認 | PR の Merge で受ける | テスト用\n")
+            self.commit(bot, "Record how the approval is taken")
+            closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
+            self.assertIn("Evidence and full suite recorded", closed)
+            self.assertTrue((bot / "tickets/done" / name / "decision.json").is_file())
+            self.assertFalse((bot / work).exists())
+            self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)

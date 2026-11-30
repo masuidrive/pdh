@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# smoke-github-bot.sh — github-bot 層を実 repo で 1 ticket ぶん実走し、受け渡しの保証を外から確かめる。
+# smoke-github-bot.sh — coding-bot を実際のリポジトリで 1 チケットぶん動かし、人に聞いて止まる所を外から確かめる。
 #
-# open → 実装前 gate → 承認 → 実装〜close gate → close 承認 → PR → merge → 🤖 → issue close の順に
-# 人間役を自動で演じ、各 run の後に次を assert する:
-#   - 実装前 gate: progress.md がある / note の Checklist に «発行先:» 付き未了行 / ラベル PDH-ticket-human-review / 承認導線
-#   - close gate:  待ち行が [x] と新しい待ち行 / progress に削除行なし / ラベル PDH-human-review / 承認導線
-#   - close 承認後（既定 merge）: PR を作らず issue CLOSED、main に tickets/done/<name>/progress.md
-#   - SMOKE_CLOSE=pr: PR が Refs #N / done の移動を含む → merge → 🤖 → issue CLOSED
-#   - SMOKE_CLOSE=pr-merge: PR が done の移動を含み待ち印は PR だけ → 閉じると Issue へ戻る → 開き直して merge → issue CLOSED
-#     （.ticket-config.yaml の github_bot.close は対象 repo 側で合わせておく）
+# 起票 → 完了条件の合意で停止 → 承認 → 実装〜検収 →（ask なら独立検収の送信で停止 → 承認）→ 完了の承認で停止
+# → 承認（pr-merge は Merge）→ Issue を閉じる、の順に人の役を演じ、各 run の後に次を確かめる:
+#   - 合意の前: scope.md に完了条件がある / progress.md に「初回合意」が無い / Issue に待ち印 / 返事の例がある
+#   - 完了の承認の前: 「初回合意」と decision.json がある / Issue は開いたまま / 待ち印
+#   - 承認のあと（既定 merge）: PR を作らず Issue が CLOSED、main に tickets/done/<名前>/decision.json
+#   - SMOKE_CLOSE=pr: PR が Refs #N と done への移動を含む → merge → 🤖 → Issue CLOSED
+#   - SMOKE_CLOSE=pr-merge: PR が done への移動を含み待ち印は PR だけ → 閉じると Issue へ戻る → 開き直して merge → Issue CLOSED
+#     （.ticket-config.yaml の github_bot.close は対象のリポジトリで合わせておく）
 #
-# Actions の分数と時間（engine により 30〜60 分）を使うので test-all.sh には入れない。
+# 対象のリポジトリには PDH と bot が導入済みで、secret CODING_BOT_OPENAI_API_KEY があること。
+# Actions の分数と時間（engine により 30〜60 分）を使い、OpenAI へ検収の資料を送るので、test-all.sh には入れない。
 # usage: tools/smoke-github-bot.sh <owner/repo> <claude|codex> [title-suffix]
-# 依存: gh（対象 repo に issues/PR の write）。engine 変数を書き換えるので、終了時に元へ戻す。
+# 依存: gh（対象のリポジトリに issues/PR の write）。engine 変数を書き換えるので、終了時に元へ戻す。
 set -uo pipefail
 R="${1:?owner/repo}"; ENGINE="${2:?claude|codex}"; SUFFIX="${3:-$(date -u +%H%M)}"
 fail=0; ok() { printf '  PASS %s\n' "$*"; }; ng() { printf '  FAIL %s\n' "$*"; fail=1; }
@@ -31,8 +32,6 @@ wait_run() {  # $1: after-timestamp → run id を返し、完了まで待つ
 }
 file_on() { gh api "repos/$R/contents/$2?ref=$1" -q .content 2>/dev/null | base64 -d 2>/dev/null; }
 labels() { gh issue view "$N" --repo "$R" --json labels -q '[.labels[].name]|join(",")'; }
-# stage ラベルは 1 つだけ。待ち印（awaiting-reply）は stage とは別に見る。
-stage_is() { [ "$(labels | tr ',' '\n' | grep '^PDH-' | paste -sd, -)" = "$1" ]; }
 awaiting_on_issue() { labels | tr ',' '\n' | grep -qx awaiting-reply; }
 last_comment() { gh issue view "$N" --repo "$R" --json comments -q '.comments[-1].body'; }
 
@@ -48,19 +47,25 @@ gh issue create --repo "$R" --title "smoke $SUFFIX: greet に $OPT で末尾に 
 N=$(gh issue list --repo "$R" --limit 1 --json number -q '.[0].number'); B="agent/issue-$N"
 echo "issue #$N"
 
-echo "-- run 1: open → 実装前 gate"; wait_run "$T" || ng "run 1 が失敗"
+echo "-- run 1: 起票 → 完了条件の合意で停止"; wait_run "$T" || ng "run 1 が失敗"
 D=$(gh api "repos/$R/git/trees/$B?recursive=1" -q '.tree[].path' | grep -E "^tickets/[^/]+-issue-$N/ticket.md$" | sed 's#/ticket.md##' | head -1)
 [ -n "$D" ] && ok "ticket dir $D" || ng "ticket dir が無い"
-[ -n "$(file_on "$B" "$D/progress.md")" ] && ok "progress.md あり" || ng "progress.md が無い"
-file_on "$B" "$D/note.md" | awk '/^## Checklist/{f=1;next} /^## /{f=0} f' | grep -Eq '^- \[ \].*発行先:.*(https?://|/)' && ok "待ち行（発行先: + URL）" || ng "待ち行が無い"
-stage_is PDH-ticket-human-review && ok "ラベル PDH-ticket-human-review" || ng "ラベル: $(labels)"
+file_on "$B" "$D/scope.md" | grep -q '^- [^[:space:]]' && ok "scope.md に完了条件" || ng "scope.md に完了条件が無い"
+file_on "$B" "$D/progress.md" | grep -q '^- 初回合意 | ' && ng "人が見る前に「初回合意」を記録している" || ok "「初回合意」は未記録"
 awaiting_on_issue && ok "Issue に待ち印" || ng "Issue に待ち印が無い: $(labels)"
-last_comment | grep -q '🤖 承認' && ok "承認導線" || ng "承認導線が無い"
+last_comment | grep -q '`🤖' && ok "返事の例" || ng "返事の例が無い"
 
-echo "-- run 2: 承認 → 実装 → close gate"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 承認" >/dev/null
+echo "-- run 2: 承認 → 実装 → 検収"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 承認" >/dev/null
 wait_run "$T" || ng "run 2 が失敗"
+file_on "$B" "$D/progress.md" | grep -q '^- 初回合意 | ' && ok "「初回合意」を記録" || ng "「初回合意」が無い"
+if [ -z "$(file_on "$B" "$D/decision.json")" ] && [ -z "$(gh pr list --repo "$R" --head "$B" --state open --json number -q '.[0].number')" ]; then
+  # CODING_BOT_PDH_DECISION_SEND が ask（既定）なら、送る前に止まっている。
+  last_comment | grep -qi 'sha-256' && ok "送信の前に止まり、SHA-256 を出した" || ng "送信の確認が無い"
+  echo "-- run 2b: 送信を承認 → 独立検収"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 送ってください" >/dev/null
+  wait_run "$T" || ng "run 2b が失敗"
+fi
 if [ "${SMOKE_CLOSE:-merge}" = "pr-merge" ]; then
-  # pr-merge: run 2 の中で PR を作り、done への移動を PR に載せる。merge が close 承認である。
+  # pr-merge: 検収が通った run の中で PR を作り、done への移動を PR に載せる。Merge が完了の承認である。
   PR=$(gh pr list --repo "$R" --head "$B" --state open --json number -q '.[0].number')
   [ -n "$PR" ] && ok "PR #$PR" || ng "PR が無い"
   [ -n "$PR" ] && gh pr view "$PR" --repo "$R" --json files -q '.files[].path' | grep -q "^tickets/done/" && ok "PR に tickets/done/ の移動を含む" || ng "PR に done 移動が無い"
@@ -81,24 +86,15 @@ if [ "${SMOKE_CLOSE:-merge}" = "pr-merge" ]; then
   T=$(now); gh pr merge "$PR" --repo "$R" --squash --delete-branch=false >/dev/null || ng "merge できない"
   wait_run "$T" || ng "finalize の run が失敗"
   sleep 10
-  [ "$(labels)" = "PDH-close" ] && ok "ラベル PDH-close（待ち印なし）" || ng "ラベル: $(labels)"
+  [ -z "$(labels)" ] && ok "ラベルが残っていない" || ng "ラベル: $(labels)"
 else
-  note=$(file_on "$B" "$D/note.md")
-  # 待ち行の書き方は «何の答えを待つか + 発行先: + URL か path» だけが契約（base.md / PDH-AGENTS.md
-  # «Handover Routes»）で、行頭の語は engine によって違う。数で見る: 実装前 gate の行は [x]、未了は close gate の 1 行だけ。
-  checklist=$(printf '%s' "$note" | awk '/^## Checklist/{f=1;next} /^## /{f=0} f')
-  done_waits=$(printf '%s\n' "$checklist" | grep -Ec '^- \[[xX]\].*発行先:.*(https?://|/)')
-  open_waits=$(printf '%s\n' "$checklist" | grep -Ec '^- \[ \].*発行先:.*(https?://|/)')
-  [ "$done_waits" -ge 1 ] && ok "実装前 gate の待ち行が [x]" || ng "実装前 gate の待ち行が [x] でない"
-  [ "$open_waits" -eq 1 ] && ok "close gate の待ち行（URL 付き）が 1 行" || ng "close gate の未了の待ち行が $open_waits 行"
-  stage_is PDH-human-review && ok "ラベル PDH-human-review" || ng "ラベル: $(labels)"
+  [ -n "$(file_on "$B" "$D/decision.json")" ] && ok "decision.json がある" || ng "decision.json が無い"
+  [ "$(gh issue view "$N" --repo "$R" --json state -q .state)" = "OPEN" ] && ok "承認の前は Issue が開いている" || ng "承認の前に Issue が閉じた"
   awaiting_on_issue && ok "Issue に待ち印" || ng "Issue に待ち印が無い: $(labels)"
-  last_comment | grep -q '🤖 クローズ承認' && ok "close の承認導線" || ng "close の承認導線が無い"
-  del=$(gh api "repos/$R/compare/main...$B" -q '.files[] | select(.filename | endswith("progress.md")) | .deletions' | awk '{s+=$1} END{print s+0}')
-  [ "$del" = "0" ] && ok "progress に削除行なし" || ng "progress に削除行 $del"
+  last_comment | grep -q '`🤖' && ok "返事の例" || ng "返事の例が無い"
 
   if [ "${SMOKE_CLOSE:-merge}" = "pr" ]; then
-    echo "-- run 3: close 承認 → done 移動 → PR（github_bot.close: pr）"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 クローズ承認" >/dev/null
+    echo "-- run 3: 完了の承認 → done へ移動 → PR（github_bot.close: pr）"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 承認" >/dev/null
     wait_run "$T" || ng "run 3 が失敗"
     PR=$(gh pr list --repo "$R" --head "$B" --state open --json number -q '.[0].number')
     [ -n "$PR" ] && ok "PR #$PR" || ng "PR が無い"
@@ -109,13 +105,13 @@ else
     T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 続行（PR を merge しました）" >/dev/null
     wait_run "$T" || ng "run 4 が失敗"
   else
-    echo "-- run 3: close 承認 → ticket.sh close（squash merge）→ issue close（github_bot.close: merge）"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 クローズ承認" >/dev/null
+    echo "-- run 3: 完了の承認 → ticket.sh close（squash merge）→ Issue を閉じる（github_bot.close: merge）"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 承認" >/dev/null
     wait_run "$T" || ng "run 3 が失敗"
     [ -z "$(gh pr list --repo "$R" --head "$B" --state all --json number -q '.[0].number')" ] && ok "PR を作っていない" || ng "PR が作られた"
   fi
 fi
 [ "$(gh issue view "$N" --repo "$R" --json state -q .state)" = "CLOSED" ] && ok "issue CLOSED" || ng "issue が閉じていない"
-gh api "repos/$R/git/trees/main?recursive=1" -q '.tree[].path' | grep -q "^tickets/done/[^/]*-issue-$N/progress.md$" && ok "main に tickets/done/…/progress.md" || ng "main に done が無い"
+gh api "repos/$R/git/trees/main?recursive=1" -q '.tree[].path' | grep -q "^tickets/done/[^/]*-issue-$N/decision.json$" && ok "main に tickets/done/…/decision.json" || ng "main に done が無い"
 
 echo "== smoke ($ENGINE): $([ $fail -eq 0 ] && echo PASS || echo FAIL)"
 exit $fail

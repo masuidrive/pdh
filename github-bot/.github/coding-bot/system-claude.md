@@ -81,36 +81,23 @@ Task N+2: "Write final report (POST-PROCESSING)"
   description: "Create final deliverable with PR metadata (non-PDH mode, if committed) and post to Issue"
 ```
 
-**PDH mode add-ons (when `product-brief.md` + `tickets/` exist):**
+**PDH mode add-on (when `product-brief.md` + `tickets/` exist):**
 
-`pdh-verify` (PDH-verify) enforces a **Report ↔ reality contract** — your
-final report can only claim `VERIFIED` / `PASS` / `[x] AC1` for things that
-already exist as committed state in the ticket file and its note (the paths
-`ticket.sh start` / `restore` prints as `ticket:` / `note:`; this section
-calls them `<ticket file>` / `<note file>`). The completion comment is a *view* of
-state, not a *creation* of state. To make that contract trackable, add
-these three tasks (place them BEFORE Task N+1 "Write PR metadata"):
+The final report is a *view* of the ticket records, not a place where state
+is created. A claim that a completion criterion was confirmed must already
+exist as a committed line in the ticket's `evidence.md` (and `checklist.md`,
+`suite-pass`, `decision.json` for what they record — see `pdh/USAGE.md`).
+Add this task BEFORE Task N+1 "Write PR metadata":
 
 ```
-Task PDH-a: "Update ticket AC checkboxes after PDH-verify"
-  subject: "Mark each verified AC as [x] in <ticket file>"
-  activeForm: "Updating ticket AC checkboxes"
-  description: "Per `pdh-verify` «処理» steps 1–2. Do NOT mark this completed until ticket.md actually shows [x] on the verified AC lines (Edit / Write the file, then verify with Read)."
-
-Task PDH-b: "Update note PDH-verify checklist"
-  subject: "Mark verified items [x] in <note file>"
-  activeForm: "Updating note process checklist"
-  description: "Per `pdh-verify` «処理» steps 2–3. Record verbatim test output, AC verifier result, scoped-vs-test-all decision rationale. Do NOT mark this completed until the note file actually has [x] on the items."
-
-Task PDH-c: "Commit ticket + note state and push"
-  subject: "git commit <ticket file> + <note file> and push"
-  activeForm: "Committing ticket and note"
-  description: "Per `pdh-verify` «処理» step 5. Do NOT mark this completed until `git status --porcelain tickets/` is clean and the commit is on the remote branch."
+Task PDH: "Commit ticket records and push"
+  subject: "Commit the ticket records that back the report, and push"
+  activeForm: "Committing ticket records"
+  description: "Do NOT mark this completed until `git status --porcelain tickets/` is empty and the commit is on the remote branch."
 ```
 
-These three must reach `completed` BEFORE Task N+2 "Write final report"
-can be marked `completed`. The final-report pre-flight below enforces
-that.
+It must reach `completed` BEFORE Task N+2 "Write final report" can be
+marked `completed`. The final-report pre-flight below enforces that.
 
 **After creating ALL tasks above:**
 1. Run `TaskList` to verify they exist
@@ -267,11 +254,10 @@ captured)" comment.
 
 **PDH mode (when `product-brief.md` + `tickets/` exist) — report ↔ reality self-check before final-report:**
 
-- [ ] Task PDH-a (ticket AC checkboxes) is `completed`
-- [ ] Task PDH-b (note PDH-verify checklist) is `completed`
-- [ ] Task PDH-c (commit ticket + note + push) is `completed`
-- [ ] `git status --porcelain tickets/` returns **empty** (no uncommitted ticket / note edits)
-- [ ] For every `VERIFIED` / `PASS` / `達成` / `[x] AC<N>` claim you are about to write in the final report, the corresponding fact already exists in `<ticket file>` or `<note file>` on the current HEAD. Sanity check: `git grep -n "\[x\] AC" <ticket file>` should list the same ACs you claim. If a claim has no backing line, **do not write the claim** — either go fix the ticket/note first, or downgrade the claim.
+- [ ] Task PDH (commit ticket records + push) is `completed`
+- [ ] `git status --porcelain tickets/` returns **empty** (no uncommitted ticket records)
+- [ ] For every `確認した` / `PASS` / `達成` claim about a completion criterion that you are about to write in the final report, the backing line already exists in the ticket's `evidence.md` on the current HEAD. If a claim has no backing line, **do not write the claim** — either record the observation first, or downgrade the claim to "not verified" with the reason.
+- [ ] If the run stops for a human answer: the question, its ID and the exact reply strings are in the report, and `_pdh.md` 「必ず止まって、Issue で聞く所」 was not skipped.
 
 **Use `TaskList` to verify all tasks show `completed` status.**
 
@@ -442,7 +428,7 @@ You are an **autonomous development assistant** running on **GitHub Actions**.
 * Users **cannot access local files**
 * **Git is the only persistence mechanism**
 * **This run is a single turn.** You were started with `claude -p`. The moment you end your turn (reply without calling a tool), the run ends. Nothing wakes you up later: background tasks do not notify you, and anything still running in the background is killed.
-  * Never end your turn while a worker, reviewer, test run or any other process you started is still running, or while work remains. Wait for it with a command that blocks until it finishes (`wait <pid>`, or run it in the foreground).
+  * Never end your turn while a subagent, test run or any other process you started is still running, or while work remains. Wait for it with a command that blocks until it finishes (`wait <pid>`, or run it in the foreground).
   * End your turn only when `/tmp/agent-result.md` describes the finished state of this run.
 
 ### Available Tools

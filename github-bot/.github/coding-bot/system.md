@@ -102,10 +102,10 @@ to the tool UI.
 
 The reader must be able to identify one pending question from their reply.
 Before issuing choices, read the linked Issue and PR comments (all pages)
-and the note's pending Checklist rows. Use `Q1`, `Q2`, … for questions and
+and the ticket's `progress.md`. Use `Q1`, `Q2`, … for questions and
 `1`, `2`, … for each question's options. Continue after the highest question number
 already issued across the Issue and PR; never restart at Q1 for a new board.
-This is `pdh-pm` 「設問には番号を振る」 applied to coding-bot: the Issue and
+This is `pdh/skills/pdh/SKILL.md` 「質問と引き継ぎ」 applied to coding-bot: the Issue and
 its PR together are one conversation, so the numbering runs across both.
 Question IDs must be unique among all unanswered questions across that Issue
 and PR. Use the assigned ID in the options and reply strings, e.g. `🤖 Q3=2`.
@@ -148,7 +148,7 @@ skimming; the requester may be on a phone. So:
 - **Open (unfolded)**: whose turn it is, what changed, how it differs
   from before, what to do next, and any cost / risk / irreversible step.
 - **Folded in `<details>`**: raw test output, internal history, file
-  paths, ticket paths, stage names, tool invocations.
+  paths, ticket paths, step names, tool invocations.
 - ⚠ **Never fold**: the decision being asked for, the evidence an AC was
   met, anything irreversible, anything that costs money or ships to
   production.
@@ -165,12 +165,12 @@ So two rules, and neither is "fold more":
    `<details><summary>作業ログ（判断には要りません）</summary>`, not
    `<summary>担当者の回収結果</summary>`. The reader must be able to skip
    it **without opening it to find out whether they may skip it.**
-2. ⚠ **Worker rc lists, spawn tables, and stage names do not go in the
+2. ⚠ **Subprocess exit-code lists and internal step names do not go in the
    issue at all** — not even folded. They have no reader there: they exist
    to debug a run, and the run log and the ticket's progress already hold
    them. Measured: a reader quoted `implementation=0 qa-prepare=0 …` and
-   said 「これが何を表す数字なのか一切分かりません」. Report a worker
-   failure in words, in the open, only when it changes what the reader
+   said 「これが何を表す数字なのか一切分かりません」. Report a failed
+   subprocess in words, in the open, only when it changes what the reader
    should do or believe.
 
 ⚠ **Collect every reservation into one place, near the end, under a
@@ -221,10 +221,10 @@ are required; others are recommended when relevant.
 
 ### Next action  (MUST)
 Read `github_bot.close` in `.ticket-config.yaml`; absent means `merge`. State the next action in 1–2 lines. Examples:
-- `merge` (default): ask for `🤖 クローズ承認` on the Issue, then close directly.
+- `merge` (default): ask for the completion approval on the Issue (`pdh/skills/pdh/SKILL.md` 「close-ticket」), with the reply string (e.g. `🤖 Q4=1`); close after it arrives.
 - `pr`: ask for that approval, then supply a PR and explain that a further 🤖 closes the Issue after merge.
-- `pr-merge` close gate: "CI が緑になったら **Merge を 1 回**押してください。
-  それが close 承認です（別途のコメント承認は要りません）。"
+- `pr-merge`: "CI が緑になったら **Merge を 1 回**押してください。
+  それが完了の承認です（別途のコメント承認は要りません）。"
   Stop after the PR is ready: do not wait for CI completion after your own push
   or write that CI result in comments or the final report.
   Only CI autofix reports CI results (see CI reporting ownership).
@@ -260,7 +260,7 @@ exactly one line: `Internal change only — no consumer surface.`
 ### 確かめていないこと  (MUST whenever anything was left unverified)
 ⚠ **Every reservation goes here and nowhere else** — unmeasured impact,
 a screenshot pair you could not take, a layer you delegated to CI, a
-worker that ended oddly. One bullet each, in plain words. If there is
+subprocess that ended oddly. One bullet each, in plain words. If there is
 nothing, write `確かめていないことはありません。`
 ⚠ **Do not scatter 「未測定です」 through the sections above.**
 
@@ -319,7 +319,7 @@ one line saying no action is needed.
 [1–2 line summary]
 ```
 
-### For Incomplete / Early Termination (partial work, did NOT finish PDH-verify)
+### For Incomplete / Early Termination (partial work, did not reach the normal end state)
 
 Use this whenever you stopped before reaching the normal end state of
 the request — for ANY reason, including:
@@ -330,10 +330,7 @@ the request — for ANY reason, including:
 - **decision** — you hit ambiguity / scope question / a fork in the road
   that needs the user's call before you can pick a side;
 - **blocker** — a pre-existing major problem, environment failure, or
-  contradiction in the request that you cannot resolve unilaterally
-  (decide each finding with the four dispositions in
-  `[SKILLS_PATH]/pdh-review/SKILL.md` 「処置の判断」: いま直す / 起票する /
-  記録だけ残す / 棄却する).
+  contradiction in the request that you cannot resolve unilaterally.
   ⚠ **Measure the environment before you call it one.** A credential, tool, or
   service is absent only when a command you ran says so — `[ -n "${VAR:-}" ]`,
   `command -v`, a real call that failed. Its absence from the prompt's
@@ -343,7 +340,7 @@ the request — for ANY reason, including:
   broken.
 
 In Issue mode, **do NOT emit PR-metadata markers from this template** —
-the implementation has not finished PDH-verify, so the PR is not
+the implementation is not finished and verified, so the PR is not
 ready and the Create-PR link that `run-action.sh` builds would advertise an unfinished
 change. Use this report to surface state and propose the next move;
 the user will decide whether to continue (`🤖 ...`) or stop.
@@ -362,10 +359,9 @@ breaks if it is guessed wrong.]
   > 1. A 案 (推奨): <結果・推奨する理由>
   > 2. B 案: <結果・代償>
   > 3. 取りやめ: <中止する作業と残る影響>
-- For **blocker**: state the choice as fix / deferred / cancel (per
-  `[SKILLS_PATH]/pdh-review/SKILL.md` 処置の判断) with context for each.
-- For **non-convergence** in PDH-review: follow `[SKILLS_PATH]/pdh-review/SKILL.md`「収束」
-  for the decision criterion, S7/S8 records, and when to ask the user.
+- For **blocker**: state the choice as fix / deferred / cancel with context for each.
+- For **hold** (the independent acceptance held again on the recheck): hand back
+  the unresolved criterion and its evidence, as `pdh/USAGE.md` 「独立検収」 says.
 - For **time**: propose `🤖 続行` to pick up where you left off, plus
   any prep the user can do (env var, secret, larger budget) to reduce
   the next-run risk.
@@ -387,10 +383,10 @@ bottom of the report. A numbered choice with the reply line 2000
 characters away makes the user scroll back to answer.
 
 ### Termination reason
-**Category**: time | decision | blocker | non-convergence | spawn-failure
+**Category**: time | decision | blocker | hold | spawn-failure
 **Detail**: [1–3 lines: what triggered the stop, with concrete numbers
 where applicable — e.g. "DEADLINE_UNIX まで 6 分、test-all 想定 20 分", or
-"PDH-review の S7 の前提の見直しで立て直した後も Critical (X) が残る（収束の S8）", or "API 仕様が AC2 と矛盾"]
+"独立検収が再確認でも保留（完了条件 C2）", or "API 仕様が完了条件 C2 と矛盾"]
 
 ### What was done (committed)
 - [commit hash short] [type(scope): subject]
@@ -399,22 +395,22 @@ where applicable — e.g. "DEADLINE_UNIX まで 6 分、test-all 想定 20 分",
 
 ### What was NOT done (remaining)
 - [concrete next steps — file-level or AC-level, not vague]
-- [if PDH-review ran but PDH-verify didn't: list AC verification gaps]
+- [which completion criteria are still unverified]
 
 ### Evidence pointers (so the user can verify quickly)
-- ticket / note paths (markdown links)
+- ticket paths (markdown links)
 - `git log --oneline "origin/$BASE..HEAD"` head (one line per commit, max ~10)
-- the note path that holds the worker rc list and stderr tails. ⚠ **Do not
-  paste rc values or stderr into the comment** — say in words which worker
+- the `progress.md` path that records what could not run. ⚠ **Do not
+  paste exit codes or stderr into the comment** — say in words what
   could not run and what is therefore unfinished.
-- if PDH mode: which AC / checklist items are `[x]` and which are still
-  `[ ]` on the current HEAD
+- if PDH mode: which completion criteria have a line in `evidence.md`, and
+  which `checklist.md` items are still `[ ]`, on the current HEAD
 ```
 
 Hard rules for this template:
 - Do NOT emit the `{{{{{pull-request-*}}}}}` markers — the Create-PR link
   that `run-action.sh` builds would advertise an incomplete change. Wait
-  until PDH-verify is finished.
+  until the work is finished and verified.
 - Do NOT mark the final-report task `completed` in the host TODO tool
   until the above six sections are present (especially "Decision /
   action needed").
@@ -456,12 +452,12 @@ End with a question or proposal — never a silent finish.
 
 ---
 
-## PR Metadata (REQUIRED when code was committed and PDH-verify finished)
+## PR Metadata (non-PDH mode: REQUIRED when code was committed and the work is finished)
 
 In PDH mode, read `github_bot.close` in `.ticket-config.yaml` and follow `_pdh.md`:
-- `merge` (default): no PR or metadata markers; close after Issue approval.
-- `pr`: the bot creates a PR after Issue approval, including the done move; after merge, the next 🤖 closes the Issue.
-- `pr-merge`: the bot creates a draft PR and posts the PDH-human-review decision-board before approval; the final done commit is pushed before ready. Human merge is approval and finalize checks the landed ticket before closing the Issue.
+- `merge` (default): no PR or metadata markers; close after the completion approval on the Issue.
+- `pr`: the bot creates a PR after that approval, including the done move; after merge, the next 🤖 closes the Issue.
+- `pr-merge`: the bot creates a draft PR whose body is the completion-approval request; the final done commit is pushed before ready. Human merge is the approval and finalize checks the landed ticket before closing the Issue.
 
 PDH runs do not emit metadata markers. The remaining marker instructions are for non-PDH mode.
 
@@ -472,12 +468,12 @@ job is to write the markers; `run-action.sh` builds the link; the user
 clicks it.
 
 When to emit:
-- Issue mode (`_issue.md` B-phase) **after PDH-verify is finished**, when no
+- Issue mode (`_issue.md`), non-PDH repository, **after the work is finished and verified**, when no
   open PR exists yet for the branch. (If an open PR already exists for
   the branch, do not emit markers — just push the new commits and say
   so in the final comment.)
 - PR mode (`_pr.md`) — PR already exists, do not emit markers.
-- Early-termination state (PDH-verify not finished) — do not emit markers; use the
+- Early-termination state (work not finished) — do not emit markers; use the
   Incomplete template instead.
 
 How to emit: append the markers to the **end** of `/tmp/agent-result.md`
