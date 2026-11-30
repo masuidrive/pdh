@@ -518,7 +518,7 @@ def retire_skill_directory(plan, name, current, installed):
 
 # Everything the stage-based releases placed in a project for their own workflow.
 # The current workflow reads none of it. Tools a project keeps using for itself
-# (fast-checks.sh, docs-policy.py, gen-agents-md.sh, ...) are not listed.
+# (fast-checks.sh, docs-policy.py, gen-agents-md.sh, spawn-worker.sh, ...) are not listed.
 STAGE_PATTERNS = (
     (".claude/skills", "pdh-*"), (".agents/skills", "pdh-*"),
     (".claude/agents", "pdh-*.md"), (".codex/agents", "pdh-*.toml"),
@@ -528,7 +528,7 @@ STAGE_PATHS = (
     "scripts/check-pdh-ticket.sh", "scripts/check-ticket-template-drift.sh",
     "scripts/gen-codex-agents.sh", "scripts/pdh-lock.sh", "scripts/pdh-related-docs.sh",
     "scripts/pdh-review-eval.sh", "scripts/pdh-review-range.sh", "scripts/pdh-review-tally.sh",
-    "scripts/pdh-session-hook.sh", "scripts/pdh-stage-checklist.sh", "scripts/spawn-worker.sh",
+    "scripts/pdh-session-hook.sh", "scripts/pdh-stage-checklist.sh",
     "scripts/checks/pdh-stage-skill-sections.check", "scripts/checks/bin/pdh-stage-skill-sections.sh",
     "scripts/checks/required-pdh-files.check", "scripts/checks/required-pdh-source-files.check",
 )

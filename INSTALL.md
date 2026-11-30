@@ -35,10 +35,10 @@ PDH の skill は `pdh` と `pdh-update` の2つである。インストーラ�
 - `.claude/skills/` と `.agents/skills/` にある、ほかの `pdh-*`
 - `.claude/agents/pdh-*.md` と `.codex/agents/pdh-*.toml`
 - `PDH-AGENTS.md`、`.pdh-lock`、`.pdh-legacy/`、`docs/pdh-glossary.md`
-- `scripts/` の `check-pdh-ticket.sh`、`check-ticket-template-drift.sh`、`gen-codex-agents.sh`、`pdh-lock.sh`、`pdh-related-docs.sh`、`pdh-review-eval.sh`、`pdh-review-range.sh`、`pdh-review-tally.sh`、`pdh-session-hook.sh`、`pdh-stage-checklist.sh`、`spawn-worker.sh`
+- `scripts/` の `check-pdh-ticket.sh`、`check-ticket-template-drift.sh`、`gen-codex-agents.sh`、`pdh-lock.sh`、`pdh-related-docs.sh`、`pdh-review-eval.sh`、`pdh-review-range.sh`、`pdh-review-tally.sh`、`pdh-session-hook.sh`、`pdh-stage-checklist.sh`
 - `scripts/checks/` の `pdh-stage-skill-sections.check`、`bin/pdh-stage-skill-sections.sh`、`required-pdh-files.check`、`required-pdh-source-files.check`
 
-製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
+製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
 
 配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意、独立検収の資料の送信（既定）、完了の承認で止まって Issue で人に聞く。
 
