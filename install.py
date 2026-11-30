@@ -24,7 +24,6 @@ sys.dont_write_bytecode = True
 
 RELEASE = Path(__file__).resolve().parent
 INSTALL_LOCK = ".pdh-install.lock"
-OLD_LOCK = ".pdh-lock"
 OLD_CLOSE = "bash scripts/check-pdh-ticket.sh"
 FORMER_CLOSE = "bash scripts/pdh-ticket-ready.sh"
 NEW_CLOSE = "bash pdh/scripts/pdh-ticket-ready.sh"
@@ -163,38 +162,6 @@ def avoid_generated_files(target, plan, config, config_path):
     plan.add(".gitignore", File(data, current.mode if current else 0o644), current)
 
 
-def adapt_legacy_checker(current):
-    # The project and CI keep using this entrypoint. Scope and Markdown gates
-    # for new tickets are owned by pdh.py, including after a move into done/.
-    target = b'  d=${t%/ticket.md}\n  ticket_is_on_this_branch "$d" || continue\n  seen=1\n'
-    if current.data.count(target) != 1:
-        raise ValueError("Cannot identify the legacy ticket checker loop")
-    route = b"""  pdh_name=${d##*/}
-  pdh_ticket_path="$tickets_dir/$pdh_name/ticket.md"
-  pdh_first=$(git log --diff-filter=A --format=%H HEAD -- "$pdh_ticket_path" | tail -1)
-  if [ -f "$d/scope.md" ]; then
-    continue
-  fi
-  if [ -n "$pdh_first" ] &&
-     git show "$pdh_first:$pdh_ticket_path" | awk '
-       NR == 1 && $0 != "---" { exit }
-       NR > 1 && $0 == "---" { exit }
-       $0 == "pdh_workflow: shared" { found=1 }
-       END { exit !found }
-     '; then
-    continue
-  fi
-"""
-    former = route.replace(b'  if [ -f "$d/scope.md" ]; then\n    continue\n  fi\n', b"")
-    if current.data.count(target + former) == 1:
-        # An earlier release recognised new tickets only by a marker its own ticket.sh wrote.
-        return File(current.data.replace(target + former, target + route, 1), current.mode)
-    if current.data.count(target + route) == 1:
-        return current
-    data = current.data.replace(target, target + route, 1)
-    return File(data, current.mode)
-
-
 def upstream_ticket(target):
     """Return the published ticket.sh, or the project's own copy when it cannot be fetched."""
     current = read_file(target, "ticket.sh")
@@ -285,7 +252,7 @@ def supplemental_files(old, desired, installed):
 def ticket_config(release, existing, template, installed):
     _, standard = parse_config(template, "integration/.ticket-config.yaml")
     if existing is None:
-        return template, False
+        return template
     lines, blocks = parse_config(existing.data, ".ticket-config.yaml")
     get = lambda values, name: values.get(name, (0, 0, ""))[2]
     close = scalar(get(blocks, "pre_close_command"))
@@ -293,9 +260,8 @@ def ticket_config(release, existing, template, installed):
         raise ValueError(".ticket-config.yaml: cannot classify the project's pre_close_command")
     if scalar(get(blocks, "tickets_dir")) not in ("", "tickets"):
         raise ValueError(".ticket-config.yaml: shared close requires tickets_dir: tickets")
-    legacy = close == OLD_CLOSE
     baseline = {}
-    if legacy:
+    if close == OLD_CLOSE:
         origin = re.search(
             rf"^# Based on {re.escape(UPSTREAM)}([a-f0-9]{{7,64}})/((?:claude|codex)/templates/\.ticket-config\.yaml)\s*$",
             existing.data.decode("utf-8"), re.MULTILINE,
@@ -335,28 +301,7 @@ def ticket_config(release, existing, template, installed):
             if lines and not lines[-1].endswith("\n"):
                 lines.append("\n")
             lines.append(block)
-    return "".join(lines).encode(), legacy
-
-
-def parse_legacy_lock(file):
-    if file is None:
-        return "", {}
-    header, *lines = file.data.decode("utf-8").splitlines()
-    if not re.fullmatch(r"# upstream: masuidrive/pdh@[0-9a-f]{40}", header):
-        raise ValueError("Invalid .pdh-lock upstream header")
-    rows = {}
-    for line in lines:
-        row = line.split("\t")
-        if len(row) not in (3, 4) or not re.fullmatch(r"[0-9a-f]{64}", row[2]):
-            raise ValueError("Invalid .pdh-lock row")
-        path, source = map(project_path, row[:2])
-        if len(row) == 4:
-            if not row[3].startswith("dir:") or project_path(row[3][4:]) not in path.parents:
-                raise ValueError(f"Invalid .pdh-lock directory row for {path}")
-        if str(path) in rows:
-            raise ValueError(f"Duplicate .pdh-lock row for {path}")
-        rows[str(path)] = [str(path), str(source), *row[2:]]
-    return header, rows
+    return "".join(lines).encode()
 
 
 def installation_lock(file):
@@ -529,7 +474,7 @@ def former_assets(assets):
     return names
 
 
-def retire_former_assets(plan, assets, installed, legacy_rows):
+def retire_former_assets(plan, assets, installed):
     obsolete = set(former_assets(assets)) | {name for name in installed if name.startswith("pdh/") and name not in assets}
     for former in sorted(obsolete & installed.keys()):
         installed_version = installed.pop(former)
@@ -541,8 +486,7 @@ def retire_former_assets(plan, assets, installed, legacy_rows):
             continue
         if current is None:
             continue
-        # A stage lock still claiming a path can be used by the old checker.
-        if former in legacy_rows or current.lock() != installed_version or git_modified(plan.target, former):
+        if current.lock() != installed_version or git_modified(plan.target, former):
             plan.retained.add(former)
         else:
             plan.add(former, None, current)
@@ -555,45 +499,57 @@ SKILL_ALIASES = {
 }
 
 
-def retire_skill_directory(plan, name, current, installed, legacy_rows):
+def retire_skill_directory(plan, name, current, installed):
     files = list(current.files(name))
     if not files:
         raise ValueError(f"{name}: cannot identify an empty skill directory")
     for child, file in files:
-        owned = file.lock() == installed.get(child)
-        legacy = not file.link and file.digest == legacy_rows.get(child, ["", "", ""])[2]
-        if not (owned or legacy) or git_modified(plan.target, child):
+        if file.lock() != installed.get(child) or git_modified(plan.target, child):
             raise ValueError(f"{child}: cannot replace the skill directory with a link while it contains project changes")
     for child, _ in files:
         installed.pop(child, None)
-        legacy_rows.pop(child, None)
     # Previous installed inventory can also contain individual files that
     # somebody removed before this release. They have no on-disk asset to move.
-    for child in sorted(path for path in installed.keys() | legacy_rows.keys() if path.startswith(name + "/")):
+    for child in sorted(path for path in installed if path.startswith(name + "/")):
         if git_modified(plan.target, child):
             raise ValueError(f"{child}: commit existing changes before replacing the skill directory")
         installed.pop(child, None)
-        legacy_rows.pop(child, None)
 
 
-def retire_other_pdh_skills(plan, installed, legacy_rows):
-    # The distribution owns every pdh-* skill name. Only pdh and pdh-update exist now,
-    # so skills left by earlier releases must not stay selectable beside them.
-    for engine in ("claude", "agents"):
-        skills = plan.target / f".{engine}" / "skills"
-        if skills.is_symlink() or not skills.is_dir():
+# Everything the stage-based releases placed in a project for their own workflow.
+# The current workflow reads none of it. Tools a project keeps using for itself
+# (fast-checks.sh, docs-policy.py, gen-agents-md.sh, ...) are not listed.
+STAGE_PATTERNS = (
+    (".claude/skills", "pdh-*"), (".agents/skills", "pdh-*"),
+    (".claude/agents", "pdh-*.md"), (".codex/agents", "pdh-*.toml"),
+)
+STAGE_PATHS = (
+    "PDH-AGENTS.md", ".pdh-lock", ".pdh-legacy", "docs/pdh-glossary.md",
+    "scripts/check-pdh-ticket.sh", "scripts/check-ticket-template-drift.sh",
+    "scripts/gen-codex-agents.sh", "scripts/pdh-lock.sh", "scripts/pdh-related-docs.sh",
+    "scripts/pdh-review-eval.sh", "scripts/pdh-review-range.sh", "scripts/pdh-review-tally.sh",
+    "scripts/pdh-session-hook.sh", "scripts/pdh-stage-checklist.sh", "scripts/spawn-worker.sh",
+    "scripts/checks/pdh-stage-skill-sections.check", "scripts/checks/bin/pdh-stage-skill-sections.sh",
+    "scripts/checks/required-pdh-files.check", "scripts/checks/required-pdh-source-files.check",
+)
+
+
+def retire_stage_distribution(plan, installed):
+    names = set(STAGE_PATHS)
+    for directory, pattern in STAGE_PATTERNS:
+        parent = plan.target / directory
+        if not parent.is_symlink() and parent.is_dir():
+            names.update(f"{directory}/{entry.name}" for entry in parent.glob(pattern))
+    for name in sorted(names - SKILL_ALIASES.keys()):
+        for child in [path for path in installed if path == name or path.startswith(name + "/")]:
+            del installed[child]
+        current = read_file(plan.target, name, link_ok=True, directory_ok=True)
+        if current is None:
             continue
-        for entry in sorted(skills.iterdir()):
-            name = f".{engine}/skills/{entry.name}"
-            if not entry.name.startswith("pdh-") or name in SKILL_ALIASES:
-                continue
-            # Delete only what Git can give back.
-            if git(plan.target, "status", "--porcelain", "--ignored", "-z", "--", name):
-                raise ValueError(f"{name}: commit or remove its uncommitted files before the installer deletes this former PDH skill")
-            plan.add(name, None, read_file(plan.target, name, link_ok=True, directory_ok=True))
-            for known in (installed, legacy_rows):
-                for child in [path for path in known if path == name or path.startswith(name + "/")]:
-                    del known[child]
+        # Delete only what Git can give back.
+        if git(plan.target, "status", "--porcelain", "--ignored", "-z", "--", name):
+            raise ValueError(f"{name}: commit or remove its uncommitted files before the installer deletes this former PDH path")
+        plan.add(name, None, current)
 
 
 def check_vendor_directory(target):
@@ -614,8 +570,6 @@ def build_plan(release, target):
     install_file = read_file(target, INSTALL_LOCK)
     saved = installation_lock(install_file)
     installed = dict(saved["files"])
-    legacy_file = read_file(target, OLD_LOCK)
-    legacy_header, legacy_rows = parse_legacy_lock(legacy_file)
     files = {}
     config_name = ".ticket-config.yaml"
     config = read_file(target, config_name)
@@ -630,7 +584,7 @@ def build_plan(release, target):
         branch = default_branch(target)
         template = re.sub(rb"(?m)^default_branch:.*$",
                           f'default_branch: "{branch}"'.encode(), template, count=1)
-    updated, legacy = ticket_config(release, config, template, saved["ticket_config"])
+    updated = ticket_config(release, config, template, saved["ticket_config"])
     if config and updated != config.data and not is_head_file(target, config_name, config):
         raise ValueError(f"{config_name}: commit existing changes before installing")
     plan.add(config_name, File(updated, config.mode if config else 0o644), config)
@@ -642,48 +596,23 @@ def build_plan(release, target):
         raise ValueError("ticket.sh: commit existing changes before installing")
     plan.add("ticket.sh", ticket, current_ticket)
     installed.pop("ticket.sh", None)
-    if "ticket.sh" in legacy_rows:
-        legacy_rows["ticket.sh"][2] = ticket.digest
-
-    checker = "scripts/check-pdh-ticket.sh"
-    if legacy:
-        old_checker = read_file(target, checker)
-        if old_checker is None or old_checker.digest != legacy_rows.get(checker, ["", "", ""])[2]:
-            raise ValueError(f"{checker}: cannot confirm the legacy checker version")
-        files[checker] = adapt_legacy_checker(old_checker)
-    elif checker in saved["files"]:
-        old_checker = read_file(target, checker)
-        if old_checker is None or old_checker.lock() != saved["files"][checker]:
-            raise ValueError(f"{checker}: legacy checker changed")
-        files[checker] = adapt_legacy_checker(old_checker)
 
     files.update(assets)
     files.update(SKILL_ALIASES)
-    retire_former_assets(plan, assets, installed, legacy_rows)
-    retire_other_pdh_skills(plan, installed, legacy_rows)
+    retire_former_assets(plan, assets, installed)
+    retire_stage_distribution(plan, installed)
     for name, expected in sorted(files.items()):
         alias = name in SKILL_ALIASES
         current = read_file(target, name, link_ok=True, directory_ok=alias)
         if isinstance(current, Directory):
-            retire_skill_directory(plan, name, current, installed, legacy_rows)
+            retire_skill_directory(plan, name, current, installed)
         elif current is not None and current.lock() != expected.lock():
-            row = legacy_rows.get(name)
             tracked = current.lock() == installed.get(name)
-            legacy_clean = not current.link and row is not None and current.digest == row[2]
             former_alias = (alias and name.startswith(".agents/") and current.link
                             and current.data == f"../../.claude/skills/{name.rsplit('/', 1)[1]}".encode())
-            if not (tracked or legacy_clean or former_alias) or git_modified(target, name):
+            if not (tracked or former_alias) or git_modified(target, name):
                 raise ValueError(f"{name}: existing contents differ from the known installed version")
         plan.add(name, expected, current)
-        if name in legacy_rows and not expected.link:
-            legacy_rows[name][2] = expected.digest
-    if legacy_file is not None:
-        # Keep the origin and legacy layer rows. The legacy checker validates
-        # the current bytes of inherited rows, including overlapping assets.
-        old_data = (legacy_header + "\n" + "".join("\t".join(row) + "\n" for row in legacy_rows.values())).encode()
-        if old_data != legacy_file.data and git_modified(target, OLD_LOCK):
-            raise ValueError(f"{OLD_LOCK}: commit existing changes before installing")
-        plan.add(OLD_LOCK, File(old_data, legacy_file.mode), legacy_file)
 
     try:
         from migration import plan_migration
@@ -692,7 +621,7 @@ def build_plan(release, target):
             raise
         raise ValueError("The release has no migration planner") from exc
     for name, data in plan_migration(target, source["integration/pdh-flow.md"].data).items():
-        if name in files or name in (INSTALL_LOCK, OLD_LOCK, config_name):
+        if name in files or name in (INSTALL_LOCK, config_name):
             raise ValueError(f"{name}: migration overlaps with a shared file")
         current = read_file(target, name)
         wanted = File(data, current.mode if current else 0o644)

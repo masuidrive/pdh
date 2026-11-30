@@ -241,6 +241,9 @@ worktree_copy_files:
         self.install()
         self.assertEqual(before, old_ticket.read_bytes())
         self.assertFalse((self.project / ".pdh-legacy").exists())
+        # The stage checker and its inventory leave with the stage workflow.
+        self.assertFalse((self.project / "scripts/check-pdh-ticket.sh").exists())
+        self.assertFalse((self.project / ".pdh-lock").exists())
         self.assertIn("pdh-ticket-ready.sh", (self.project / ".ticket-config.yaml").read_text())
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
@@ -262,7 +265,7 @@ worktree_copy_files:
         self.assertNotIn("pdh_workflow", (bot / "ticket.md").read_text())
         self.assertIn("## 独立検収", (bot / "scope.md").read_text())
 
-    def test_former_pdh_skills_are_deleted_and_other_skills_stay(self):
+    def test_stage_distribution_is_deleted_and_project_files_stay(self):
         stage = "stage skill\n"
         self.write(self.project / ".claude/skills/pdh-pm/SKILL.md", stage)
         self.write(self.project / ".claude/skills/pdh-pm/_records.md", "edited in this product\n")
@@ -275,23 +278,33 @@ worktree_copy_files:
         self.write(self.project / ".pdh-lock", (
             f"# upstream: masuidrive/pdh@{self.old_revision}\n"
             f".claude/skills/pdh-pm/SKILL.md\tclaude/skills/pdh-pm/SKILL.md\t{hashlib.sha256(stage.encode()).hexdigest()}\n"
-            f"scripts/kept.sh\tclaude/templates/kept.sh\t{hashlib.sha256(b'kept').hexdigest()}\n"
         ))
+        stage_paths = (
+            "PDH-AGENTS.md", ".claude/agents/pdh-reviewer.md", ".codex/agents/pdh-reviewer.toml",
+            "scripts/check-pdh-ticket.sh", "scripts/pdh-stage-checklist.sh", "scripts/gen-codex-agents.sh",
+            "scripts/checks/required-pdh-files.check", "scripts/checks/bin/pdh-stage-skill-sections.sh",
+            ".pdh-legacy/ticket-config.yaml",
+        )
+        kept = (".claude/agents/reviewer.md", ".codex/agents/reviewer.toml", "scripts/fast-checks.sh",
+                "scripts/checks/product.check", "scripts/pdh-own.sh", "docs/pdh-review-eval/results/one.md")
+        for name in (*stage_paths, *kept):
+            self.write(self.project / name, "from the stage release or the product\n")
         self.commit(self.project, "project with stage skills")
         planned = self.install("--check").stdout
         for name in (".claude/skills/pdh-pm", ".claude/skills/pdh-decision-board", ".agents/skills/pdh-pm"):
             self.assertIn(f"delete\t{name}\n", planned)
             self.assertTrue(os.path.lexists(self.project / name))
         self.install()
+        for name in (*stage_paths, ".pdh-lock", ".pdh-legacy"):
+            self.assertFalse(os.path.lexists(self.project / name), name)
+        for name in kept:
+            self.assertTrue((self.project / name).is_file(), name)
         for engine in (".claude", ".agents"):
             self.assertEqual(sorted(path.name for path in (self.project / engine / "skills").iterdir()
                                     if path.name.startswith("pdh")),
                              ["pdh", "pdh-update"] + (["pdhx"] if engine == ".claude" else []))
         self.assertEqual((self.project / ".claude/skills/deploy/SKILL.md").read_text(), "product skill\n")
         self.assertEqual(os.readlink(self.project / ".agents/skills/deploy"), "../../.claude/skills/deploy")
-        lock = (self.project / ".pdh-lock").read_text()
-        self.assertNotIn("pdh-pm", lock)
-        self.assertIn("scripts/kept.sh", lock)
         self.commit(self.project, "installed")
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
         # A skill that reappears is deleted by the next update as well.
@@ -300,7 +313,7 @@ worktree_copy_files:
         self.assertEqual(self.install().stdout.count("delete\t"), 1)
         self.assertFalse((self.project / ".claude/skills/pdh-review").exists())
 
-    def test_former_pdh_skill_with_uncommitted_files_stops_the_update(self):
+    def test_stage_path_with_uncommitted_files_stops_the_update(self):
         self.write(self.project / ".claude/skills/pdh-pm/SKILL.md", "stage skill\n")
         self.commit(self.project, "project with a stage skill")
         self.write(self.project / ".claude/skills/pdh-pm/draft.md", "not in Git\n")
@@ -404,13 +417,15 @@ worktree_copy_files:
         self.assertIn("delete\tscripts/pdh_coverage.py\n", check)
         self.assertIn("delete\tscripts/pdh-checks/ticket-name.sh\n", check)
         self.assertIn("delete\ttickets/PDH.md\n", check)
-        for preserved in (known_stage, custom, staged):
+        self.assertIn(f"delete\t{known_stage}\n", check)
+        self.assertIn("delete\t.pdh-lock\n", check)
+        for preserved in (custom, staged):
             self.assertIn(f"retain\t{preserved}\n", check)
         self.assertEqual(self.run_git(self.project, "status", "--porcelain"), before)
         self.assertFalse((self.project / "pdh").exists())
         self.assertEqual(self.install().stdout, check)
-        self.assertEqual((self.project / ".pdh-lock").read_text(), legacy)
-        self.assertEqual((self.project / known_stage).read_bytes(), stage_data)
+        self.assertFalse((self.project / ".pdh-lock").exists())
+        self.assertFalse((self.project / known_stage).exists())
         self.assertIn("printf project", (self.project / custom).read_text())
         self.assertEqual(staged_file.read_bytes(), prior_bytes)
         self.assertEqual(self.run_git(self.project, "show", f":{staged}"), "staged custom edit\n")
