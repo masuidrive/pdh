@@ -60,8 +60,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(base, "scripts/test-all.sh", "exit 0\n")
             verdict = {"verdict": "present", "criterion": CRITERION,
                        "reason": "結果が表示された", "next": "承認を依頼する"}
-            self.write(base, "pdh/scripts/pdh_judge_codex.py",
-                       f"def judge(packet, criteria):\n    assert {CRITERION!r} in packet\n    return {verdict!r}\n")
+            with (base / "pdh/scripts/pdh_judge_api.py").open("a", encoding="utf-8") as transport:
+                transport.write(f"\n\ndef judge(packet, criteria):\n    assert {CRITERION!r} in packet\n    return {verdict!r}\n")
             self.commit(base, "Set up isolated PDH")
             self.run_command(base, "./ticket.sh", "new", "pdh-close",
                              "--created-at", "261125-120000")
@@ -146,14 +146,14 @@ class TicketIntegrationTest(unittest.TestCase):
             packet, end = json.JSONDecoder().raw_decode(preview)
             confirmation = preview[end:]
             self.assertEqual(packet["initial_agreement"], agreed)
-            self.assertIn("codex / ", confirmation)
+            self.assertIn("responses / ", confirmation)
             signature = re.search(r"--send ([a-f0-9]{64})", confirmation)[1]
             self.assertFalse((worktree / WORK / "decision.json").exists())
             sent = self.run_command(worktree, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision",
-                                    "--backend", "codex", "--send", signature)
+                                    "--send", signature)
             self.assertIn(f"present — {CRITERION}", sent)
             receipt = json.loads((worktree / WORK / "decision.json").read_text())
-            self.assertEqual(receipt[0]["backend"], "codex")
+            self.assertEqual(receipt[0]["backend"], "responses")
             self.commit(worktree, "Record independent acceptance")
             closed = self.run_command(worktree, "./ticket.sh", "close")
             self.assertIn("Evidence and full suite recorded", closed)

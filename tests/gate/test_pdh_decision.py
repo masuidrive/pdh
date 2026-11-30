@@ -44,9 +44,7 @@ def judge(packet, criteria):
         "next": "担当者に判定を渡す",
     }}
 ''')
-        self.write("pdh/scripts/pdh_judge_codex.py", "from pdh_judge_api import judge\n")
         shutil.copyfile(fixture.ROOT / "pdh/scripts/pdh-prose.txt", self.repo / "pdh/scripts/pdh-prose.txt")
-        self.write("pdh/scripts/pdh_judge_claude.py", 'from pdh_judge_api import judge\nMODEL = "claude-opus-5-5"\n')
         self.move_ticket()
         self.write("docs/known-limits.md", "# 現在の制約\n")
         self.commit("Install judge with isolated transport")
@@ -160,7 +158,7 @@ def judge(packet, criteria):
                 pdh_decision.review(
                     command, self.repo, self.ticket, self.agreed, self.agreed,
                     self.git("rev-parse", "HEAD"), {fixture.CRITERION}, send,
-                    git, changed, lambda: None, "responses", coverage=True,
+                    git, changed, lambda: None, coverage=True,
                 )
             return out.getvalue(), err.getvalue()
 
@@ -308,10 +306,11 @@ def judge(packet, criteria):
         self.gate("ready", success=False)
         self.submit()
         self.gate("ready")
-        self.assertEqual(json.loads(self.record.read_text())[-1]["backend"], "codex")
+        self.assertEqual(json.loads(self.record.read_text())[-1]["backend"], "responses")
 
     def test_agreement_with_legacy_judge_path_requires_review_after_move(self):
-        judge = "pdh/scripts/pdh_judge_codex.py"
+        # Before the move, the judge that marked standard acceptance lived outside pdh/.
+        judge = "pdh/scripts/pdh_judge_api.py"
         legacy = "scripts/pdh_judge_codex.py"
         self.git("mv", judge, legacy)
         self.agreed = self.commit("Agree on scope with the pre-migration judge")
@@ -322,39 +321,54 @@ def judge(packet, criteria):
         self.submit()
         self.gate("ready")
 
-    def test_backend_is_bound_to_preview_and_agreement(self):
+    def test_api_is_the_only_transport(self):
         self.prepare()
         default_hash = self.preview()
         api_preview = self.decision("--backend", "responses")
-        api_hash = re.search(r"--send ([0-9a-f]{64})", api_preview.stderr)[1]
-        self.assertNotEqual(api_hash, default_hash)
-        self.decision("--send", api_hash, success=False)
-        self.assertEqual(self.calls(), [])
-        self.decision("--backend", "responses", "--send", api_hash)
+        self.assertIn("responses / ", api_preview.stderr)
+        self.assertEqual(re.search(r"--send ([0-9a-f]{64})", api_preview.stderr)[1], default_hash)
+        for removed in ("codex", "claude"):
+            self.decision("--backend", removed, success=False)
+        with patch.dict(os.environ, {"CLAUDECODE": "1"}):
+            self.assertIn("responses / ", self.decision().stderr)
+            self.decision("--send", default_hash)
         saved = json.loads(self.record.read_text())[-1]
         self.assertEqual((saved["backend"], saved["effort"], saved["criterion_id"]), ("responses", "medium", "C1"))
         self.commit("Record API judgment")
-        self.decision("--backend", "codex", success=False)
         self.gate("ready")
         self.assertEqual(self.calls(), ["sent"])
 
-    def test_claude_solo_selects_claude_and_reuses_its_receipt_outside_claude(self):
+    def test_codex_receipt_is_verified_but_not_extended(self):
+        import pdh_judge_api
+        self.removed_transport_receipt("codex", pdh_judge_api.MODEL)
+
+    def test_claude_receipt_is_verified_but_not_extended(self):
+        self.removed_transport_receipt("claude", "claude-opus-5-5")
+
+    def removed_transport_receipt(self, backend, model):
+        import pdh_decision
+        import pdh_judge_api
         self.prepare()
-        with patch.dict(os.environ, {"CLAUDECODE": "1"}):
-            preview = self.decision()
-            self.assertIn("claude / claude-opus-5-5 / medium", preview.stderr)
-            signature = re.search(r"--send ([0-9a-f]{64})", preview.stderr)[1]
-            self.assertEqual(self.calls(), [])
-            self.decision("--backend", "codex", "--send", signature, success=False)
-            self.decision("--send", signature)
-        self.commit("Save Claude acceptance")
+        packet = self.decision().stdout.rstrip("\n")
+        self.submit()
+        rows = json.loads(self.record.read_text())
+        row = rows[-1]
+        row.update(backend=backend, model=model)
+        row["request_sha256"] = pdh_decision.digest(pdh_decision.encode({
+            "model": model, "instructions": pdh_judge_api.ID_INSTRUCTIONS, "packet": packet,
+            "backend": backend, "effort": pdh_judge_api.EFFORT,
+            "schema": pdh_judge_api.verdict_schema(json.loads(packet)["criteria"]),
+        }))
+        del row["receipt_sha256"]
+        row["receipt_sha256"] = pdh_decision.digest(pdh_decision.encode(row))
+        # Replace the receipt commit with one saved by the removed transport.
+        self.git("reset", "--soft", "HEAD^")
+        self.record.write_text(pdh_decision.encode(rows))
+        self.commit(f"Record {backend} judgment")
         self.gate("ready")
-        self.decision("--backend", "claude", "--send", signature)
-        self.decision("--backend", "responses", success=False)
+        self.amend_evidence("結果が残った", "二回目の再読込でも結果が残った")
+        self.assertIn("廃止", self.decision(success=False).stderr)
         self.assertEqual(self.calls(), ["sent"])
-        row = json.loads(self.record.read_text())[0]
-        self.assertEqual((row["backend"], row["model"], row["effort"], row["criterion_id"]),
-                         ("claude", "claude-opus-5-5", "medium", "C1"))
 
     def test_legacy_api_receipt_is_verified_offline(self):
         import hashlib

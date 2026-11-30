@@ -20,13 +20,7 @@
 | [pdh.py](pdh.py) | `decision` は下の `pdh_decision.py` を呼びます。`ready` は合意した条件、テスト結果、手動で確かめた記録、必要な判定が提出する版に対応しているかを確認します。 |
 | [pdh_decision.py](pdh_decision.py) | 合意した条件、コードの変更内容、テストや観察の記録をまとめます。検収を依頼すると、返ってきた判定を `decision.json` に保存します。`ready` のときは保存済みの判定を照合します。 |
 
-`pdh_judge_` で始まる3ファイルは検収の依頼先ごとに分かれています。1回の検収で使うのは選んだ依頼先の1つです。
-
-| 依頼先 | ファイル |
-| --- | --- |
-| Claude Code | [pdh_judge_claude.py](pdh_judge_claude.py) |
-| Codex CLI | [pdh_judge_codex.py](pdh_judge_codex.py) |
-| OpenAI Responses API | [pdh_judge_api.py](pdh_judge_api.py)（3方式に共通する判定の指示と回答形式もここにあります） |
+[pdh_judge_api.py](pdh_judge_api.py) は検収を OpenAI Responses API に依頼します。判定の指示と回答形式もここにあります。
 
 ## 命名規則・設定・旧版との互換性
 

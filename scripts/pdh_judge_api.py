@@ -48,7 +48,7 @@ VERDICT_SCHEMA = {
 
 
 def packet_instructions(packet: str) -> str:
-    """Use the same instructions for the signed request and both transports."""
+    """Use the same instructions for the signed request and the API call."""
     try:
         payload = json.loads(packet)
     except json.JSONDecodeError:
