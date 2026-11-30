@@ -326,14 +326,16 @@ def judge(packet, criteria):
         self.commit("Build the bundle")
         self.refresh_evidence()
 
-    def test_large_file_diff_is_sent_as_line_counts(self):
+    def test_large_file_diff_is_cut_with_a_note_at_its_head(self):
         self.prepare()
         self.write("small.txt", "kept in full\n")
         self.add_generated_file(2000)
         preview = self.decision()
         diff = json.loads(preview.stdout)["diff"]
-        self.assertIn("diff --git a/dist/worker.mjs b/dist/worker.mjs\n差分 ", diff)
-        self.assertIn("（追加 2000 行、削除 0 行）", diff)
+        self.assertRegex(diff, r"diff --git a/dist/worker\.mjs b/dist/worker\.mjs\n差分 \d+ 文字のうち先頭 \d+ 文字だけを載せる"
+                               r"（全体は追加 2000 行、削除 0 行）\nnew file mode")
+        self.assertIn("+export const v0 = 0;", diff)
+        self.assertLess(len(diff), 21_000)
         self.assertNotIn("export const v1999", diff)
         self.assertIn("+kept in full", diff)
         self.assertIn("dist/worker.mjs", preview.stderr)
@@ -374,7 +376,7 @@ def judge(packet, criteria):
 
     def test_oversized_packet_names_its_largest_parts(self):
         self.prepare()
-        # Each diff stays under the per-file limit, so none is replaced by its line counts.
+        # Each diff stays under the per-file limit, so none is cut.
         for index in range(20):
             self.write(f"generated/part{index:02}.txt", "".join(f"row {i:05}\n" for i in range(1500)))
         self.commit("Add many files under the per-file limit")
@@ -382,7 +384,7 @@ def judge(packet, criteria):
         message = self.decision(success=False).stderr
         self.assertIn("送信上限 300000 文字を超えました", message)
         self.assertIn("generated/part19.txt の差分（", message)
-        self.assertNotIn("行数だけを送ります", message)
+        self.assertNotIn("先頭だけを送ります", message)
         self.assertEqual(self.calls(), [])
 
     def test_api_is_the_only_transport(self):

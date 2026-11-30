@@ -11,7 +11,7 @@ from pdh_judge_api import (EFFORT, INSTRUCTIONS, MODEL, VERDICT_SCHEMA,
 
 RECEIPT = "decision.json"
 LIMITS = "docs/known-limits.md"
-# Sizes are in characters. A file whose diff exceeds FILE_DIFF_LIMIT is sent as its line counts.
+# Sizes are in characters. A file whose diff exceeds FILE_DIFF_LIMIT is cut there, with a note at its head.
 FILE_DIFF_LIMIT = 20_000
 PACKET_NOTICE = 100_000
 MAX_PACKET = 300_000
@@ -88,7 +88,7 @@ def committed_receipts(git, work, agreed, head, rows):
 
 
 def shorten_diff(patch, limit):
-    """Replace each file section longer than the limit with its added and removed line counts."""
+    """Cut each file section longer than the limit, and say so at the head of that section."""
     sections, omitted = [], []
     for section in re.split(r"(?m)^(?=diff --git )", patch):
         if len(section) > limit and section.startswith("diff --git "):
@@ -97,7 +97,10 @@ def shorten_diff(patch, limit):
             added = sum(line.startswith("+") and not line.startswith("+++ ") for line in lines)
             removed = sum(line.startswith("-") and not line.startswith("--- ") for line in lines)
             omitted.append((len(section), header))
-            section = f"{header}\n差分 {len(section)} 文字を省略（追加 {added} 行、削除 {removed} 行）\n"
+            kept = body[:limit]
+            kept = kept[:kept.rfind("\n") + 1]
+            section = (f"{header}\n差分 {len(section)} 文字のうち先頭 {len(kept)} 文字だけを載せる"
+                       f"（全体は追加 {added} 行、削除 {removed} 行）\n{kept}")
         sections.append(section)
     return "".join(sections), omitted
 
@@ -297,9 +300,9 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
         if len(packet) > PACKET_NOTICE:
             print(f"判定資料が {len(packet)} 文字あります（目安 {PACKET_NOTICE} 文字、上限 {MAX_PACKET} 文字）。"
                   f"大きい項目: {largest_parts(payload)}", file=sys.stderr)
-        omitted = re.findall(r"(?m)^diff --git a/(.*) b/.*\n差分 \d+ 文字を省略", payload["diff"])
+        omitted = re.findall(r"(?m)^diff --git a/(.*) b/.*\n差分 \d+ 文字のうち先頭 ", payload["diff"])
         if omitted:
-            print(f"差分が {FILE_DIFF_LIMIT} 文字を超える {len(omitted)} ファイルは、行数だけを送ります: "
+            print(f"差分が {FILE_DIFF_LIMIT} 文字を超える {len(omitted)} ファイルは、先頭だけを送ります: "
                   + "、".join(omitted), file=sys.stderr)
         print(f"{backend} / {model} / {EFFORT}。資料を確認後、同じコマンドに --send {signature} を付けて実行", file=sys.stderr)
         return
