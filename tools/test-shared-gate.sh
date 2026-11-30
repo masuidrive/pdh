@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 test_root=$(mktemp -d)
 trap 'rm -rf -- "$test_root"' EXIT
 cp -R integration/. "$test_root/"
+cp "$(bash tools/ticket-sh.sh)" "$test_root/ticket.sh"
 mkdir -p "$test_root/pdh" "$test_root/tickets" "$test_root/tests/gate" "$test_root/scripts"
 cp -R scripts checks skills "$test_root/pdh/"
 cp tests/gate/test_pdh*.py "$test_root/tests/gate/"

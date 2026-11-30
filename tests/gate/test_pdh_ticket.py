@@ -76,15 +76,12 @@ class TicketIntegrationTest(unittest.TestCase):
             # The new default remains required even when the heading is removed.
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
             agreed = self.commit(base, "Record agreed scope")
-            rejected = self.run_command(base, "./ticket.sh", "close", "--no-merge", TICKET, success=False)
-            self.assertIn("PDH independent acceptance requires", rejected)
 
             self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed}\n")
             self.commit(base, "Record original agreement SHA")
 
-            rejected = self.run_command(base, "./ticket.sh", "close", "--no-merge", TICKET, success=False)
-            self.assertIn("PDH independent acceptance requires", rejected)
-            self.assertIn("feature worktree", self.run_command(base, "./ticket.sh", "decision", success=False))
+            self.assertIn("feature worktree", self.run_command(
+                base, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", success=False))
             self.assertTrue((base / WORK / "ticket.md").is_file())
 
             started = self.run_command(base, "./ticket.sh", "start", TICKET)
@@ -145,15 +142,15 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertIn("decision.json", rejected)
             self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
 
-            preview = self.run_command(worktree, "./ticket.sh", "decision")
+            preview = self.run_command(worktree, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision")
             packet, end = json.JSONDecoder().raw_decode(preview)
             confirmation = preview[end:]
             self.assertEqual(packet["initial_agreement"], agreed)
             self.assertIn("codex / ", confirmation)
             signature = re.search(r"--send ([a-f0-9]{64})", confirmation)[1]
             self.assertFalse((worktree / WORK / "decision.json").exists())
-            sent = self.run_command(worktree, "./ticket.sh", "decision", "--backend", "codex",
-                                    "--send", signature)
+            sent = self.run_command(worktree, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision",
+                                    "--backend", "codex", "--send", signature)
             self.assertIn(f"present — {CRITERION}", sent)
             receipt = json.loads((worktree / WORK / "decision.json").read_text())
             self.assertEqual(receipt[0]["backend"], "codex")
@@ -164,3 +161,11 @@ class TicketIntegrationTest(unittest.TestCase):
                 self.run_command(base, "./pdh/scripts/test-ticket-local.sh", TICKET, "--", "archived"),
                 "archived\n",
             )
+            # ticket.sh runs no pre_close_command for a close on the base branch, so a
+            # ticket closed there without acceptance is reported by the next check run.
+            done = Path("tickets/done") / TICKET
+            self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
+            self.run_command(base, "git", "rm", "-q", str(done / "decision.json"))
+            self.commit(base, "Lose the acceptance record")
+            reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
+            self.assertIn(f"{done}: decision.json", reported)
