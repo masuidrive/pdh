@@ -21,7 +21,7 @@
 2. **独立検収の資料を送る前（check-readiness）**　下の「独立検収」に従う。`<environment>` の「独立検収の送信」が `ask` のときは、送る前に止まる。
 3. **完了の承認（close-ticket）**　`ready` が通ったら、SKILL.md「close-ticket」の形で完了承認を依頼して止まる。承認の受け方は下の「close」のとおりで、`.ticket-config.yaml` の `github_bot.close` によって変わる。
 
-このほか、SKILL.md と USAGE.md が人に戻すと決めている所でも止まる。完了条件や `product-brief.md` を変えるとき（USAGE.md「実装中にACを見直すとき」）、独立検収が再確認でも保留のとき、未承認の費用や外部への影響が出るとき、がそれに当たる。
+このほか、SKILL.md と USAGE.md が人に戻すと決めている所でも止まる。完了条件や `product-brief.md` を変えるとき（USAGE.md「実装中にACを見直すとき」）、実機や本人の操作でしか確かめられない条件が残るとき、独立検収が再確認でも保留のとき、未承認の費用や外部への影響が出るとき、がそれに当たる。これらは runner が数えないので、文のとおりに自分で止まる。
 
 runner は git の記録から次を数える。当たる push は断り、最終レポートにも書き足す。
 
