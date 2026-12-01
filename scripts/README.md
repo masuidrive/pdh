@@ -74,6 +74,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
 - 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
+- 読み手を実際に起こしたかどうか。`AC通読`・`差分レビュー`・`反例確認` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`差分レビュー` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
 
 `./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
 

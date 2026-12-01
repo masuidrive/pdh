@@ -123,17 +123,7 @@ def material(kind, work, head, base=None, request=None):
     return "\n".join(parts).encode("utf-8")
 
 
-def recorded(work, kinds, *, state="DONE"):
-    """Workers that `next` started for this ticket and these kinds, in the order they were started."""
-    found = []
-    for path in pdh_worker.records(work):
-        try:
-            entries = pdh_worker.read_record(path)["workers"]
-        except (pdh_worker.WorkerError, OSError):
-            continue
-        found += [worker for worker in entries if isinstance(worker, dict) and worker.get("ticket") == work
-                  and worker.get("kind") in kinds and worker.get("state") == state]
-    return found
+recorded = pdh_status.recorded
 
 
 def result_of(worker):

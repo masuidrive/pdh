@@ -24,6 +24,8 @@ NEXT = "python3 pdh/scripts/pdh.py next"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
+# The lines a reader's result is written into, and the kinds of work `next` records for that reader.
+READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
 class Unmet(Exception):
@@ -346,6 +348,36 @@ def held_twice(work, agreement, progress):
                    for fields in labelled(progress, "独立検収再開"))
 
 
+def recorded(work, kinds, *, state="DONE"):
+    """Workers that `next` started for this ticket and these kinds, in the order they were started."""
+    import pdh_worker
+    found = []
+    for path in pdh_worker.records(work):
+        try:
+            entries = pdh_worker.read_record(path)["workers"]
+        except (pdh_worker.WorkerError, OSError):
+            continue
+        found += [worker for worker in entries if isinstance(worker, dict) and worker.get("ticket") == work
+                  and worker.get("kind") in kinds and worker.get("state") == state]
+    return found
+
+
+def reader_note(work, label, notes, covers=None):
+    """Say when a reader's line has no record of a reader behind it. Nobody is held for it:
+    a reader may have been started another way (the bot uses a subagent), and that leaves no record."""
+    try:
+        readers = recorded(work, READERS[label])
+        if covers:
+            readers = [worker for worker in readers if covers(worker)]
+    except Exception as error:  # a note must never stop the answer
+        notes.append(f"`{label}` の行と worker の記録を照合できなかった: {one_line(error)}")
+        return
+    if not readers:
+        notes.append(f"`{label}` の行はあるが、{NEXT} が起こして DONE で受け取った読み手（{' / '.join(READERS[label])}）の記録が "
+                     f"{work}/workers.json に無い" + ("（今の版の製品を読んだもの）" if covers else "")
+                     + "。読み手を別の方法で起こしたのなら、このままでよい")
+
+
 def inspect(work, notes, context=None):
     """Walk the flow in order and raise Unmet at the first missing record.
 
@@ -408,6 +440,8 @@ def inspect(work, notes, context=None):
                     "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
                     "ac-records") from None
     context.update(agreement=agreement)
+    if labelled(progress, "AC通読"):
+        reader_note(work, "AC通読", notes)
     if state != "answered":
         missing = ("初回合意の記録が無い" if state == "none" else "初回合意に人の明示回答の欄が無いか空")
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
@@ -453,6 +487,16 @@ def inspect(work, notes, context=None):
         except pdh.GateError as error:
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
+
+        def read_this_product(worker):
+            try:
+                pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage)
+            except pdh.GateError:
+                return False
+            return True
+
+        # A counterexample is looked for once and the fix is then checked by the PM, so that reader need not cover the present product.
+        reader_note(work, name, notes, read_this_product if name == "差分レビュー" else None)
 
     # PDH-review-change
     section_record("差分レビュー", "PDH-review-change",

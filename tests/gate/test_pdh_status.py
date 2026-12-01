@@ -190,6 +190,13 @@ class StatusTest(Fixture):
         self.assertIn("next: ./ticket.sh close", output)
         self.assertIn("人が承認した証明にはならない", output)
 
+    def test_reader_lines_without_a_reader_record_are_pointed_out_and_hold_nobody(self):
+        # The lines were written, and no reader was started through `next`: the step is not held, the note says so.
+        self.build()
+        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        for label in ("AC通読", "差分レビュー", "反例確認"):
+            self.assertIn(f"note: `{label}` の行はあるが、", output)
+
     def test_scope_without_criteria(self):
         self.build("scope")
         self.expect("PDH-agree-scope", "agent", AGENT, "scope.md")
@@ -665,6 +672,7 @@ class NextTest(Fixture):
         agreed = self.commit("Record the reading")
         output = self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=needs-human next=none")
         self.assertIn("今回やらないこと", output)
+        self.assertNotIn("note: `AC通読` の行はあるが、", output)
         # No implementation before the human's answer, through `next` or through the entry itself.
         self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=out-of-order next=none",
                      "--request", "request.md")
@@ -792,8 +800,20 @@ class NextTest(Fixture):
         # The record is the PM's to write; with it the next record that is missing comes up.
         self.evidence((), fixed)
         self.commit("Record the review")
-        self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
-                            f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                                     f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        # The review line names a product that a reader read; the counterexample line has no reader behind it.
+        self.assertNotIn("note: `差分レビュー` の行はあるが、", output)
+        self.assertIn("note: `反例確認` の行はあるが、", output)
+        # A review line for a product that no reader was started on is pointed out. Nobody is held for it.
+        self.write("app.txt", "later\n")
+        later = self.commit("Change the product once more")
+        self.evidence((), later)
+        self.commit("Record a review that no reader was asked for")
+        returncode, lines, output = self.status()
+        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=PDH-check-readiness waiting=agent"),
+                         output)
+        self.assertIn("note: `差分レビュー` の行はあるが、", output)
 
     def test_counterexample_is_looked_for_once(self):
         self.build("counterexample", "suite", "decision", "approval")
