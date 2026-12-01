@@ -145,7 +145,7 @@ python3 pdh/scripts/pdh.py worker wait <名前> [--seconds 150] [--lines 8]
 | `ac-read` | 合意の前に AC を読む読み手 | PM と同じ | `high` |
 | `alternatives` | 別の進め方を返す読み手 | PM と別 | `medium` |
 
-model は既定では指定せず、それぞれの CLI の既定を使います。どちらの CLI も sandbox と承認を外して起こします。
+model は既定では指定せず、それぞれの CLI の既定を使います。どちらの CLI も sandbox と承認を外して起こします。起こす CLI の環境変数 `PDH_WORKER` に worker の名前を入れます。製品の Stop hook はこの変数があると何もしないので、worker は返答を終えたところで終わります。
 
 | `wait` の1行目 | 意味 | 終了コード |
 | --- | --- | --- |

@@ -52,7 +52,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼ぶ。次が
 
 - 次が人間の番である。調べるチケットが無いか、`./ticket.sh start` の前のチケットが2件以上あって1つに決められない。
 - 最後の返答に、閉じていない `<request>` がある。
-- subagent の中である。
+- subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
 - 同じ発言への返答で、すでに3回続けて止めた。
 - hook か `status` が失敗した、または 20 秒で終わらなかった。
 

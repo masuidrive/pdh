@@ -25,6 +25,7 @@ LIMIT = 3  # consecutive blocks in one chain; the next stop is let through
 STATUS_TIMEOUT = 20  # seconds
 STALE = 24 * 60 * 60  # seconds before a counter left by a killed session is removed
 AGENT_TURN, WORKER_WAIT = 0, 11  # `pdh.py status` exit codes that hold the agent
+WORKER_MARK = "PDH_WORKER"  # set by `pdh.py worker` in the environment of the CLI it starts
 OPENED = re.compile(r'<request(?=[\s>])([^>]*)>')
 CLOSED = re.compile(r'<request-close(?=[\s>])([^>]*)>')
 ID = re.compile(r'\bid="([^"]*)"')
@@ -80,8 +81,10 @@ def status(cwd):
 
 def decide(event):
     """Return the reason to keep going, or None to let the agent stop."""
-    # 1. Subagents answer to the agent that started them, not to the ticket.
-    if event.get("agent_id") or event.get("hook_event_name") == "SubagentStop":
+    # 1. Subagents answer to the agent that started them, not to the ticket. So does a worker
+    #    that `pdh.py worker` started: it runs the same CLI in the same product, and holding it
+    #    would have it wait for its own end.
+    if event.get("agent_id") or event.get("hook_event_name") == "SubagentStop" or os.environ.get(WORKER_MARK):
         return None
     path = counter_path(event.get("session_id"))
     # 2. The reply is waiting for somebody's answer.

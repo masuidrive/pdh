@@ -33,6 +33,7 @@ CONFIG_KEYS = {"pm_engine", "workers", "order_check"}
 # What the entry does with a start that is out of the flow's order: refuse it, or start it and say so.
 ORDER_CHECKS = ("refuse", "warn")
 RECORD = "workers.json"
+WORKER_MARK = "PDH_WORKER"
 ENGINES = ("claude", "codex")
 # "other" is the engine the PM is not running on, "pm" is the PM's own engine.
 ENGINE_CHOICES = (*ENGINES, "pm", "other")
@@ -310,9 +311,10 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
         run.mkdir(parents=True)
         prompt = run / "prompt.md"
         prompt.write_bytes(f"{INSTRUCTIONS[role]}\n{CLOSING}\n\n".encode() + body)
+        # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
         launched = subprocess.run(
             ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
-            cwd=ROOT, capture_output=True, text=True, check=False)
+            cwd=ROOT, capture_output=True, text=True, check=False, env={**os.environ, WORKER_MARK: name})
         if launched.returncode:
             raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
         record["workers"].append({

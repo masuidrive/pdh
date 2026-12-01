@@ -21,6 +21,7 @@ SESSION = "11111111-1111-1111-1111-111111111111"
 REQUEST = "一覧の並び順を直す。\n"
 CLAUDE = r"""#!/usr/bin/env bash
 printf '%s\0' "$@" > "$FAKE_DIR/claude.argv"
+printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/claude.worker"
 pwd > "$FAKE_DIR/claude.cwd"
 cat > "$FAKE_DIR/claude.stdin"
 case "${FAKE_MODE:-ok}" in
@@ -39,6 +40,7 @@ esac
 CODEX = r"""#!/usr/bin/env bash
 n=$(( $(cat "$FAKE_DIR/codex.count" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$FAKE_DIR/codex.count"
+printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/codex.worker"
 printf '%s\0' "$@" > "$FAKE_DIR/codex.argv.$n"
 pwd > "$FAKE_DIR/codex.cwd"
 cat > "$FAKE_DIR/codex.stdin.$n"
@@ -224,6 +226,8 @@ class WorkerTest(unittest.TestCase):
             "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="medium"',
             "-o", str(run / "result.md"), "-"])
         self.assertEqual((self.fake / "codex.cwd").read_text().strip(), str(self.repo))
+        # The product's Stop hook reads this mark and lets the worker end.
+        self.assertEqual((self.fake / "codex.worker").read_text(), name)
         prompt = (self.fake / "codex.stdin.1").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
         self.assertIn("pdh/skills/pdh/references/implementation.md", prompt)
@@ -248,6 +252,7 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(self.argv("claude.argv"), [
             "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "xhigh"])
         self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
+        self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
         self.assertIn("会話を引き継いでいない読み手", prompt)

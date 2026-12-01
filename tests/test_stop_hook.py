@@ -49,7 +49,9 @@ class StopHookTest(unittest.TestCase):
         self.temp.mkdir()
 
     def environment(self, code, waiting):
-        return {**os.environ, "TMPDIR": str(self.temp), "FAKE_CALLS": str(self.calls),
+        # This suite may itself be run by a worker; the hook under test is the PM's unless a test says otherwise.
+        return {**{key: value for key, value in os.environ.items() if key != "PDH_WORKER"},
+                "TMPDIR": str(self.temp), "FAKE_CALLS": str(self.calls),
                 "FAKE_CODE": str(code), "FAKE_OUTPUT": STATUS.format(waiting=waiting) + "\n"}
 
     def stop(self, code=0, waiting="agent", raw=None, env=None, **event):
@@ -75,6 +77,12 @@ class StopHookTest(unittest.TestCase):
         self.assertIsNone(self.stop(agent_id="agent-7", agent_type="Explore"))
         self.assertIsNone(self.stop(hook_event_name="SubagentStop"))
         self.assertEqual(self.asked(), [])
+
+    def test_worker_started_by_the_entry_stops_without_asking_for_the_status(self):
+        # A worker is the same CLI in the same product; held, it would wait for its own end.
+        self.assertIsNone(self.stop(code=11, waiting="worker", env={"PDH_WORKER": "review-1"}))
+        self.assertEqual(self.asked(), [])
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker"))
 
     def test_reply_waiting_for_an_answer_stops(self):
         self.assertIsNone(self.stop(last_assistant_message=REQUEST))

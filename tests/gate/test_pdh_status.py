@@ -172,7 +172,9 @@ class Fixture(unittest.TestCase):
         event = {"session_id": "session-a", "cwd": str(self.repo), "hook_event_name": "Stop",
                  "stop_hook_active": False, "last_assistant_message": "状況は次のとおりです。", **event}
         result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
-                                capture_output=True, text=True, check=False, env={**os.environ, "TMPDIR": scratch.name})
+                                capture_output=True, text=True, check=False,
+                                env={**{key: value for key, value in os.environ.items() if key != "PDH_WORKER"},
+                                     "TMPDIR": scratch.name})
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         if not result.stdout:
             return None
