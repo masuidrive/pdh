@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 # codex の混雑再開と、混雑が無い場合の旧版との互換性を実行して確かめる。
 set -uo pipefail
+# bash は、起動時に無視されていた signal を trap できない。非対話 shell の `&` は INT を、
+# nohup は HUP を無視したまま子を起こすので、そのままでは supervisor が INT / HUP を
+# 受け取れず、「待機中の INT / HUP」の場面が成り立たない。既定の扱いへ戻して起こし直す。
+if [ -z "${_SPAWN_WORKER_TEST_SIGNALS_RESET:-}" ] && command -v python3 >/dev/null 2>&1; then
+  export _SPAWN_WORKER_TEST_SIGNALS_RESET=1
+  exec python3 -c 'import os, signal, sys
+for number in (signal.SIGINT, signal.SIGHUP):
+    signal.signal(number, signal.SIG_DFL)
+os.execvp("bash", ["bash"] + sys.argv[1:])' "$0" "$@"
+fi
 ROOT_DIR=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
 TMP_DIR=$(mktemp -d) || exit 1
 failures=0
