@@ -52,10 +52,16 @@ class GateTest(unittest.TestCase):
         )
         return result.stdout.strip()
 
-    def write(self, name, contents):
+    def write(self, name, contents, *, confirm=True):
         path = self.repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(contents, encoding="utf-8")
+        # An agreement made with the current gate needs each AC confirmed in the same revision.
+        if confirm and path.name == "scope.md":
+            with (path.parent / "progress.md").open("a", encoding="utf-8") as progress:
+                for line in contents.splitlines():
+                    if line.startswith("- "):
+                        progress.write(f"- AC確認 | {line[2:].strip()} | 一覧の画面と保存の処理 | 表示できる\n")
 
     def commit(self, message):
         self.git("add", ".")
@@ -86,7 +92,8 @@ class GateTest(unittest.TestCase):
         self.commit("Record evidence")
 
     def record_progress(self, contents):
-        self.write(f"{WORK}/progress.md", contents)
+        with (self.repo / WORK / "progress.md").open("a", encoding="utf-8") as progress:
+            progress.write(contents)
 
     def record_reagreement(self, revised, response, comparison=COMPARISON):
         with (self.repo / self.ticket / "progress.md").open("a", encoding="utf-8") as progress:
@@ -315,10 +322,33 @@ class GateTest(unittest.TestCase):
             missing_fields.append((incomplete, "変更案を承認"))
         for comparison, choice in missing_fields:
             with self.subTest(comparison=comparison, choice=choice):
-                self.record_progress("")
+                self.write(f"{WORK}/progress.md", "")
                 self.record_reagreement(revised, choice, comparison)
                 self.commit("Record incomplete decision")
                 self.gate("test", success=False)
+
+    def test_agreement_requires_each_ac_confirmed_in_the_agreed_revision(self):
+        self.ticket = TICKET
+        second = "管理者が履歴を確認できる"
+        scope = f"- {CRITERION}\n- {second}\n"
+        confirmed = f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
+        for label, progress, missing in (
+            ("no record", "", CRITERION),
+            ("one AC left out", confirmed, second),
+            ("empty result", confirmed + f"- AC確認 | {second} | 履歴の表 | \n", "expected AC確認"),
+        ):
+            with self.subTest(label):
+                self.write(f"{TICKET}/scope.md", scope, confirm=False)
+                self.write(f"{TICKET}/checklist.md", CHECKED)
+                self.write(f"{TICKET}/progress.md", progress)
+                self.agreed = self.commit(f"Agree with {label}")
+                self.assertIn(missing, self.gate("test", success=False))
+                # A line written after the agreement was not checked before it.
+                self.write(f"{TICKET}/progress.md", confirmed + f"- AC確認 | {second} | 履歴の表 | 行がある\n")
+                self.commit("Confirm after the agreement")
+                self.assertIn("AC確認", self.gate("test", success=False))
+        self.agreed = self.git("rev-parse", "HEAD")
+        self.gate("test")
 
     def test_ticket_started_with_previous_gate_reads_previous_approval(self):
         script = "pdh/scripts/pdh.py"
