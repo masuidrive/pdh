@@ -10,6 +10,50 @@
 | 今回のチケットだけをテストする | [test-ticket-local.sh](test-ticket-local.sh) を引数なしで実行すると、作業中のチケットの `tests/test-ticket-local.sh` が動きます。 |
 | 完了条件ごとに何を確かめたかを記録する | [pdh_coverage.py](pdh_coverage.py) の `collect` はテストを実行して JUnit 形式の結果を集め、`observe` は手動で確かめた結果を記録します。`bind` はそれぞれの結果を `tests/coverage.tsv` の該当する条件に結び付け、`verify` はその対応とテストした版を確かめます。 |
 
+## 今のステップと誰の番かを調べる
+
+`python3 pdh/scripts/pdh.py status` は、作業中のチケット（`current-ticket` の指す先）の記録を流れ図の順に調べ、最初に欠けている記録と、そのステップ、誰の番かを表示します。`--ticket-dir <DIR>` でチケットを指定できます。パスはリポジトリ直下からの相対か絶対で書きます。読むだけで、ファイルも状態も書きません。判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
+
+出力の1行目は次の形です。hook などはこの行と終了コードを読みます。
+
+```text
+pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker|none>
+```
+
+2行目以降は `missing: 欠けている記録`、`next: 次に実行するコマンドか人に求めること`、`note: 記録が示さないこと` です。
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | agent の番 |
+| 10 | 人間の番。初回合意の人の返事が無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
+| 11 | worker の終了待ち。予約した値で、今は返しません |
+| 12 | 作業中のチケットが無い |
+| 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
+
+調べる記録は順に次のとおりです。commit 済みの記録だけを数えます。
+
+| 調べる記録 | 欠けているときのステップ | 誰の番か |
+| --- | --- | --- |
+| `scope.md` に AC の行がある | `PDH-agree-scope` | agent |
+| 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `AC確認` と `AC通読` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
+| `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
+| `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
+| 初回合意の commit から、チケットと説明の文書を除いた差分がある | `PDH-implement-change` | agent |
+| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-change` | agent |
+| `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
+| `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
+| `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent。`decision.json` の最後が再確認での `hold` で、`独立検収再開` の記録が無ければ人間 |
+| `progress.md` に `- 完了承認 \| 対象の版の完全SHA \| 人の返事` があり、SHA なら今の版を覆う | `PDH-close-ticket` | 人間 |
+
+全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。
+
+`status` が言うのは「この記録がある・無い」「記録がこの commit を指している」までです。次のことは分かりません。
+
+- ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
+- 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
+- 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
+- `./ticket.sh start` の前のチケット。`current-ticket` が無いので、`--ticket-dir` で指定します。
+
 ## 検収してチケットを閉じる
 
 `bash pdh/scripts/pdh-ticket-ready.sh decision` を実行すると、実装時の会話を引き継がずに判定するための資料を確認できます。人が対象の版を承認して `./ticket.sh close` を実行すると、PDH はチケットを閉じる前にその版の記録を確認します。[コマンドの使い方](../USAGE.md)

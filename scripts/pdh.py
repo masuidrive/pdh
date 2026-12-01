@@ -412,6 +412,11 @@ def run(command, work, agreed, send=None):
 
 
 def main():
+    if sys.argv[1:2] == ["status"]:
+        # status only reads; keep it from leaving bytecode in the product.
+        sys.dont_write_bytecode = True
+        import pdh_status
+        return pdh_status.main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("test", "decision", "ready"))
     parser.add_argument("work")
