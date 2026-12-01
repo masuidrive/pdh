@@ -13,6 +13,7 @@ python3 tools/check-links.py
 bash tools/check-github-bot.sh
 bash tools/test-bot-attachments.sh
 bash tools/test-distributed-scripts.sh
+bash tests/spawn-worker/test-spawn-worker-resume.sh
 while IFS= read -r -d '' script; do
   bash -n "$script"
 done < <(git ls-files -z --cached --others --exclude-standard -- '*.sh')
