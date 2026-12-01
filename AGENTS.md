@@ -7,7 +7,7 @@
 - 製品の目的は [Product Brief](product-brief.md)、導入・移行は [INSTALL.md](INSTALL.md)、チケット操作は [USAGE.md](USAGE.md) を参照する。
 - 実装とテストの指示は [実装者用プロンプト](skills/pdh/references/implementation.md) と [手法の選び方](skills/pdh/references/methods.md) にある。`scripts/` と `checks/` がチケットの検収を実行する。
 - 配布元で `bash tools/test-all.sh` を実行する。導入・更新は使い捨ての製品リポジトリでも試し、製品固有の設定・試験が保たれ、二度目の更新予定が空になることを確かめる。
-- 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pdh/SKILL.md` から次の 2 つを消さない。
+- 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pdh/SKILL.md` から次の 3 つを消さない。
   - 流れ図と、各ステップの名前・目的・成果物・次へ進む条件。
   - 実装の前に、AC が前提にしている画面・API・データ・外部仕様を実物で確かめてから、人の合意を得る工程。stage 版の `PDH-ticket-review` と `PDH-ticket-human-review` にあたり、いまは `PDH-agree-scope` の中にある。確かめた記録は `progress.md` の `AC確認` の行で、合意した版に AC ごとの行があるかを `scripts/pdh.py` が数える。この記録と検査も消さない。
   - 会話を引き継がない読み手が入る 2 か所。合意の前に AC を読む読み手（`progress.md` の `AC通読` の行）と、実装の後に差分全体を読む読み手（`PDH-review-change`、`evidence.md` の `## 差分レビュー`）。どちらも `scripts/pdh.py` が記録を数える。
