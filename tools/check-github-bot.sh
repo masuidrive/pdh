@@ -34,8 +34,8 @@ done
 pdh=github-bot/_pdh.md
 if [ -f "$pdh" ]; then
   for required in 'pdh/skills/pdh/SKILL.md' 'pdh/USAGE.md' \
-    '## 必ず止まって、Issue で聞く所' '完了条件の合意（agree-scope）' \
-    '独立検収の資料を送る前（check-readiness）' '完了の承認（close-ticket）' \
+    '## 必ず止まって、Issue で聞く所' '完了条件の合意（PDH-agree-scope）' \
+    '独立検収の資料を送る前（PDH-check-readiness）' '完了の承認（PDH-close-ticket）' \
     '自分で承認したことにして先へ進まない'; do
     if ! grep -qF -- "$required" "$pdh"; then
       printf 'github-bot: _pdh.md に «%s» が無い\n' "$required" >&2
@@ -47,7 +47,7 @@ fi
 # --- stage 版の skill・agent・記録に頼っていないか ---
 # 導入先には pdh と pdh-update 以外の skill が無い。bot の指示文とスクリプトが旧方式の名前を
 # 指していると、その run は存在しないファイルを探して止まる。
-stage_refs='pdh-pm|pdh-implement|pdh-review|pdh-verify|pdh-close|pdh-open|pdh-ticket-(write|review)|pdh-resume|pdh-decision-board|pdh-gh-pull|PDH-AGENTS|SKILLS_PATH|\.claude/agents/pdh-|decision-board|pdh-stage-checklist|check-pdh-ticket|pdh-review-range|_github-issue\.md|PDH-(ticket-write|open|ticket-review|ticket-human-review|implement|review|verify|human-review|close)'
+stage_refs='pdh-pm|pdh-implement|pdh-review|pdh-verify|pdh-close|pdh-open|pdh-ticket-(write|review)|pdh-resume|pdh-decision-board|pdh-gh-pull|PDH-AGENTS|SKILLS_PATH|\.claude/agents/pdh-|decision-board|pdh-stage-checklist|check-pdh-ticket|pdh-review-range|_github-issue\.md|PDH-(ticket-write|open|ticket-review|ticket-human-review|implement|review|verify|human-review|close)([^A-Za-z-]|$)'
 # INSTALL.md の移行手順だけは、消すファイルを名前で挙げるので除く。
 stage_hits=$(
   grep -rnE --exclude=INSTALL.md -- "$stage_refs" github-bot

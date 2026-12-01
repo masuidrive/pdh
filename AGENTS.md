@@ -9,7 +9,7 @@
 - 配布元で `bash tools/test-all.sh` を実行する。導入・更新は使い捨ての製品リポジトリでも試し、製品固有の設定・試験が保たれ、二度目の更新予定が空になることを確かめる。
 - 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pdh/SKILL.md` から次の 2 つを消さない。
   - 流れ図と、各ステップの名前・目的・成果物・次へ進む条件。
-  - 実装の前に、AC が前提にしている画面・API・データ・外部仕様を実物で確かめてから、人の合意を得る工程。stage 版の `PDH-ticket-review` と `PDH-ticket-human-review` にあたり、いまは `agree-scope` の中にある。
+  - 実装の前に、AC が前提にしている画面・API・データ・外部仕様を実物で確かめてから、人の合意を得る工程。stage 版の `PDH-ticket-review` と `PDH-ticket-human-review` にあたり、いまは `PDH-agree-scope` の中にある。
 - 規則を足す・強める前に、その規則が無いと失敗する場面を1つ再現できるか確かめる。きっかけ（日付、起きたこと、件数）と、確かめた結果か測っていない旨を commit message に書く。事例が1件だけなら必須にせず、勧める形にする。人が従う文より、`checks/` や `ready` が数える形を先に検討する。
 - `ticket.sh` は[上流](https://github.com/masuidrive/ticket.sh)のものをそのまま使い、このリポジトリには置かない。上流は標準の Unix コマンドだけに依存し、PDH も Python も知らない。PDH の都合で `ticket.sh` を変えたくなったら、設定（`.ticket-config.yaml`）と `pdh/scripts/`・`pdh/checks/` で実現する。PDH が頼っている上流の機能は、`ticket_files`（起票時に `scope.md`・`tests/coverage.tsv`・`checklist.md` を作る）、`pre_close_command`（feature ブランチ上の `close` で `pdh-ticket-ready.sh` を呼び、`TICKET_NAME`・`TICKET_DIR`・`TICKET_FILE` を渡す）、`current-ticket` のリンク、`worktree_mode`、`reopen`。ベースブランチ上の `close` は `pre_close_command` を実行しない。
 - テストは `tools/ticket-sh.sh` が上流の `main` から取得した `ticket.sh` で動く。ネットワークなしで動かすときは `PDH_TICKET_SH` に手元の `ticket.sh` のパスを渡す。インストーラーも同じ変数を読む。上流の `ticket.sh` 自体のテストは上流のリポジトリ（`test/run-all.sh`）にあり、ここでは PDH との組み合わせだけを `tests/gate/test_pdh_ticket.py` と `tests/test_install_minimal.py` で確かめる。

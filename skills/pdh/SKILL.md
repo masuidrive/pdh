@@ -10,13 +10,13 @@ PM（親エージェント）が全体の進行を担う。各ステップの結
 ```mermaid
 flowchart TD
     subgraph flow["PM が進めるチケット"]
-    agree["agree-scope<br/>ACを実物で確かめ、利用者に約束する結果を決める"]
-    plan["plan-tests<br/>試す操作と期待結果を決める"]
-    build["implement-change<br/>利用者の入口から動くようにする"]
-    verify["verify-behavior<br/>候補版で各ACを確かめる"]
-    review["review-counterexample<br/>独立した読み手が選んだ反例を試す"]
-    ready["check-readiness<br/>正式検収を経て提出可否を確かめる"]
-    close["close-ticket<br/>人の承認を記録して閉じる"]
+    agree["PDH-agree-scope<br/>ACを実物で確かめ、利用者に約束する結果を決める"]
+    plan["PDH-plan-tests<br/>試す操作と期待結果を決める"]
+    build["PDH-implement-change<br/>利用者の入口から動くようにする"]
+    verify["PDH-verify-behavior<br/>候補版で各ACを確かめる"]
+    review["PDH-review-counterexample<br/>独立した読み手が選んだ反例を試す"]
+    ready["PDH-check-readiness<br/>正式検収を経て提出可否を確かめる"]
+    close["PDH-close-ticket<br/>人の承認を記録して閉じる"]
 
     agree --> plan --> build --> verify --> review --> ready
     build -->|約束を変える必要がある| agree
@@ -32,17 +32,17 @@ flowchart TD
     human -->|実装の差し戻し| build
 ```
 
-新規の実装は `agree-scope` から始める。再開時は `./ticket.sh start <名前>` で既存の worktree に戻り、`progress.md` と候補版の証拠から、残っているステップを続ける。worktree のリンクは `./ticket.sh restore` で復元できる。実行履歴についての質問なら、記録を読んで答える。
+新規の実装は `PDH-agree-scope` から始める。再開時は `./ticket.sh start <名前>` で既存の worktree に戻り、`progress.md` と候補版の証拠から、残っているステップを続ける。worktree のリンクは `./ticket.sh restore` で復元できる。実行履歴についての質問なら、記録を読んで答える。
 
-**ステップ終了時の報告**　各ステップを終えるたびに、その場で利用者との会話に次の形式を1回出してから次の作業に移る。`finished` は今終えたステップの見出し名、`next` は実際に進む先の見出し名とし、英語の `kebab-case` のまま書く。開始タグの直後と終了タグの直前で改行し、本文には実施した作業と、その結果または成果物を簡潔に書く。
+**ステップ終了時の報告**　各ステップを終えるたびに、その場で利用者との会話に次の形式を1回出してから次の作業に移る。`finished` は今終えたステップの見出し名、`next` は実際に進む先の見出し名とし、`PDH-` で始まる見出し名をそのまま書く。開始タグの直後と終了タグの直前で改行し、本文には実施した作業と、その結果または成果物を簡潔に書く。
 
 ```xml
-<report finished="plan-tests" next="implement-change">
+<report finished="PDH-plan-tests" next="PDH-implement-change">
 保存後に画面を開き直す操作と、保存内容を照合する方法を checklist.md に記録した。
 </report>
 ```
 
-差し戻すときは、その理由を本文に添え、`next` に戻り先を書く。再実行したステップも終えた時点で報告する。ステップの途中で人の回答や観察を待つ場合は、未確認の内容と必要な操作を伝え、終了報告はそのステップが終わるまで待つ。最後は `./ticket.sh close` が成功した時点で `finished="close-ticket" next="done"` とする。`done` は後続ステップがないことを示す終端値。
+差し戻すときは、その理由を本文に添え、`next` に戻り先を書く。再実行したステップも終えた時点で報告する。ステップの途中で人の回答や観察を待つ場合は、未確認の内容と必要な操作を伝え、終了報告はそのステップが終わるまで待つ。最後は `./ticket.sh close` が成功した時点で `finished="PDH-close-ticket" next="done"` とする。`done` は後続ステップがないことを示す終端値。
 
 ## 利用者からメッセージを受けたとき
 
@@ -50,7 +50,7 @@ flowchart TD
 - 作業に入る前に、その意図とゴールを自分の言葉で利用者に短く復唱する。進行中の作業への追加指示や訂正を受けたときも、再開前に復唱する。
 - チケットの作業中に頼まれたことは、着手の前に `checklist.md` へ1依頼1行の `- [ ]` で足す。済んだら `[x]` と根拠を書く。`ready` は未チェックの行が残る間は通らない。
 
-## agree-scope
+## PDH-agree-scope
 
 **目的**　誰が何をできるようになれば完了かを、利用者と実装者が合意する。
 
@@ -58,9 +58,9 @@ flowchart TD
 
 **成果物**　Brief と scope を含む commit を作り、その完全な SHA を `progress.md` に `- 初回合意 | 完全SHA` と記録して commit する。利用者が何を判断・実行し、どんな失敗がその判断に響くかも1〜2行残す。Brief にあれば参照でよい。時間の予算があれば開始時刻と人に戻す時点も控える。
 
-**次へ**　初回の合意後、`./ticket.sh start <名前>` で worktree に移り、`plan-tests` へ進む。途中でこのステップに戻った場合は、利用者が変更を明示的に選んでから Brief または scope を改訂し、初回合意の SHA を保って再合意を記録する。変更に依存しない作業は続ける。[チケットの操作手順とACの再合意](../../USAGE.md#実装中にacを見直すとき)
+**次へ**　初回の合意後、`./ticket.sh start <名前>` で worktree に移り、`PDH-plan-tests` へ進む。途中でこのステップに戻った場合は、利用者が変更を明示的に選んでから Brief または scope を改訂し、初回合意の SHA を保って再合意を記録する。変更に依存しない作業は続ける。[チケットの操作手順とACの再合意](../../USAGE.md#実装中にacを見直すとき)
 
-## plan-tests
+## PDH-plan-tests
 
 **目的**　どんな結果が出たら実装の誤りに気づけるかを、実装前に決める。
 
@@ -68,9 +68,9 @@ flowchart TD
 
 **成果物**　`checklist.md` の `- [ ]` に、試す操作、正しさを照合する別の事実、途中で何が見えれば失敗かを書く。既存試験があればその名前を使う。実装が依存する未確認の仮定（外部 API の応答の形、既存データの状態、同時実行など）も1仮定1行で書き、その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く。[試験計画と例](../../USAGE.md#試験計画)
 
-**次へ**　担当者が操作と成功・失敗を判断する根拠を説明できたら、`implement-change` へ進む。
+**次へ**　担当者が操作と成功・失敗を判断する根拠を説明できたら、`PDH-implement-change` へ進む。
 
-## implement-change
+## PDH-implement-change
 
 **目的**　利用者が普段使う入口から、約束した結果までを実際に動かす。
 
@@ -78,9 +78,9 @@ flowchart TD
 
 **成果物**　利用者の入口から実行できる製品候補と、今回の変更で必要になった試験。製品と試験を commit し、観察する版を特定する。
 
-**次へ**　候補を `verify-behavior` で試す。元の AC を満たせる不具合は同じチケットで直す。外部仕様などで実現不能と分かったり、AC を変える方が製品目的に合うと分かったりしたら `agree-scope` に戻る。利用結果・許容する失敗の変更、未承認の費用や外部への影響は人に判断を求める。
+**次へ**　候補を `PDH-verify-behavior` で試す。元の AC を満たせる不具合は同じチケットで直す。外部仕様などで実現不能と分かったり、AC を変える方が製品目的に合うと分かったりしたら `PDH-agree-scope` に戻る。利用結果・許容する失敗の変更、未承認の費用や外部への影響は人に判断を求める。
 
-## verify-behavior
+## PDH-verify-behavior
 
 **目的**　候補版の利用者が各 AC の結果を得られるか、実際の操作から確かめる。
 
@@ -91,9 +91,9 @@ flowchart TD
 
 **成果物**　各 AC と試した場面を `tests/coverage.tsv` に対応付け、結果を `coverage-results.json` に結び付ける。`evidence.md` に手動操作や専用スクリプトの実測を `- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` の形で1条件1行にまとめる。実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す。`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  根拠: …` に観察結果か対象外の理由を書く。[実行結果の収集と対応付け](../../USAGE.md#シナリオと実行結果)
 
-**次へ**　各 AC を裏付けたら `review-counterexample` へ。違反は `implement-change` に戻す。実機や予算の制約で確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す。正式検収からの再確認では、指摘と変更が影響する範囲を確かめ、新しい証拠を持って `check-readiness` に戻る。
+**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻す。実機や予算の制約で確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す。正式検収からの再確認では、指摘と変更が影響する範囲を確かめ、新しい証拠を持って `PDH-check-readiness` に戻る。
 
-## review-counterexample
+## PDH-review-counterexample
 
 **目的**　AC の試験が通っても、実際には利用者が判断や操作を誤る場面が残っていないか確かめる。
 
@@ -101,9 +101,9 @@ flowchart TD
 
 **成果物**　`evidence.md` の `## 反例確認` に `- 判定 | 製品の完全SHA | 試した操作 | 観察結果 | 処置` を1行記録する。`問題なし` は観察した範囲を示す。AC を満たして残る制約は製品の known-limits に1件1行で残す。形は `- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`。再現できる制約には[見張りの試験](references/implementation.md#試験を選ぶ)を置く。`許容` の処置には `影響 / 回避 / 再判断条件` を書き、回避できなければその旨を書く。
 
-**次へ**　`要修正` は `implement-change`、`約束変更` は `agree-scope`、`未確認` は `verify-behavior` に戻す。既知の違反を解消し、判定が `問題なし` または `許容` になったら `check-readiness` へ。
+**次へ**　`要修正` は `PDH-implement-change`、`約束変更` は `PDH-agree-scope`、`未確認` は `PDH-verify-behavior` に戻す。既知の違反を解消し、判定が `問題なし` または `許容` になったら `PDH-check-readiness` へ。
 
-## check-readiness
+## PDH-check-readiness
 
 **目的**　候補版を人に完了として提示できるか、全体試験と独立した検収で判断する。
 
@@ -115,9 +115,9 @@ flowchart TD
 
 **成果物**　`suite-pass` は全体試験に通った版、`decision.json` は正式検収の判定と理由を示す。`ready` は記録が合意と候補版に対応しているかを確かめる。
 
-**次へ**　送信前のチェックで止まったら、未達の条件を担当するステップに戻る。この時点では正式な判定は出ていない。初回の `hold` は対象の AC か反例に戻り、新しい観察で再確認を1回行う。再び `hold` なら未解決の条件と証拠を人に戻す。`ready` が通ったら `close-ticket` へ進む。
+**次へ**　送信前のチェックで止まったら、未達の条件を担当するステップに戻る。この時点では正式な判定は出ていない。初回の `hold` は対象の AC か反例に戻り、新しい観察で再確認を1回行う。再び `hold` なら未解決の条件と証拠を人に戻す。`ready` が通ったら `PDH-close-ticket` へ進む。
 
-## close-ticket
+## PDH-close-ticket
 
 **目的**　利用者が確認できた版について、人が完了を判断する。
 

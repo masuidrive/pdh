@@ -221,7 +221,7 @@ are required; others are recommended when relevant.
 
 ### Next action  (MUST)
 Read `github_bot.close` in `.ticket-config.yaml`; absent means `merge`. State the next action in 1–2 lines. Examples:
-- `merge` (default): ask for the completion approval on the Issue (`pdh/skills/pdh/SKILL.md` 「close-ticket」), with the reply string (e.g. `🤖 Q4=1`); close after it arrives.
+- `merge` (default): ask for the completion approval on the Issue (`pdh/skills/pdh/SKILL.md` 「PDH-close-ticket」), with the reply string (e.g. `🤖 Q4=1`); close after it arrives.
 - `pr`: ask for that approval, then supply a PR and explain that a further 🤖 closes the Issue after merge.
 - `pr-merge`: "CI が緑になったら **Merge を 1 回**押してください。
   それが完了の承認です（別途のコメント承認は要りません）。"
