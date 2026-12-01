@@ -97,7 +97,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(base, "Record original agreement SHA")
             code, shown = self.status(base)
             self.assertEqual(code, 0, shown)
-            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent\n", shown)
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent next=", shown)
             self.assertIn(f"next: ./ticket.sh start {TICKET} ", shown)
             self.assertIn(f"reason=needs-start next=./ticket.sh start {TICKET}\n", self.status(base, "next")[1])
 
@@ -117,7 +117,7 @@ class TicketIntegrationTest(unittest.TestCase):
             # The original checkout has no link; the started ticket is examined in the worktree ticket.sh made.
             inside, outside = self.status(worktree), self.status(base)
             self.assertEqual((inside[0], outside[0]), (0, 0), inside[1] + outside[1])
-            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent\nmissing: checklist.md", inside[1])
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent next=write-record\nmissing: checklist.md", inside[1])
             self.assertTrue(outside[1].startswith(inside[1]), outside[1])
             self.assertIn(f"worktree {worktree.resolve()} で status を実行した", outside[1])
 
@@ -186,7 +186,7 @@ class TicketIntegrationTest(unittest.TestCase):
             for place in (worktree, base):
                 code, shown = self.status(place)
                 self.assertEqual(code, 10, shown)
-                self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human\n", shown)
+                self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
             closed = self.run_command(worktree, "./ticket.sh", "close")
             self.assertIn("Evidence and full suite recorded", closed)
             self.assertEqual(self.status(base)[0], 12)

@@ -138,15 +138,17 @@ def start_worker(kind, located, body, request, base=None):
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
             return Outcome("worker", "worker-running", needs=pdh_status.one_line(error))
-        detail = pdh_status.one_line(error)
+        detail, word = pdh_status.one_line(error), WORDS.get(error.code, "worker")
+        if error.code == pdh_worker.EX_UNAVAILABLE and not detail.endswith("を指定する"):
+            word = "launch-failed"  # the CLI is there; starting it failed
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
             detail += "。" + pdh_status.OWN_WORK_ADVICE
-        return Outcome("agent", "refused", error=WORDS.get(error.code, "worker"), detail=detail)
+        return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
     return Outcome("worker", None, wait, did="started-worker",
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
-                         f"渡した資料は {started['dir']}/prompt.md（sha256={digest}）"
+                         f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"
                          + (f"、差分の起点は {base}" if base else "")),
                    needs=f"{wait} で終わるのを待ち、結果を読む")
 
@@ -210,11 +212,16 @@ def build_packet(work, context, stopped):
                        + f"）。直して commit し、{NEXT} をもう一度実行する")
     packet = scratch(work) / "next-decision-packet.json"
     packet.write_text(result.stdout, encoding="utf-8")
-    key = "設定されている" if os.environ.get("OPENAI_API_KEY") else "設定されていない"
+    done = (f"commit {context['head']} の検収の資料を {pdh_worker.display(packet)} に作った"
+            f"（{len(result.stdout)} 文字、送信のハッシュ {signature[1]}）。送信はしていない")
+    if not os.environ.get("OPENAI_API_KEY"):
+        return Outcome("human", "needs-key", did="built-packet", done=done,
+                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に、key を設定してもらうか、"
+                             f"検収をどう進めるかを決めてもらう。key が設定されたら {NEXT} をもう一度実行する")
+    key = "設定されている"
     return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
                    did="built-packet",
-                   done=f"commit {context['head']} の検収の資料を {pdh_worker.display(packet)} に作った"
-                        f"（{len(result.stdout)} 文字、送信のハッシュ {signature[1]}）。送信はしていない",
+                   done=done,
                    needs="資料を確かめ、外部（OpenAI の API）へ送ってよければ next= のコマンドで判定を取り、"
                          f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は{key}）")
 
@@ -260,6 +267,7 @@ def advance(args, located, unmet, context, notes):
 
     if key == "product":
         return Outcome("agent", "needs-request",
+                       f"{NEXT} --request <依頼ファイル>",
                        needs=f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する")
 
     if key == "diff-review":
@@ -292,7 +300,7 @@ def advance(args, located, unmet, context, notes):
     if key == "suite":
         return run_suite(work, context, notes)
 
-    if key == "ready":
+    if key in ("ready", "no-key"):
         stopped = unmet.missing.partition("（")[2].rstrip("）")
         return build_packet(work, context, stopped)
 
@@ -361,7 +369,7 @@ def main(argv):
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={outcome.waiting}{reason} "
-          f"next={outcome.command or 'none'}")
+          f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
     if outcome.done:
         print(f"did: {outcome.done}")
     print(f"missing: {missing}")
@@ -374,6 +382,7 @@ def main(argv):
           + (outcome.done if outcome.done else f"何も始めなかった（reason={outcome.reason}）。欠けている記録: {missing}"))
     for note in notes:
         print(f"note: {note}")
+    print("note: report: の行は、このステップを終えるときに会話へ出す `<report finished=\"…\" next=\"…\">` の本文に写す")
     print("note: next が言うのは、記録の有無と、何をどの commit で実行したかまで。ステップが済んだとは言わない。"
           "worker の DONE も、依頼どおりかを示さない")
     return pdh_status.EXIT[outcome.waiting]

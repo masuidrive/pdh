@@ -29,15 +29,15 @@
 出力の1行目は次の形です。hook などはこの行と終了コードを読みます。
 
 ```text
-pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker|none>
+pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker|none> [next=<次に実行するコマンド|ask-human|write-record>]
 ```
 
-2行目以降は `missing: 欠けている記録`、`next: 次に実行するコマンドか人に求めること`、`needs: その記録の行の形と、書く内容`（0行以上。今のステップの分だけ）、`note: 記録が示さないこと` です。
+1行目の `next=` は、次に実行するコマンドが1つで言えるときはそのコマンド、人に聞く番なら `ask-human`、記録を書く番なら `write-record` です（`pdh-next:` の1行目も同じ）。2行目以降は `missing: 欠けている記録`、`next: 次に実行するコマンドか人に求めること`、`needs: その記録の行の形と、書く内容`（0行以上。今のステップの分だけ）、`note: 記録が示さないこと` です。
 
 | 終了コード | 意味 |
 | --- | --- |
 | 0 | agent の番 |
-| 10 | 人間の番。初回合意の人の返事が無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
+| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
@@ -112,10 +112,10 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 出力の1行目は次の形です。
 
 ```text
-pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|none>
+pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|ask-human|write-record>
 ```
 
-2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: <report> の本文に写す1行`、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`no-cli`（engine の CLI が無い）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
+2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: <report> の本文に写す1行`、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`no-cli`（engine の CLI が無い）、`launch-failed`（CLI はあるが起こせなかった）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
 
 `next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` と、検収の資料の外部への送信は、`next` からは始めません。
 

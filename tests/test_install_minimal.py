@@ -259,7 +259,7 @@ class InstallerTest(unittest.TestCase):
         self.commit(self.project, "propose the scope")
         started = self.ticket("start", name)
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
-        self.assertIn(f"pdh-status: ticket={name} step=PDH-agree-scope waiting=human\n", started.stdout)
+        self.assertIn(f"pdh-status: ticket={name} step=PDH-agree-scope waiting=human next=ask-human\n", started.stdout)
         self.assertIn("初回合意の記録が無い", started.stdout)
         self.assertLess(started.stdout.index("pdh-status:"), started.stdout.index("Active ticket paths:"))
         # The status ends with 10 here. That is not shown as a failed start.
