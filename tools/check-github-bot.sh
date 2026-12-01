@@ -210,6 +210,15 @@ if grep -n 'unset-all' github-bot/_pdh.md >&2; then
   failed=1
 fi
 
+# --- bot の run では PDH の Stop hook を働かせない ---
+# hook は人の番で `<request>` を書かせるが、_pdh.md は Issue のコメントを `<request>` で囲まないと決めている。
+switch_line=$(grep -n '^export PDH_STOP_HOOK=off$' "$ra" | head -1 | cut -d: -f1)
+run_line=$(grep -n '^engine_run$' "$ra" | head -1 | cut -d: -f1)
+if [ -z "$switch_line" ] || [ -z "$run_line" ] || [ "$switch_line" -gt "$run_line" ]; then
+  printf 'github-bot: run-action.sh が engine の起動前に PDH_STOP_HOOK=off を渡していない\n' >&2
+  failed=1
+fi
+
 # --- 削除した代入だけを参照する ${VAR} を検出する（set -u の静的な補助） ---
 # 単純な ${VAR} が対象。default 付き展開・配列・制御フローや scope は解析しない。
 # コメントを除いた runner の代入/export/read と workflow の env キーを照合する。
