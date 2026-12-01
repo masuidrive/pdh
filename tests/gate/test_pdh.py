@@ -13,6 +13,7 @@ TICKET = f"tickets/{TICKET_NAME}"
 CRITERION = "利用者が結果を確認できる"
 COMPARISON = ("上流は位置の代わりに範囲を返す", "元の意味を保つが位置を返せない", "範囲を返せるが値の意味が変わる")
 COUNTEREXAMPLE = "- 問題なし | {revision} | 一覧を再読込した | 結果が残った | 継続\n"
+REVIEW = "\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n"
 
 
 CHECKED = "- [x] 結果を判別できる。\n  根拠: 表示に対象の名前がある。\n"
@@ -59,6 +60,7 @@ class GateTest(unittest.TestCase):
         # An agreement made with the current gate needs each AC confirmed in the same revision.
         if confirm and path.name == "scope.md":
             with (path.parent / "progress.md").open("a", encoding="utf-8") as progress:
+                progress.write("- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
                 for line in contents.splitlines():
                     if line.startswith("- "):
                         progress.write(f"- AC確認 | {line[2:].strip()} | 一覧の画面と保存の処理 | 表示できる\n")
@@ -83,8 +85,10 @@ class GateTest(unittest.TestCase):
         self.gate("test")
         return (self.repo / self.ticket / "suite-pass").read_text(encoding="utf-8").strip()
 
-    def record_evidence(self, revision, counterexample=""):
+    def record_evidence(self, revision, counterexample="", review=None):
         section = f"\n## 反例確認\n{counterexample}" if counterexample else ""
+        if counterexample or review:
+            section += REVIEW.format(revision=revision) if review is None else review
         self.write(
             f"{self.ticket}/evidence.md",
             f"- {CRITERION} | {revision} | 一覧に期待した結果が表示された\n{section}",
@@ -332,10 +336,14 @@ class GateTest(unittest.TestCase):
         second = "管理者が履歴を確認できる"
         scope = f"- {CRITERION}\n- {second}\n"
         confirmed = f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
+        both = confirmed + f"- AC確認 | {second} | 履歴の表 | 行がある\n"
+        read = "- AC通読 | 利用者と管理者が結果を見られる | 指摘なし | 直しなし\n"
         for label, progress, missing in (
-            ("no record", "", CRITERION),
-            ("one AC left out", confirmed, second),
-            ("empty result", confirmed + f"- AC確認 | {second} | 履歴の表 | \n", "expected AC確認"),
+            ("no record", read, CRITERION),
+            ("one AC left out", read + confirmed, second),
+            ("empty result", read + confirmed + f"- AC確認 | {second} | 履歴の表 | \n", "expected AC確認"),
+            ("no independent reading", both, "AC通読"),
+            ("reading without a disposition", both + "- AC通読 | 結果を見られる | 指摘なし | \n", "expected AC通読"),
         ):
             with self.subTest(label):
                 self.write(f"{TICKET}/scope.md", scope, confirm=False)
@@ -344,11 +352,28 @@ class GateTest(unittest.TestCase):
                 self.agreed = self.commit(f"Agree with {label}")
                 self.assertIn(missing, self.gate("test", success=False))
                 # A line written after the agreement was not checked before it.
-                self.write(f"{TICKET}/progress.md", confirmed + f"- AC確認 | {second} | 履歴の表 | 行がある\n")
+                self.write(f"{TICKET}/progress.md", read + both)
                 self.commit("Confirm after the agreement")
-                self.assertIn("AC確認", self.gate("test", success=False))
+                self.assertIn("AC", self.gate("test", success=False))
         self.agreed = self.git("rev-parse", "HEAD")
-        self.gate("test")
+        self.write("app.txt", "implemented\n")
+        self.commit("Implement the change")
+        revision = self.run_suite()
+        evidence = "".join(f"- {item} | {revision} | 一覧に表示された\n" for item in (CRITERION, second))
+        counterexample = "\n## 反例確認\n" + COUNTEREXAMPLE.format(revision=revision)
+        review = REVIEW.format(revision=revision)
+        for label, text, message in (
+            ("no review", counterexample, "## 差分レビュー"),
+            ("open finding", counterexample + review.replace("問題なし", "要修正"), "要修正"),
+            ("review of an older product", counterexample + review.replace(revision, self.agreed), "validated files differ"),
+        ):
+            with self.subTest(label):
+                self.write(f"{TICKET}/evidence.md", evidence + text)
+                self.commit(f"Record evidence with {label}")
+                self.assertIn(message, self.gate("ready", success=False))
+        self.write(f"{TICKET}/evidence.md", evidence + counterexample + review)
+        self.commit("Record the review of the candidate")
+        self.gate("ready")
 
     def test_ticket_started_with_previous_gate_reads_previous_approval(self):
         script = "pdh/scripts/pdh.py"
