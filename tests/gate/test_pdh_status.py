@@ -218,7 +218,7 @@ class StatusTest(Fixture):
                   "needs: 各行に、試す操作、正しさを照合する別の事実、途中で何が見えれば失敗かを書く", "1仮定1行")),
                 (("product",), "PDH-implement-change",
                  ("next --request <依頼ファイル>", "needs: 依頼ファイルに書くもの: 利用者が得る結果、担当範囲、"
-                  f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所", "`- 自前実装 | worker を起こせなかった理由`")),
+                  f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所", 'needs: PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと')),
                 (("review",), "PDH-review-change",
                  ("`- 判定 | SHA | 読んだ範囲 | 指摘 | 処置`", "needs: 判定は `問題なし`・`許容`・`要修正`・`約束変更`",
                   "`許容` の処置は `影響 / 回避 / 再判断条件`", "`要修正` は PDH-implement-change", "検索してから起票する")),
@@ -252,12 +252,8 @@ class StatusTest(Fixture):
         output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
         self.assertIn("note: 初回合意のあとに製品が変わっているが、実装の worker（implement）を DONE で受け取った記録が "
                       f"{WORK}/workers.json に無い", output)
-        self.assertIn("`- 自前実装 | worker を起こせなかった理由`", output)
-        self.write(f"{WORK}/progress.md", "- 自前実装 | codex の CLI が無い環境だった\n", append=True)
-        self.commit("Record who implemented")
-        output = self.status()[2]
-        self.assertNotIn("実装の worker（implement）を DONE で受け取った記録が", output)
-        self.assertIn("note: `自前実装` の行がある（codex の CLI が無い環境だった）。実装の worker の記録は無い", output)
+        # No line in progress.md takes the place of that worker: a product with one engine configures it.
+        self.assertNotIn("自前実装", output)
 
     def test_scope_without_criteria(self):
         self.build("scope")
@@ -906,7 +902,7 @@ class NextTest(Fixture):
         self.assertIn(f"./ticket.sh start {NAME}", started.stderr)
         self.assertEqual(self.workers(), [])
 
-    def test_implementer_that_cannot_be_started_names_the_record_to_leave(self):
+    def test_implementer_that_cannot_be_started_names_the_setting_for_one_engine(self):
         self.build("product")
         request = f"{WORK}/tmp/request.md"
         self.write(request, "一覧の並び順を直す。\n")
@@ -916,7 +912,8 @@ class NextTest(Fixture):
                          (FAILED, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none waiting=none error=no-cli"),
                          result.stdout + result.stderr)
         self.assertIn("workers.implement.engine", lines[1])
-        self.assertIn("`- 自前実装 | worker を起こせなかった理由`", lines[1])
+        self.assertIn('`{"workers": {"implement": {"engine": "pm"}}}`', lines[1])
+        self.assertNotIn("自前実装", result.stdout)
 
     def test_whole_diff_is_read_once_and_then_only_the_fix(self):
         self.build("review", "suite", "decision", "approval")

@@ -27,10 +27,9 @@ INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
 APPROVAL_BY_MERGE = "PR の Merge で受ける"
-# The line the PM leaves when no worker could be started and the PM implemented the change.
-OWN_WORK = "- 自前実装 | worker を起こせなかった理由"
-OWN_WORK_ADVICE = (f"worker を起こせない環境（engine の CLI が無いなど）でだけ PM が実装し、progress.md に `{OWN_WORK}` を"
-                   "1行書いて commit する")
+# How a product with one engine only gets its implementer: the PM does not implement instead.
+SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと、'
+               "PM と同じ engine で実装の worker を起こせる")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
 NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
 NO_KEY_CHOICES = ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない。"
@@ -95,7 +94,7 @@ def forms(key, work, agreed=None):
                 "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
     if key == "product":
         return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所",
-                OWN_WORK_ADVICE]
+                SAME_ENGINE]
     if key == "diff-review":
         return ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
                 "直さない指摘は、利用者への影響から `許容` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
@@ -509,7 +508,7 @@ def move(unmet, agreed=None):
     return "write-record"
 
 
-def implementer_note(work, progress, notes):
+def implementer_note(work, notes):
     """Say when the product changed after the agreement and no implementing worker was received as DONE.
 
     Nobody is held for it: how often this happens has not been counted yet.
@@ -520,13 +519,8 @@ def implementer_note(work, progress, notes):
     except Exception as error:  # a note must never stop the answer
         notes.append(f"製品の差分と実装の worker の記録を照合できなかった: {one_line(error)}")
         return
-    own = [fields for fields in labelled(progress, "自前実装") if len(fields) >= 2 and fields[1]]
-    if own:
-        notes.append(f"`自前実装` の行がある（{own[-1][1]}）。実装の worker の記録は無い")
-    else:
-        notes.append("初回合意のあとに製品が変わっているが、実装の worker（implement）を DONE で受け取った記録が "
-                     f"{work}/workers.json に無い。実装は {NEXT} --request <依頼ファイル> で起こした worker が行う。"
-                     + OWN_WORK_ADVICE)
+    notes.append("初回合意のあとに製品が変わっているが、実装の worker（implement）を DONE で受け取った記録が "
+                 f"{work}/workers.json に無い。実装は {NEXT} --request <依頼ファイル> で起こした worker が行う")
 
 
 def inspect(work, notes, context=None):
@@ -628,7 +622,7 @@ def inspect(work, notes, context=None):
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
-    implementer_note(work, progress, notes)
+    implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
 

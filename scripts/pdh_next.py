@@ -142,7 +142,7 @@ def start_worker(kind, located, body, request, base=None):
         if error.code == pdh_worker.EX_UNAVAILABLE and not detail.endswith("を指定する"):
             word = "launch-failed"  # the CLI is there; starting it failed
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
-            detail += "。" + pdh_status.OWN_WORK_ADVICE
+            detail += "。" + pdh_status.SAME_ENGINE
         return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
