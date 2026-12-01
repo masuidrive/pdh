@@ -147,6 +147,7 @@ class Located:
 
     def __init__(self):
         self.work, self.notes, self.candidates = None, [], []
+        self.named = False          # the caller passed --ticket-dir, so the commands printed have to pass it too
         self.before_start = False   # found without the link: `./ticket.sh start` has not opened it
         self.elsewhere = None       # the worktree that holds the started ticket
         self.unlinked = None        # started in a worktree that has lost its link: (work, command)
@@ -155,6 +156,7 @@ class Located:
 
 def locate(ticket_dir):
     located = Located()
+    located.named = ticket_dir is not None
     if ticket_dir is None:
         link = pdh.ROOT / "current-ticket"
         target = link.resolve() if link.is_symlink() else None
@@ -528,10 +530,17 @@ def inspect(work, notes, context=None):
                 "close")
 
 
-def recorded_workers(work, notes):
+def wait_command(located, name):
+    """The command that receives a worker of this ticket, from where the caller stands."""
+    return f"{WORKER} wait {name}" + (f" --ticket-dir {located.work}" if located.named else "")
+
+
+def recorded_workers(located, notes):
     """Return whose turn the recorded workers make it, with what is missing and the next move, or None.
 
     The entry `pdh.py worker` writes the records; this only reads them and the files a worker leaves.
+    Only this ticket's record and the checkout's private one are read: another ticket's workers
+    are not this ticket's turn.
     """
     try:
         import pdh_worker
@@ -539,7 +548,7 @@ def recorded_workers(work, notes):
         return None
     found = {"RUNNING": [], "UNRECEIVED": [], "LOST": []}
     try:
-        paths = list(dict.fromkeys([pdh.ROOT / work / pdh_worker.RECORD, *pdh_worker.records()]))
+        paths = pdh_worker.records(located.work)
     except pdh_worker.WorkerError as error:
         notes.append(f"worker の記録を探せなかった: {one_line(error)}")
         return None
@@ -558,13 +567,13 @@ def recorded_workers(work, notes):
                 notes.append(f"worker {name} は出力のディレクトリが無く、状態を確かめられない（{pdh_worker.display(path)}）")
     if found["RUNNING"]:
         return ("worker", "worker の終了（実行中: " + ", ".join(found["RUNNING"]) + "）",
-                f"{WORKER} wait {found['RUNNING'][0]}")
+                wait_command(located, found['RUNNING'][0]))
     pending = [(label, names) for label, names in (("終わったが wait で結果を受け取っていない", found["UNRECEIVED"]),
                                                    ("終了コードを残さずに消えた", found["LOST"])) if names]
     if pending:
         return ("agent", "worker の結果を受け取った記録（" + "。".join(f"{label}: {', '.join(names)}"
                                                            for label, names in pending) + "）",
-                f"{WORKER} wait {pending[0][1][0]}")
+                wait_command(located, pending[0][1][0]))
     return None
 
 
@@ -579,7 +588,7 @@ def examine(located, notes, context=None):
         name = Path(located.work).name
         unmet = Unmet(unmet.step, "agent", f"作業用の worktree（初回合意の記録はあるが、{name} は start されていない）",
                       f"./ticket.sh start {name} で worktree に移り、そこで続ける", "start")
-    return unmet, recorded_workers(located.work, notes)
+    return unmet, recorded_workers(located, notes)
 
 
 def main(argv):

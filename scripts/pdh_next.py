@@ -20,7 +20,6 @@ import pdh_status
 import pdh_worker
 
 NEXT = pdh_status.NEXT
-WAIT = f"{pdh_worker.ENTRY} wait"
 DIFF_LIMIT = 150_000  # characters of diff put into a reader's material; beyond it the reader runs git itself
 # How often a reader is started for one ticket. The numbers are the ones skills/pdh/SKILL.md states:
 # the AC are read once before the agreement, another way of proceeding is asked for once, the whole
@@ -127,7 +126,7 @@ def material(kind, work, head, base=None, request=None):
 def recorded(work, kinds, *, state="DONE"):
     """Workers that `next` started for this ticket and these kinds, in the order they were started."""
     found = []
-    for path in dict.fromkeys([pdh.ROOT / work / pdh_worker.RECORD, *pdh_worker.records()]):
+    for path in pdh_worker.records(work):
         try:
             entries = pdh_worker.read_record(path)["workers"]
         except (pdh_worker.WorkerError, OSError):
@@ -141,7 +140,8 @@ def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
 
-def start_worker(kind, work, body, request, base=None):
+def start_worker(kind, located, body, request, base=None):
+    work = located.work
     try:
         started = pdh_worker.launch(ROLE[kind], body, request, ticket=work,
                                     extra={"kind": kind, "ticket": work, "base": base, "source": "next"})
@@ -150,11 +150,12 @@ def start_worker(kind, work, body, request, base=None):
             return Outcome("worker", "worker-running", needs=pdh_status.one_line(error))
         return Outcome("agent", "refused", error=WORDS.get(error.code, "worker"), detail=pdh_status.one_line(error))
     digest = hashlib.sha256(body).hexdigest()
-    return Outcome("worker", None, f"{WAIT} {started['name']}", did="started-worker",
+    wait = pdh_status.wait_command(located, started["name"])
+    return Outcome("worker", None, wait, did="started-worker",
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
                          f"渡した資料は {started['dir']}/prompt.md（sha256={digest}）"
                          + (f"、差分の起点は {base}" if base else "")),
-                   needs=f"{WAIT} {started['name']} で終わるのを待ち、結果を読む")
+                   needs=f"{wait} で終わるのを待ち、結果を読む")
 
 
 def used(kind, worker, then):
@@ -236,14 +237,14 @@ def advance(args, located, unmet, context, notes):
         earlier = recorded(work, ("alternatives",))
         if earlier:
             return used("alternatives", earlier[-1], "採った案か、採らなかった理由を progress.md に1行残す")
-        return start_worker("alternatives", work, material("alternatives", work, head, request=args.alternatives),
+        return start_worker("alternatives", located, material("alternatives", work, head, request=args.alternatives),
                             "next:alternatives")
 
     if args.request is not None:
         if key in ("scope", "agreement-shape", "ac-records", "human-agreement", "checklist", "start", "close"):
             return Outcome(unmet.waiting, "out-of-order",
                            needs=f"実装の worker は、まだ起こさない。先に要る記録: {unmet.missing}。{unmet.action}")
-        return start_worker("implement", work, args.request.encode("utf-8"), args.request_path)
+        return start_worker("implement", located, args.request.encode("utf-8"), args.request_path)
 
     if key == "ac-records" and not context.get("agreed"):
         try:
@@ -264,7 +265,7 @@ def advance(args, located, unmet, context, notes):
                             + " | ".join(pdh.AC_READING_FORMAT) + "` を1行書いて commit する")
             if read(pdh.BRIEF) is None:
                 return Outcome("agent", "needs-pm", needs=f"{pdh.BRIEF} を書いて commit する")
-            return start_worker("ac-read", work, material("ac-read", work, head), "next:ac-read")
+            return start_worker("ac-read", located, material("ac-read", work, head), "next:ac-read")
 
     if key == "product":
         return Outcome("agent", "needs-request",
@@ -276,12 +277,12 @@ def advance(args, located, unmet, context, notes):
         readings = recorded(work, ("diff-full", "diff-fix"))
         if not any(worker["kind"] == "diff-full" for worker in readings):
             base = context["agreed"]
-            return start_worker("diff-full", work, material("diff-full", work, head, base), "next:diff-full", base)
+            return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base)
         last = readings[-1]
         if product_changed(last["commit"], context):
             base = last["commit"]
             notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
-            return start_worker("diff-fix", work, material("diff-fix", work, head, base), "next:diff-fix", base)
+            return start_worker("diff-fix", located, material("diff-fix", work, head, base), "next:diff-fix", base)
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
                     f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## 差分レビュー` に "
@@ -294,7 +295,7 @@ def advance(args, located, unmet, context, notes):
                         "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
                         f"evidence.md の `## 反例確認` に `- {pdh.SECTIONS['反例確認']}` を1行書いて commit する")
         base = context["agreed"]
-        return start_worker("counterexample", work, material("counterexample", work, head, base),
+        return start_worker("counterexample", located, material("counterexample", work, head, base),
                             "next:counterexample", base)
 
     if key == "suite":
