@@ -4,8 +4,9 @@
 Reads the engine's Stop input on stdin and asks `pdh.py status` whose turn it is.
 Printing nothing lets the agent stop; printing {"decision": "block", "reason": ...}
 makes the engine continue with the reason as the next instruction. Both engines
-accept that same output, and both pass `session_id`, `stop_hook_active` and
-`last_assistant_message`, so the two need no separate code path here.
+accept that same output, and both pass `session_id` and `last_assistant_message`,
+so the two need no separate code path here. Only the transcript they point to
+differs: `shell_commands` reads both forms.
 
 Every failure of the hook itself lets the agent stop: a broken hook must never
 hold a conversation.
@@ -21,24 +22,88 @@ import sys
 import tempfile
 import time
 
-LIMIT = 3  # consecutive blocks in one chain; the next stop is let through
+LIMIT = 3  # blocks on the agent's turn in one chain; the next stop is let through
+# A stop this soon after a block continues its chain, whatever `stop_hook_active` says: a loop
+# of blocks that the engine does not announce turns faster than this.
+CHAIN_WINDOW = 10 * 60  # seconds
+# Blocks that wait for a worker are not counted, since one `worker wait` is 150 seconds and a
+# worker runs for many of them. A worker that never ends must not hold the conversation forever.
+WAIT_LIMIT = 2 * 60 * 60  # seconds since the chain began to wait
 STATUS_TIMEOUT = 20  # seconds
 STALE = 24 * 60 * 60  # seconds before a counter left by a killed session is removed
-AGENT_TURN, WORKER_WAIT = 0, 11  # `pdh.py status` exit codes that hold the agent
+AGENT_TURN, HUMAN_TURN, WORKER_WAIT, SEVERAL_TICKETS = 0, 10, 11, 13  # `pdh.py status` exit codes
 WORKER_MARK = "PDH_WORKER"  # set by `pdh.py worker` in the environment of the CLI it starts
-OPENED = re.compile(r'<request(?=[\s>])([^>]*)>')
-CLOSED = re.compile(r'<request-close(?=[\s>])([^>]*)>')
-ID = re.compile(r'\bid="([^"]*)"')
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)", re.M | re.S)
+SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
+OPENED = re.compile(r"<request(?=[\s>])([^>]*)>((?:(?!<request[\s>]).)*?)</request\s*>", re.S)
+CLOSED = re.compile(r"<request-close(?=[\s>])([^>]*)>")
+ID = re.compile(r'\bid="([^"]+)"')
+# What a session runs when it works on a ticket: `pdh.py`, or the start and the close of one.
+PDH_COMMAND = re.compile(r"(?<![\w.-])pdh\.py\b|\bticket\.sh[\s\"',\\]+(?:start|close)\b")
+TICKET_NAME = re.compile(r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*")
+CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
+CODEX_SHELL = re.compile(r"shell|exec")  # shell, shell_command, exec_command, exec; not apply_patch or send_message
+CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
 
 
 def open_request(message):
-    """True when the reply still waits for an answer to one of its <request> blocks."""
-    closed = {match[1] for attrs in CLOSED.findall(message) if (match := ID.search(attrs))}
-    for attrs in OPENED.findall(message):
+    """True when the reply still waits for an answer to one of its <request> blocks.
+
+    A request counts with an id, a closing tag and a body, outside of code: a reply that only
+    names the tag, or quotes how to write one, asks nobody.
+    """
+    prose = SPAN.sub("\0", FENCE.sub("\0", message))
+    closed = {match[1] for attrs in CLOSED.findall(prose) if (match := ID.search(attrs))}
+    for attrs, body in OPENED.findall(prose):
         match = ID.search(attrs)
-        if match is None or match[1] not in closed:
+        if match and body.strip() and match[1] not in closed:
             return True
     return False
+
+
+def shell_commands(entry):
+    """The shell commands that one transcript line records the agent as running."""
+    if not isinstance(entry, dict):
+        return
+    if entry.get("type") == "assistant":  # Claude Code
+        message = entry.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        for block in content if isinstance(content, list) else ():
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "Bash":
+                command = block.get("input")
+                yield str(command.get("command", "")) if isinstance(command, dict) else ""
+    elif entry.get("type") == "response_item":  # Codex CLI
+        item = entry.get("payload")
+        if isinstance(item, dict) and item.get("type") in CODEX_CALLS and (
+                item["type"] == "local_shell_call" or CODEX_SHELL.search(str(item.get("name")))):
+            yield " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
+
+
+def session_tickets(transcript):
+    """Ticket names in the PDH commands this session ran; None when it ran none.
+
+    A transcript that is absent or cannot be read tells nothing, and the session is taken to
+    have run one: an empty set. Only lines that name a command are parsed, so a transcript of
+    a gigabyte takes about a second.
+    """
+    names = None
+    if not isinstance(transcript, str) or not transcript:
+        return set()
+    try:
+        with open(transcript, "rb") as lines:
+            for line in lines:
+                if b"pdh.py" not in line and b"ticket.sh" not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue  # cut short while the engine was writing it
+                for command in shell_commands(entry):
+                    if PDH_COMMAND.search(command):
+                        names = (names or set()) | set(TICKET_NAME.findall(command))
+    except OSError:
+        return set()
+    return names
 
 
 def counter_path(session):
@@ -64,19 +129,56 @@ def forget(path):
         path.unlink(missing_ok=True)
 
 
-def status(cwd):
-    script = Path(__file__).resolve().parent / "pdh.py"
+def chain(path, active):
+    """What the chain of blocks that this stop continues has done so far: {} when the stop
+    starts a new chain, None when the chain cannot be counted."""
+    try:
+        recent = time.time() - path.stat().st_mtime <= CHAIN_WINDOW
+    except (AttributeError, OSError):
+        # No session id, an unwritable directory, or another hook that continued the turn.
+        return None if active else {}
+    if not active and not recent:
+        return {}
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(state, dict) or not isinstance(state.get("blocked", 0), int) \
+            or not isinstance(state.get("waiting", 0), (int, float)):
+        return None
+    return state
+
+
+def status(cwd, *arguments, script=None):
+    script = script or Path(__file__).resolve().parent / "pdh.py"
     if not script.is_file():
         return None, ""
     try:
         result = subprocess.run(
-            [sys.executable, str(script), "status"], cwd=cwd, stdin=subprocess.DEVNULL,
+            [sys.executable, str(script), "status", *arguments], cwd=cwd, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
             timeout=STATUS_TIMEOUT, check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None, ""
     return result.returncode, result.stdout.strip()
+
+
+def chosen(output, names, cwd):
+    """The status of the one candidate that this session's commands name, when `status` could not choose."""
+    touched = [match for match in CANDIDATE.finditer(output) if Path(match[1]).name in names]
+    if len(touched) != 1:
+        return SEVERAL_TICKETS, output
+    work, place = touched[0].groups()
+    if place:
+        # `pdh.py` examines the checkout it lies in, so the worktree's own copy is asked.
+        code, output = status(place, script=Path(place) / "pdh/scripts/pdh.py")
+        where = f"その worktree {place} で"
+    else:
+        code, output = status(cwd, "--ticket-dir", work)
+        where = "`--ticket-dir` を付けて"
+    return code, (f"{output}\nnote: 閉じていないチケットが複数あるので、この会話が実行したコマンドにある {work} を"
+                  f"{where}調べた。next: のコマンドも同じ場所・同じ指定で実行する")
 
 
 def decide(event):
@@ -92,36 +194,62 @@ def decide(event):
     if isinstance(message, str) and open_request(message):
         forget(path)
         return None
-    # 6. `stop_hook_active` says this stop follows a block. Without it a new chain starts.
-    blocked = 0
-    if event.get("stop_hook_active"):
-        try:
-            blocked = int(path.read_text())
-        except (AttributeError, OSError, ValueError):
-            # The chain cannot be counted (no session id, unwritable directory, or
-            # another hook started it): stop here instead of risking an endless loop.
-            blocked = LIMIT
-    if blocked >= LIMIT:
+    # 3. A conversation about something else is not held for a ticket it never touched.
+    names = session_tickets(event.get("transcript_path"))
+    if names is None:
         forget(path)
         return None
-    # 3.-5. Only an answer in the agreed form holds the agent.
+    # 4. Without a count, only the engine's word ends a chain of blocks. An engine that gives
+    #    neither would be held at every stop.
+    state = chain(path, event.get("stop_hook_active"))
+    if state is None or (path is None and "stop_hook_active" not in event):
+        forget(path)
+        return None
+    # 5. Only an answer in the agreed form holds the agent.
     cwd = event.get("cwd")
-    code, output = status(cwd if isinstance(cwd, str) and os.path.isdir(cwd) else None)
-    if code not in (AGENT_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
+    cwd = cwd if isinstance(cwd, str) and os.path.isdir(cwd) else None
+    code, output = status(cwd)
+    if code == SEVERAL_TICKETS and names:
+        code, output = chosen(output, names, cwd)
+    if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
         forget(path)
         return None
-    try:
-        path.write_text(str(blocked + 1))
-    except (AttributeError, OSError):
-        pass  # The next stop of this chain cannot read the count and is let through.
-    if code == WORKER_WAIT:
+    now = time.time()
+    if code == HUMAN_TURN:
+        # 6. The human's turn, and the reply asks nothing: said once, then the stop is let through.
+        if state.get("asked"):
+            forget(path)
+            return None
+        state["asked"] = True
+        title = "止まる前に、人に聞くことを書いてください"
+        advice = ("次は人の番ですが、この返答には閉じていない `<request>` がありません。"
+                  "上の `next:` が求める人の返事を、`<request id=\"Q1\">` と `</request>` で囲んで聞いてから止まってください。"
+                  "すでに聞いて返事を待っているなら、同じ依頼をもう一度書いてください。")
+    elif code == WORKER_WAIT:
+        # 7. Waiting for a worker is limited by time, not by the count.
+        if now - state.setdefault("waiting", now) > WAIT_LIMIT:
+            forget(path)
+            return None
+        title = "まだ止まれません（worker の終了待ち）"
         advice = ("worker の終了を待っています。worker が終わるまで待ち、結果を受け取ってから続けてください。"
                   "待つあいだに人の判断が要ることは `<request>` で聞いてください。")
     else:
+        # 8. The agent's own turn, at most LIMIT times in a row.
+        blocked = state.get("blocked", 0)
+        if blocked >= LIMIT:
+            forget(path)
+            return None
+        state["blocked"] = blocked + 1
+        title = f"まだ止まれません（{blocked + 1}/{LIMIT} 回目）"
         advice = ("次は agent の番です。上の `next:` から続けてください。"
                   "人の返事が要るなら `<request>` で聞いてください。")
-    return (f"PDH: まだ止まれません（{blocked + 1}/{LIMIT} 回目）。`pdh.py status` の出力:\n\n"
-            f"{output}\n\n{advice}")
+    if code != WORKER_WAIT:
+        state.pop("waiting", None)  # the next wait starts its own clock
+    try:
+        path.write_text(json.dumps(state))
+    except (AttributeError, OSError):
+        pass  # The next stop of this chain cannot read the count and is let through.
+    return f"PDH: {title}。`pdh.py status` の出力:\n\n{output}\n\n{advice}"
 
 
 def main():
