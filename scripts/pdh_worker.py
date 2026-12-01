@@ -9,6 +9,7 @@ import argparse
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -303,8 +304,9 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
                         f"次に実行する: {ENTRY} wait {worker.get('name')}"))
         record = read_record(record_path)
         names = {worker.get("name") for worker in record["workers"]}
-        name = name or next(f"{role}-{number}" for number in range(1, len(names) + 2)
-                            if f"{role}-{number}" not in names)
+        # A record that was rolled back (a stash, a checkout) leaves its ignored output behind: skip those numbers too.
+        name = name or next(f"{role}-{number}" for number in itertools.count(1)
+                            if f"{role}-{number}" not in names and not (runs / f"{role}-{number}").exists())
         run = runs / name
         if name in names or run.exists():
             raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
@@ -335,6 +337,12 @@ def start(args):
         body = request.read_bytes()
     except OSError as error:
         raise WorkerError(EX_NOINPUT, f"依頼ファイルを読めない: {args.request}: {error.strerror}") from error
+    located = locate(None)
+    if located.elsewhere:
+        return forward(located, ["start", args.role, str(request.resolve()),
+                                 *(["--name", args.name] if args.name else []),
+                                 *(["--pm-engine", args.pm_engine] if args.pm_engine else []),
+                                 *(["--dry-run"] if args.dry_run else [])])
     started = launch(args.role, body, display(request.resolve()), name=args.name, pm_engine=args.pm_engine,
                      dry_run=args.dry_run)
     if args.dry_run:
@@ -346,13 +354,37 @@ def start(args):
     return 0
 
 
-def find(name):
-    record_path, _, git_dir = places()
-    for path in records():
+def locate(ticket_dir):
+    """Which ticket a call is about, decided the way `status` decides it."""
+    sys.dont_write_bytecode = True
+    import pdh_status
+    try:
+        return pdh_status.locate(ticket_dir)
+    except pdh_status.Failed as failed:
+        raise WorkerError(EX_CONFIG, failed.detail) from None
+
+
+def forward(located, arguments):
+    """Run the same call in the worktree that holds the started ticket, as `status` and `next` do."""
+    import pdh_status
+    try:
+        return pdh_status.elsewhere(located, "worker", arguments)
+    except pdh_status.Failed as failed:
+        raise WorkerError(EX_CONFIG, failed.detail) from None
+
+
+def find(name, located):
+    paths = records(located.work)
+    for path in paths:
         for worker in read_record(path)["workers"]:
-            if worker.get("name") == name:
-                return path, worker, git_dir
-    raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: {display(record_path)}）")
+            if isinstance(worker, dict) and worker.get("name") == name:
+                return path, worker, places(located.work)[2]
+    hint = ""
+    if located.work is None and located.candidates:
+        hint = ("。チケットで起こした worker は --ticket-dir <チケット> を付けて探す（候補: "
+                + ", ".join(candidate.split()[0] for candidate in located.candidates) + "）")
+    raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: "
+                                  + ", ".join(display(path) for path in paths) + "）" + hint)
 
 
 def run_directory(worker):
@@ -386,15 +418,14 @@ def observed(worker):
     return "RUNNING"
 
 
-def records():
-    """The record files a worker of this checkout can be in.
+def records(ticket=None):
+    """The record files a worker of one ticket can be in: the ticket's, then the private one.
 
-    The active ticket's, then the private one, then every other ticket's: `next` records a reader
-    in its ticket before `./ticket.sh start` has made the link.
+    Names are numbered per record file, so another ticket's record is never searched: its worker
+    of the same name is another worker. `ticket` is as for `places`.
     """
-    record_path, _, git_dir = places()
-    others = sorted(path for path in (ROOT / "tickets").glob(f"*/{RECORD}") if path.parent.name != "done")
-    return list(dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD, *others)))
+    record_path, _, git_dir = places(ticket)
+    return list(dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)))
 
 
 def text(path):
@@ -431,7 +462,11 @@ def claude_lines(run):
 
 
 def wait(args):
-    record_path, worker, git_dir = find(args.name)
+    located = locate(args.ticket_dir)
+    if located.elsewhere:
+        return forward(located, ["wait", args.name, "--seconds", str(args.seconds), "--lines", str(args.lines)])
+    record_path, worker, git_dir = find(args.name, located)
+    again = f"{ENTRY} wait {args.name}" + (f" --ticket-dir {located.work}" if args.ticket_dir else "")
     run = run_directory(worker)
     if not run.is_dir():
         raise WorkerError(EX_NOINPUT, f"worker {args.name} の出力ディレクトリが無い: {worker['dir']}")
@@ -493,7 +528,7 @@ def wait(args):
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
     print(f"{state} {' '.join(details)}")
     if state in ("RUNNING", "RESUMING"):
-        print(f"まだ終わっていない。もう一度実行する: {ENTRY} wait {args.name}")
+        print(f"まだ終わっていない。もう一度実行する: {again}")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
     for line in reported and waited.stdout.splitlines()[1:]:
@@ -519,6 +554,8 @@ def main(arguments):
     waiting.add_argument("name")
     waiting.add_argument("--seconds", type=int, default=150, help="終わるのを待つ秒数（既定 150）")
     waiting.add_argument("--lines", type=int, default=8, help="返す出力の行数（既定 8）")
+    waiting.add_argument("--ticket-dir", metavar="DIR",
+                         help="worker を起こしたチケット。既定は status と同じ決め方（current-ticket、無ければ1件だけの候補）")
     args = parser.parse_args(arguments)
     if args.command == "wait" and (args.seconds < 0 or args.lines < 0):
         parser.error("--seconds と --lines は 0 以上")

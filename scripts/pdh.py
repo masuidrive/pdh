@@ -183,6 +183,32 @@ def check_ac_confirmations(work, agreed, agreement):
                         "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
 
 
+def first_agreements(lines):
+    """Each `初回合意` line of a progress.md as (the commit it names, the human's answer); a missing field is "".
+
+    The one place that reads the line: the gate, `status`, and the shell callers through `pdh.py agreement`.
+    """
+    found = []
+    for line in lines:
+        if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
+            fields = [field.strip() for field in re.split(r"\s\|(?:\s|$)", line, maxsplit=2)]
+            found.append(((fields + ["", ""])[1], (fields + ["", ""])[2]))
+    return found
+
+
+def committed_agreements(works):
+    """For the shell callers: `<ticket>\t<commit>` for each 初回合意 line that names one in the committed progress.md."""
+    for work in works:
+        try:
+            lines = git("show", f"HEAD:{work}/progress.md").decode("utf-8", errors="replace").splitlines()
+        except GateError:
+            continue
+        for revision, _ in first_agreements(lines):
+            if revision:
+                print(f"{work}\t{revision}")
+    return 0
+
+
 def check_first_agreement(work, agreed, head):
     # The agreement is with the human who asked, so its record carries what that person answered.
     if not agreed_with(agreed, "FIRST_AGREEMENT_FORMAT"):
@@ -190,11 +216,8 @@ def check_first_agreement(work, agreed, head):
     progress = f"{work}/progress.md"
     answers = []
     if git("ls-tree", "--name-only", head, "--", progress):
-        for line in git("show", f"{head}:{progress}").decode("utf-8").splitlines():
-            if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
-                fields = [field.strip() for field in re.split(r" \|(?: |$)", line, maxsplit=2)]
-                if fields[1:2] == [agreed]:
-                    answers.append(fields[2] if len(fields) == 3 else "")
+        answers = [answer for revision, answer in
+                   first_agreements(git("show", f"{head}:{progress}").decode("utf-8").splitlines()) if revision == agreed]
     if len(answers) != 1 or not answers[0]:
         found = "の行が複数ある" if len(answers) > 1 else "に人の明示回答が無い" if answers else "の行が無い"
         raise GateError(f"{progress}: 初回合意 | {agreed} {found}。"
@@ -449,6 +472,9 @@ def main():
         sys.dont_write_bytecode = True
         import pdh_worker
         return pdh_worker.main(sys.argv[2:])
+    if sys.argv[1:2] == ["agreement"]:
+        sys.dont_write_bytecode = True
+        return committed_agreements(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("test", "decision", "ready"))
     parser.add_argument("work")

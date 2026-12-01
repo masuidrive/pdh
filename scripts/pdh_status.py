@@ -24,6 +24,11 @@ NEXT = "python3 pdh/scripts/pdh.py next"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
+# The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
+# (github-bot/_pdh.md), so there is no revision to compare.
+APPROVAL_BY_MERGE = "PR の Merge で受ける"
+# The lines a reader's result is written into, and the kinds of work `next` records for that reader.
+READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
 class Unmet(Exception):
@@ -147,13 +152,16 @@ class Located:
 
     def __init__(self):
         self.work, self.notes, self.candidates = None, [], []
+        self.named = False          # the caller passed --ticket-dir, so the commands printed have to pass it too
         self.before_start = False   # found without the link: `./ticket.sh start` has not opened it
         self.elsewhere = None       # the worktree that holds the started ticket
-        self.unlinked = None        # started, but no worktree carries its link: (work, command)
+        self.unlinked = None        # started in a worktree that has lost its link: (work, command)
+        self.absent = None          # started, and no worktree of this repository holds it
 
 
 def locate(ticket_dir):
     located = Located()
+    located.named = ticket_dir is not None
     if ticket_dir is None:
         link = pdh.ROOT / "current-ticket"
         target = link.resolve() if link.is_symlink() else None
@@ -172,7 +180,9 @@ def locate(ticket_dir):
             work, place = started[0]
             name = Path(work).name
             if place is None:
-                located.unlinked = (work, f"./ticket.sh start {name}")
+                # Nothing here says that this conversation works on it: it may have been started on
+                # another machine, or its worktree was removed. Nobody is held for it.
+                located.absent = work
             elif place == pdh.ROOT.resolve():
                 located.unlinked = (work, "./ticket.sh restore")
             else:
@@ -198,11 +208,11 @@ def unlocated(located, prefix):
     if located.unlinked:
         work, command = located.unlinked
         print(f"{prefix}: ticket={Path(work).name} step=none waiting=agent" + (" did=none" if prefix == "pdh-next" else ""))
-        print(f"missing: 作業中のチケット {work} の worktree と current-ticket のリンク（started_at はあるが、"
-              "このリポジトリの worktree のどれにもリンクが無い）")
-        print(f"next: {command} で worktree とリンクを戻し、そこで続ける")
+        print(f"missing: 作業中のチケット {work} の current-ticket のリンク（started_at があり、"
+              "worktree もあるが、リンクが無い）")
+        print(f"next: {command} でリンクを戻し、そこで続ける")
         return EXIT["agent"]
-    if located.work is None and count:
+    if located.work is None and count and not located.absent:
         print(f"{prefix}: ticket=none step=none waiting=none candidates={count}")
         print("missing: 調べるチケットを1つに決められない（current-ticket のリンクが無く、"
               f"作業が始まっていて閉じていない PDH のチケットが {count} 件ある）")
@@ -213,6 +223,15 @@ def unlocated(located, prefix):
         return SEVERAL_TICKETS
     if located.work is None:
         print(f"{prefix}: ticket=none step=none waiting=none")
+        if located.absent:
+            name = Path(located.absent).name
+            print("missing: この checkout で作業中のチケット（current-ticket のリンクが無く、"
+                  "`./ticket.sh start` の前で合意を進めているチケットも無い）")
+            print(f"next: {located.absent} を続けるなら ./ticket.sh start {name} で worktree を作り、そこで実行する。"
+                  "ほかのチケットなら --ticket-dir tickets/<名前> を渡す")
+            print(f"note: {located.absent} は started_at があるが、worktree がこのリポジトリに無い。"
+                  "この会話がそのチケットの作業かどうかは記録から分からないので、agent の番にはしていない")
+            return NO_TICKET
         print("missing: 作業中のチケット（current-ticket のリンクが無く、AC か progress.md のある "
               "`./ticket.sh start` の前のチケットも、start 済みで閉じていないチケットも tickets/ に無い）")
         print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")
@@ -254,16 +273,16 @@ def initial_agreement(work, head, lines):
     agreement needs the answer field at all is the gate's rule (`pdh.check_first_agreement`):
     one made before the gate had the field passes in the form of its time.
     """
-    records = labelled(lines, "初回合意")
+    records = pdh.first_agreements(lines)
     if not records:
         return "none", None
-    if len(records) != 1 or len(records[0]) < 2 or not pdh.SHA.fullmatch(records[0][1]):
+    if len(records) != 1 or not pdh.SHA.fullmatch(records[0][0]):
         return "malformed", None
     try:
-        pdh.check_first_agreement(work, records[0][1], head)
+        pdh.check_first_agreement(work, records[0][0], head)
     except pdh.GateError:
-        return "unanswered", records[0][1]
-    return "answered", records[0][1]
+        return "unanswered", records[0][0]
+    return "answered", records[0][0]
 
 
 def evidence_entries(path):
@@ -332,6 +351,36 @@ def held_twice(work, agreement, progress):
                    for fields in labelled(progress, "独立検収再開"))
 
 
+def recorded(work, kinds, *, state="DONE"):
+    """Workers that `next` started for this ticket and these kinds, in the order they were started."""
+    import pdh_worker
+    found = []
+    for path in pdh_worker.records(work):
+        try:
+            entries = pdh_worker.read_record(path)["workers"]
+        except (pdh_worker.WorkerError, OSError):
+            continue
+        found += [worker for worker in entries if isinstance(worker, dict) and worker.get("ticket") == work
+                  and worker.get("kind") in kinds and worker.get("state") == state]
+    return found
+
+
+def reader_note(work, label, notes, covers=None):
+    """Say when a reader's line has no record of a reader behind it. Nobody is held for it:
+    a reader may have been started another way (the bot uses a subagent), and that leaves no record."""
+    try:
+        readers = recorded(work, READERS[label])
+        if covers:
+            readers = [worker for worker in readers if covers(worker)]
+    except Exception as error:  # a note must never stop the answer
+        notes.append(f"`{label}` の行と worker の記録を照合できなかった: {one_line(error)}")
+        return
+    if not readers:
+        notes.append(f"`{label}` の行はあるが、{NEXT} が起こして DONE で受け取った読み手（{' / '.join(READERS[label])}）の記録が "
+                     f"{work}/workers.json に無い" + ("（今の版の製品を読んだもの）" if covers else "")
+                     + "。読み手を別の方法で起こしたのなら、このままでよい")
+
+
 def inspect(work, notes, context=None):
     """Walk the flow in order and raise Unmet at the first missing record.
 
@@ -351,7 +400,9 @@ def inspect(work, notes, context=None):
     dirty = {path for path in dirty if path.startswith(f"{work}/")}
     dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
     if dirty:
-        notes.append("commit されていない変更は数えない: " + ", ".join(sorted(dirty)))
+        notes.append("commit されていない変更がある: " + ", ".join(sorted(dirty))
+                     + "。progress.md は commit した内容を読み、scope.md・checklist.md・evidence.md・suite-pass・"
+                       "decision.json は作業ツリーのファイルを読んでいる")
     progress = progress_lines(work, head)
     context.update(head=head, progress=progress)
 
@@ -394,6 +445,8 @@ def inspect(work, notes, context=None):
                     "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
                     "ac-records") from None
     context.update(agreement=agreement)
+    if labelled(progress, "AC通読"):
+        reader_note(work, "AC通読", notes)
     if state != "answered":
         missing = ("初回合意の記録が無い" if state == "none" else "初回合意に人の明示回答の欄が無いか空")
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
@@ -439,6 +492,16 @@ def inspect(work, notes, context=None):
         except pdh.GateError as error:
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
+
+        def read_this_product(worker):
+            try:
+                pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage)
+            except pdh.GateError:
+                return False
+            return True
+
+        # A counterexample is looked for once and the fix is then checked by the PM, so that reader need not cover the present product.
+        reader_note(work, name, notes, read_this_product if name == "差分レビュー" else None)
 
     # PDH-review-change
     section_record("差分レビュー", "PDH-review-change",
@@ -505,21 +568,35 @@ def inspect(work, notes, context=None):
     if not approvals:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
-    if pdh.SHA.fullmatch(approved):
+    if approved == APPROVAL_BY_MERGE:
+        notes.append(f"完了承認は `{APPROVAL_BY_MERGE}` と記録されている。版の照合はしていない")
+    elif not pdh.SHA.fullmatch(approved):
+        # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
+        raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
+                    f"{work}/progress.md の 完了承認 の行に、人が承認した版の完全な commit SHA を書いて commit する。"
+                    "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
+    else:
         try:
             pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
         except pdh.GateError as error:
             raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
                         asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
-    raise Unmet(step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close",
+    raise Unmet(step, "agent", "なし（調べた記録に欠けは無い。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close")
 
 
-def recorded_workers(work, notes):
+def wait_command(located, name):
+    """The command that receives a worker of this ticket, from where the caller stands."""
+    return f"{WORKER} wait {name}" + (f" --ticket-dir {located.work}" if located.named else "")
+
+
+def recorded_workers(located, notes):
     """Return whose turn the recorded workers make it, with what is missing and the next move, or None.
 
     The entry `pdh.py worker` writes the records; this only reads them and the files a worker leaves.
+    Only this ticket's record and the checkout's private one are read: another ticket's workers
+    are not this ticket's turn.
     """
     try:
         import pdh_worker
@@ -527,7 +604,7 @@ def recorded_workers(work, notes):
         return None
     found = {"RUNNING": [], "UNRECEIVED": [], "LOST": []}
     try:
-        paths = list(dict.fromkeys([pdh.ROOT / work / pdh_worker.RECORD, *pdh_worker.records()]))
+        paths = pdh_worker.records(located.work)
     except pdh_worker.WorkerError as error:
         notes.append(f"worker の記録を探せなかった: {one_line(error)}")
         return None
@@ -546,13 +623,13 @@ def recorded_workers(work, notes):
                 notes.append(f"worker {name} は出力のディレクトリが無く、状態を確かめられない（{pdh_worker.display(path)}）")
     if found["RUNNING"]:
         return ("worker", "worker の終了（実行中: " + ", ".join(found["RUNNING"]) + "）",
-                f"{WORKER} wait {found['RUNNING'][0]}")
+                wait_command(located, found['RUNNING'][0]))
     pending = [(label, names) for label, names in (("終わったが wait で結果を受け取っていない", found["UNRECEIVED"]),
                                                    ("終了コードを残さずに消えた", found["LOST"])) if names]
     if pending:
         return ("agent", "worker の結果を受け取った記録（" + "。".join(f"{label}: {', '.join(names)}"
                                                            for label, names in pending) + "）",
-                f"{WORKER} wait {pending[0][1][0]}")
+                wait_command(located, pending[0][1][0]))
     return None
 
 
@@ -567,7 +644,7 @@ def examine(located, notes, context=None):
         name = Path(located.work).name
         unmet = Unmet(unmet.step, "agent", f"作業用の worktree（初回合意の記録はあるが、{name} は start されていない）",
                       f"./ticket.sh start {name} で worktree に移り、そこで続ける", "start")
-    return unmet, recorded_workers(located.work, notes)
+    return unmet, recorded_workers(located, notes)
 
 
 def main(argv):
