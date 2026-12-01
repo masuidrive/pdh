@@ -383,9 +383,12 @@ class StatusTest(Fixture):
         self.build("product", link=False)
         self.ticket(started='"2026-12-01T01:00:00Z"')
         self.commit("[start] the ticket, whose worktree is gone")
+        # Started somewhere, and no worktree of this repository holds it: nobody here is held for it.
         returncode, lines, output = self.status()
-        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=none waiting=agent"), output)
-        self.assertIn(f"next: ./ticket.sh start {NAME} ", output)
+        self.assertEqual((returncode, lines[0]), (NO_TICKET, "pdh-status: ticket=none step=none waiting=none"), output)
+        self.assertIn(f"note: {WORK} は started_at があるが、worktree がこのリポジトリに無い", output)
+        self.assertIn(f"./ticket.sh start {NAME}", output)
+        self.assertIsNone(self.stop())
         place = self.worktree()
         output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
         self.assertIn(f"{WORK} を start した worktree {place} で status を実行した", output)
@@ -780,6 +783,11 @@ class NextTest(Fixture):
         (self.repo / "current-ticket").unlink()
         returncode, lines, output = self.next()
         self.assertEqual((returncode, lines[0]), (NO_TICKET, "pdh-next: ticket=none step=none waiting=none"), output)
+        # A started ticket without a worktree is nobody's turn for `next` either.
+        self.ticket(started='"2026-12-01T01:00:00Z"')
+        returncode, lines, output = self.next()
+        self.assertEqual((returncode, lines[0]), (NO_TICKET, "pdh-next: ticket=none step=none waiting=none"), output)
+        self.assertIn(f"note: {WORK} は started_at があるが、worktree がこのリポジトリに無い", output)
 
     def test_next_from_the_original_checkout_runs_in_the_worktree(self):
         self.build("product", link=False)

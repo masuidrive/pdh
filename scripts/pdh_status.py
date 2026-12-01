@@ -149,7 +149,8 @@ class Located:
         self.work, self.notes, self.candidates = None, [], []
         self.before_start = False   # found without the link: `./ticket.sh start` has not opened it
         self.elsewhere = None       # the worktree that holds the started ticket
-        self.unlinked = None        # started, but no worktree carries its link: (work, command)
+        self.unlinked = None        # started in a worktree that has lost its link: (work, command)
+        self.absent = None          # started, and no worktree of this repository holds it
 
 
 def locate(ticket_dir):
@@ -172,7 +173,9 @@ def locate(ticket_dir):
             work, place = started[0]
             name = Path(work).name
             if place is None:
-                located.unlinked = (work, f"./ticket.sh start {name}")
+                # Nothing here says that this conversation works on it: it may have been started on
+                # another machine, or its worktree was removed. Nobody is held for it.
+                located.absent = work
             elif place == pdh.ROOT.resolve():
                 located.unlinked = (work, "./ticket.sh restore")
             else:
@@ -198,11 +201,11 @@ def unlocated(located, prefix):
     if located.unlinked:
         work, command = located.unlinked
         print(f"{prefix}: ticket={Path(work).name} step=none waiting=agent" + (" did=none" if prefix == "pdh-next" else ""))
-        print(f"missing: 作業中のチケット {work} の worktree と current-ticket のリンク（started_at はあるが、"
-              "このリポジトリの worktree のどれにもリンクが無い）")
-        print(f"next: {command} で worktree とリンクを戻し、そこで続ける")
+        print(f"missing: 作業中のチケット {work} の current-ticket のリンク（started_at があり、"
+              "worktree もあるが、リンクが無い）")
+        print(f"next: {command} でリンクを戻し、そこで続ける")
         return EXIT["agent"]
-    if located.work is None and count:
+    if located.work is None and count and not located.absent:
         print(f"{prefix}: ticket=none step=none waiting=none candidates={count}")
         print("missing: 調べるチケットを1つに決められない（current-ticket のリンクが無く、"
               f"作業が始まっていて閉じていない PDH のチケットが {count} 件ある）")
@@ -213,6 +216,15 @@ def unlocated(located, prefix):
         return SEVERAL_TICKETS
     if located.work is None:
         print(f"{prefix}: ticket=none step=none waiting=none")
+        if located.absent:
+            name = Path(located.absent).name
+            print("missing: この checkout で作業中のチケット（current-ticket のリンクが無く、"
+                  "`./ticket.sh start` の前で合意を進めているチケットも無い）")
+            print(f"next: {located.absent} を続けるなら ./ticket.sh start {name} で worktree を作り、そこで実行する。"
+                  "ほかのチケットなら --ticket-dir tickets/<名前> を渡す")
+            print(f"note: {located.absent} は started_at があるが、worktree がこのリポジトリに無い。"
+                  "この会話がそのチケットの作業かどうかは記録から分からないので、agent の番にはしていない")
+            return NO_TICKET
         print("missing: 作業中のチケット（current-ticket のリンクが無く、AC か progress.md のある "
               "`./ticket.sh start` の前のチケットも、start 済みで閉じていないチケットも tickets/ に無い）")
         print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")

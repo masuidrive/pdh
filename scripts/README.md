@@ -22,7 +22,7 @@
    - `./ticket.sh start` の前のチケット（`started_at`・`closed_at`・`canceled_at` がどれも `null`）のうち、合意の作業が始まっているもの。`scope.md` に AC の行（`- 条件`）があるか、`progress.md` があれば、始まっていると数えます。`./ticket.sh new` が作るのは見出しだけの `scope.md` で、`progress.md` は作りません。起票しただけのチケットを数えると、backlog が1件あるだけで、その製品のすべての会話を Stop hook が止めるためです。
    - start 済みのチケット（`started_at` があり、`closed_at` と `canceled_at` が `null`）。`ticket.sh` は start を base branch に記録し、`current-ticket` はチケットの worktree にだけ作ります。そこで `git worktree list` から、`current-ticket` がそのチケットを指す worktree か、チケットの branch（frontmatter の `branch:`、無ければ名前が `<名前>` で終わる branch）を持つ worktree を探します。
 
-   合わせて1件ならそれを調べます。start 済みのチケットは、見つけた worktree で同じコマンドを実行し、その出力と終了コードをそのまま返して、最後に worktree の場所を `note:` で示します。元の checkout の会話でも、worktree の記録どおりに人間の番なら止まれ、agent の番なら続きます。worktree が無いときは `./ticket.sh start <名前>`、worktree にリンクだけが無いときは `./ticket.sh restore` を `next:` に返します。2件以上なら一覧を `candidate: tickets/<名前>`（start 済みは `worktree=<場所>` 付き）の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。
+   合わせて1件ならそれを調べます。start 済みのチケットは、見つけた worktree で同じコマンドを実行し、その出力と終了コードをそのまま返して、最後に worktree の場所を `note:` で示します。元の checkout の会話でも、worktree の記録どおりに人間の番なら止まれ、agent の番なら続きます。worktree にリンクだけが無いときは `./ticket.sh restore` を `next:` に返します。worktree がどこにも無いときは、そのチケットを調べず、チケットが無いとき（12）と同じに終わり、`./ticket.sh start <名前>` で worktree を作れることを `next:` と `note:` で知らせます。別のマシンで start したチケットや、worktree を消したチケットが1件あるだけで、その checkout の会話がすべて agent の番になるのを避けるためです。2件以上なら一覧を `candidate: tickets/<名前>`（start 済みは `worktree=<場所>` 付き）の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。
 
 判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
 
@@ -39,7 +39,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 0 | agent の番 |
 | 10 | 人間の番。初回合意の人の返事が無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
-| 12 | 調べるチケットが無い |
+| 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
