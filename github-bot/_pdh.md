@@ -92,7 +92,7 @@ SKILL.md が会話を引き継がない読み手に頼むと決めている所�
 
 ## close
 
-`.ticket-config.yaml` の `github_bot.close` を読む。未設定は `merge`。どの場合も、チケットの worktree で `python3 pdh/scripts/pdh.py ready` が通ってから完了承認を依頼する。
+`.ticket-config.yaml` の `github_bot.close` を読む。未設定は `merge`。どの場合も、チケットの worktree で `python3 pdh/scripts/pdh.py ready "$WORK" "$AGREED"`（チケットの相対パスと初回合意の完全 SHA）が通ってから完了承認を依頼する。
 
 - **`merge`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、返事と対象の版を `progress.md` に `- 完了承認 | 対象の版の完全SHA | 返事のコメントの URL` の形で記録して commit し、`./ticket.sh close --no-delete-remote` を実行する（default branch へ squash merge して push する）。続けて `gh issue close` する。PR は作らない。`--no-delete-remote` は外さない。runner が run の終わりに同じブランチへ push することがあり、消すと作り直されるためである。
 - **`pr`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、`merge` と同じ記録を残し、`./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移した commit を push し、PR を作って止まる。PR の本文の紐付けは `github_bot.pr_link`（既定は `Refs #N`）に従う。人が merge したあと、次の 🤖 で Issue を閉じる。

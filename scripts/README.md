@@ -43,7 +43,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
-調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass`・`decision.json` は作業ツリーのファイルを読むので、commit していない行も数えます。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
+調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass`・`decision.json` は作業ツリーのファイルを読むので、commit していない行も数えます。ただし `scope.md` は、commit した内容に AC の行が1つも無ければ、AC が無いものとして扱います。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
 
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
@@ -104,14 +104,14 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | 完了の承認 | 止まる | `none`、`needs-human` |
 | なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |
 
-読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけ、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。
+読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけ、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します（`reason=worker-running`・`result-unreceived`）。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。それより前の `--request` と、AC を書く前か合意のあとの `--alternatives` には、何も始めずに `reason=out-of-order` を返します。終了コードは 2 ではなく、そのときの番（0 か 10）です。
 
-読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。資料には、何を返してほしいか、Brief、AC、既知の制約（`pdh-prose.txt` に載っている文書）、差分が入ります。差分からはチケットの記録のファイル（`evidence.md`、`checklist.md`、`progress.md` など）を除くので、実装者の説明と試験の結果は渡りません。差分が 150,000 文字を超えるときは、ファイルの一覧と `git diff` のコマンドだけを入れます。渡した資料は worker の出力のディレクトリの `prompt.md` に残り、その SHA-256 と対象の commit が worker の記録に入ります。
+読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。資料には、何を返してほしいか、Brief、AC、既知の制約（`pdh-prose.txt` に載っている文書）、差分が入ります。差分からはチケットの記録のファイル（`evidence.md`、`checklist.md`、`progress.md` など）を除くので、実装者の説明と試験の結果は渡りません。差分が 150,000 文字を超えるときは、ファイルの一覧と `git diff` のコマンドだけを入れます。渡した資料は、役割の文を前に付けて worker の出力のディレクトリの `prompt.md` に残ります。worker の記録に入るのは、役割の文を除いた資料の SHA-256（`prompt.md` のものとは違う）と対象の commit です。
 
-出力の1行目は次の形です。
+出力の1行目は次の形です。調べるチケットを決められないとき（終了コード 12・13）は `did=` も `next=` も付かず、`status` と同じ1行目と `missing:`・`next:` の行を、先頭を `pdh-next:` に替えて返します。
 
 ```text
-pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|none>
+pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker|none> [reason=<理由>] next=<次に実行するコマンド|none>
 ```
 
 2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`、`report: <report> の本文に写す1行`、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`no-cli`（engine の CLI が無い）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
@@ -250,8 +250,9 @@ Claude Code は Linux と macOS で、root か `sudo` での `--dangerously-skip
 | `claude -p` | フォルダを信頼していなくても実行する（[Claude Code の文書](https://code.claude.com/docs/en/headless)で確認、実測）。その起動だけ止めるには `--settings '{"disableAllHooks":true}'` を付ける（実測） |
 | `codex exec` | 信頼していない hook は黙って飛ばすので、新しい runner では実行しない（実測）。その起動だけ実行させるには `--dangerously-bypass-hook-trust` を付ける（実測） |
 | `pdh.py worker` が起こした worker | hook が実行されても、`PDH_WORKER` があるので何もしない |
+| 環境変数 `PDH_STOP_HOOK=off` を渡した起動 | hook が実行されても何もしない。起こした worker にも渡る |
 
-hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、最後の返答に `<request>` が無いと1回止めます。coding-bot は最終レポートを `<request>` で囲まないので、engine が claude の bot は人に聞いて止まるたびに1回止められます（コードを読んで確認。bot の run では未確認）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
+hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、最後の返答に `<request>` が無いと1回止めます。coding-bot は Issue のコメントを `<request>` で囲まない決まりなので、`run-action.sh` が engine を `PDH_STOP_HOOK=off` で起こし、bot の run では hook を働かせません（hook は試験で確認。bot の run では未確認）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
 
 ### 人の番
 

@@ -1017,6 +1017,11 @@ else
   install_pdh_pre_push_hook || echo "Warning: failed to install the PDH pre-push hook"
 fi
 
+# PDH の Stop hook（製品の .claude/settings.json・.codex/hooks.json にある）を、この run では働かせない。
+# hook は人の番で `<request>` を書かせるが、bot は Issue のコメントを `<request>` で囲まない（_pdh.md）。
+# 止まる所は _pdh.md と pdh-hooks.sh の gate が持つ。engine と、engine が起こす worker に渡る。
+export PDH_STOP_HOOK=off
+
 # 実行（エンジン実装に委譲）。バックグラウンドで起動し ENGINE_PID をセットする。
 engine_run
 
