@@ -43,7 +43,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
-調べる記録は順に次のとおりです。commit 済みの記録だけを数えます。
+調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass`・`decision.json` は作業ツリーのファイルを読むので、commit していない行も数えます。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
 
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | `ready` が通る記録（判定が無い） | 検収の資料を作り、チケットの `tmp/next-decision-packet.json` に置く。送信はせず、`--send` 付きのコマンドと `OPENAI_API_KEY` が要ることを返す | `built-packet`、`needs-send` |
 | `ready` が通る記録（そのほか） | 止まる。再確認でも保留なら人間の番 | `none`、`needs-pm` / `needs-human` |
 | 完了の承認 | 止まる | `none`、`needs-human` |
-| なし | 止まる。`./ticket.sh close` を返す | `none`、`ready-to-close` |
+| なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |
 
 読み手を起こす回数は、`skills/pdh/SKILL.md` の決まりをそのまま持ちます。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけ、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。
 

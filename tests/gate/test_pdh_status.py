@@ -186,8 +186,9 @@ class Fixture(unittest.TestCase):
 class StatusTest(Fixture):
     def test_all_records_present_leaves_the_close_to_the_agent(self):
         self.build()
-        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし（調べた記録に欠けは無い。")
         self.assertIn("next: ./ticket.sh close", output)
+        self.assertNotIn("すべてある", output)
         self.assertIn("人が承認した証明にはならない", output)
 
     def test_reader_lines_without_a_reader_record_are_pointed_out_and_hold_nobody(self):
@@ -563,7 +564,9 @@ class StatusTest(Fixture):
 
         before = snapshot()
         output = self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
-        self.assertIn(f"commit されていない変更は数えない: {WORK}/progress.md", output)
+        self.assertIn(f"commit されていない変更がある: {WORK}/progress.md。progress.md は commit した内容を読み、", output)
+        # What status says about itself: which record exists, not that everything was recorded.
+        self.assertNotIn("数えない", output)
         self.assertEqual(snapshot(), before)
 
 
@@ -857,7 +860,10 @@ class NextTest(Fixture):
         self.assertIn("完了の承認", output)
         self.write(f"{WORK}/progress.md", f"- 完了承認 | {self.git('rev-parse', 'HEAD')} | Q2=1 閉じてよい\n", append=True)
         self.commit("Record the approval")
-        self.advance(AGENT, "step=PDH-close-ticket did=none waiting=agent reason=ready-to-close next=./ticket.sh close")
+        output = self.advance(AGENT, "step=PDH-close-ticket did=none waiting=agent reason=nothing-missing "
+                                     "next=./ticket.sh close")
+        self.assertIn("needs: 調べた記録に欠けは無い。", output)
+        self.assertNotIn("すべてある", output)
 
     def test_requests_that_cannot_be_carried_out_name_the_reason(self):
         self.build("review", "suite", "decision", "approval")

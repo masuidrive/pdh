@@ -298,8 +298,8 @@ def advance(args, located, unmet, context, notes):
     if key == "start":
         return Outcome("agent", "needs-start", unmet.action.split(" で ")[0], needs=unmet.action)
     if key == "close":
-        return Outcome("agent", "ready-to-close", "./ticket.sh close",
-                       needs="調べた記録はすべてある。チケットの worktree で next= のコマンドを実行する")
+        return Outcome("agent", "nothing-missing", "./ticket.sh close",
+                       needs="調べた記録に欠けは無い。チケットの worktree で next= のコマンドを実行する")
     if unmet.waiting == "human":
         return Outcome("human", "needs-human", needs=unmet.action)
     return Outcome("agent", "needs-pm", needs=unmet.action)

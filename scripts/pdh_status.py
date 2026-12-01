@@ -397,7 +397,9 @@ def inspect(work, notes, context=None):
     dirty = {path for path in dirty if path.startswith(f"{work}/")}
     dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
     if dirty:
-        notes.append("commit されていない変更は数えない: " + ", ".join(sorted(dirty)))
+        notes.append("commit されていない変更がある: " + ", ".join(sorted(dirty))
+                     + "。progress.md は commit した内容を読み、scope.md・checklist.md・evidence.md・suite-pass・"
+                       "decision.json は作業ツリーのファイルを読んでいる")
     progress = progress_lines(work, head)
     context.update(head=head, progress=progress)
 
@@ -574,7 +576,7 @@ def inspect(work, notes, context=None):
         raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
                     asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
-    raise Unmet(step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close",
+    raise Unmet(step, "agent", "なし（調べた記録に欠けは無い。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close")
 
 
