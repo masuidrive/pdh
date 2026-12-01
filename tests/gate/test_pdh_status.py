@@ -22,6 +22,8 @@ NAME = "261201-000000-status"
 WORK = f"tickets/{NAME}"
 CRITERION = "利用者が結果を確認できる"
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
+# A reply that asks the human: the Stop hook lets it end on the human's turn.
+ASKED = '<request id="Q1">\nQ1. 進めてよいですか。\n</request>'
 # What `./ticket.sh new` writes: ticket.sh sets started_at on start and closed_at on close.
 TICKET = """---
 priority: 2
@@ -399,7 +401,7 @@ class StatusTest(Fixture):
         (place / WORK / "progress.md").write_text(re.sub(r" \| Q1=1[^\n]*", "", progress), encoding="utf-8")
         subprocess.run(["git", "commit", "-qam", "Lose the answer"], cwd=place, check=True)
         self.expect("PDH-agree-scope", "human", HUMAN, "人の明示回答")
-        self.assertIsNone(self.stop())
+        self.assertIsNone(self.stop(last_assistant_message=ASKED))
         # Without its link the worktree is still found by the ticket's branch, and says how to get the link back.
         (place / "current-ticket").unlink()
         returncode, lines, output = self.status()
@@ -476,7 +478,9 @@ class StatusTest(Fixture):
 
     def test_stop_hook_lets_the_agent_stop_while_the_human_has_not_answered_before_start(self):
         self.build("agreement", link=False)
-        self.assertIsNone(self.stop())
+        self.assertIsNone(self.stop(last_assistant_message=ASKED))
+        # A reply that asks the human nothing is held once, to have it ask.
+        self.assertIn("人に聞くことを", self.stop())
         # The same ticket holds the agent as soon as what is missing is its own to write.
         self.write(f"{WORK}/progress.md", "作業の経緯。\n")
         self.commit("Lose the AC checks")
@@ -490,7 +494,7 @@ class StatusTest(Fixture):
         self.assertIn("next: 製品と試験を変更して commit する", reason)
         self.assertIn("次は agent の番です", reason)
         # A reply that asks the human something is let through even then.
-        self.assertIsNone(self.stop(last_assistant_message='<request id="Q1">\nQ1. 進めてよいですか。\n</request>'))
+        self.assertIsNone(self.stop(last_assistant_message=ASKED))
         self.worker("implement-1", pid_txt=os.getpid())
         reason = self.stop()
         self.assertIn(f"pdh-status: ticket={NAME} step=PDH-implement-change waiting=worker\n", reason)

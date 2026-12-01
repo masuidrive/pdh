@@ -1,5 +1,6 @@
 """Exercise the Stop hook against a stand-in for `pdh.py status`."""
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from migration import STOP_COMMAND
@@ -20,9 +22,19 @@ FAKE = """import os, sys, time
 with open(os.environ["FAKE_CALLS"], "a") as calls:
     calls.write(" ".join(sys.argv[1:]) + "\\n")
 time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
-sys.stdout.write(os.environ.get("FAKE_OUTPUT", ""))
-raise SystemExit(int(os.environ["FAKE_CODE"]))
+chosen = "_CHOSEN" if "--ticket-dir" in sys.argv else ""
+sys.stdout.write(os.environ.get("FAKE" + chosen + "_OUTPUT", ""))
+raise SystemExit(int(os.environ["FAKE" + chosen + "_CODE"]))
 """
+# Stands in for the copy of `pdh.py` in the worktree of a started ticket.
+ELSEWHERE = """import os, sys
+with open(os.environ["FAKE_CALLS"], "a") as calls:
+    calls.write("worktree " + " ".join(sys.argv[1:]) + "\\n")
+sys.stdout.write(os.environ["FAKE_CHOSEN_OUTPUT"])
+raise SystemExit(int(os.environ["FAKE_CHOSEN_CODE"]))
+"""
+SEVERAL = ("pdh-status: ticket=none step=none waiting=none candidates=2\nmissing: 調べるチケットを1つに決められない\n"
+           "next: python3 pdh/scripts/pdh.py status --ticket-dir <下の candidate のどれか>\n")
 # A release from before `status` existed rejects the subcommand.
 FORMER = """import argparse
 parser = argparse.ArgumentParser()
@@ -30,6 +42,7 @@ parser.add_subparsers(dest="command", required=True).add_parser("ready")
 parser.parse_args()
 """
 REQUEST = '確認をお願いします。\n\n<request id="Q3">\nQ3. 本番で実行してよいですか。\n</request>\n'
+ASK = "人に聞くことを"  # the advice of a stop that the hook holds on the human's turn
 ANSWERED = REQUEST + '\n<request-close id="Q3">\nQ3=1 を受け取った。\n</request-close>\n'
 
 
@@ -54,9 +67,11 @@ class StopHookTest(unittest.TestCase):
                 "TMPDIR": str(self.temp), "FAKE_CALLS": str(self.calls),
                 "FAKE_CODE": str(code), "FAKE_OUTPUT": STATUS.format(waiting=waiting) + "\n"}
 
-    def stop(self, code=0, waiting="agent", raw=None, env=None, **event):
+    def stop(self, code=0, waiting="agent", raw=None, env=None, without=(), **event):
         event = {"session_id": "session-a", "cwd": str(self.product), "hook_event_name": "Stop",
                  "stop_hook_active": False, "last_assistant_message": "状況は次のとおりです。", **event}
+        for key in without:
+            del event[key]
         result = subprocess.run(
             [sys.executable, str(self.product / "pdh/scripts" / HOOK.name)],
             input=json.dumps(event) if raw is None else raw, capture_output=True, text=True,
@@ -73,6 +88,23 @@ class StopHookTest(unittest.TestCase):
     def asked(self):
         return self.calls.read_text().splitlines()
 
+    def counter(self, session="session-a"):
+        return self.temp / f"pdh-stop-hook-{os.getuid()}" / hashlib.sha256(session.encode()).hexdigest()
+
+    def transcript(self, *entries, name="transcript.jsonl"):
+        path = self.temp / name
+        path.write_text("".join(json.dumps(entry, ensure_ascii=False) + "\n" for entry in entries))
+        return str(path)
+
+    @staticmethod
+    def claude(command, tool="Bash", key="command"):
+        return {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": "調べます。"}, {"type": "tool_use", "name": tool, "input": {key: command}}]}}
+
+    @staticmethod
+    def said(role, text):
+        return {"type": role, "message": {"role": role, "content": [{"type": "text", "text": text}]}}
+
     def test_subagent_stops_without_asking_for_the_status(self):
         self.assertIsNone(self.stop(agent_id="agent-7", agent_type="Explore"))
         self.assertIsNone(self.stop(hook_event_name="SubagentStop"))
@@ -87,17 +119,143 @@ class StopHookTest(unittest.TestCase):
     def test_reply_waiting_for_an_answer_stops(self):
         self.assertIsNone(self.stop(last_assistant_message=REQUEST))
         self.assertIsNone(self.stop(last_assistant_message=ANSWERED + '<request id="Q4" to="browser-agent">\nQ4. 開いてください。\n</request>'))
-        self.assertIsNone(self.stop(last_assistant_message="<request>\n番号のない依頼\n</request>"))
+        # The body may quote code; only the tags must stand outside of it.
+        self.assertIsNone(self.stop(last_assistant_message=(
+            '<request id="Q5">\nQ5. `pdh.py test` を実行してよいですか。\n```\nQ5=1\n```\n</request>')))
+        # Naming the tag before the request does not hide the request.
+        self.assertIsNone(self.stop(last_assistant_message="返事が要るので <request> で聞きます。\n\n" + REQUEST))
         self.assertEqual(self.asked(), [])
         # A request that already has its answer is not a reason to stop.
         self.assertIn("PDH-implement", self.stop(last_assistant_message=ANSWERED))
         self.assertIn("PDH-implement", self.stop(
             session_id="session-b", last_assistant_message='<request-close id="Q3">\n不要になった。\n</request-close>'))
 
-    def test_human_turn_and_no_ticket_stop(self):
-        self.assertIsNone(self.stop(code=10, waiting="human"))
+    def test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer(self):
+        mentions = (
+            "人の返事が要るなら `<request>` で聞きます。いまは報告だけです。",
+            "人の返事が要るなら <request> で聞きます。いまは報告だけです。",
+            "<request>\n番号のない依頼\n</request>",
+            '<request id="">\n番号が空の依頼\n</request>',
+            '<request id="Q3">\n閉じていない依頼',
+            '<request id="Q3">\n \n</request>',
+            '<request id="Q3"></request>',
+            '書き方は `<request id="Q3">Q3. 例です。</request>` です。',
+            '書き方の例です。\n\n```text\n<request id="Q3">\nQ3. 例です。\n</request>\n```\n',
+            '書き方の例です。\n\n~~~\n<request id="Q3">\nQ3. 例です。\n</request>\n~~~\n',
+            '閉じていない fence の中です。\n\n```\n<request id="Q3">\nQ3. 例です。\n</request>\n',
+            # Closed in prose, quoted open in code: nothing waits.
+            REQUEST + '\n<request-close id="Q3">\n受け取った。\n</request-close>\n`<request id="Q4">Q4. 例</request>`',
+        )
+        for number, message in enumerate(mentions):
+            self.assertIn("PDH-implement", self.stop(session_id=f"session-{number}", last_assistant_message=message) or "", message)
+        # A close that is only quoted leaves the request open.
+        self.assertIsNone(self.stop(last_assistant_message=REQUEST + '\n閉じるときは `<request-close id="Q3">` と書きます。'))
+
+    def test_no_ticket_stops(self):
         self.assertIsNone(self.stop(code=12, waiting="none"))
+        self.assertIsNone(self.stop(code=13, waiting="none"))
         self.assertEqual(self.asked(), ["status", "status"])
+
+    def test_human_turn_is_held_once_until_the_reply_asks_the_human(self):
+        reason = self.stop(code=10, waiting="human")
+        self.assertIn(STATUS.format(waiting="human"), reason)
+        self.assertIn(ASK, reason)
+        self.assertIn("<request", reason)
+        self.assertNotIn("/3", reason)
+        # Asked once: a reply that still has no request is let through.
+        self.assertIsNone(self.stop(code=10, waiting="human", stop_hook_active=True))
+        # The next prompt is asked again, and a reply with an open request is not.
+        self.assertIn(ASK, self.stop(code=10, waiting="human"))
+        self.assertIsNone(self.stop(code=10, waiting="human", stop_hook_active=True, last_assistant_message=REQUEST))
+        self.assertIn(ASK, self.stop(code=10, waiting="human", last_assistant_message=ANSWERED))
+        # Stops held on the agent's turn do not use up the one on the human's.
+        self.assertIn("1/3", self.stop(session_id="session-b"))
+        self.assertIn(ASK, self.stop(code=10, waiting="human", session_id="session-b", stop_hook_active=True))
+        self.assertIsNone(self.stop(code=10, waiting="human", session_id="session-b", stop_hook_active=True))
+
+    def test_session_that_ran_no_pdh_command_is_not_held(self):
+        unrelated = self.transcript(
+            self.said("user", "pdh/scripts/pdh.py status と ./ticket.sh start は何をしますか。"),
+            self.claude("ls -la && ./ticket.sh list && cat pdh/scripts/pdh_status.py"),
+            self.claude("pdh/scripts/pdh.py", tool="Read", key="file_path"),
+            self.said("assistant", "python3 pdh/scripts/pdh.py status を実行すると番が分かります。"),
+            # Another hook's reason, as an engine records it.
+            {"type": "system", "subtype": "stop_hook_summary", "content": "python3 pdh/scripts/pdh.py status の出力"},
+            {"type": "response_item", "payload": {"type": "function_call", "name": "send_message",
+                                                  "arguments": json.dumps({"message": "python3 pdh/scripts/pdh.py status"})}},
+        )
+        for code, waiting in ((0, "agent"), (10, "human"), (11, "worker")):
+            self.assertIsNone(self.stop(code=code, waiting=waiting, transcript_path=unrelated), waiting)
+        self.assertEqual(self.asked(), [])
+        ran = {
+            "claude-pdh": self.claude("cd ../product.worktrees/x && python3 pdh/scripts/pdh.py status"),
+            "claude-start": self.claude("./ticket.sh start 261201-090000-sample"),
+            "claude-close": self.claude("git add -A && ./ticket.sh close"),
+            "codex-function": {"type": "response_item", "payload": {
+                "type": "function_call", "name": "exec_command",
+                "arguments": json.dumps({"cmd": "python3 pdh/scripts/pdh.py next", "workdir": "/product"})}},
+            "codex-shell": {"type": "response_item", "payload": {
+                "type": "function_call", "name": "shell",
+                "arguments": json.dumps({"command": ["bash", "-lc", "./ticket.sh start 261201-090000-sample"]})}},
+            "codex-code": {"type": "response_item", "payload": {
+                "type": "custom_tool_call", "name": "exec",
+                "input": 'text(await tools.exec_command({cmd:"python3 pdh/scripts/pdh.py test"}))'}},
+            "codex-local": {"type": "response_item", "payload": {
+                "type": "local_shell_call", "action": {"type": "exec", "command": ["python3", "pdh/scripts/pdh.py", "status"]}}},
+        }
+        for name, entry in ran.items():
+            path = self.transcript(self.said("user", "続けて。"), self.claude("ls"), entry, self.said("assistant", "済み。"),
+                                   name=f"{name}.jsonl")
+            self.assertIn("PDH-implement", self.stop(session_id=name, transcript_path=path) or "", name)
+            self.assertIn(ASK, self.stop(code=10, waiting="human", session_id=name + "-human", transcript_path=path) or "", name)
+
+    def test_transcript_that_cannot_be_read_holds_as_before(self):
+        directory = self.temp / "directory.jsonl"
+        directory.mkdir()
+        for number, path in enumerate((None, "", 7, str(self.temp / "missing.jsonl"), str(directory))):
+            self.assertIn("PDH-implement", self.stop(session_id=f"session-{number}", transcript_path=path) or "", path)
+        # Lines that are not JSON, or cut short while being written, are skipped.
+        path = self.temp / "broken.jsonl"
+        path.write_text('not json pdh.py\n' + json.dumps(self.claude("python3 pdh/scripts/pdh.py status")) + '\n{"type": "assistant", "pdh.py')
+        self.assertIn("PDH-implement", self.stop(transcript_path=str(path)))
+        path.write_text('not json pdh.py\n{"type": "assistant", "pdh.py')
+        self.assertIsNone(self.stop(session_id="session-x", transcript_path=str(path)))
+
+    def test_session_that_touched_one_of_several_tickets_is_held_for_it(self):
+        mine, other = "261201-090000-sample", "261201-090001-other"
+        place = self.temp / "product.worktrees" / mine
+        (place / "pdh/scripts").mkdir(parents=True)
+        (place / "pdh/scripts/pdh.py").write_text(ELSEWHERE)
+        chosen = {"FAKE_CHOSEN_OUTPUT": STATUS.format(waiting="agent") + "\n", "FAKE_CHOSEN_CODE": "0"}
+
+        def several(*candidates):
+            return {**chosen, "FAKE_OUTPUT": SEVERAL + "".join(f"candidate: {line}\n" for line in candidates)}
+
+        started = several(f"tickets/{mine} worktree={place}", f"tickets/{other} worktree={self.temp / 'elsewhere'}")
+        touched = self.transcript(self.claude(f"./ticket.sh start {mine}"), self.claude("python3 pdh/scripts/pdh.py status"))
+        reason = self.stop(code=13, env=started, transcript_path=touched)
+        self.assertIn(STATUS.format(waiting="agent"), reason)
+        self.assertIn(f"note: ", reason)
+        self.assertIn(f"tickets/{mine}", reason)
+        self.assertIn(str(place), reason)
+        self.assertIn("1/3", reason)
+        self.assertEqual(self.asked(), ["status", "worktree status"])
+        # A ticket without a worktree is examined where the hook runs.
+        self.calls.write_text("")
+        reason = self.stop(code=13, env=several(f"tickets/{mine}", f"tickets/{other}"), session_id="session-b",
+                           transcript_path=self.transcript(self.claude(f"python3 pdh/scripts/pdh.py status --ticket-dir tickets/{mine}")))
+        self.assertIn(STATUS.format(waiting="agent"), reason)
+        self.assertEqual(self.asked(), ["status", f"status --ticket-dir tickets/{mine}"])
+        # The human's turn of that ticket is asked for, too.
+        self.assertIn(ASK, self.stop(code=13, env={**started, "FAKE_CHOSEN_CODE": "10"}, session_id="session-c", transcript_path=touched))
+        # Both tickets, neither, or no transcript: the hook does not choose.
+        self.calls.write_text("")
+        both = self.transcript(self.claude(f"./ticket.sh start {mine} && ./ticket.sh start {other}"), name="both.jsonl")
+        neither = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"), self.claude(f"cat tickets/{mine}/scope.md"),
+                                  name="neither.jsonl")
+        for number, path in enumerate((both, neither, None)):
+            self.assertIsNone(self.stop(code=13, env=started, session_id=f"session-n{number}", transcript_path=path), path)
+        self.assertEqual(self.asked(), ["status"] * 3)
 
     def test_agent_turn_and_worker_wait_continue_with_the_status_as_reason(self):
         reason = self.stop(code=0)
@@ -145,26 +303,77 @@ class StopHookTest(unittest.TestCase):
         # Another session keeps its own count.
         self.assertIn("1/3", self.stop(session_id="session-b"))
         self.assertIn("3/3", self.stop(stop_hook_active=True))
-        calls = len(self.asked())
         self.assertIsNone(self.stop(stop_hook_active=True))
-        self.assertEqual(len(self.asked()), calls)
         self.assertIn("2/3", self.stop(session_id="session-b", stop_hook_active=True))
         # The next prompt starts a new chain.
         self.assertIn("1/3", self.stop())
         # A stop for another reason ends the chain as well.
-        self.assertIsNone(self.stop(code=10, waiting="human", stop_hook_active=True))
+        self.assertIsNone(self.stop(code=12, waiting="none", stop_hook_active=True))
         self.assertIsNone(self.stop(stop_hook_active=True))
+
+    def test_chain_is_counted_without_stop_hook_active(self):
+        # An engine that never says a stop follows a block: the time since the last block tells.
+        for without in ((), ("stop_hook_active",)):
+            session = f"session-{len(without)}"
+            for count in ("1/3", "2/3", "3/3"):
+                self.assertIn(count, self.stop(session_id=session, without=without))
+            self.assertIsNone(self.stop(session_id=session, without=without))
+            self.assertFalse(self.counter(session).exists())
+        # A block long ago belongs to an earlier prompt.
+        self.assertIn("1/3", self.stop())
+        self.assertIn("2/3", self.stop())
+        old = time.time() - 11 * 60
+        os.utime(self.counter(), (old, old))
+        self.assertIn("1/3", self.stop())
+        # The engine's own word still continues a chain, however long the agent worked in between.
+        os.utime(self.counter(), (old, old))
+        self.assertIn("2/3", self.stop(stop_hook_active=True))
+
+    def test_worker_wait_is_limited_by_time_and_not_by_count(self):
+        for _ in range(5):
+            reason = self.stop(code=11, waiting="worker", stop_hook_active=True if _ else False)
+            self.assertIn("worker の終了を待っています", reason)
+            self.assertNotIn("/3", reason)
+        # Waiting did not use up the agent's own three.
+        self.assertIn("1/3", self.stop(stop_hook_active=True))
+        self.assertIn("2/3", self.stop(stop_hook_active=True))
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker", stop_hook_active=True))
+        self.assertIn("3/3", self.stop(stop_hook_active=True))
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker", stop_hook_active=True))
+        self.assertIsNone(self.stop(stop_hook_active=True))
+        # A wait that has gone on for hours is let through.
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker"))
+        state = json.loads(self.counter().read_text())
+        state["waiting"] -= 3 * 60 * 60
+        self.counter().write_text(json.dumps(state))
+        self.assertIsNone(self.stop(code=11, waiting="worker", stop_hook_active=True))
+        # The clock starts again with the next wait, not with the first of the chain.
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker"))
+        state = json.loads(self.counter().read_text())
+        state["waiting"] -= 3 * 60 * 60
+        self.counter().write_text(json.dumps(state))
+        self.assertIn("1/3", self.stop(stop_hook_active=True))
+        self.assertIn("waiting=worker", self.stop(code=11, waiting="worker", stop_hook_active=True))
 
     def test_chain_that_cannot_be_counted_is_held_once(self):
         self.assertIn("1/3", self.stop(session_id=None))
         self.assertIsNone(self.stop(session_id=None, stop_hook_active=True))
         # Somebody else's hook continued the turn: there is no count of ours to rely on.
         self.assertIsNone(self.stop(session_id="session-c", stop_hook_active=True))
+        # A count that cannot be read is not trusted.
+        self.assertIn("1/3", self.stop(session_id="session-d"))
+        self.counter("session-d").write_text("garbage")
+        self.assertIsNone(self.stop(session_id="session-d", stop_hook_active=True))
         # The count has no place to live.
         shutil.rmtree(self.temp / f"pdh-stop-hook-{os.getuid()}")
         (self.temp / f"pdh-stop-hook-{os.getuid()}").write_text("")
         self.assertIn("1/3", self.stop())
         self.assertIsNone(self.stop(stop_hook_active=True))
+        # No count and no word from the engine: every stop would look like the first.
+        self.assertIsNone(self.stop(without=("stop_hook_active",)))
+        self.assertIsNone(self.stop(session_id=None, without=("stop_hook_active",)))
+        self.assertIsNone(self.stop(code=10, waiting="human", without=("stop_hook_active",)))
+        self.assertIsNone(self.stop(code=11, waiting="worker", without=("stop_hook_active",)))
 
     def test_registered_command_is_silent_without_the_distribution(self):
         def run(cwd, code=0):
