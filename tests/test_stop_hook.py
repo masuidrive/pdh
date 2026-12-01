@@ -173,6 +173,11 @@ class StopHookTest(unittest.TestCase):
         reason = self.stop(code=10, waiting="human")
         self.assertIn(STATUS.format(waiting="human"), reason)
         self.assertIn(ASK, reason)
+        # The form of the request and of its closing comes with the reason; skills/pdh/SKILL.md does not repeat it.
+        for form in ('`<request id="Q1">` と `</request>`', "本文の先頭にも `Q1. ` と番号を書きます",
+                     '返事を受けたら `<request-close id="…">` で閉じ、受け取った返事を1行書きます'):
+            self.assertIn(form, reason)
+        self.assertLess(len(reason.split("\n\n")[-1]), 260)
         self.assertIn("<request", reason)
         self.assertNotIn("/3", reason)
         # Asked once: a reply that still has no request is let through.
