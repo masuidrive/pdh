@@ -71,6 +71,8 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
 - 元の checkout から見た、`start` 済みのチケット。`current-ticket` はチケットの worktree にあるので、worktree で実行するか `--ticket-dir` で指定します。
 
+`./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
+
 ## 検収してチケットを閉じる
 
 `bash pdh/scripts/pdh-ticket-ready.sh decision` を実行すると、実装時の会話を引き継がずに判定するための資料を確認できます。人が対象の版を承認して `./ticket.sh close` を実行すると、PDH はチケットを閉じる前にその版の記録を確認します。[コマンドの使い方](../USAGE.md)

@@ -49,8 +49,10 @@ class TicketIntegrationTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
         shutil.copytree(ROOT / "pdh/checks", base / "pdh/checks")
-        self.write(base, ".ticket-config.yaml",
-                   config + 'post_start_command: "echo run >> .post-start"\n')
+        # The product's own preparation shares the line with the status PDH shows after start.
+        prepared = config.replace('post_start_command: "', 'post_start_command: "echo run >> .post-start; ')
+        self.assertNotEqual(prepared, config)
+        self.write(base, ".ticket-config.yaml", prepared)
         (base / "current_ticket").symlink_to((ROOT / "current_ticket").readlink())
         self.write(base, ".git/info/exclude", ".post-start\n")
         self.write(base, "product-brief.md", "# Brief\n")
