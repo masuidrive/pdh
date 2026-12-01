@@ -124,7 +124,7 @@ pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|
 
 | PDH が呼ぶファイル | 役割 |
 | --- | --- |
-| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `decision` のときは人が直接実行し、`close` のときは `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。 |
+| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `decision` のときは人が直接実行し、`close` のときは `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`初回合意` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
 | [pdh.py](pdh.py) | `decision` は下の `pdh_decision.py` を呼びます。`ready` は合意した条件、テスト結果、手動で確かめた記録、必要な判定が提出する版に対応しているかを確認します。 |
 | [pdh_decision.py](pdh_decision.py) | 合意した条件、コードの変更内容、テストや観察の記録をまとめます。検収を依頼すると、返ってきた判定を `decision.json` に保存します。`ready` のときは保存済みの判定を照合します。 |
 

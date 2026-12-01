@@ -273,16 +273,16 @@ def initial_agreement(work, head, lines):
     agreement needs the answer field at all is the gate's rule (`pdh.check_first_agreement`):
     one made before the gate had the field passes in the form of its time.
     """
-    records = labelled(lines, "初回合意")
+    records = pdh.first_agreements(lines)
     if not records:
         return "none", None
-    if len(records) != 1 or len(records[0]) < 2 or not pdh.SHA.fullmatch(records[0][1]):
+    if len(records) != 1 or not pdh.SHA.fullmatch(records[0][0]):
         return "malformed", None
     try:
-        pdh.check_first_agreement(work, records[0][1], head)
+        pdh.check_first_agreement(work, records[0][0], head)
     except pdh.GateError:
-        return "unanswered", records[0][1]
-    return "answered", records[0][1]
+        return "unanswered", records[0][0]
+    return "answered", records[0][0]
 
 
 def evidence_entries(path):
