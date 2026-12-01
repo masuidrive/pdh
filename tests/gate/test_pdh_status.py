@@ -223,13 +223,16 @@ class StatusTest(Fixture):
                  ("`- 判定 | SHA | 読んだ範囲 | 指摘 | 処置`", "needs: 判定は `問題なし`・`許容`・`要修正`・`約束変更`",
                   "`許容` の処置は `影響 / 回避 / 再判断条件`", "`要修正` は PDH-implement-change", "検索してから起票する")),
                 (("evidence",), "PDH-verify-behavior",
-                 ("`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか`", "1条件1行")),
+                 ("`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか`", "1条件1行",
+                  f"今回だけの試験は `{WORK}/tests/test-ticket-local.sh`", "needs: coverage の順: 1. 試験のコードを commit",
+                  f"pdh_coverage.py collect {WORK} --source", "`ac<TAB>scenario<TAB>kind<TAB>test`", f"pdh_coverage.py bind {WORK}")),
                 (("checked",), "PDH-verify-behavior",
                  ("needs: `checklist.md` は確認済みを `[x]`、対象外を `[-]`", "`  根拠: …`", "`ac<TAB>scenario<TAB>kind<TAB>test`",
+                  "needs: coverage の順: 1. 試験のコードを commit",
                   f"pdh_coverage.py collect {WORK} --source", f"pdh_coverage.py bind {WORK}")),
                 (("counterexample",), "PDH-review-counterexample",
                  ("`- 判定 | SHA | 操作 | 観察結果 | 処置`", "`未確認` は PDH-verify-behavior", "`許容` の処置は `影響 / 回避 / 再判断条件`",
-                  "needs: AC を満たして残る制約は製品の known-limits に1件1行: "
+                  "needs: AC を満たして残る制約は製品の known-limits（`docs/known-limits.md`。無ければ作る）に1件1行: "
                   "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`")),
                 (("approval",), "PDH-close-ticket",
                  ("`- 完了承認 | 対象の版の完全SHA | 人の返事`", "needs: 完了承認の依頼は「このチケットで達成したこと」から始める",
@@ -885,6 +888,24 @@ class NextTest(Fixture):
                          result.stdout + result.stderr)
         self.assertIn("spawn failed", lines[1])
 
+    def test_ticket_before_start_is_sent_to_start_however_it_is_named_and_gets_no_implementer(self):
+        # Naming the ticket with --ticket-dir does not open it: the work belongs to the worktree that start makes.
+        self.build("product", link=False)
+        for arguments in ((), ("--ticket-dir", WORK)):
+            with self.subTest(arguments=arguments):
+                returncode, lines, output = self.status(*arguments)
+                self.assertEqual((returncode, lines[0]),
+                                 (AGENT, f"pdh-status: ticket={NAME} step=PDH-implement-change waiting=agent "
+                                         f"next=./ticket.sh start {NAME}"), output)
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        self.advance(AGENT, "step=PDH-implement-change did=none waiting=agent reason=out-of-order next=write-record",
+                     "--request", request, "--ticket-dir", WORK)
+        started = self.pdh("worker", "start", "implement", request, env=self.environment())
+        self.assertEqual(started.returncode, 77, started.stdout + started.stderr)
+        self.assertIn(f"./ticket.sh start {NAME}", started.stderr)
+        self.assertEqual(self.workers(), [])
+
     def test_implementer_that_cannot_be_started_names_the_record_to_leave(self):
         self.build("product")
         request = f"{WORK}/tmp/request.md"
@@ -991,10 +1012,14 @@ class NextTest(Fixture):
                                                          "waiting=human reason=needs-key next=ask-human"), output)
         self.assertIn("送信はしていない", output)
         self.assertIn("needs: 環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。", output)
+        # What may be put before the human is said here, and what may not.
+        for text in ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く",
+                     "検収を通さずに merge・close する案は示さない", "何を待っているかを1行"):
+            self.assertIn(text, output)
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""})
         self.assertEqual((shown.returncode, shown.stdout.splitlines()[0]),
                          (HUMAN, f"pdh-status: ticket={NAME} step=PDH-check-readiness waiting=human next=ask-human"), shown.stdout)
-        self.assertIn("OPENAI_API_KEY を設定してもらうか", shown.stdout)
+        self.assertIn("OPENAI_API_KEY を設定してもらう。用意しないと答えたら、チケットは作業中のまま置く", shown.stdout)
         returncode, lines, output = self.next()
         self.assertRegex(lines[0], rf"^pdh-next: ticket={NAME} step=PDH-check-readiness did=built-packet waiting=agent "
                                    r"reason=needs-send next=bash pdh/scripts/pdh-ticket-ready\.sh decision --send [0-9a-f]{64}$")

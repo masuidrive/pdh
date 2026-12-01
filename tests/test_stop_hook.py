@@ -177,7 +177,9 @@ class StopHookTest(unittest.TestCase):
         for form in ('`<request id="Q1">` と `</request>`', "本文の先頭にも `Q1. ` と番号を書きます",
                      '返事を受けたら `<request-close id="…">` で閉じ、受け取った返事を1行書きます'):
             self.assertIn(form, reason)
-        self.assertLess(len(reason.split("\n\n")[-1]), 260)
+        # A human who has answered and is asked nothing more is not given new options.
+        self.assertIn("返事を受けてもう聞くことが無いなら、何を待っているかを1行添えて同じ依頼をもう一度書いてください。新しい選択肢は作りません", reason)
+        self.assertLess(len(reason.split("\n\n")[-1]), 320)
         self.assertIn("<request", reason)
         self.assertNotIn("/3", reason)
         # Asked once: a reply that still has no request is let through.

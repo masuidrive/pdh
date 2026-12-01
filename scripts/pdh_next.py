@@ -216,8 +216,8 @@ def build_packet(work, context, stopped):
             f"（{len(result.stdout)} 文字、送信のハッシュ {signature[1]}）。送信はしていない")
     if not os.environ.get("OPENAI_API_KEY"):
         return Outcome("human", "needs-key", did="built-packet", done=done,
-                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に、key を設定してもらうか、"
-                             f"検収をどう進めるかを決めてもらう。key が設定されたら {NEXT} をもう一度実行する")
+                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に key を設定してもらう。"
+                             f"key が設定されたら {NEXT} をもう一度実行する")
     key = "設定されている"
     return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
                    did="built-packet",

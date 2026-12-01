@@ -33,6 +33,8 @@ OWN_WORK_ADVICE = (f"worker を起こせない環境（engine の CLI が無い�
                    "1行書いて commit する")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
 NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
+NO_KEY_CHOICES = ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない。"
+                  "人が key を用意しないと答えたら、新しい選択肢を作らず、何を待っているかを1行書いて止まる")
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
@@ -44,6 +46,30 @@ class Unmet(Exception):
         self.step, self.waiting, self.missing, self.action = step, waiting, missing, action
         # Names the record, so that `next` can tell what a machine can start for it.
         self.key = key
+
+
+def coverage_forms(work):
+    script = f"python3 {pdh.SCRIPTS}/pdh_coverage.py"
+    return [f"今回だけの試験は `{work}/tests/test-ticket-local.sh`（実行可能）に置き、`{pdh.SCRIPTS}/test-ticket-local.sh` で呼べる。"
+            "close 後も守る振る舞いは製品の通常スイートに置く",
+            "coverage の順: 1. 試験のコードを commit する。"
+            f"2. `{script} collect {work} --source <試験のファイル> -- <試験のコマンド。JUnit XML の出力先を {{junit}} と書く>` で実行する。"
+            f"手で確かめた場面は `{script} observe {work} <名前> '<操作、比較相手、実測結果>'`。"
+            f"3. `{work}/tests/coverage.tsv` に対応を書いて commit する。4. `{script} bind {work}` を実行する。"
+            f"5. `{work}/coverage-results.json` を commit する",
+            "`coverage.tsv` はタブ区切りで、見出しは `ac<TAB>scenario<TAB>kind<TAB>test`。ac は scope の箇条書きを"
+            "上から C1、C2…、kind は `auto` か `manual`、test は JUnit XML の `classname::name`（classname が空なら name）か "
+            "observe の名前"]
+
+
+def known_limits_place():
+    """Where the product keeps its accepted limits: the documents the gate lists that are named for them."""
+    try:
+        listed = (pdh.ROOT / pdh.PROSE).read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        listed = []
+    names = [name.strip() for name in listed if "known-limits" in name and not name.lstrip().startswith("#")]
+    return "・".join(f"`{name}`" for name in names) if names else f"{pdh.PROSE} に載せた文書"
 
 
 def forms(key, work, agreed=None):
@@ -75,23 +101,18 @@ def forms(key, work, agreed=None):
                 "直さない指摘は、利用者への影響から `許容` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
     if key == "evidence":
         return ["`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
-                "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"]
+                "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"] + coverage_forms(work)
     if key == "checks":
         return ["`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  根拠: …` に観察結果か対象外の理由を書く。"
                 "確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す",
-                f"自動試験は `python3 {pdh.SCRIPTS}/pdh_coverage.py collect {work} --source <試験のファイル> -- "
-                "<試験のコマンド。JUnit XML の出力先を {junit} と書く>` で実行する（試験のコードは先に commit する）。手で確かめた場面は "
-                f"`python3 {pdh.SCRIPTS}/pdh_coverage.py observe {work} <名前> '<操作、比較相手、実測結果>'`",
-                f"`{work}/tests/coverage.tsv` はタブ区切りで、見出しは `ac<TAB>scenario<TAB>kind<TAB>test`。ac は scope の箇条書きを"
-                "上から C1、C2…、kind は `auto` か `manual`、test は JUnit XML の `classname::name`（classname が空なら name）か "
-                f"observe の名前。commit してから `python3 {pdh.SCRIPTS}/pdh_coverage.py bind {work}` を実行し、"
-                "`coverage-results.json` を commit する"]
+                ] + coverage_forms(work)[1:]
     if key == "no-key":
-        return [f"検収の資料は {NEXT} が作る（送信はしない）。key が設定されたら、同じコマンドが `--send` のコマンドを返す"]
+        return [f"検収の資料は {NEXT} が作る（送信はしない）。key が設定されたら、同じコマンドが `--send` のコマンドを返す",
+                NO_KEY_CHOICES]
     if key == "counterexample":
         return ["判定は `問題なし`・`許容`・`要修正`・`約束変更`・`未確認` のどれか。SHA は試した版の完全な commit SHA。"
                 "`問題なし` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
-                "AC を満たして残る制約は製品の known-limits に1件1行: "
+                f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
                 "今回の変更が起こした退行は直す。範囲外の欠陥は、同じ欠陥のチケットを検索してから1件ずつ起票し、close の依頼文に並べる"]
     if key == "approval":
@@ -151,6 +172,12 @@ def begun(entry):
     except (OSError, ValueError):
         return False
     return any(re.match(r"- \s*\S", line) for line in scope) or (entry / "progress.md").is_file()
+
+
+def not_started(work):
+    """True for a PDH ticket that `./ticket.sh start` has not opened. A ticket without ticket.sh's frontmatter is not judged."""
+    fields = frontmatter(pdh.ROOT / work / "ticket.md")
+    return fields is not None and all(blank(value) for name, value in fields.items() if name != "branch")
 
 
 def tickets():
@@ -265,6 +292,14 @@ def locate(ticket_dir):
     if work == ".":
         raise Failed("bad-ticket-dir", "チケットのディレクトリを指定する")
     located.work = work
+    if located.named:
+        # Naming a ticket does not open it: where it stands is read from ticket.sh's frontmatter as without the name.
+        if not_started(work):
+            located.before_start = True
+        else:
+            place = next((place for started, place in started_tickets() if started == work), None)
+            if place is not None and place != pdh.ROOT.resolve():
+                located.elsewhere = place
     return located
 
 
@@ -300,7 +335,8 @@ def unlocated(located, prefix):
             return NO_TICKET
         print("missing: 作業中のチケット（current-ticket のリンクが無く、AC か progress.md のある "
               "`./ticket.sh start` の前のチケットも、start 済みで閉じていないチケットも tickets/ に無い）")
-        print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")
+        print("next: ./ticket.sh start <名前> で作業中にする。起票しただけのチケットの合意を進めるなら、AC を scope.md に書くと"
+              "見つかる（それまでは --ticket-dir tickets/<名前> を渡す）")
         return NO_TICKET
     return None
 
@@ -682,7 +718,7 @@ def inspect(work, notes, context=None):
         if NO_JUDGMENT.search(stopped) and not os.environ.get("OPENAI_API_KEY"):
             # Nothing the agent can do gets a judgment without the key, so this is not the agent's turn.
             raise Unmet(step, "human", f"正式検収の判定（{stopped}）。環境変数 OPENAI_API_KEY が無く、判定を取りに行けない",
-                        "人間（依頼者）に、OPENAI_API_KEY を設定してもらうか、検収をどう進めるかを決めてもらう", "no-key")
+                        "人間（依頼者）に OPENAI_API_KEY を設定してもらう。用意しないと答えたら、チケットは作業中のまま置く", "no-key")
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     f"上の理由を担当するステップに戻って直す。判定が無ければ {NEXT} で検収の資料を作り、"
                     f"表示された `--send` のコマンドで判定を取って commit する", "ready")

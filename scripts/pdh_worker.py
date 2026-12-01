@@ -254,6 +254,9 @@ def out_of_order(role, ticket):
         state, _ = pdh_status.initial_agreement(ticket, head, pdh_status.progress_lines(ticket, head))
     except (pdh.GateError, pdh_status.Failed, OSError, ValueError) as error:
         return f"初回合意の記録を読めなかった: {' '.join(str(error).split())}"
+    if state == "answered" and pdh_status.not_started(ticket):
+        name = ticket.rsplit("/", 1)[-1]
+        return (f"{ticket} は start されていない。./ticket.sh start {name} で worktree に移り、そこで実装を起こす")
     if state != "answered":
         return (f"{ticket}/progress.md に、人の返事つきの `{pdh_status.INITIAL}` が commit されていない。"
                 "人間（依頼者）に AC を見せて返事を受け、記録してから実装を起こす")
