@@ -138,7 +138,10 @@ def start_worker(kind, located, body, request, base=None):
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
             return Outcome("worker", "worker-running", needs=pdh_status.one_line(error))
-        return Outcome("agent", "refused", error=WORDS.get(error.code, "worker"), detail=pdh_status.one_line(error))
+        detail = pdh_status.one_line(error)
+        if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
+            detail += "。" + pdh_status.OWN_WORK_ADVICE
+        return Outcome("agent", "refused", error=WORDS.get(error.code, "worker"), detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
     return Outcome("worker", None, wait, did="started-worker",
@@ -245,23 +248,19 @@ def advance(args, located, unmet, context, notes):
         unconfirmed = sorted(context["scope"] - confirmed)
         if unconfirmed:
             return Outcome("agent", "needs-pm",
-                           needs="AC の前提を実物で確かめ、progress.md に `- AC確認 | "
-                                 + " | ".join(pdh.AC_CHECK_FORMAT) + "` を1行ずつ書いて commit する。行が無い AC: "
+                           needs="AC の前提を実物で確かめ、progress.md に `AC確認` の行を1行ずつ書いて commit する。行が無い AC: "
                                  + " / ".join(unconfirmed))
         if not reading:
             earlier = recorded(work, ("ac-read",))
             if earlier:
-                return used("ac-read", earlier[-1], "答えが意図と違う AC は書き直し、progress.md に `- AC通読 | "
-                            + " | ".join(pdh.AC_READING_FORMAT) + "` を1行書いて commit する")
+                return used("ac-read", earlier[-1], "progress.md に `AC通読` の行を書いて commit する")
             if read(pdh.BRIEF) is None:
                 return Outcome("agent", "needs-pm", needs=f"{pdh.BRIEF} を書いて commit する")
             return start_worker("ac-read", located, material("ac-read", work, head), "next:ac-read")
 
     if key == "product":
         return Outcome("agent", "needs-request",
-                       needs=f"実装を worker に任せるなら、依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する。"
-                             "依頼には利用者が得る結果、担当範囲、Brief と AC の場所を書く。自分で実装するなら、"
-                             f"製品と試験を commit してから {NEXT} を実行する")
+                       needs=f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する")
 
     if key == "diff-review":
         readings = recorded(work, ("diff-full", "diff-fix"))
@@ -276,14 +275,16 @@ def advance(args, located, unmet, context, notes):
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
                     f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## 差分レビュー` に "
-                    f"`- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する")
+                    f"`- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する。"
+                    "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る")
 
     if key == "counterexample":
         earlier = recorded(work, ("counterexample",))
         if earlier:
             return used("counterexample", earlier[-1],
                         "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
-                        f"evidence.md の `## 反例確認` に `- {pdh.SECTIONS['反例確認']}` を1行書いて commit する")
+                        f"evidence.md の `## 反例確認` に `- {pdh.SECTIONS['反例確認']}` を1行書いて commit する。"
+                        "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、`未確認` は PDH-verify-behavior に戻る")
         base = context["agreed"]
         return start_worker("counterexample", located, material("counterexample", work, head, base),
                             "next:counterexample", base)
@@ -366,6 +367,9 @@ def main(argv):
     print(f"missing: {missing}")
     if outcome.needs:
         print(f"needs: {outcome.needs}")
+    if not first and outcome.waiting != "worker":
+        for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
+            print(f"needs: {line}")
     print(f"report: {step} で pdh.py next を実行した。"
           + (outcome.done if outcome.done else f"何も始めなかった（reason={outcome.reason}）。欠けている記録: {missing}"))
     for note in notes:

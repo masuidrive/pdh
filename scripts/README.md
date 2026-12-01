@@ -32,7 +32,7 @@
 pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker|none>
 ```
 
-2行目以降は `missing: 欠けている記録`、`next: 次に実行するコマンドか人に求めること`、`note: 記録が示さないこと` です。
+2行目以降は `missing: 欠けている記録`、`next: 次に実行するコマンドか人に求めること`、`needs: その記録の行の形と、書く内容`（0行以上。今のステップの分だけ）、`note: 記録が示さないこと` です。
 
 | 終了コード | 意味 |
 | --- | --- |
@@ -74,6 +74,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
 - 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
+- 実装を worker が行ったかどうか。初回合意のあとに製品が変わっているのに、`next --request` が起こして `DONE` で受け取った実装の worker（`implement`）の記録が `workers.json` に無いときは、`note:` を1行出します。番は変えません。worker を起こせない環境で PM が実装したときは、`progress.md` に `- 自前実装 | worker を起こせなかった理由` を書くと、`note:` はその行があることを伝える文に変わります。
 - 読み手を実際に起こしたかどうか。`AC通読`・`差分レビュー`・`反例確認` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`差分レビュー` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
 
 `./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
@@ -94,7 +95,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | 初回合意の人の返事 | 止まる。人に見せるものを返す | `none`、`needs-human` |
 | 作業用の worktree（合意のあと `start` されていない） | 止まる。`./ticket.sh start <名前>` を返す | `none`、`needs-start` |
 | `checklist.md` の試す操作 | 止まる | `none`、`needs-pm` |
-| 製品の差分 | `--request` があれば実装の worker（`implement`）を起こす。無ければ依頼ファイルを求める | `started-worker` / `none`、`needs-request` |
+| 製品の差分 | `--request` があれば実装の worker（`implement`）を起こす。無ければ依頼ファイルを求め、書く項目を `needs:` で返す | `started-worker` / `none`、`needs-request` |
 | `差分レビュー` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
 | `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
@@ -114,7 +115,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 pdh-next: ticket=<名前|none> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|none>
 ```
 
-2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`、`report: <report> の本文に写す1行`、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`no-cli`（engine の CLI が無い）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
+2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: <report> の本文に写す1行`、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`no-cli`（engine の CLI が無い）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
 
 `next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` と、検収の資料の外部への送信は、`next` からは始めません。
 
