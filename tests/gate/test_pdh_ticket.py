@@ -79,6 +79,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(base, "Create ticket with independent acceptance")
             # The new default remains required even when the heading is removed.
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
+            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n")
             agreed = self.commit(base, "Record agreed scope")
 
             self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed}\n")
@@ -194,6 +195,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
                              "--branch", "agent/issue-7")
             self.write(bot, work / "scope.md", f"## 独立検収\n- {CRITERION}\n")
+            self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n")
             agreed = self.commit(bot, "Propose the scope")
             self.write(bot, work / "progress.md", f"- 初回合意 | {agreed}\n")
             self.commit(bot, "Record original agreement SHA")

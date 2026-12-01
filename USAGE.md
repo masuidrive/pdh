@@ -26,7 +26,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に合意した完了条件を書き、Brief と scope が揃った状態を commit する。その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA` の1行で記録し、commit する。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。合意を得たら、Brief・scope・`AC確認` の行が揃った状態を commit する。`test` と `ready` は、この commit に AC ごとの `AC確認` の行が無いと止まる。その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA` の1行で記録し、commit する。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。プロジェクトの準備に `post_start_command` を設定すると、worktree を新設したときだけ実行される。
 4. チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
@@ -40,7 +40,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 
 1. 対象のACの原文と、何を試し、どの事実が制約になったかを示す。変更を提案する場合は、新しいACの文面も示す。
 2. 会話の次の質問番号で、元の約束を維持する場合と変更する場合の結果を並べる。維持には別の実装や追加予算が要るなら明記する。実現する手段がない場合の維持案は、そのACを未達のまま保留すること。各案で利用者ができること、失うこと、Brief の目的への影響を伝える。変更コストは戻しやすさと残る保守負担で比較する。本人の作業・待ち時間、期限、追加料金が判断に響く場合は別に示す。先送りなら再開の条件・時期（未定ならその旨）も示す。
-3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Brief または `scope.md` を改訂して commit し、`progress.md` に次の1行を記録して commit する。
+3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Brief または `scope.md` を改訂し、変えた AC の `AC確認` の行を足して同じ commit に入れ、`progress.md` に次の1行を記録して commit する。
 
    ```text
    - 再合意 | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答

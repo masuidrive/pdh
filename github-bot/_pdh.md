@@ -17,9 +17,9 @@
 
 次の 3 か所では、自分で承認したことにして先へ進まない。聞く内容を最終レポートに書いて run を終える。
 
-1. **完了条件の合意（agree-scope）**　チケットを作り、完了条件の案を `scope.md` に書いて commit・push し、最終レポートに完了条件を全文で出して止まる。人はチケットのファイルを開かずに判断するので、誰が何をできるようになるか、今回やらないこと、判断が分かれた点も添える。この run では `progress.md` に `初回合意` を記録せず、`./ticket.sh start` も実装もしない。次の run で、人の返事が合意だと読めたら記録して進む。直しを求められたら `scope.md` を直し、直した条件をもう一度見せて止まる。人が「その直しで進めて」と書いているときだけ、直してそのまま進む。
-2. **独立検収の資料を送る前（check-readiness）**　下の「独立検収」に従う。`<environment>` の「独立検収の送信」が `ask` のときは、送る前に止まる。
-3. **完了の承認（close-ticket）**　`ready` が通ったら、SKILL.md「close-ticket」の形で完了承認を依頼して止まる。承認の受け方は下の「close」のとおりで、`.ticket-config.yaml` の `github_bot.close` によって変わる。
+1. **完了条件の合意（PDH-agree-scope）**　チケットを作り、完了条件の案を `scope.md` に、AC ごとの `AC確認` の行を `progress.md` に書いて commit・push し、最終レポートに完了条件を全文で出して止まる。人はチケットのファイルを開かずに判断するので、誰が何をできるようになるか、今回やらないこと、判断が分かれた点も添える。この run では `progress.md` に `初回合意` を記録せず、`./ticket.sh start` も実装もしない。次の run で、人の返事が合意だと読めたら記録して進む。直しを求められたら `scope.md` と `AC確認` の行を直し、直した条件をもう一度見せて止まる。人が「その直しで進めて」と書いているときだけ、直してそのまま進む。
+2. **独立検収の資料を送る前（PDH-check-readiness）**　下の「独立検収」に従う。`<environment>` の「独立検収の送信」が `ask` のときは、送る前に止まる。
+3. **完了の承認（PDH-close-ticket）**　`ready` が通ったら、SKILL.md「PDH-close-ticket」の形で完了承認を依頼して止まる。承認の受け方は下の「close」のとおりで、`.ticket-config.yaml` の `github_bot.close` によって変わる。
 
 このほか、SKILL.md と USAGE.md が人に戻すと決めている所でも止まる。完了条件や `product-brief.md` を変えるとき（USAGE.md「実装中にACを見直すとき」）、実機や本人の操作でしか確かめられない条件が残るとき、独立検収が再確認でも保留のとき、未承認の費用や外部への影響が出るとき、がそれに当たる。これらは runner が数えないので、文のとおりに自分で止まる。
 
@@ -74,7 +74,7 @@ runner が数えるのは、人に見せた版と操作の間に人の番が 1 �
 
 ## 独立した読み手と実装の委譲
 
-SKILL.md が「会話を引き継がない subagent」に頼むと決めている所（agree-scope の別の進め方、review-counterexample の反例）は、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、SKILL.md が挙げる資料だけを渡す。実装を別のエージェントに任せるときも SKILL.md「implement-change」の渡し方に従う。起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
+SKILL.md が「会話を引き継がない subagent」に頼むと決めている所（PDH-agree-scope の別の進め方、PDH-review-counterexample の反例）は、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、SKILL.md が挙げる資料だけを渡す。実装を別のエージェントに任せるときも SKILL.md「PDH-implement-change」の渡し方に従う。起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
 
 ## 独立検収
 
@@ -97,7 +97,7 @@ SKILL.md が「会話を引き継がない subagent」に頼むと決めてい�
 - **`merge`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、返事と対象の版を `progress.md` に `- 完了承認 | 対象の版の完全SHA | 返事のコメントの URL` の形で記録して commit し、`./ticket.sh close --no-delete-remote` を実行する（default branch へ squash merge して push する）。続けて `gh issue close` する。PR は作らない。`--no-delete-remote` は外さない。runner が run の終わりに同じブランチへ push することがあり、消すと作り直されるためである。
 - **`pr`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、`merge` と同じ記録を残し、`./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移した commit を push し、PR を作って止まる。PR の本文の紐付けは `github_bot.pr_link`（既定は `Refs #N`）に従う。人が merge したあと、次の 🤖 で Issue を閉じる。
 - **`pr-merge`**　PR の Merge が完了の承認になる。別に承認のコメントを求めない。`ready` が通ったら、同じ run で次の順に進めて止まる。
-  1. PR を draft で作る（既にあれば draft に戻す）。本文は SKILL.md「close-ticket」の完了承認の依頼と同じ内容にし、末尾は `Refs #N` にする。`Closes` / `Fixes` は使わない。
+  1. PR を draft で作る（既にあれば draft に戻す）。本文は SKILL.md「PDH-close-ticket」の完了承認の依頼と同じ内容にし、末尾は `Refs #N` にする。`Closes` / `Fixes` は使わない。
   2. `progress.md` に `- 完了承認 | PR の Merge で受ける | PR の URL` を記録して commit する。
   3. `./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移し、push する。close が検査で止まったら、PR は draft のまま、何が足りないかを最終レポートに書いて止まる。
   4. PR の head が push した SHA と同じになったのを確かめてから `gh pr ready` にする。
@@ -107,7 +107,7 @@ SKILL.md が「会話を引き継がない subagent」に頼むと決めてい�
 
   人が Merge すると `coding-bot-finalize.yml` が Issue を閉じる。`tickets/done/` にあるチケットの PR に直しを頼まれたら、先に `./ticket.sh reopen <チケット名>` で作業中へ戻し、直して検証・全体試験・独立検収・`ready` をやり直してから、上の 2 以降をもう一度行う。
 
-close のあとに `<report finished="close-ticket" next="done">` に当たる 1 行を最終レポートに書く。`pr` と `pr-merge` では、Merge を待っていることを書く。
+close のあとに `<report finished="PDH-close-ticket" next="done">` に当たる 1 行を最終レポートに書く。`pr` と `pr-merge` では、Merge を待っていることを書く。
 
 ## push、PR、コメントの権限
 

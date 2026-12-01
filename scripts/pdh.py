@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 # Older approvals retain the record format in use when they were committed.
 REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変更案の得失", "人の明示回答")
+AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
 SCRIPTS = "pdh/scripts"
 CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
@@ -139,6 +140,30 @@ def revised_agreement(work, agreed, head):
         ancestor(revision, fields[2])
         revision = fields[2]
     return revision
+
+
+def check_ac_confirmations(work, agreed, agreement):
+    # An AC is checked against the real product before a human agrees to it, so the
+    # record has to be in the agreed revision itself and cannot be added afterwards.
+    gate_path = tracked_at(agreed, f"{SCRIPTS}/pdh.py", "scripts/pdh.py")
+    if not gate_path or b"\nAC_CHECK_FORMAT = " not in git("show", f"{agreed}:{gate_path}"):
+        return
+    progress = f"{work}/progress.md"
+    confirmed = set()
+    if git("ls-tree", "--name-only", agreement, "--", progress):
+        for number, line in enumerate(git("show", f"{agreement}:{progress}").decode("utf-8").splitlines(), 1):
+            if not re.match(r"^-\s+AC確認(?:\s*\||\s*$)", line):
+                continue
+            fields = [field.strip() for field in line.split(" | ")]
+            if len(fields) != 1 + len(AC_CHECK_FORMAT) or not all(fields) or fields[0] != "- AC確認":
+                raise GateError(f"{progress}:{number}: expected AC確認 | " + " | ".join(AC_CHECK_FORMAT))
+            confirmed.add(fields[1])
+    scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
+    missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
+    if missing:
+        raise GateError(f"{progress} at the agreement {agreement} has no AC確認 line for: "
+                        + " / ".join(missing)
+                        + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
 
 
 def scope_at_agreement(work, revision):
@@ -314,6 +339,7 @@ def run(command, work, agreed, send=None):
         if command == "test":
             marker.unlink(missing_ok=True)
         head, allowed, agreement = check_tree(work, agreed)
+        check_ac_confirmations(work, agreed, agreement)
         coverage = run_ticket_checks(work, agreed, head, command)
         scope = read_scope(directory / "scope.md")
         if command == "test":
