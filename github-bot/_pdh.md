@@ -74,7 +74,7 @@ runner が数えるのは、人に見せた版と操作の間に人の番が 1 �
 
 ## 独立した読み手と実装の委譲
 
-SKILL.md が会話を引き継がない読み手に頼むと決めている所（PDH-agree-scope の AC の通読と別の進め方、PDH-review-change の差分レビュー、PDH-review-counterexample の反例）は、SKILL.md のとおり `pdh.py next` で起こす。それで起こせないときは、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、`pdh/scripts/README.md`「今のステップを進める」の表が読み手ごとに挙げる資料（`next` が作るものと同じ）だけを渡す。実装を別のエージェントに任せるときも SKILL.md「PDH-implement-change」の渡し方に従う。起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
+SKILL.md が会話を引き継がない読み手に頼むと決めている所（PDH-agree-scope の AC の通読と別の進め方、PDH-review-change の差分レビュー、PDH-review-counterexample の反例）は、SKILL.md のとおり `pdh.py next` で起こす。それで起こせないときは、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、`pdh/scripts/README.md`「今のステップを進める」の表が読み手ごとに挙げる資料（`next` が作るものと同じ）だけを渡す。実装も SKILL.md「PDH-implement-change」のとおり、`pdh.py next --request <依頼ファイル>` で起こした worker が行う。実装の worker を起こせない run では、`next` が返す `自前実装` の行を `progress.md` に残して自分で実装する。読み手を起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
 
 ## 独立検収
 

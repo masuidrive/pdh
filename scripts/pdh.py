@@ -339,6 +339,33 @@ def check_counterexample(record, context, head, allowed, agreement, work=None, s
     check_revision(revision, head, allowed, agreement, coverage_work=work)
 
 
+def unread_product(work, head, allowed, agreement, coverage=None):
+    """Why the 差分レビュー line has no reader of the present product behind it, or None.
+
+    Only a ticket with a reader that `pdh.py next` started is asked for this: a reader started
+    another way (the bot uses a subagent) leaves no record to compare with.
+    """
+    try:
+        sys.dont_write_bytecode = True
+        import pdh_worker
+        readers = [worker for path in pdh_worker.records(work) for worker in pdh_worker.read_record(path)["workers"]
+                   if isinstance(worker, dict) and worker.get("ticket") == work and worker.get("source") == "next"
+                   and worker.get("state") == "DONE" and worker.get("role") != "implement"]
+    except (ImportError, OSError, KeyError, TypeError, RuntimeError):
+        return None
+    if not readers:
+        return None
+    for worker in readers:
+        if worker.get("kind") in ("diff-full", "diff-fix"):
+            try:
+                check_revision(str(worker.get("commit")), head, allowed, agreement, coverage_work=coverage)
+                return None
+            except GateError:
+                pass
+    return ("差分レビュー の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"
+            "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
+
+
 def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False):
     seen = set()
     checked = set()
@@ -430,6 +457,9 @@ def run(command, work, agreed, send=None):
                            ticket_tests=ticket_tests_prefix(work))
             check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None,
                            review=agreed_with(agreed, "AC_READING_FORMAT"))
+            unread = unread_product(work, head, allowed, agreement, work if coverage else None)
+            if unread:
+                raise GateError(f"{work}/evidence.md: {unread}")
             if check_tree(work, agreed)[0] != head:
                 raise GateError("HEAD changed during readiness validation")
             named_ticket = ticket_tests_prefix(work) is not None

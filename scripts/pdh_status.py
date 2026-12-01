@@ -610,6 +610,11 @@ def inspect(work, notes, context=None):
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
 
+        if name == "差分レビュー":
+            unread = pdh.unread_product(work, head, observed, agreement, coverage)
+            if unread:
+                raise Unmet(step, "agent", unread, action, key)
+
         def read_this_product(worker):
             try:
                 pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage)

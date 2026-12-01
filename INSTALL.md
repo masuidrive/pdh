@@ -100,7 +100,7 @@ post_start_command: "python3 pdh/scripts/pdh.py status || true"
 `./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `初回合意` が無いまま start すると、次のように出る。
 
 ```text
-pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human
+pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human next=ask-human
 missing: 初回合意の記録が無い（AC への人間の返事）
 ```
 
