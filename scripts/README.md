@@ -52,7 +52,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
 | 初回合意の commit から、チケットと説明の文書を除いた差分がある | `PDH-implement-change` | agent |
-| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-change` | agent |
+| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った読み手の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする） | `PDH-review-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
 | `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent。`decision.json` の最後が再確認での `hold` で、`独立検収再開` の記録が無ければ人間 |

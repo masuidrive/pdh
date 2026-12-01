@@ -934,23 +934,35 @@ class NextTest(Fixture):
         # The review line names a product that a reader read; the counterexample line has no reader behind it.
         self.assertNotIn("note: `差分レビュー` の行はあるが、", output)
         self.assertIn("note: `反例確認` の行はあるが、", output)
-        # A review line for a product that no reader was started on is pointed out. Nobody is held for it.
+        # The product changes and the PM puts the new revision into the review line without a reader:
+        # on a ticket whose readers `next` started, that line does not carry the step, for status or for ready.
         self.write("app.txt", "later\n")
         later = self.commit("Change the product once more")
         self.evidence((), later)
         self.commit("Record a review that no reader was asked for")
-        returncode, lines, output = self.status()
-        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=PDH-check-readiness waiting=agent "
-                                                         "next=python3 pdh/scripts/pdh.py next"),
-                         output)
-        self.assertIn("note: `差分レビュー` の行はあるが、", output)
+        self.expect("PDH-review-change", "agent", AGENT, "今の製品を読んだ読み手の記録が無い")
+        self.assertEqual(self.pdh("test", WORK, self.agreed).returncode, 0)
+        self.commit("Record the suite")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertNotEqual(ready.returncode, 0)
+        self.assertIn("今の製品を読んだ読み手の記録が無い", ready.stderr)
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
+        self.assertIn(f"{fixed} からの修正の差分だけを渡した", output)
+        self.receive("review-3")
+        self.assertIn("step=PDH-check-readiness ", self.status()[1][0])
 
     def test_counterexample_is_looked_for_once(self):
-        self.build("counterexample", "suite", "decision", "approval")
+        self.build("review", "counterexample", "suite", "decision", "approval")
+        # The diff is read first: once `next` has started a reader, the review line needs one of the present product.
+        self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        self.receive("review-1")
+        self.evidence(("counterexample",), self.candidate)
+        self.commit("Record the review")
         output = self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
-                                      "next=python3 pdh/scripts/pdh.py worker wait review-1")
-        prompt = self.receive("review-1")
-        self.assertEqual(self.workers()[0]["kind"], "counterexample")
+                                      "next=python3 pdh/scripts/pdh.py worker wait review-2")
+        prompt = self.receive("review-2")
+        self.assertEqual(self.workers()[1]["kind"], "counterexample")
         for expected in ("試す場面を1つ", "-before\n+after", f"{WORK}/tests/", "外部のサービスと本番のデータには触れません"):
             self.assertIn(expected, prompt)
         self.assertNotIn("一覧に期待した結果が表示された", prompt)
@@ -958,7 +970,7 @@ class NextTest(Fixture):
         # Where each verdict sends the work back is said when the result is read.
         self.assertIn("`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、`未確認` は PDH-verify-behavior に戻る", output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
-        self.assertEqual(len(self.workers()), 1)
+        self.assertEqual(len(self.workers()), 2)
 
     def test_suite_runs_and_the_packet_is_built_but_not_sent(self):
         self.build("suite", "decision", "approval")
