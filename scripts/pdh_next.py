@@ -21,7 +21,7 @@ import pdh_worker
 
 NEXT = pdh_status.NEXT
 DIFF_LIMIT = 150_000  # characters of diff put into a reader's material; beyond it the reader runs git itself
-# How often a reader is started for one ticket. The numbers are the ones skills/pdh/SKILL.md states:
+# How often a reader is started for one ticket. This table is where the numbers are kept:
 # the AC are read once before the agreement, another way of proceeding is asked for once, the whole
 # diff is read once (after a fix only the fix is read, as often as there are fixes), and a
 # counterexample is looked for once per piece of work.
