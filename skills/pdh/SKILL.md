@@ -36,7 +36,7 @@ flowchart TD
 
 新規の実装は `PDH-agree-scope` から始める。再開時は `./ticket.sh start <名前>` で既存の worktree に戻り、`progress.md` と候補版の証拠から、残っているステップを続ける。worktree のリンクは `./ticket.sh restore` で復元できる。実行履歴についての質問なら、記録を読んで答える。
 
-今どのステップで誰の番かは、worktree で `python3 pdh/scripts/pdh.py status` を実行して調べる（`start` の前は `--ticket-dir tickets/<名前>` を付ける）。チケットの記録を流れ図の順に読み、最初に欠けている記録とそのステップ、次の一手を返す。`waiting=agent` は、記録の上では人の返事を待っていないことを示す。`waiting=human` になるのは、初回合意の人の返事が無いとき、再確認でも検収が保留のとき、完了の承認の記録が無いときだけ。完了の承認は `progress.md` の `- 完了承認 | 対象の版の完全SHA | 人の返事` の行を数える。`status` が示すのは記録の有無までで、ステップが済んだことではない。
+今どのステップで誰の番かは `python3 pdh/scripts/pdh.py status` で調べる。チケットの記録を流れ図の順に読み、最初に欠けている記録とそのステップ、次の一手（`next:`）を返す。`waiting=human` になるのは、初回合意の人の返事が無いとき、再確認でも検収が保留のとき、完了の承認の記録が無いときだけ。`waiting=worker` は起こした worker が走っているあいだで、ほかは agent の番。`status` が示すのは記録の有無までで、ステップが済んだことではない。
 
 **ステップ終了時の報告**　各ステップを終えるたびに、その場で利用者との会話に次の形式を1回出してから次の作業に移る。`finished` は今終えたステップの見出し名、`next` は実際に進む先の見出し名とし、`PDH-` で始まる見出し名をそのまま書く。開始タグの直後と終了タグの直前で改行し、本文には実施した作業と、その結果または成果物を簡潔に書く。
 
@@ -145,10 +145,10 @@ flowchart TD
 
 ```bash
 python3 pdh/scripts/pdh.py worker start implement <依頼ファイル>   # すぐ返り、worker の名前を表示する
-python3 pdh/scripts/pdh.py worker wait <名前>                     # 1行目が状態。RUNNING か RESUMING なら呼び直す
+python3 pdh/scripts/pdh.py worker wait <名前>                     # 1行目が状態。DONE なら同じ行の result= のファイルを読む
 ```
 
-`wait` の1行目が `DONE` なら、同じ行の `result=` にあるファイルを読む。`DONE` が示すのは CLI が正常に終わり結果が空でないことだけなので、依頼どおりかは PM が確かめる。
+待つか結果を受け取るかは、`wait` の出力と `status` の `next:` が示す。`DONE` でも、依頼どおりかは PM が結果を読んで確かめる。
 
 ## 記録と文面の言葉
 
