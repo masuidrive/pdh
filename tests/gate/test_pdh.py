@@ -16,6 +16,7 @@ COUNTEREXAMPLE = "- 問題なし | {revision} | 一覧を再読込した | 結�
 REVIEW = "\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n"
 
 
+ANSWER = "Q1=1 この完了条件で進める"
 CHECKED = "- [x] 結果を判別できる。\n  根拠: 表示に対象の名前がある。\n"
 
 
@@ -99,6 +100,16 @@ class GateTest(unittest.TestCase):
         with (self.repo / WORK / "progress.md").open("a", encoding="utf-8") as progress:
             progress.write(contents)
 
+    def record_agreement(self, answer=f" | {ANSWER}"):
+        # An agreement made with the current gate carries what the human answered.
+        with (self.repo / self.ticket / "progress.md").open("a", encoding="utf-8") as progress:
+            progress.write(f"- 初回合意 | {self.agreed}{answer}\n")
+        self.commit("Record the original agreement")
+
+    def agree(self, message):
+        self.agreed = self.commit(message)
+        self.record_agreement()
+
     def record_reagreement(self, revised, response, comparison=COMPARISON):
         with (self.repo / self.ticket / "progress.md").open("a", encoding="utf-8") as progress:
             fields = ("- 再合意", self.agreed, revised, *comparison, response)
@@ -141,7 +152,7 @@ class GateTest(unittest.TestCase):
         self.ticket = TICKET
         scope = f"{self.ticket}/scope.md"
         self.write(scope, "- Scope agreed under tickets\n")
-        self.agreed = self.commit("Agree while both paths exist")
+        self.agree("Agree while both paths exist")
         self.gate("test")
         self.write(scope, f"- {CRITERION}\n")
         self.commit("Replace approved scope with legacy scope")
@@ -205,7 +216,7 @@ class GateTest(unittest.TestCase):
         self.ticket = "tickets/old-name"
         self.write(f"{self.ticket}/scope.md", f"- {CRITERION}\n")
         self.write("scripts/test-all.sh", "#!/usr/bin/env bash\ntouch suite-ran\n")
-        self.agreed = self.commit("Start a ticket with an invalid name")
+        self.agree("Start a ticket with an invalid name")
         for command in ("test", "ready"):
             with self.subTest(command=command):
                 self.assertIn("old-name", self.gate(command, success=False))
@@ -216,7 +227,7 @@ class GateTest(unittest.TestCase):
         self.ticket = "tickets/old-name"
         self.write(f"{self.ticket}/scope.md", f"- {CRITERION}\n")
         self.write(f"{self.ticket}/checklist.md", CHECKED)
-        self.agreed = self.commit("Start an irregularly named ticket")
+        self.agree("Start an irregularly named ticket")
         exception = "tickets/ignore.md"
         self.write(exception, "- old-name\n")
         self.assertIn("uncommitted paths", self.gate("test", success=False))
@@ -246,7 +257,7 @@ class GateTest(unittest.TestCase):
         check = "pdh/checks/verify-arguments.sh"
         header = '# 検査: 渡された引数を記録する。\n# 理由: 呼び出し規約を確認する。\n'
         self.write(check, header + 'printf "%s %s\\n" "$1" "$2" >> .git/check-runs\n')
-        self.agreed = self.commit("Add a check alongside the ticket-name check")
+        self.agree("Add a check alongside the ticket-name check")
         revision = self.run_suite()
         self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
         self.gate("ready")
@@ -294,7 +305,7 @@ class GateTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.ticket = path
                 self.write(f"{path}/scope.md", "- New scope\n")
-                self.agreed = self.commit("Start a ticket outside tickets after the naming policy")
+                self.agree("Start a ticket outside tickets after the naming policy")
                 for command in ("test", "ready"):
                     self.assertIn(path, self.gate(command, success=False))
 
@@ -367,6 +378,7 @@ class GateTest(unittest.TestCase):
                 self.commit("Confirm after the agreement")
                 self.assertIn("AC", self.gate("test", success=False))
         self.agreed = self.git("rev-parse", "HEAD")
+        self.record_agreement()
         self.write("app.txt", "implemented\n")
         self.commit("Implement the change")
         revision = self.run_suite()
@@ -385,6 +397,62 @@ class GateTest(unittest.TestCase):
         self.write(f"{TICKET}/evidence.md", evidence + counterexample + review)
         self.commit("Record the review of the candidate")
         self.gate("ready")
+
+    def test_first_agreement_requires_the_humans_answer(self):
+        self.ticket = TICKET
+        self.write(f"{TICKET}/scope.md", f"- {CRITERION}\n")
+        self.write(f"{TICKET}/checklist.md", CHECKED)
+        self.agreed = self.commit("Agree with the current gate")
+        confirmed = (self.repo / TICKET / "progress.md").read_text(encoding="utf-8")
+        line = f"- 初回合意 | {self.agreed}"
+        for label, record, message in (
+            ("no record", "", "の行が無い"),
+            ("record without the answer field", f"{line}\n", "人の明示回答が無い"),
+            ("empty answer", f"{line} | \n", "人の明示回答が無い"),
+            ("separator without an answer", f"{line} |\n", "人の明示回答が無い"),
+            ("answer recorded for another commit", f"- 初回合意 | {'0' * 40} | {ANSWER}\n", "の行が無い"),
+            ("two records", f"{line} | {ANSWER}\n" * 2, "の行が複数ある"),
+        ):
+            with self.subTest(label):
+                if record:
+                    self.write(f"{TICKET}/progress.md", confirmed + record)
+                    self.commit(f"Record the agreement with {label}")
+                for command in ("test", "ready"):
+                    error = self.gate(command, success=False)
+                    self.assertTrue(error.startswith(f"pdh: {TICKET}/progress.md: 初回合意 | {self.agreed} "), error)
+                    self.assertIn(message, error)
+                    self.assertIn("次にすること", error.splitlines()[0])
+                self.assertFalse((self.repo / TICKET / "suite-pass").exists())
+        # The answer may itself contain the field separator.
+        self.write(f"{TICKET}/progress.md", confirmed + f"{line} | {ANSWER} | 範囲は一覧だけ\n")
+        self.commit("Record what the human answered")
+        revision = self.run_suite()
+        self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
+        self.gate("ready")
+
+    def test_agreement_before_the_answer_field_keeps_its_format(self):
+        # The gate at the agreed commit is the one from just before the answer became a field.
+        self.ticket = TICKET
+        script = self.repo / "pdh/scripts/pdh.py"
+        current = script.read_text(encoding="utf-8")
+        previous = "".join(line for line in current.splitlines(keepends=True)
+                           if not line.startswith("FIRST_AGREEMENT_FORMAT = "))
+        self.assertNotEqual(previous, current)
+        script.write_text(previous, encoding="utf-8")
+        self.write(f"{TICKET}/scope.md", f"- {CRITERION}\n")
+        self.write(f"{TICKET}/checklist.md", CHECKED)
+        self.agreed = self.commit("Agree with the gate that had no answer field")
+        self.record_agreement(answer="")
+        script.write_text(current, encoding="utf-8")
+        self.commit("Update PDH")
+        revision = self.run_suite()
+        self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
+        self.gate("ready")
+        # An agreement made after the update is held to the new format.
+        self.agreed = self.git("rev-parse", "HEAD")
+        self.record_agreement(answer="")
+        for command in ("test", "ready"):
+            self.assertIn("人の明示回答が無い", self.gate(command, success=False))
 
     def test_ticket_started_with_previous_gate_reads_previous_approval(self):
         script = "pdh/scripts/pdh.py"

@@ -14,6 +14,8 @@ class CoverageTest(unittest.TestCase):
     write = fixture.GateTest.write
     commit = fixture.GateTest.commit
     record_progress = fixture.GateTest.record_progress
+    record_agreement = fixture.GateTest.record_agreement
+    agree = fixture.GateTest.agree
 
     def setUp(self):
         fixture.GateTest.setUp(self)
@@ -178,7 +180,7 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         legacy = "scripts/pdh-checks/verify-coverage.sh"
         (self.repo / legacy).parent.mkdir()
         self.git("mv", check, legacy)
-        self.agreed = self.commit("Agree while coverage lives at the pre-migration path")
+        self.agree("Agree while coverage lives at the pre-migration path")
         self.git("mv", legacy, check)
         self.commit("Move the coverage check into the current namespace")
         self.assertIn(self.matrix, self.verify(ok=False))

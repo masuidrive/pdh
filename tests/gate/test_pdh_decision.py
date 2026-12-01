@@ -20,6 +20,8 @@ class DecisionTest(unittest.TestCase):
     git = fixture.GateTest.git
     write = fixture.GateTest.write
     commit = fixture.GateTest.commit
+    record_agreement = fixture.GateTest.record_agreement
+    agree = fixture.GateTest.agree
     move_ticket = fixture.GateTest.move_ticket
     record_progress = fixture.GateTest.record_progress
     record_evidence = fixture.GateTest.record_evidence
@@ -52,9 +54,7 @@ def judge(packet, criteria):
     def prepare(self, *, opt_in=True):
         if opt_in:
             self.write(f"{self.ticket}/scope.md", f"## 独立検収\n\n- {fixture.CRITERION}\n")
-            self.agreed = self.commit("Agree to independent judgment")
-            self.write(f"{self.ticket}/progress.md", f"- 初回合意 | {self.agreed}\n")
-            self.commit("Record the original agreement")
+            self.agree("Agree to independent judgment")
         self.refresh_evidence()
 
     def refresh_evidence(self):
@@ -233,7 +233,7 @@ def judge(packet, criteria):
         self.commit("Record independent judgment")
         self.close_hook(success=True)
 
-        self.write(f"{self.ticket}/progress.md", f"- 初回合意 | {self.agreed}\n- 完了承認を記録\n")
+        self.write(f"{self.ticket}/progress.md", f"- 初回合意 | {self.agreed} | {fixture.ANSWER}\n- 完了承認を記録\n")
         self.commit("Record approval in progress")
         self.gate("ready")
         self.assertEqual(self.preview(), digest)
@@ -301,7 +301,7 @@ def judge(packet, criteria):
 
     def test_new_flow_cannot_skip_decision_by_omitting_heading(self):
         self.write(f"{self.ticket}/scope.md", f"# AC\n- {fixture.CRITERION}\n")
-        self.agreed = self.commit("Agree on scope with current PDH and no review heading")
+        self.agree("Agree on scope with current PDH and no review heading")
         self.refresh_evidence()
         self.gate("ready", success=False)
         self.submit()
@@ -313,7 +313,7 @@ def judge(packet, criteria):
         judge = "pdh/scripts/pdh_judge_api.py"
         legacy = "scripts/pdh_judge_codex.py"
         self.git("mv", judge, legacy)
-        self.agreed = self.commit("Agree on scope with the pre-migration judge")
+        self.agree("Agree on scope with the pre-migration judge")
         self.git("mv", legacy, judge)
         self.commit("Move the judge into the current namespace")
         self.refresh_evidence()
