@@ -519,12 +519,16 @@ def inspect(work, notes, context=None):
     if not approvals:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
-    if pdh.SHA.fullmatch(approved):
-        try:
-            pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
-        except pdh.GateError as error:
-            raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
-                        asking, "approval") from None
+    if not pdh.SHA.fullmatch(approved):
+        # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
+        raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
+                    f"{work}/progress.md の 完了承認 の行に、人が承認した版の完全な commit SHA を書いて commit する。"
+                    "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
+    try:
+        pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
+    except pdh.GateError as error:
+        raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
+                    asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
     raise Unmet(step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close")

@@ -297,6 +297,18 @@ class StatusTest(Fixture):
         self.assertTrue(self.judge())
         self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
 
+    def test_approval_line_without_a_revision_does_not_lead_to_close(self):
+        # The line of the template, committed as it is: no revision is named, so none can be compared.
+        self.build("approval")
+        self.write(f"{WORK}/progress.md", "- 完了承認 | 対象の版の完全SHA | 人の返事\n", append=True)
+        self.commit("Record the approval as the template has it")
+        output = self.expect("PDH-close-ticket", "agent", AGENT, "完全な commit SHA")
+        self.assertNotIn("./ticket.sh close", output)
+        self.assertNotIn("完了承認の人の返事を書くのは agent", output)
+        advanced = self.pdh("next").stdout
+        self.assertEqual(advanced.splitlines()[0], f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none waiting=agent "
+                                                   "reason=needs-pm next=none", advanced)
+
     def none(self):
         returncode, lines, output = self.status()
         self.assertEqual((returncode, lines[0]), (NO_TICKET, "pdh-status: ticket=none step=none waiting=none"), output)
