@@ -26,7 +26,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。合意を得たら、Brief・scope・`AC確認` の行が揃った状態を commit する。`test` と `ready` は、この commit に AC ごとの `AC確認` の行が無いと止まる。その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA` の1行で記録し、commit する。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。合意を得たら、Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit する。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA` の1行で記録し、commit する。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。プロジェクトの準備に `post_start_command` を設定すると、worktree を新設したときだけ実行される。
 4. チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
@@ -123,7 +123,7 @@ PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっ�
 
 - `scope.md` に、利用者の入口で確かめられる完了条件を書く。
 - `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。
-- `evidence.md` に、条件ごとの観察と反例確認の結果を記録する。
+- `evidence.md` に、条件ごとの観察、差分レビューの結果、反例確認の結果を記録する。
 - `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は `- [-] 確認事項` とし、直下に半角スペース2個で字下げした `根拠: …` を1行書く。確認済みなら観察と判断、対象外なら理由を書く。詳しい観察は evidence.md の該当箇所を指せる。記録を commit してから `ready` を実行する。
 - 再実行する ticket test は、実行できるコードとして `tests/` に保存する。チケットの worktree では `./current_ticket/tests/` から使える。実行可能な `tests/test-ticket-local.sh` を置けば、`./pdh/scripts/test-ticket-local.sh` が作業中のチケットを選んで実行する。チケット名を引数で渡せば完了済みのチケットも指定できる。専用スクリプト・実データ操作の結果は機微データを除いて `evidence.md` に残す。手動で足りる場合は手順も書く。close 後も検査する application test は製品の通常スイートに置く。
 - `suite-pass` には、全体試験に通った版が記録される。

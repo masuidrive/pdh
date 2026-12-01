@@ -79,7 +79,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(base, "Create ticket with independent acceptance")
             # The new default remains required even when the heading is removed.
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
-            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n")
+            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(base, "Record agreed scope")
 
             self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed}\n")
@@ -127,7 +128,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
             self.write(worktree, WORK / "evidence.md",
                        f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
-                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n")
+                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
             feature_before = self.commit(worktree, "Record observations")
             base_before = self.run_command(base, "git", "rev-parse", "HEAD")
             rejected = self.run_command(worktree, "./ticket.sh", "close", success=False)
@@ -195,7 +197,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
                              "--branch", "agent/issue-7")
             self.write(bot, work / "scope.md", f"## 独立検収\n- {CRITERION}\n")
-            self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n")
+            self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(bot, "Propose the scope")
             self.write(bot, work / "progress.md", f"- 初回合意 | {agreed}\n")
             self.commit(bot, "Record original agreement SHA")
@@ -215,7 +218,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
             self.write(bot, work / "evidence.md",
                        f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
-                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n")
+                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
             self.write(bot, work / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
             self.commit(bot, "Record observations")
 

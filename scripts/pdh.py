@@ -20,6 +20,8 @@ SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 # Older approvals retain the record format in use when they were committed.
 REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変更案の得失", "人の明示回答")
 AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
+AC_READING_FORMAT = ("読み手が答えた、誰が何をできるようになるか", "読み手の指摘", "処置")
+SECTIONS = {"反例確認": "判定 | SHA | 操作 | 観察結果 | 処置", "差分レビュー": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
 SCRIPTS = "pdh/scripts"
 CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
@@ -142,28 +144,41 @@ def revised_agreement(work, agreed, head):
     return revision
 
 
-def check_ac_confirmations(work, agreed, agreement):
-    # An AC is checked against the real product before a human agrees to it, so the
-    # record has to be in the agreed revision itself and cannot be added afterwards.
+def agreed_with(agreed, marker):
+    # A rule binds only the agreements made while the gate already had it.
     gate_path = tracked_at(agreed, f"{SCRIPTS}/pdh.py", "scripts/pdh.py")
-    if not gate_path or b"\nAC_CHECK_FORMAT = " not in git("show", f"{agreed}:{gate_path}"):
-        return
+    return bool(gate_path and f"\n{marker} = ".encode() in git("show", f"{agreed}:{gate_path}"))
+
+
+def progress_records(work, revision, label, names):
     progress = f"{work}/progress.md"
-    confirmed = set()
-    if git("ls-tree", "--name-only", agreement, "--", progress):
-        for number, line in enumerate(git("show", f"{agreement}:{progress}").decode("utf-8").splitlines(), 1):
-            if not re.match(r"^-\s+AC確認(?:\s*\||\s*$)", line):
-                continue
-            fields = [field.strip() for field in line.split(" | ")]
-            if len(fields) != 1 + len(AC_CHECK_FORMAT) or not all(fields) or fields[0] != "- AC確認":
-                raise GateError(f"{progress}:{number}: expected AC確認 | " + " | ".join(AC_CHECK_FORMAT))
-            confirmed.add(fields[1])
-    scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
-    missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
-    if missing:
-        raise GateError(f"{progress} at the agreement {agreement} has no AC確認 line for: "
-                        + " / ".join(missing)
-                        + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
+    if not git("ls-tree", "--name-only", revision, "--", progress):
+        return
+    for number, line in enumerate(git("show", f"{revision}:{progress}").decode("utf-8").splitlines(), 1):
+        if not re.match(rf"^-\s+{label}(?:\s*\||\s*$)", line):
+            continue
+        fields = [field.strip() for field in line.split(" | ")]
+        if len(fields) != 1 + len(names) or not all(fields) or fields[0] != f"- {label}":
+            raise GateError(f"{progress}:{number}: expected {label} | " + " | ".join(names))
+        yield fields
+
+
+def check_ac_confirmations(work, agreed, agreement):
+    # An AC is checked against the real product and read by someone outside the conversation
+    # before a human agrees to it, so both records have to be in the agreed revision itself.
+    progress = f"{work}/progress.md"
+    if agreed_with(agreed, "AC_CHECK_FORMAT"):
+        confirmed = {fields[1] for fields in progress_records(work, agreement, "AC確認", AC_CHECK_FORMAT)}
+        scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
+        missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
+        if missing:
+            raise GateError(f"{progress} at the agreement {agreement} has no AC確認 line for: "
+                            + " / ".join(missing)
+                            + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
+    if agreed_with(agreed, "AC_READING_FORMAT") and not list(
+            progress_records(work, agreement, "AC通読", AC_READING_FORMAT)):
+        raise GateError(f"{progress} at the agreement {agreement} has no AC通読 line。"
+                        "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
 
 
 def scope_at_agreement(work, revision):
@@ -262,10 +277,10 @@ def coverage_exclusions(work, revision, head, allowed):
         os.fsdecode(path) for path in additions.split(b"\0") if path}
 
 
-def check_counterexample(record, context, head, allowed, agreement, work=None):
+def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["反例確認"]):
     fields = [field.strip() for field in record.split(" | ")]
     if len(fields) != 5 or not all(fields):
-        raise GateError(f"{context}: expected 判定 | SHA | 操作 | 観察結果 | 処置")
+        raise GateError(f"{context}: expected {shape}")
     verdict, revision, _, observation, action = fields
     if verdict in {"要修正", "約束変更", "未確認"}:
         raise GateError(f"{context}: {verdict}: {observation} / {action}")
@@ -278,31 +293,33 @@ def check_counterexample(record, context, head, allowed, agreement, work=None):
     check_revision(revision, head, allowed, agreement, coverage_work=work)
 
 
-def check_evidence(path, scope, head, allowed, agreement, work=None):
+def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False):
     seen = set()
     checked = set()
-    counterexample_section = False
-    in_counterexample = False
-    counterexample = None
+    entries = {}
+    section = None
     for number, line in lines(path, headings=True):
         context = f"{path.relative_to(ROOT)}:{number}"
         if line.startswith("#"):
-            if re.fullmatch(r"#{1,6}\s+反例確認(?:\s+#+)?\s*", line):
-                if line != "## 反例確認":
-                    raise GateError(f"{context}: expected the heading ## 反例確認")
-                if counterexample_section:
-                    raise GateError(f"{context}: duplicate 反例確認 section")
-                counterexample_section = in_counterexample = True
-            elif in_counterexample:
+            name = next((name for name in SECTIONS
+                         if re.fullmatch(rf"#{{1,6}}\s+{name}(?:\s+#+)?\s*", line)), None)
+            if name:
+                if line != f"## {name}":
+                    raise GateError(f"{context}: expected the heading ## {name}")
+                if name in entries:
+                    raise GateError(f"{context}: duplicate {name} section")
+                entries[name] = None
+                section = name
+            elif section:
                 if line.startswith("###"):
-                    raise GateError(f"{context}: unexpected heading in 反例確認 section")
-                in_counterexample = False
+                    raise GateError(f"{context}: unexpected heading in {section} section")
+                section = None
             continue
         record = line[2:].strip()
-        if in_counterexample:
-            if counterexample is not None:
-                raise GateError(f"{context}: expected exactly one 反例確認 entry")
-            counterexample = (record, context)
+        if section:
+            if entries[section] is not None:
+                raise GateError(f"{context}: expected exactly one {section} entry")
+            entries[section] = (record, context)
             continue
         fields = [field.strip() for field in record.split(" | ", 2)]
         if len(fields) != 3 or not all(fields):
@@ -316,9 +333,12 @@ def check_evidence(path, scope, head, allowed, agreement, work=None):
         seen.add(criterion)
     if scope - seen:
         raise GateError(f"{path.relative_to(ROOT)}: missing evidence for {', '.join(sorted(scope - seen))}")
-    if counterexample is None:
-        raise GateError(f"{path.relative_to(ROOT)}: expected a ## 反例確認 section with one entry")
-    check_counterexample(*counterexample, head, allowed, agreement, work)
+    for name in SECTIONS:
+        if name == "差分レビュー" and not review and name not in entries:
+            continue
+        if entries.get(name) is None:
+            raise GateError(f"{path.relative_to(ROOT)}: expected a ## {name} section with one entry")
+        check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name])
 
 
 def run(command, work, agreed, send=None):
@@ -361,7 +381,8 @@ def run(command, work, agreed, send=None):
             allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
             check_revision(marker.read_text(encoding="utf-8").strip(), head, allowed, agreement,
                            ticket_tests=ticket_tests_prefix(work))
-            check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None)
+            check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None,
+                           review=agreed_with(agreed, "AC_READING_FORMAT"))
             if check_tree(work, agreed)[0] != head:
                 raise GateError("HEAD changed during readiness validation")
             named_ticket = ticket_tests_prefix(work) is not None
