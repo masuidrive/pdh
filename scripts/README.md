@@ -12,7 +12,14 @@
 
 ## 今のステップと誰の番かを調べる
 
-`python3 pdh/scripts/pdh.py status` は、作業中のチケット（`current-ticket` の指す先）の記録を流れ図の順に調べ、最初に欠けている記録と、そのステップ、誰の番かを表示します。`--ticket-dir <DIR>` でチケットを指定できます。パスはリポジトリ直下からの相対か絶対で書きます。読むだけで、ファイルも状態も書きません。判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
+`python3 pdh/scripts/pdh.py status` は、チケットの記録を流れ図の順に調べ、最初に欠けている記録と、そのステップ、誰の番かを表示します。読むだけで、ファイルも状態も書きません。
+
+調べるチケットは次の順に決めます。
+
+1. `--ticket-dir <DIR>` で指定したチケット。パスはリポジトリ直下からの相対か絶対で書きます。
+2. 作業中のチケット（`current-ticket` の指す先）。
+3. `./ticket.sh start` の前のチケット。AC の合意は `start` の前に進むので、`current-ticket` がまだありません。`tickets/<名前>/` に `scope.md` があり、`ticket.md` の frontmatter で `started_at`・`closed_at`・`canceled_at` がどれも `null` のものを数えます。1件ならそれを調べ、2件以上なら一覧を `candidate: tickets/<名前>` の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。`tickets/done/` と、frontmatter の無いチケットは数えません。
+判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
 
 出力の1行目は次の形です。hook などはこの行と終了コードを読みます。
 
@@ -26,8 +33,9 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | --- | --- |
 | 0 | agent の番 |
 | 10 | 人間の番。初回合意の人の返事が無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
-| 11 | worker の終了待ち。予約した値で、今は返しません |
-| 12 | 作業中のチケットが無い |
+| 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
+| 12 | 調べるチケットが無い |
+| 13 | `start` の前のチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
 調べる記録は順に次のとおりです。commit 済みの記録だけを数えます。
@@ -47,12 +55,21 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。
 
+上の表でステップを決めたあと、worker の記録（チケットの `workers.json` と `.git/pdh-workers/workers.json`）を読みます。終了コードの記録が無い worker について、出力のディレクトリを見て次のように返します。ステップは表で決めたままです。
+
+| worker の様子 | 誰の番か | `next:` |
+| --- | --- | --- |
+| 走っている（`pid.txt` のプロセスがある） | worker（11）。人間の番より先に返す | `python3 pdh/scripts/pdh.py worker wait <名前>` |
+| 終わったが、`wait` が結果を記録していない（`rc.txt` がある） | agent | 同じ |
+| 終了コードを残さずに消え、`wait` がまだ `LOST` を返していない | agent | 同じ |
+| 出力のディレクトリが無い | 変えない。`note:` に書く | |
+
 `status` が言うのは「この記録がある・無い」「記録がこの commit を指している」までです。次のことは分かりません。
 
 - ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
 - 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
-- `./ticket.sh start` の前のチケット。`current-ticket` が無いので、`--ticket-dir` で指定します。
+- 元の checkout から見た、`start` 済みのチケット。`current-ticket` はチケットの worktree にあるので、worktree で実行するか `--ticket-dir` で指定します。
 
 ## 検収してチケットを閉じる
 
@@ -121,7 +138,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 | 作業中のチケットがある | `tickets/<名前>/workers.json` | `tickets/<名前>/tmp/workers/<worker の名前>/` |
 | チケットが無い | `.git/pdh-workers/workers.json` | `.git/pdh-workers/<worker の名前>/` |
 
-`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパスと SHA-256、開始と終了の時刻、終了コード、最後に見た状態、出力の場所、PDH の版が入ります。終了コードと終了時刻は、終わったあとの `wait` が書き込みます。チケットの `workers.json` はほかの記録と一緒に commit します。`pdh.py test` と `ready` は、このファイルの変更を製品の変更として扱いません。出力のディレクトリには、渡した prompt（`prompt.md`）、結果（`result.md`）、標準出力と標準エラー、終了コード（`rc.txt`）が残ります。チケットの `tmp/` が Git の無視対象でないときは、出力を `.git/pdh-workers/` に置きます。
+`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパスと SHA-256、開始と終了の時刻、終了コード、最後に見た状態、出力の場所、PDH の版が入ります。終了コードと終了時刻は、終わったあとの `wait` が書き込みます。`wait` が `LOST` を返したときは、状態だけを `LOST` に書き換えます。`pdh.py status` はこの記録と出力のディレクトリを読み、走っている worker と、結果を受け取っていない worker を返します。チケットの `workers.json` はほかの記録と一緒に commit します。`pdh.py test` と `ready` は、このファイルの変更を製品の変更として扱いません。出力のディレクトリには、渡した prompt（`prompt.md`）、結果（`result.md`）、標準出力と標準エラー、終了コード（`rc.txt`）が残ります。チケットの `tmp/` が Git の無視対象でないときは、出力を `.git/pdh-workers/` に置きます。
 
 切り離し、区切って待つ処理、Codex の混雑時の再開は [spawn-worker.sh](spawn-worker.sh) が行います。再開の上限と待ち秒数は環境変数 `PDH_CODEX_RESUME_MAX`（既定 4）と `PDH_CODEX_RESUME_DELAY_SECONDS`（既定 60、以後は倍）で変えられます。
 

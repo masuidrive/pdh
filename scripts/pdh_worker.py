@@ -283,11 +283,48 @@ def start(args):
 
 def find(name):
     record_path, _, git_dir = places()
-    for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
+    for path in records():
         for worker in read_record(path)["workers"]:
             if worker.get("name") == name:
                 return path, worker, git_dir
     raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: {display(record_path)}）")
+
+
+def run_directory(worker):
+    return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+
+
+def observed(worker):
+    """Say where a recorded worker stands without waiting for it. Reads only; `status` uses this.
+
+    RECEIVED: `wait` has recorded how it ended, or has reported it LOST.
+    UNRECEIVED: it ended and no `wait` has recorded that yet.
+    RUNNING: its supervisor is alive.  LOST: it is gone without leaving an exit code.
+    UNKNOWN: the record or its output directory cannot be read, so `wait` could not settle it either.
+    """
+    try:
+        if worker.get("exit_code") is not None or worker.get("state") == "LOST":
+            return "RECEIVED"
+        run = run_directory(worker)
+        if not run.is_dir():
+            return "UNKNOWN"
+    except (AttributeError, KeyError, TypeError, OSError):
+        return "UNKNOWN"
+    if (run / "rc.txt").exists() or (run / "rc").exists():
+        return "UNRECEIVED"
+    try:
+        os.kill(int((run / "pid.txt").read_text(encoding="utf-8").strip()), 0)
+    except PermissionError:
+        return "RUNNING"
+    except (OSError, ValueError):
+        return "LOST"
+    return "RUNNING"
+
+
+def records():
+    """The record files a worker of this checkout can be in: the active ticket's, then the private one."""
+    record_path, _, git_dir = places()
+    return list(dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)))
 
 
 def text(path):
@@ -325,7 +362,7 @@ def claude_lines(run):
 
 def wait(args):
     record_path, worker, git_dir = find(args.name)
-    run = Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+    run = run_directory(worker)
     if not run.is_dir():
         raise WorkerError(EX_NOINPUT, f"worker {args.name} の出力ディレクトリが無い: {worker['dir']}")
     waited = subprocess.run(["bash", str(SPAWN), "--wait", str(run), str(args.seconds)],
@@ -372,6 +409,13 @@ def wait(args):
             # The supervisor is gone without leaving an exit code: it was killed outright or the machine restarted.
             state = "LOST"
             details.append(f"dir={display(run)}")
+            # Recorded so that `status` stops listing a worker whose loss the PM has been told about.
+            with Locked(git_dir):
+                record = read_record(record_path)
+                for entry in record["workers"]:
+                    if entry.get("name") == args.name and entry.get("state") != state:
+                        entry.update(state=state)
+                        write_record(record_path, record)
         else:
             state = "RESUMING" if (run / "resume.log").exists() else "RUNNING"
             details.append(f"waited={args.seconds}s")

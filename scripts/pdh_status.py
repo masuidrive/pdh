@@ -14,8 +14,12 @@ import sys
 import pdh
 
 # The Stop hook and other callers rely on the first output line and on these exit codes.
-EXIT = {"agent": 0, "human": 10, "worker": 11}  # worker is reserved; status does not return it yet.
+# The hook holds the agent on 0 and 11 only: with several tickets to choose from, the records
+# do not say which one the conversation is about, so nobody is held.
+EXIT = {"agent": 0, "human": 10, "worker": 11}
 NO_TICKET = 12
+SEVERAL_TICKETS = 13
+WORKER = "python3 pdh/scripts/pdh.py worker"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
@@ -39,15 +43,46 @@ def one_line(text):
     return " ".join(str(text).split())
 
 
-def find_ticket(ticket_dir):
+def not_started(ticket):
+    """True when ticket.sh's frontmatter says the ticket is neither started, closed nor cancelled."""
+    try:
+        lines = ticket.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return False
+    if not lines or lines[0].strip() != "---":
+        return False
+    fields = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        field = re.match(r"(started_at|closed_at|cancell?ed_at):\s*(.*?)\s*(?:#.*)?$", line)
+        if field:
+            fields[field[1]] = field[2].strip("\"'")
+    # ticket.sh writes both fields into every ticket; one without them is not judged.
+    return {"started_at", "closed_at"} <= set(fields) and all(value in ("", "null", "~") for value in fields.values())
+
+
+def waiting_tickets():
+    """PDH tickets that `./ticket.sh start` has not opened yet: the agreement on their AC happens here."""
+    try:
+        entries = sorted((pdh.ROOT / "tickets").iterdir())
+    except OSError:
+        return []
+    return [f"tickets/{entry.name}" for entry in entries
+            if entry.name != "done" and entry.is_dir() and not entry.is_symlink()
+            and (entry / "scope.md").is_file() and not_started(entry / "ticket.md")]
+
+
+def find_ticket(ticket_dir, candidates=None):
     if ticket_dir is None:
         link = pdh.ROOT / "current-ticket"
-        if not link.is_symlink():
-            return None
-        target = link.resolve()
+        target = link.resolve() if link.is_symlink() else None
         # ticket.sh leaves no link, or a dangling one, once the ticket is closed.
-        if not target.is_dir():
-            return None
+        if target is None or not target.is_dir():
+            found = waiting_tickets()
+            if candidates is not None:
+                candidates.extend(found)
+            return found[0] if len(found) == 1 else None
     else:
         target = (pdh.ROOT / ticket_dir).resolve()
         if not target.is_dir():
@@ -325,25 +360,79 @@ def inspect(work, notes):
     return step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close"
 
 
+def recorded_workers(work, notes):
+    """Return whose turn the recorded workers make it, with what is missing and the next move, or None.
+
+    The entry `pdh.py worker` writes the records; this only reads them and the files a worker leaves.
+    """
+    try:
+        import pdh_worker
+    except ImportError:
+        return None
+    found = {"RUNNING": [], "UNRECEIVED": [], "LOST": []}
+    try:
+        paths = list(dict.fromkeys([pdh.ROOT / work / pdh_worker.RECORD, *pdh_worker.records()]))
+    except pdh_worker.WorkerError as error:
+        notes.append(f"worker の記録を探せなかった: {one_line(error)}")
+        return None
+    for path in paths:
+        try:
+            entries = pdh_worker.read_record(path)["workers"]
+        except (pdh_worker.WorkerError, OSError) as error:
+            notes.append(f"worker の記録を読めなかった: {one_line(error)}")
+            continue
+        for worker in entries:
+            state = pdh_worker.observed(worker) if isinstance(worker, dict) else "UNKNOWN"
+            name = worker.get("name") if isinstance(worker, dict) else None
+            if state in found and isinstance(name, str):
+                found[state].append(name)
+            elif state == "UNKNOWN":
+                notes.append(f"worker {name} は出力のディレクトリが無く、状態を確かめられない（{pdh_worker.display(path)}）")
+    if found["RUNNING"]:
+        return ("worker", "worker の終了（実行中: " + ", ".join(found["RUNNING"]) + "）",
+                f"{WORKER} wait {found['RUNNING'][0]}")
+    pending = [(label, names) for label, names in (("終わったが wait で結果を受け取っていない", found["UNRECEIVED"]),
+                                                   ("終了コードを残さずに消えた", found["LOST"])) if names]
+    if pending:
+        return ("agent", "worker の結果を受け取った記録（" + "。".join(f"{label}: {', '.join(names)}"
+                                                           for label, names in pending) + "）",
+                f"{WORKER} wait {pending[0][1][0]}")
+    return None
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py status", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR",
                         help="ticket directory, absolute or relative to the repository root; "
                              "defaults to the target of current-ticket")
     args = parser.parse_args(argv)
-    name, notes = "none", []
+    name, notes, candidates = "none", [], []
     try:
-        work = find_ticket(args.ticket_dir)
+        work = find_ticket(args.ticket_dir, candidates)
+        if work is None and candidates:
+            print(f"pdh-status: ticket=none step=none waiting=none candidates={len(candidates)}")
+            print("missing: 調べるチケットを1つに決められない（current-ticket のリンクが無く、"
+                  f"`./ticket.sh start` の前の PDH のチケットが {len(candidates)} 件ある）")
+            print("next: python3 pdh/scripts/pdh.py status --ticket-dir <下の candidate のどれか> で、進めるチケットを指定する")
+            for candidate in candidates:
+                print(f"candidate: {candidate}")
+            return SEVERAL_TICKETS
         if work is None:
             print("pdh-status: ticket=none step=none waiting=none")
-            print("missing: 作業中のチケット（current-ticket のリンクが無い）")
+            print("missing: 作業中のチケット（current-ticket のリンクが無く、"
+                  "`./ticket.sh start` の前の PDH のチケットも tickets/ に無い）")
             print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")
             return NO_TICKET
         name = Path(work).name
+        if candidates:
+            notes.append(f"current-ticket のリンクが無いので、`./ticket.sh start` の前のチケット {work} を調べた")
         try:
             step, waiting, missing, action = inspect(work, notes)
         except Unmet as unmet:
             step, waiting, missing, action = unmet.step, unmet.waiting, unmet.missing, unmet.action
+        first = recorded_workers(work, notes)
+        if first:
+            waiting, missing, action = first
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")

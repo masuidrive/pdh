@@ -126,6 +126,13 @@ class WorkerTest(unittest.TestCase):
         workers = json.loads((self.repo / path).read_text(encoding="utf-8"))["workers"]
         return next(worker for worker in workers if worker["name"] == name)
 
+    def observed(self, name):
+        """What `pdh.py status` reads for this worker, asked in the product so that paths resolve there."""
+        code = ("import json, sys; sys.path.insert(0, 'pdh/scripts'); import pdh_worker; "
+                "print(pdh_worker.observed(json.loads(sys.argv[1])))")
+        return subprocess.run([sys.executable, "-B", "-c", code, json.dumps(self.record(name))], cwd=self.repo,
+                              capture_output=True, text=True, check=True).stdout.strip()
+
     def run_dir(self, name):
         for path in (".git/pdh-workers/workers.json", f"{TICKET}/workers.json"):
             if (self.repo / path).exists():
@@ -273,23 +280,36 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("worker wait review-1", shown[1])
         self.assertEqual(shown[-1], "作業中の一言")
         self.assertEqual(self.record(running)["exit_code"], None)
+        self.assertEqual(self.observed(running), "RUNNING")
         os.kill(int((self.run_dir(running) / "pid.txt").read_text().strip()), signal.SIGTERM)
         self.finish(running)
+        self.assertEqual(self.observed(running), "UNRECEIVED")
         shown = self.worker("wait", running, "--seconds", "0", code=3).stdout.splitlines()
         self.assertEqual(shown[0], "KILLED name=review-1 rc=143 engine=claude signal=15 diag=.git/pdh-workers/review-1/diag.txt")
         self.assertIn("signal=TERM", (self.run_dir(running) / "diag.txt").read_text())
         self.assertEqual((self.record(running)["state"], self.record(running)["exit_code"]), ("KILLED", 143))
+        self.assertEqual(self.observed(running), "RECEIVED")
 
         lost = self.start("implement", mode="sleep")
         self.until(self.run_dir(lost) / "child-pid.txt")
         for file in ("pid.txt", "child-pid.txt"):
             os.kill(int((self.run_dir(lost) / file).read_text().strip()), signal.SIGKILL)
         deadline = time.monotonic() + 10
-        while self.worker("wait", lost, "--seconds", "0", code=None).returncode == 75:
+        while self.observed(lost) == "RUNNING":
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.1)
+        self.assertEqual(self.observed(lost), "LOST")
         shown = self.worker("wait", lost, "--seconds", "0", code=5).stdout.splitlines()
         self.assertEqual(shown[0], "LOST name=implement-1 engine=codex dir=.git/pdh-workers/implement-1")
+        # Once `wait` has told the PM, the loss is on record and `status` stops listing the worker.
+        self.assertEqual((self.record(lost)["state"], self.record(lost)["exit_code"]), ("LOST", None))
+        self.assertEqual(self.observed(lost), "RECEIVED")
+        # A record that says nothing of the end, whose output is gone: `wait` could not settle it either.
+        code = ("import json, sys; sys.path.insert(0, 'pdh/scripts'); import pdh_worker; "
+                "print(pdh_worker.observed({**json.loads(sys.argv[1]), 'exit_code': None, 'dir': 'absent'}))")
+        unknown = subprocess.run([sys.executable, "-B", "-c", code, json.dumps(self.record(running))], cwd=self.repo,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(unknown, "UNKNOWN")
 
     def test_codex_at_capacity_is_resumed_in_the_same_session(self):
         name = self.start("implement", mode="capacity", extra={"PDH_CODEX_RESUME_DELAY_SECONDS": "3"})
