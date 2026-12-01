@@ -27,6 +27,7 @@ git -C "$project" status --short
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | [上流](https://github.com/masuidrive/ticket.sh)が公開しているものをそのまま置く。PDH は配布も改変もしない |
 | `.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
+| `.claude/settings.json`、`.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 
@@ -41,6 +42,25 @@ PDH の skill は `pdh` と `pdh-update` の2つである。インストーラ�
 製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
 
 配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意、独立検収の資料の送信（既定）、完了の承認で止まって Issue で人に聞く。
+
+## Stop hook
+
+インストーラーは `.claude/settings.json` と `.codex/hooks.json` の `hooks.Stop` に、`pdh/scripts/pdh-stop-hook.py` を呼ぶ項目を1つ足す。ファイルが無ければ作る。製品が入れている設定とほかの hook は残し、すでに項目があれば足さない。足すときは JSON 全体を元の字下げで書き直す。コメント入りなど JSON として読めないファイルには足せないので、導入を止めてパスを表示する。
+
+hook は agent が返答を終えるたびに `pdh.py status` を呼ぶ。次が agent の番か worker の終了待ちなら、終了を止めて `status` の出力を agent に渡す。次のどれかなら何もしない。
+
+- 次が人間の番である。作業中のチケットが無い。
+- 最後の返答に、閉じていない `<request>` がある。
+- subagent の中である。
+- 同じ発言への返答で、すでに3回続けて止めた。
+- hook か `status` が失敗した、または 20 秒で終わらなかった。
+
+エンジンごとの違いは次のとおり。
+
+- Claude Code は、フォルダを信頼した会話と `claude -p` で hook を実行する。
+- Codex CLI は、利用者が `/hooks` で内容を確かめて信頼するまで hook を実行しない。項目の中身が変わったときも、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。導入と更新のあとに `/hooks` を開いて確かめる。
+
+外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。Codex CLI では、信頼しないままにしても実行されない。
 
 ## 既知の移行手順
 

@@ -169,7 +169,36 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(os.access(self.project / "ticket.sh", os.X_OK))
         self.assertEqual((self.project / "tickets/README.md").read_text(), "Product-specific ticket notes.\n")
         self.assertEqual((self.project / "scripts/checks/product.sh").read_text(), "local check\n")
+        for name in (".claude/settings.json", ".codex/hooks.json"):
+            self.assertIn(f"create\t{name}", checked.stdout)
+            (handler,), = [group["hooks"] for group in json.loads((self.project / name).read_text())["hooks"]["Stop"]]
+            self.assertIn("pdh/scripts/pdh-stop-hook.py", handler["command"])
+        self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def test_stop_hook_joins_committed_engine_settings_and_waits_for_uncommitted_ones(self):
+        own = {"hooks": [{"type": "command", "command": "bash scripts/notify.sh"}]}
+        settings = self.project / ".claude/settings.json"
+        self.write(settings, json.dumps({"model": "sonnet", "hooks": {"Stop": [own]}}, indent=2) + "\n")
+        before = settings.read_text()
+        self.assertIn(".claude/settings.json: commit existing changes", self.install(expect=1).stderr)
+        self.assertEqual(settings.read_text(), before)
+        self.assertFalse((self.project / ".codex/hooks.json").exists())
+        self.commit(self.project, "product hook")
+        self.assertIn("update\t.claude/settings.json", self.install().stdout)
+        updated = json.loads(settings.read_text())
+        self.assertEqual(updated["model"], "sonnet")
+        self.assertEqual(updated["hooks"]["Stop"][0], own)
+        self.assertEqual(len(updated["hooks"]["Stop"]), 2)
+        self.commit(self.project, "install")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        # The registered command runs the installed hook from anywhere in the product.
+        command = updated["hooks"]["Stop"][1]["hooks"][0]["command"]
+        self.write(self.project / "pdh/scripts/pdh.py",
+                   "print('pdh-status: ticket=t step=PDH-implement waiting=agent')\n")
+        result = subprocess.run(command, shell=True, cwd=self.project / "tickets", capture_output=True, text=True,
+                                input='{"stop_hook_active": false}', env={**os.environ, "TMPDIR": str(self.work)})
+        self.assertEqual(json.loads(result.stdout)["decision"], "block", result.stderr)
 
     def test_fresh_project_can_use_its_unborn_branch(self):
         self.project = self.work / "unborn"

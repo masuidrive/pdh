@@ -11,6 +11,13 @@ IMPORT = re.compile(r"^@(\S+)")
 GENERATED = "<!-- この file は scripts/gen-agents-md.sh が CLAUDE.md から作る。"
 COMMAND = re.compile(r'("command"\s*:\s*)("(?:[^"\\]|\\.)*")')
 SESSION_HELPER = r"scripts/pdh-session-(?:hook|context)\.sh(?=$|[\s\"';|&)])"
+HOOK_FILES = (".claude/settings.json", ".codex/hooks.json")
+STOP_HOOK = "pdh/scripts/pdh-stop-hook.py"
+# Checkouts and worktrees without pdh/ (or without python3) must not fail the hook.
+STOP_COMMAND = (
+    """sh -c 'f="$(git rev-parse --show-toplevel 2>/dev/null)/""" + STOP_HOOK + """"; """
+    """[ -f "$f" ] && command -v python3 >/dev/null 2>&1 && exec python3 "$f"; exit 0'"""
+)
 
 
 def invoked_session_helper(command, target):
@@ -52,6 +59,23 @@ def migrate_session_hooks(text, target):
         if old != new:
             text = text[:match.start(2)] + json.dumps(new, ensure_ascii=False) + text[match.end(2):]
     return text
+
+
+def register_stop_hook(text, name):
+    """Add the Stop hook to an engine's hook file and keep everything the project has there."""
+    try:
+        settings = json.loads(text) if text is not None else {}
+        hooks = settings.setdefault("hooks", {})
+        groups = hooks.setdefault("Stop", [])
+        if any(STOP_HOOK in handler.get("command", "")
+               for group in groups for handler in group.get("hooks", [])):
+            # Also a command the project rewrote, for example to switch the hook off.
+            return text
+        groups.append({"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]})
+    except (AttributeError, TypeError, ValueError) as error:
+        raise ValueError(f"{name}: cannot add the PDH Stop hook to this JSON ({error})") from error
+    indent = re.search(r"^([ \t]+)\S", text or "", re.M)
+    return json.dumps(settings, indent=indent[1] if indent else 2, ensure_ascii=False) + "\n"
 
 
 def routed(text, route, previous=None):
@@ -134,11 +158,10 @@ def plan_migration(target: Path, usage: bytes):
             plan[path.name] = value.encode()
 
     # Old stage and earlier shared releases used the project's scripts directory.
-    for name in (".claude/settings.json", ".codex/hooks.json"):
+    for name in HOOK_FILES:
         path = target / name
-        if path.is_file():
-            old = path.read_text()
-            new = migrate_session_hooks(old, target)
-            if new != old:
-                plan[name] = new.encode()
+        old = path.read_text() if path.is_file() else None
+        new = register_stop_hook(migrate_session_hooks(old, target) if old else old, name)
+        if new != old:
+            plan[name] = new.encode()
     return plan
