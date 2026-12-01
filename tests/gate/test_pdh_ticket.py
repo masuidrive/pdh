@@ -83,7 +83,7 @@ class TicketIntegrationTest(unittest.TestCase):
                        "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(base, "Record agreed scope")
 
-            self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed}\n")
+            self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(base, "Record original agreement SHA")
 
             self.assertIn("feature worktree", self.run_command(
@@ -140,7 +140,7 @@ class TicketIntegrationTest(unittest.TestCase):
 
             self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
             self.write(worktree, WORK / "progress.md",
-                       f"- 初回合意 | {agreed}\n- テスト用の完了承認 | {revision}\n")
+                       f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n- テスト用の完了承認 | {revision}\n")
             self.commit(worktree, "Record checklist and simulated human approval")
             misleading_env = dict(os.environ, TICKET_NAME="wrong-ticket", TICKET_DIR="wrong-directory",
                                   TICKET_FILE="wrong-file", TICKET_BRANCH="wrong-branch")
@@ -200,7 +200,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
                        "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(bot, "Propose the scope")
-            self.write(bot, work / "progress.md", f"- 初回合意 | {agreed}\n")
+            self.write(bot, work / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(bot, "Record original agreement SHA")
             self.run_command(bot, "./ticket.sh", "start", name)
             worktrees = self.run_command(base, "git", "worktree", "list", "--porcelain")
@@ -234,7 +234,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(bot, "Record independent acceptance")
             self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
             self.write(bot, work / "progress.md",
-                       f"- 初回合意 | {agreed}\n- 完了承認 | PR の Merge で受ける | テスト用\n")
+                       f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n- 完了承認 | PR の Merge で受ける | テスト用\n")
             self.commit(bot, "Record how the approval is taken")
             closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
             self.assertIn("Evidence and full suite recorded", closed)
