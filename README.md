@@ -15,8 +15,8 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 | ディレクトリ | 何があるか |
 | --- | --- |
 | [skills/](skills/) | 開発を進める `pdh` と、導入済みの PDH を更新する `pdh-update` の指示書。 |
-| [integration/](integration/) | 導入先のプロジェクト直下に置くチケットの設定と、PDH の進め方を案内する文書の原本。`ticket.sh` は含まない。 |
-| [scripts/](scripts/README.md) | 製品のテストを実行し、結果をチケットに記録して、完了条件を満たしたか確認するスクリプト。 |
+| [integration/](integration/) | 導入先のプロジェクト直下に置くチケットの設定（`.ticket-config.yaml`）の原本。`ticket.sh` は含まない。 |
+| [scripts/](scripts/README.md) | 製品のテストを実行し、結果をチケットに記録して、完了条件を満たしたか確認するスクリプト。CI や coding-bot での起こし方は[人のいない環境で動かす](scripts/README.md#人のいない環境で動かすcicoding-bot)。 |
 | [checks/](checks/) | チケット名やチェックリスト、完了条件とテスト結果の対応など、各チケットに共通する検査。 |
 | [claude/](claude/INSTALL.md) | Claude Code を使う人向けの導入・更新手順への案内。 |
 | [codex/](codex/INSTALL.md) | Codex CLI を使う人向けの導入・更新手順への案内。 |
@@ -27,7 +27,7 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 
 ## エンジンと配布ファイル
 
-- このリポジトリの指定コミットを、導入先の `pdh/` に通常の Git ファイルとして配置します。導入先を clone すると、同じ版の PDH も揃います。Claude Code・Codex CLIから同じ `pdh` を使えます。Claudeが進行し、作業範囲と製品の条件を渡してCodexに実装・実装中のテストを任せる構成も選べます。
+- このリポジトリの指定コミットを、導入先の `pdh/` に通常の Git ファイルとして配置します。導入先を clone すると、同じ版の PDH も揃います。Claude Code・Codex CLIから同じ `pdh` を使えます。進行役（PM）はどちらでもよく、実装の worker は既定で PM と別のエンジンで起こします（[役割ごとの割り当て](scripts/README.md#worker-を起こす)）。
 - `install.py` と `migration.py` は新規導入・更新に使います。製品のルートに置く `.ticket-config.yaml` の原本は `integration/` にあり、両エンジンのスキルは `skills/` を参照します。実行にはGit、Bash、Python 3.11以降が必要です。独立検収は OpenAI の Responses API に依頼するので、環境変数 `OPENAI_API_KEY` が必要です。
 
 旧チケット用のスキル・テンプレート・評価資料は [stage 版の最終コミット](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にあります。進行中の旧チケットは、更新前のプロジェクトの worktree で扱ってください。

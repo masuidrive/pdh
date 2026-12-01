@@ -74,7 +74,7 @@ runner が数えるのは、人に見せた版と操作の間に人の番が 1 �
 
 ## 独立した読み手と実装の委譲
 
-SKILL.md が会話を引き継がない読み手に頼むと決めている所（PDH-agree-scope の AC の通読と別の進め方、PDH-review-change の差分レビュー、PDH-review-counterexample の反例）は、SKILL.md のとおり `pdh.py next` で起こす。それで起こせないときは、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、SKILL.md が挙げる資料だけを渡す。実装を別のエージェントに任せるときも SKILL.md「PDH-implement-change」の渡し方に従う。起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
+SKILL.md が会話を引き継がない読み手に頼むと決めている所（PDH-agree-scope の AC の通読と別の進め方、PDH-review-change の差分レビュー、PDH-review-counterexample の反例）は、SKILL.md のとおり `pdh.py next` で起こす。それで起こせないときは、engine の subagent 機能か、別プロセスの CLI（`claude -p`、`codex exec`）で起こす。自分の会話や合否の判断は渡さず、`pdh/scripts/README.md`「今のステップを進める」の表が読み手ごとに挙げる資料（`next` が作るものと同じ）だけを渡す。実装を別のエージェントに任せるときも SKILL.md「PDH-implement-change」の渡し方に従う。起こせなかったときは、自分で代わりをせず、起こせなかったことと理由を最終レポートに書いて止まる。別プロセスの終了を待たずに run を終えない。
 
 ## 独立検収
 
@@ -92,7 +92,7 @@ SKILL.md が会話を引き継がない読み手に頼むと決めている所�
 
 ## close
 
-`.ticket-config.yaml` の `github_bot.close` を読む。未設定は `merge`。どの場合も、チケットの worktree で `python3 pdh/scripts/pdh.py ready` が通ってから完了承認を依頼する。
+`.ticket-config.yaml` の `github_bot.close` を読む。未設定は `merge`。どの場合も、チケットの worktree で `python3 pdh/scripts/pdh.py ready "$WORK" "$AGREED"`（チケットの相対パスと初回合意の完全 SHA）が通ってから完了承認を依頼する。
 
 - **`merge`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、返事と対象の版を `progress.md` に `- 完了承認 | 対象の版の完全SHA | 返事のコメントの URL` の形で記録して commit し、`./ticket.sh close --no-delete-remote` を実行する（default branch へ squash merge して push する）。続けて `gh issue close` する。PR は作らない。`--no-delete-remote` は外さない。runner が run の終わりに同じブランチへ push することがあり、消すと作り直されるためである。
 - **`pr`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、`merge` と同じ記録を残し、`./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移した commit を push し、PR を作って止まる。PR の本文の紐付けは `github_bot.pr_link`（既定は `Refs #N`）に従う。人が merge したあと、次の 🤖 で Issue を閉じる。
