@@ -24,6 +24,9 @@ NEXT = "python3 pdh/scripts/pdh.py next"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
+# The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
+# (github-bot/_pdh.md), so there is no revision to compare.
+APPROVAL_BY_MERGE = "PR の Merge で受ける"
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
@@ -565,16 +568,19 @@ def inspect(work, notes, context=None):
     if not approvals:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
-    if not pdh.SHA.fullmatch(approved):
+    if approved == APPROVAL_BY_MERGE:
+        notes.append(f"完了承認は `{APPROVAL_BY_MERGE}` と記録されている。版の照合はしていない")
+    elif not pdh.SHA.fullmatch(approved):
         # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
         raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
                     f"{work}/progress.md の 完了承認 の行に、人が承認した版の完全な commit SHA を書いて commit する。"
                     "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
-    try:
-        pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
-    except pdh.GateError as error:
-        raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
-                    asking, "approval") from None
+    else:
+        try:
+            pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
+        except pdh.GateError as error:
+            raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
+                        asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
     raise Unmet(step, "agent", "なし（調べた記録に欠けは無い。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close")

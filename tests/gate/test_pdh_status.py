@@ -316,6 +316,12 @@ class StatusTest(Fixture):
         advanced = self.pdh("next").stdout
         self.assertEqual(advanced.splitlines()[0], f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none waiting=agent "
                                                    "reason=needs-pm next=none", advanced)
+        # The bot's `pr-merge` mode records that the merge of the pull request is the approval (github-bot/_pdh.md).
+        self.write(f"{WORK}/progress.md", "- 完了承認 | PR の Merge で受ける | https://example.invalid/pull/1\n", append=True)
+        self.commit("Record how the approval is taken")
+        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        self.assertIn("next: ./ticket.sh close", output)
+        self.assertIn("note: 完了承認は `PR の Merge で受ける` と記録されている。版の照合はしていない", output)
 
     def none(self):
         returncode, lines, output = self.status()
