@@ -1,12 +1,19 @@
-"""Prepare the agent entrypoints while retaining a project's own instructions."""
+"""Take PDH's former entry out of a project's instructions and register its hooks."""
 from pathlib import Path
 import hashlib
 import json
 import re
 
-ENTRY = "pdh-flow.md"
-IMPORT_ROUTE = f"@{ENTRY}"
-MARKER = "<!-- pdh-workflow -->"
+# Earlier releases placed pdh-flow.md in the project root, imported it from CLAUDE.md and
+# embedded its text in AGENTS.md between two markers. The installer takes all three out again.
+# sha256 of every text released between the markers (shared/ and integration/pdh-flow.md).
+RELEASED_BLOCKS = {
+    "17b534368a1d78f46460d61fea1a0fe7779d4cf81966c811842070a02a6994bc",
+    "194d51e40b914531c283fd7182ff706f3d0e5fad1e3d7b13ef3cc60427935ac9",
+    "aadcc561f7e21697beca7518822a30c2971d2d4da1c8878bdbf2d970bcc3127c",
+    "44e107265b6d01682be98b0fd5c91d14605f3df3077453c25ea1bd2ae3f4cfbb",
+}
+PDH_TRACE = re.compile(rb"pdh-workflow|pdh-flow\.md|PDH-AGENTS\.md")
 IMPORT = re.compile(r"^@(\S+)")
 GENERATED = "<!-- この file は scripts/gen-agents-md.sh が CLAUDE.md から作る。"
 COMMAND = re.compile(r'("command"\s*:\s*)("(?:[^"\\]|\\.)*")')
@@ -78,19 +85,25 @@ def register_stop_hook(text, name):
     return json.dumps(settings, indent=indent[1] if indent else 2, ensure_ascii=False) + "\n"
 
 
-def routed(text, route, previous=None):
-    if route == IMPORT_ROUTE and route in text.splitlines():
-        return text
-    if route != IMPORT_ROUTE and MARKER in text:
-        if previous and previous in text and route not in text:
-            return text.replace(previous, route, 1)
-        if route not in text:
-            raise ValueError("PDH workflow block was edited; reconcile the entrypoint first")
-        return text
-    # Fit inside consumers' existing instruction budgets by replacing the old import.
-    text, count = re.subn(r"^@(?:\./)?PDH-AGENTS\.md[ \t]*$", lambda _: route, text, flags=re.M)
-    text = text.replace("**再開するとき・context の compaction の後は、作業を続ける前に `bash scripts/pdh-stage-checklist.sh --show`", "**旧stageの再開・compaction後は作業前に `bash scripts/pdh-stage-checklist.sh --show`")
-    return text if count else route + "\n\n" + text
+def without_entry(text, name, entry_gone, notes):
+    """Take out what earlier releases added to an instruction file. Every other byte stays."""
+    def cut(pattern, keep=lambda match: False):
+        # Earlier releases put their entry and one empty line above the project's text.
+        return re.sub(rf"\A(?:{pattern})[ \t]*\n\n?|^(?:{pattern})[ \t]*(?:\n|\Z)",
+                      lambda match: match[0] if keep(match) else "", text, flags=re.M | re.S)
+
+    def edited(match):
+        if hashlib.sha256(match[0].strip().encode()).hexdigest() in RELEASED_BLOCKS:
+            return False
+        notes.append(f"{name}: the block between the pdh-workflow markers differs from every "
+                     "released text and stays; PDH no longer reads it")
+        return True
+
+    # PDH-AGENTS.md always goes with the stage distribution. A pdh-flow.md the project
+    # rewrote stays, and so does the line that imports it.
+    names = "PDH-AGENTS" + ("|pdh-flow" if entry_gone else "")
+    text = cut(rf"@(?:\./)?(?:{names})\.md")
+    return cut("<!-- pdh-workflow -->\n.*?<!-- /pdh-workflow -->", edited)
 
 
 def expanded(target, source, changed, stack=()):
@@ -114,33 +127,33 @@ def expanded(target, source, changed, stack=()):
     return "".join(lines)
 
 
-def plan_migration(target: Path, usage: bytes):
+def plan_migration(target: Path, entry_gone: bool):
+    """Return the files to write (None deletes one) and notes for the person who updates."""
     target = target.resolve()
     plan = {}
+    notes = []
     changed = {}
     claude = target / "CLAUDE.md"
     agents = target / "AGENTS.md"
+    generated = (agents.is_file() and not agents.is_symlink()
+                 and agents.read_bytes().startswith(GENERATED.encode()))
     for path in (claude, agents):
-        if path.is_symlink():
-            if path.resolve() not in (claude, agents) or not path.is_file():
-                raise ValueError(f"unsupported project entrypoint symlink: {path.name}")
-    before = claude.read_text() if claude.exists() else ""
-    entry = usage.decode()
-    route = entry.rstrip()
-    installed = target / ENTRY
-    previous = installed.read_text().rstrip() if installed.is_file() else None
-    if not claude.is_symlink():
-        changed[claude] = routed(before, route if agents.is_symlink() else IMPORT_ROUTE, previous)
-    old_agents = agents.read_text() if agents.exists() else ""
-    if agents.is_symlink():
-        pass  # The canonical Claude entrypoint is updated above.
-    elif old_agents.startswith(GENERATED):
+        # A project that never had PDH's entry keeps both files unread and unwritten.
+        if (path.is_symlink() or not path.is_file() or generated and path == agents
+                or not PDH_TRACE.search(path.read_bytes())):
+            continue
+        text = path.read_text()
+        if (new := without_entry(text, path.name, entry_gone, notes)) != text:
+            changed[path] = new
+    if generated and claude in changed:
+        # The stage distribution generated AGENTS.md from CLAUDE.md and its imports.
         script = target / "scripts/gen-agents-md.sh"
         # Digest of the generator from the archived stage distribution.
         if script.is_symlink() or hashlib.sha256(script.read_bytes()).hexdigest() != (
             "d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e"
         ):
             raise ValueError("custom AGENTS generator: update its input and run it before installation")
+        old_agents = agents.read_text()
         header, separator, _ = old_agents.partition("\n\n")
         rules = sorted((target / ".claude/rules").glob("*.md"))
 
@@ -150,12 +163,11 @@ def plan_migration(target: Path, usage: bytes):
 
         if render({}) != old_agents:
             raise ValueError("AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first")
-        changed[agents] = render({**changed, target / ENTRY: entry})
-    else:
-        changed[agents] = routed(old_agents, route, previous)
+        if (new := render(changed)) != old_agents:
+            changed[agents] = new
     for path, value in changed.items():
-        if not path.exists() or value != path.read_text():
-            plan[path.name] = value.encode()
+        # A file that held nothing but PDH's entry goes away with it.
+        plan[path.name] = value.encode() if value or generated else None
 
     # Old stage and earlier shared releases used the project's scripts directory.
     for name in HOOK_FILES:
@@ -164,4 +176,4 @@ def plan_migration(target: Path, usage: bytes):
         new = register_stop_hook(migrate_session_hooks(old, target) if old else old, name)
         if new != old:
             plan[name] = new.encode()
-    return plan
+    return plan, notes

@@ -75,6 +75,8 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
 
+`./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
+
 ## 今のステップを進める
 
 `python3 pdh/scripts/pdh.py next` は、PM が「今のステップの作業は済んだ」と合図するコマンドです。`status` と同じ判定で最初に欠けている記録を調べ、その記録に向けて機械にできることがあれば始めます。無ければ、PM か人間に要るものを返して止まります。判定と資料の組み立ては [pdh_next.py](pdh_next.py) にあります。

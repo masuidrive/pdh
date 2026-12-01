@@ -26,7 +26,7 @@ git -C "$project" status --short
 | `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | [上流](https://github.com/masuidrive/ticket.sh)が公開しているものをそのまま置く。PDH は配布も改変もしない |
-| `.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
+| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
 | `.claude/settings.json`、`.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
@@ -62,6 +62,42 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼ぶ。次が
 - Codex CLI は、利用者が `/hooks` で内容を確かめて信頼するまで hook を実行しない。項目の中身が変わったときも、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。導入と更新のあとに `/hooks` を開いて確かめる。
 
 外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。Codex CLI では、信頼しないままにしても実行されない。
+
+## `CLAUDE.md` と `AGENTS.md`
+
+インストーラーは製品の `CLAUDE.md` と `AGENTS.md` に何も足さない。agent は `pdh` スキルの説明文を読んでスキルを呼ぶ。
+
+以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。この3つしか入っていなかった `CLAUDE.md` と `AGENTS.md` は、ファイルごと消す。
+
+- 製品のルートの `pdh-flow.md`
+- `CLAUDE.md` の取り込みの行（`@pdh-flow.md`）
+- `AGENTS.md` に埋め込んだ同じ文。`<!-- pdh-workflow -->` と `<!-- /pdh-workflow -->` の印で囲んである
+
+製品が書き換えていたものは消さずに残し、次のように表示する。
+
+- `pdh-flow.md` を書き換えていた場合、`retain	pdh-flow.md` を1度表示する。ファイルと取り込みの行は製品のものとして残り、以後のインストーラーは触らない。
+- 印の中の文を書き換えていた場合、更新のたびに `note	AGENTS.md: …` を表示する。PDH はこの部分を読まない。要らなければ印ごと消す。
+
+stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。
+
+## start の直後に表示する状態
+
+`.ticket-config.yaml` に `post_start_command` が無ければ、インストーラーは次の行を足す。
+
+```yaml
+post_start_command: "python3 pdh/scripts/pdh.py status || true"
+```
+
+`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `初回合意` が無いまま start すると、次のように出る。
+
+```text
+pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human
+missing: 初回合意の記録が無い
+```
+
+これは知らせるだけで、start は止めない。`ticket.sh` は worktree を作った後にこの行を実行し、失敗しても start を続ける。`|| true` を付けているのは、人間の番（終了コード 10）のときに `ticket.sh` が準備の失敗として警告しないようにするためである。既にある worktree に戻る start と、`--no-worktree`・`--no-post-start` を付けた start では実行されない。
+
+製品が `post_start_command` を書いている場合、インストーラーは書き換えず、更新のたびに `note	.ticket-config.yaml keeps the project's post_start_command; …` を表示する。状態を表示するには、製品の行の末尾に `; python3 pdh/scripts/pdh.py status || true` を足す。表示しないままにするには、`post_start_command: ""` と書く。空の値には note も出ない。
 
 ## 既知の移行手順
 
