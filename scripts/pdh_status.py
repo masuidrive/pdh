@@ -27,7 +27,12 @@ INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
 APPROVAL_BY_MERGE = "PR の Merge で受ける"
+# The line the PM leaves when no worker could be started and the PM implemented the change.
+OWN_WORK = "- 自前実装 | worker を起こせなかった理由"
+OWN_WORK_ADVICE = (f"worker を起こせない環境（engine の CLI が無いなど）でだけ PM が実装し、progress.md に `{OWN_WORK}` を"
+                   "1行書いて commit する")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
+NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
@@ -39,6 +44,67 @@ class Unmet(Exception):
         self.step, self.waiting, self.missing, self.action = step, waiting, missing, action
         # Names the record, so that `next` can tell what a machine can start for it.
         self.key = key
+
+
+def forms(key, work, agreed=None):
+    """What the PM writes for the record that is missing: the form of the line and what goes into it.
+
+    Only the step at hand is explained, one `needs:` line each. These were sentences of skills/pdh/SKILL.md.
+    """
+    allowed = "`許容` の処置は `影響 / 回避 / 再判断条件` の3つを ` / ` で区切って書く"
+    if key == "ac-records" and not agreed:
+        return ["`- AC確認 | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
+                "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
+                "`- AC通読 | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
+                "読み手の答えに合わせて AC を足さない",
+                f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
+                "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
+    if key == "human-agreement":
+        return ["回答の欄には質問番号と本人が選んだ内容を書く。完全SHA は Brief・scope・`AC確認`・`AC通読` の行を含む commit"]
+    if key == "checklist":
+        return ["行の形は `- [ ] 試す操作…`。見出しと空行のほかに地の文を書かない（verify-checklist.sh が止める）。"
+                "どこで作業し、どんな状態を引き継いで始めるかも、この行の中に書く",
+                "各行に、試す操作、正しさを照合する別の事実、途中で何が見えれば失敗かを書く。既存試験があればその名前を使う",
+                "実装が依存する未確認の仮定（外部 API の応答の形、既存データの状態、同時実行など）は1仮定1行で書き、"
+                "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
+    if key == "product":
+        return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所",
+                OWN_WORK_ADVICE]
+    if key == "diff-review":
+        return ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
+                "直さない指摘は、利用者への影響から `許容` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
+    if key == "evidence":
+        return ["`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
+                "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"]
+    if key == "checks":
+        return ["`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  根拠: …` に観察結果か対象外の理由を書く。"
+                "確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す",
+                f"自動試験は `python3 {pdh.SCRIPTS}/pdh_coverage.py collect {work} --source <試験のファイル> -- "
+                "<試験のコマンド。JUnit XML の出力先を {junit} と書く>` で実行する（試験のコードは先に commit する）。手で確かめた場面は "
+                f"`python3 {pdh.SCRIPTS}/pdh_coverage.py observe {work} <名前> '<操作、比較相手、実測結果>'`",
+                f"`{work}/tests/coverage.tsv` はタブ区切りで、見出しは `ac<TAB>scenario<TAB>kind<TAB>test`。ac は scope の箇条書きを"
+                "上から C1、C2…、kind は `auto` か `manual`、test は JUnit XML の `classname::name`（classname が空なら name）か "
+                f"observe の名前。commit してから `python3 {pdh.SCRIPTS}/pdh_coverage.py bind {work}` を実行し、"
+                "`coverage-results.json` を commit する"]
+    if key == "no-key":
+        return [f"検収の資料は {NEXT} が作る（送信はしない）。key が設定されたら、同じコマンドが `--send` のコマンドを返す"]
+    if key == "counterexample":
+        return ["判定は `問題なし`・`許容`・`要修正`・`約束変更`・`未確認` のどれか。SHA は試した版の完全な commit SHA。"
+                "`問題なし` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
+                "AC を満たして残る制約は製品の known-limits に1件1行: "
+                "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
+                "今回の変更が起こした退行は直す。範囲外の欠陥は、同じ欠陥のチケットを検索してから1件ずつ起票し、close の依頼文に並べる"]
+    if key == "approval":
+        return ["完了承認の依頼は「このチケットで達成したこと」から始める。対象の利用者・環境、どんな場面で何ができるようになったか、"
+                "結果を左右した試験の開始条件（起動元、権限など）を書く",
+                "各成果に「利用者が確かめる方法」を添える: 開始場所、必要な準備、操作、成功したと分かる表示や結果。"
+                "手元で再現しにくい条件には、試験の再実行方法か結果を読めるリンク",
+                "未確認の条件、原因不明の現象、懸念、引き継ぎたいメモは承認の前に書く: 観察したこと、利用への影響、回避策、再調査の条件",
+                "DB のスキーマか既存のデータを変えたなら「DB の変更」の欄を必ず設ける: 変更前後のテーブル・列・索引・制約、"
+                "移行の内容と件数、適用の手順と時間、止まる機能、戻し方と戻せなくなる点、適用済みとこれから適用する環境。"
+                "この変更でよいかは、閉じてよいかとは別の質問番号で聞き、返答も progress.md に記録する",
+                "最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る"]
+    return []
 
 
 class Failed(Exception):
@@ -381,6 +447,52 @@ def reader_note(work, label, notes, covers=None):
                      + "。読み手を別の方法で起こしたのなら、このままでよい")
 
 
+def unreflected_note(work, label, notes):
+    """Name a reader that was received as DONE while the line its result goes into is missing."""
+    try:
+        import pdh_worker
+        readers = recorded(work, READERS[label])
+        if readers:
+            last = readers[-1]
+            notes.append(f"読み手 {last['name']}（commit {last['commit']}）を DONE で受け取ったが、`{label}` の行が無い。"
+                         f"結果は {pdh_worker.display(pdh_worker.run_directory(last) / 'result.md')}")
+    except Exception as error:  # a note must never stop the answer
+        notes.append(f"`{label}` の読み手の記録を読めなかった: {one_line(error)}")
+
+
+def move(unmet, agreed=None):
+    """The first line's `next=`: the command to run next, or a fixed word when it is not one command."""
+    if unmet.waiting == "human":
+        return "ask-human"
+    if unmet.key in ("diff-review", "counterexample", "suite", "ready") or (unmet.key == "ac-records" and not agreed):
+        return NEXT
+    if unmet.key == "product":
+        return f"{NEXT} --request <依頼ファイル>"
+    if unmet.key in ("start", "close"):
+        return unmet.action.split(" で ")[0]
+    return "write-record"
+
+
+def implementer_note(work, progress, notes):
+    """Say when the product changed after the agreement and no implementing worker was received as DONE.
+
+    Nobody is held for it: how often this happens has not been counted yet.
+    """
+    try:
+        if recorded(work, ("implement",)):
+            return
+    except Exception as error:  # a note must never stop the answer
+        notes.append(f"製品の差分と実装の worker の記録を照合できなかった: {one_line(error)}")
+        return
+    own = [fields for fields in labelled(progress, "自前実装") if len(fields) >= 2 and fields[1]]
+    if own:
+        notes.append(f"`自前実装` の行がある（{own[-1][1]}）。実装の worker の記録は無い")
+    else:
+        notes.append("初回合意のあとに製品が変わっているが、実装の worker（implement）を DONE で受け取った記録が "
+                     f"{work}/workers.json に無い。実装は {NEXT} --request <依頼ファイル> で起こした worker が行う。"
+                     + OWN_WORK_ADVICE)
+
+
 def inspect(work, notes, context=None):
     """Walk the flow in order and raise Unmet at the first missing record.
 
@@ -439,9 +551,11 @@ def inspect(work, notes, context=None):
         # Before the agreement is recorded, the revision to be agreed is the current one.
         pdh.check_ac_confirmations(work, agreed or head, agreement)
     except pdh.GateError as error:
+        if not agreed and not labelled(progress, "AC通読"):
+            unreflected_note(work, "AC通読", notes)
         raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認・AC通読（{one_line(error)}）",
-                    "AC ごとの `AC確認` の行を progress.md に書いて commit する。`AC通読` の読み手は "
-                    f"{NEXT} が起こす。"
+                    "AC ごとの `AC確認` の行を progress.md に書いて commit し、"
+                    f"{NEXT} で `AC通読` の読み手を起こす。"
                     "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
                     "ac-records") from None
     context.update(agreement=agreement)
@@ -460,7 +574,7 @@ def inspect(work, notes, context=None):
     items = checklist.read_text(encoding="utf-8").splitlines() if checklist.is_file() else []
     if not any(re.match(r"^- \[[ x-]\] \s*\S", line) for line in items):
         raise Unmet("PDH-plan-tests", "agent", "checklist.md の試す操作の行",
-                    f"{work}/checklist.md に、試す操作と照合する事実を `- [ ]` で書く", "checklist")
+                    f"{work}/checklist.md に、試す操作と照合する事実を `- [ ]` で書く。書けたら {NEXT}", "checklist")
 
     # PDH-implement-change
     try:
@@ -476,8 +590,9 @@ def inspect(work, notes, context=None):
     context.update(allowed=allowed)
     if not product:
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
-                    f"製品と試験を変更して commit する。実装を worker に任せるなら {NEXT} --request <依頼ファイル>",
+                    f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
+    implementer_note(work, progress, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
 
@@ -490,6 +605,8 @@ def inspect(work, notes, context=None):
                 raise pdh.GateError(f"evidence.md の ## {name} に行が1つあること")
             pdh.check_counterexample(*entries[0], head, observed, agreement, coverage, pdh.SECTIONS[name])
         except pdh.GateError as error:
+            if not entries:
+                unreflected_note(work, name, notes)
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
 
@@ -520,7 +637,8 @@ def inspect(work, notes, context=None):
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で観察した AC ごとの証拠（{one_line(error)}）",
                     "今の版で AC を確かめ、evidence.md に "
-                    "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する", "evidence") from None
+                    "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する。"
+                    "違反は PDH-implement-change に戻す", "evidence") from None
     for name in ("verify-checklist.sh", "verify-coverage.sh"):
         if name == "verify-coverage.sh" and not coverage:
             continue
@@ -556,6 +674,10 @@ def inspect(work, notes, context=None):
                         "未解決の AC と証拠を人間（依頼者）に戻す。同じ AC のまま再開すると人が明示したら "
                         "`- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を progress.md に記録する",
                         "held-twice")
+        if NO_JUDGMENT.search(stopped) and not os.environ.get("OPENAI_API_KEY"):
+            # Nothing the agent can do gets a judgment without the key, so this is not the agent's turn.
+            raise Unmet(step, "human", f"正式検収の判定（{stopped}）。環境変数 OPENAI_API_KEY が無く、判定を取りに行けない",
+                        "人間（依頼者）に、OPENAI_API_KEY を設定してもらうか、検収をどう進めるかを決めてもらう", "no-key")
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     f"上の理由を担当するステップに戻って直す。判定が無ければ {NEXT} で検収の資料を作り、"
                     f"表示された `--send` のコマンドで判定を取って commit する", "ready")
@@ -663,10 +785,13 @@ def main(argv):
         if located.elsewhere:
             return elsewhere(located, "status", [])
         notes = located.notes
-        unmet, first = examine(located, notes)
+        context = {}
+        unmet, first = examine(located, notes, context)
         step, waiting, missing, action = unmet.step, unmet.waiting, unmet.missing, unmet.action
+        needs = forms(unmet.key, located.work, context.get("agreed"))
         if first:
-            waiting, missing, action = first
+            (waiting, missing, action), needs = first, []
+        command = action if first else move(unmet, context.get("agreed"))
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
@@ -675,9 +800,11 @@ def main(argv):
         print(f"pdh-status: ticket={name} step=none waiting=none error=internal")
         print(f"detail: {one_line(error)}")
         return FAILED
-    print(f"pdh-status: ticket={name} step={step} waiting={waiting}")
+    print(f"pdh-status: ticket={name} step={step} waiting={waiting} next={command}")
     print(f"missing: {missing}")
     print(f"next: {action}")
+    for line in needs:
+        print(f"needs: {line}")
     for note in notes:
         print(f"note: {note}")
     print("note: status は記録の有無と記録が指す commit だけを見る。ステップが済んだかどうか、"
