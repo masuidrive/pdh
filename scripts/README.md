@@ -18,7 +18,12 @@
 
 1. `--ticket-dir <DIR>` で指定したチケット。パスはリポジトリ直下からの相対か絶対で書きます。
 2. 作業中のチケット（`current-ticket` の指す先）。
-3. `./ticket.sh start` の前のチケット。AC の合意は `start` の前に進むので、`current-ticket` がまだありません。`tickets/<名前>/` に `scope.md` があり、`ticket.md` の frontmatter で `started_at`・`closed_at`・`canceled_at` がどれも `null` のものを数えます。1件ならそれを調べ、2件以上なら一覧を `candidate: tickets/<名前>` の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。`tickets/done/` と、frontmatter の無いチケットは数えません。
+3. `current-ticket` が無いときは、`tickets/<名前>/` に `scope.md` があり、閉じていないチケットを `ticket.md` の frontmatter から探します。`tickets/done/` と、frontmatter の無いチケットは数えません。
+   - `./ticket.sh start` の前のチケット（`started_at`・`closed_at`・`canceled_at` がどれも `null`）のうち、合意の作業が始まっているもの。`scope.md` に AC の行（`- 条件`）があるか、`progress.md` があれば、始まっていると数えます。`./ticket.sh new` が作るのは見出しだけの `scope.md` で、`progress.md` は作りません。起票しただけのチケットを数えると、backlog が1件あるだけで、その製品のすべての会話を Stop hook が止めるためです。
+   - start 済みのチケット（`started_at` があり、`closed_at` と `canceled_at` が `null`）。`ticket.sh` は start を base branch に記録し、`current-ticket` はチケットの worktree にだけ作ります。そこで `git worktree list` から、`current-ticket` がそのチケットを指す worktree か、チケットの branch（frontmatter の `branch:`、無ければ名前が `<名前>` で終わる branch）を持つ worktree を探します。
+
+   合わせて1件ならそれを調べます。start 済みのチケットは、見つけた worktree で同じコマンドを実行し、その出力と終了コードをそのまま返して、最後に worktree の場所を `note:` で示します。元の checkout の会話でも、worktree の記録どおりに人間の番なら止まれ、agent の番なら続きます。worktree が無いときは `./ticket.sh start <名前>`、worktree にリンクだけが無いときは `./ticket.sh restore` を `next:` に返します。2件以上なら一覧を `candidate: tickets/<名前>`（start 済みは `worktree=<場所>` 付き）の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。
+
 判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
 
 出力の1行目は次の形です。hook などはこの行と終了コードを読みます。
@@ -35,7 +40,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 10 | 人間の番。初回合意の人の返事が無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い |
-| 13 | `start` の前のチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
+| 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
 調べる記録は順に次のとおりです。commit 済みの記録だけを数えます。
@@ -44,7 +49,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | --- | --- | --- |
 | `scope.md` に AC の行がある | `PDH-agree-scope` | agent |
 | 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `AC確認` と `AC通読` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
-| `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
+| `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
 | 初回合意の commit から、チケットと説明の文書を除いた差分がある | `PDH-implement-change` | agent |
 | `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-change` | agent |
@@ -53,7 +58,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent。`decision.json` の最後が再確認での `hold` で、`独立検収再開` の記録が無ければ人間 |
 | `progress.md` に `- 完了承認 \| 対象の版の完全SHA \| 人の返事` があり、SHA なら今の版を覆う | `PDH-close-ticket` | 人間 |
 
-全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。
+全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
 
 上の表でステップを決めたあと、worker の記録（チケットの `workers.json` と `.git/pdh-workers/workers.json`）を読みます。終了コードの記録が無い worker について、出力のディレクトリを見て次のように返します。ステップは表で決めたままです。
 
@@ -69,7 +74,6 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
 - 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
-- 元の checkout から見た、`start` 済みのチケット。`current-ticket` はチケットの worktree にあるので、worktree で実行するか `--ticket-dir` で指定します。
 
 ## 検収してチケットを閉じる
 

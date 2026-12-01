@@ -36,7 +36,7 @@ def judge(packet, criteria):
 '''
 
 
-class StatusTest(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         temporary_root = ROOT / "tmp"
         temporary_root.mkdir(exist_ok=True)
@@ -60,9 +60,10 @@ class StatusTest(unittest.TestCase):
             transport.write(JUDGE)
         # The installer puts the ticket links into the product's .gitignore.
         self.write(".gitignore", "/current-ticket\n")
+        self.write("tickets/.gitignore", "*/tmp/\n")
         self.write("product-brief.md", "# Brief\n")
         self.write("docs/known-limits.md", "# 現在の制約\n")
-        self.write("scripts/test-all.sh", "#!/usr/bin/env bash\nexit 0\n")
+        self.write("scripts/test-all.sh", '#!/usr/bin/env bash\nexit "${PDH_FIXTURE_SUITE:-0}"\n')
         self.write("app.txt", "before\n")
         self.commit("Install PDH")
 
@@ -81,9 +82,9 @@ class StatusTest(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def pdh(self, *args, verdict="present"):
-        return subprocess.run([sys.executable, "pdh/scripts/pdh.py", *args], cwd=self.repo, capture_output=True,
-                              text=True, check=False, env={**os.environ, "PDH_FIXTURE_VERDICT": verdict})
+    def pdh(self, *args, verdict="present", cwd=None, env=None):
+        return subprocess.run([sys.executable, "pdh/scripts/pdh.py", *args], cwd=cwd or self.repo, capture_output=True,
+                              text=True, check=False, env={**os.environ, "PDH_FIXTURE_VERDICT": verdict, **(env or {})})
 
     def judge(self, verdict="present"):
         preview = self.pdh("decision", WORK, self.agreed)
@@ -159,6 +160,23 @@ class StatusTest(unittest.TestCase):
         self.assertIn(missing, lines[1], output)
         return output
 
+    def stop(self, **event):
+        """Run the Stop hook as an engine does at the end of a reply, against the real status."""
+        scratch = tempfile.TemporaryDirectory(dir=self.repo.parent)
+        self.addCleanup(scratch.cleanup)
+        event = {"session_id": "session-a", "cwd": str(self.repo), "hook_event_name": "Stop",
+                 "stop_hook_active": False, "last_assistant_message": "状況は次のとおりです。", **event}
+        result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
+                                capture_output=True, text=True, check=False, env={**os.environ, "TMPDIR": scratch.name})
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        if not result.stdout:
+            return None
+        decision = json.loads(result.stdout)
+        self.assertEqual(decision["decision"], "block")
+        return decision["reason"]
+
+
+class StatusTest(Fixture):
     def test_all_records_present_leaves_the_close_to_the_agent(self):
         self.build()
         output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
@@ -280,8 +298,8 @@ class StatusTest(unittest.TestCase):
         self.build("agreement", link=False)
         output = self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
         self.assertIn(f"note: current-ticket のリンクが無いので、`./ticket.sh start` の前のチケット {WORK} を調べた", output)
-        # A ticket that ticket.sh has started, closed or cancelled is not waiting for its agreement here.
-        for field in ("started", "closed", "canceled"):
+        # A ticket that ticket.sh has closed or cancelled is not waiting for its agreement here.
+        for field in ("closed", "canceled"):
             with self.subTest(field=field):
                 self.ticket(**{field: '"2026-12-01T01:00:00Z"'})
                 self.none()
@@ -298,11 +316,30 @@ class StatusTest(unittest.TestCase):
         (self.repo / WORK).rename(self.repo / "tickets/done" / NAME)
         self.none()
 
+    def test_ticket_that_was_only_filed_holds_nobody(self):
+        # `./ticket.sh new` leaves the heading of scope.md and no progress.md: a backlog entry.
+        self.ticket()
+        self.write(f"{WORK}/scope.md", "## 独立検収\n")
+        self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
+        self.commit("File a ticket")
+        self.none()
+        self.assertIsNone(self.stop())
+        # Work on the agreement has begun once there is an AC, or a progress.md.
+        self.write(f"{WORK}/progress.md", "依頼を受けた。\n")
+        self.expect("PDH-agree-scope", "agent", AGENT, "scope.md")
+        (self.repo / WORK / "progress.md").unlink()
+        self.write(f"{WORK}/scope.md", f"## 独立検収\n\n- {CRITERION}\n")
+        self.expect("PDH-agree-scope", "agent", AGENT, "scope.md が commit されていない")
+        self.assertIn("waiting=agent", self.stop())
+
     def test_several_tickets_before_start_are_listed_and_none_is_chosen(self):
         self.build("agreement", link=False)
         other = "tickets/261201-000001-other"
         self.ticket(other)
         self.write(f"{other}/scope.md", "## 独立検収\n")
+        # The other ticket was only filed, so the one being agreed on is still the only candidate.
+        self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
+        self.write(f"{other}/scope.md", "## 独立検収\n\n- 別の条件\n")
         returncode, lines, output = self.status()
         self.assertEqual(returncode, SEVERAL, output)
         self.assertEqual(lines[0], "pdh-status: ticket=none step=none waiting=none candidates=2", output)
@@ -312,6 +349,65 @@ class StatusTest(unittest.TestCase):
         # The started ticket of this checkout is the one being worked on, whatever else is waiting.
         (self.repo / "current-ticket").symlink_to(WORK)
         self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
+
+    def test_agreement_made_before_the_answer_field_passes_in_the_form_of_its_time(self):
+        # The gate at the agreed commit decides: one without FIRST_AGREEMENT_FORMAT did not ask for the answer.
+        gate = self.repo / "pdh/scripts/pdh.py"
+        current = gate.read_text(encoding="utf-8")
+        gate.write_text(current.replace("\nFIRST_AGREEMENT_FORMAT = ", "\nLATER_AGREEMENT_FORMAT = "), encoding="utf-8")
+        self.commit("Install the gate that had no answer field")
+        self.build("answer", "suite", "decision", "approval")
+        gate.write_text(current, encoding="utf-8")
+        self.commit("Update PDH")
+        self.expect("PDH-review-change", "agent", AGENT, "validated files differ")
+
+    def worktree(self, name=NAME):
+        """What `./ticket.sh start` leaves in worktree mode: the start on the base branch, a worktree with the link."""
+        self.ticket(f"tickets/{name}", started='"2026-12-01T01:00:00Z"')
+        self.git("add", ".")
+        self.git("commit", "--allow-empty", "-qm", f"[start] features/{name}")
+        place = self.repo.parent / f"{self.repo.name}-{name}"
+        self.addCleanup(shutil.rmtree, place, ignore_errors=True)
+        self.git("worktree", "add", "-q", "-b", f"features/{name}", str(place))
+        (place / "current-ticket").symlink_to(f"tickets/{name}")
+        return place
+
+    def test_started_ticket_is_examined_in_its_worktree_from_the_original_checkout(self):
+        self.build("product", link=False)
+        self.ticket(started='"2026-12-01T01:00:00Z"')
+        self.commit("[start] the ticket, whose worktree is gone")
+        returncode, lines, output = self.status()
+        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=none waiting=agent"), output)
+        self.assertIn(f"next: ./ticket.sh start {NAME} ", output)
+        place = self.worktree()
+        output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+        self.assertIn(f"{WORK} を start した worktree {place} で status を実行した", output)
+        self.assertIn(f"pdh-status: ticket={NAME} step=PDH-implement-change waiting=agent\n", self.stop())
+        # The worktree's answer decides whether the conversation in the original checkout is held.
+        subprocess.run(["git", "rm", "-q", f"{WORK}/progress.md"], cwd=place, check=True)
+        subprocess.run(["git", "commit", "-qm", "Lose the records"], cwd=place, check=True)
+        self.expect("PDH-agree-scope", "agent", AGENT, "AC確認")
+        subprocess.run(["git", "reset", "-q", "--hard", "HEAD~1"], cwd=place, check=True)
+        progress = (place / WORK / "progress.md").read_text(encoding="utf-8")
+        (place / WORK / "progress.md").write_text(re.sub(r" \| Q1=1[^\n]*", "", progress), encoding="utf-8")
+        subprocess.run(["git", "commit", "-qam", "Lose the answer"], cwd=place, check=True)
+        self.expect("PDH-agree-scope", "human", HUMAN, "人の明示回答")
+        self.assertIsNone(self.stop())
+        # Without its link the worktree is still found by the ticket's branch, and says how to get the link back.
+        (place / "current-ticket").unlink()
+        returncode, lines, output = self.status()
+        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=none waiting=agent"), output)
+        self.assertIn("next: ./ticket.sh restore ", output)
+        # Two started tickets: the records do not say which one this conversation is about.
+        (place / "current-ticket").symlink_to(WORK)
+        other = "261201-000001-other"
+        self.write(f"tickets/{other}/scope.md", "## 独立検収\n\n- 別の条件\n")
+        second = self.worktree(other)
+        returncode, lines, output = self.status()
+        self.assertEqual((returncode, lines[0]),
+                         (SEVERAL, "pdh-status: ticket=none step=none waiting=none candidates=2"), output)
+        self.assertEqual(lines[3:], [f"candidate: {WORK} worktree={place}", f"candidate: tickets/{other} worktree={second}"])
+        self.assertIsNone(self.stop())
 
     def worker(self, name, record="{work}/workers.json", **files):
         """Leave what `pdh.py worker start` leaves, and the files the worker's supervisor writes."""
@@ -371,21 +467,6 @@ class StatusTest(unittest.TestCase):
         self.worker("ac-read-1", record=".git/pdh-workers/workers.json", rc_txt=0, exit_code=0, state="DONE")
         self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
 
-    def stop(self, **event):
-        """Run the Stop hook as an engine does at the end of a reply, against the real status."""
-        scratch = tempfile.TemporaryDirectory(dir=self.repo.parent)
-        self.addCleanup(scratch.cleanup)
-        event = {"session_id": "session-a", "cwd": str(self.repo), "hook_event_name": "Stop",
-                 "stop_hook_active": False, "last_assistant_message": "状況は次のとおりです。", **event}
-        result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
-                                capture_output=True, text=True, check=False, env={**os.environ, "TMPDIR": scratch.name})
-        self.assertEqual((result.returncode, result.stderr), (0, ""))
-        if not result.stdout:
-            return None
-        decision = json.loads(result.stdout)
-        self.assertEqual(decision["decision"], "block")
-        return decision["reason"]
-
     def test_stop_hook_lets_the_agent_stop_while_the_human_has_not_answered_before_start(self):
         self.build("agreement", link=False)
         self.assertIsNone(self.stop())
@@ -420,7 +501,7 @@ class StatusTest(unittest.TestCase):
         self.ticket()
         other = "tickets/261201-000001-other"
         self.ticket(other)
-        self.write(f"{other}/scope.md", "## 独立検収\n")
+        self.write(f"{other}/scope.md", "## 独立検収\n\n- 別の条件\n")
         self.assertEqual(self.status()[0], SEVERAL)
         self.assertIsNone(self.stop())
 

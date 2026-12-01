@@ -28,9 +28,11 @@ INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
 class Unmet(Exception):
     """The first record that is missing, in the order of the flow."""
 
-    def __init__(self, step, waiting, missing, action):
+    def __init__(self, step, waiting, missing, action, key):
         super().__init__(missing)
         self.step, self.waiting, self.missing, self.action = step, waiting, missing, action
+        # Names the record, so that `next` can tell what a machine can start for it.
+        self.key = key
 
 
 class Failed(Exception):
@@ -43,46 +45,138 @@ def one_line(text):
     return " ".join(str(text).split())
 
 
-def not_started(ticket):
-    """True when ticket.sh's frontmatter says the ticket is neither started, closed nor cancelled."""
+def frontmatter(ticket):
+    """The fields of ticket.sh's frontmatter that say where a ticket stands, or None without one."""
     try:
         lines = ticket.read_text(encoding="utf-8").splitlines()
     except (OSError, ValueError):
-        return False
+        return None
     if not lines or lines[0].strip() != "---":
-        return False
+        return None
     fields = {}
     for line in lines[1:]:
         if line.strip() == "---":
             break
-        field = re.match(r"(started_at|closed_at|cancell?ed_at):\s*(.*?)\s*(?:#.*)?$", line)
+        field = re.match(r"(started_at|closed_at|cancell?ed_at|branch):\s*(.*?)\s*(?:#.*)?$", line)
         if field:
             fields[field[1]] = field[2].strip("\"'")
     # ticket.sh writes both fields into every ticket; one without them is not judged.
-    return {"started_at", "closed_at"} <= set(fields) and all(value in ("", "null", "~") for value in fields.values())
+    return fields if {"started_at", "closed_at"} <= set(fields) else None
 
 
-def waiting_tickets():
-    """PDH tickets that `./ticket.sh start` has not opened yet: the agreement on their AC happens here."""
+def blank(value):
+    return value in ("", "null", "~")
+
+
+def begun(entry):
+    """True once somebody has worked on the agreement: an AC in scope.md, or a progress.md.
+
+    `./ticket.sh new` leaves scope.md with its heading only and no progress.md, so a ticket
+    that was only filed is not one the conversation has to carry on with.
+    """
+    try:
+        scope = (entry / "scope.md").read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return False
+    return any(re.match(r"- \s*\S", line) for line in scope) or (entry / "progress.md").is_file()
+
+
+def tickets():
     try:
         entries = sorted((pdh.ROOT / "tickets").iterdir())
     except OSError:
+        return
+    for entry in entries:
+        if entry.name != "done" and entry.is_dir() and not entry.is_symlink() and (entry / "scope.md").is_file():
+            fields = frontmatter(entry / "ticket.md")
+            if fields is not None:
+                yield entry, fields
+
+
+def waiting_tickets():
+    """PDH tickets that `./ticket.sh start` has not opened yet and whose agreement is being worked on."""
+    return [f"tickets/{entry.name}" for entry, fields in tickets()
+            if all(blank(value) for name, value in fields.items() if name != "branch") and begun(entry)]
+
+
+def worktrees():
+    """The checkouts of this repository as (path, branch), read the way ticket.sh finds a ticket's worktree."""
+    try:
+        listing = pdh.git("worktree", "list", "--porcelain").decode("utf-8", errors="replace")
+    except pdh.GateError:
         return []
-    return [f"tickets/{entry.name}" for entry in entries
-            if entry.name != "done" and entry.is_dir() and not entry.is_symlink()
-            and (entry / "scope.md").is_file() and not_started(entry / "ticket.md")]
+    found, path = [], None
+    for line in listing.splitlines():
+        if line.startswith("worktree "):
+            path = Path(line[len("worktree "):])
+            found.append([path, None])
+        elif line.startswith("branch refs/heads/") and found:
+            found[-1][1] = line[len("branch refs/heads/"):]
+    return [(path, branch) for path, branch in found]
 
 
-def find_ticket(ticket_dir, candidates=None):
+def started_tickets():
+    """Started, unclosed PDH tickets with the worktree that holds each, or None when there is none.
+
+    ticket.sh records the start on the base branch, so the original checkout sees `started_at`
+    while `current-ticket` exists only in the ticket's worktree.
+    """
+    found = []
+    places = None
+    for entry, fields in tickets():
+        if blank(fields["started_at"]) or not all(
+                blank(value) for name, value in fields.items() if name not in ("started_at", "branch")):
+            continue
+        places = worktrees() if places is None else places
+        place = None
+        for path, branch in places:
+            link = path / "current-ticket"
+            named = fields.get("branch") if not blank(fields.get("branch", "")) else None
+            if (link.is_symlink() and link.resolve() == (path / "tickets" / entry.name).resolve()) or (
+                    branch and (branch == named or (not named and re.fullmatch(
+                        rf"(?:.*/)?{re.escape(entry.name)}", branch)))):
+                place = path.resolve()
+                break
+        found.append((f"tickets/{entry.name}", place))
+    return found
+
+
+class Located:
+    """Which ticket a command is about, and what the caller has to print when there is not exactly one here."""
+
+    def __init__(self):
+        self.work, self.notes, self.candidates = None, [], []
+        self.before_start = False   # found without the link: `./ticket.sh start` has not opened it
+        self.elsewhere = None       # the worktree that holds the started ticket
+        self.unlinked = None        # started, but no worktree carries its link: (work, command)
+
+
+def locate(ticket_dir):
+    located = Located()
     if ticket_dir is None:
         link = pdh.ROOT / "current-ticket"
         target = link.resolve() if link.is_symlink() else None
         # ticket.sh leaves no link, or a dangling one, once the ticket is closed.
         if target is None or not target.is_dir():
-            found = waiting_tickets()
-            if candidates is not None:
-                candidates.extend(found)
-            return found[0] if len(found) == 1 else None
+            waiting, started = waiting_tickets(), started_tickets()
+            located.candidates = waiting + [work if place is None else f"{work} worktree={place}"
+                                            for work, place in started]
+            if len(located.candidates) != 1:
+                return located
+            if waiting:
+                located.work, located.before_start = waiting[0], True
+                located.notes.append("current-ticket のリンクが無いので、`./ticket.sh start` の前のチケット "
+                                     f"{located.work} を調べた")
+                return located
+            work, place = started[0]
+            name = Path(work).name
+            if place is None:
+                located.unlinked = (work, f"./ticket.sh start {name}")
+            elif place == pdh.ROOT.resolve():
+                located.unlinked = (work, "./ticket.sh restore")
+            else:
+                located.work, located.elsewhere = work, place
+            return located
     else:
         target = (pdh.ROOT / ticket_dir).resolve()
         if not target.is_dir():
@@ -93,7 +187,51 @@ def find_ticket(ticket_dir, candidates=None):
         raise Failed("bad-ticket-dir", f"{target} はこのリポジトリの中に無い") from None
     if work == ".":
         raise Failed("bad-ticket-dir", "チケットのディレクトリを指定する")
-    return work
+    located.work = work
+    return located
+
+
+def unlocated(located, prefix):
+    """Print why no ticket of this checkout is examined, and return the exit code; None when one is."""
+    count = len(located.candidates)
+    if located.unlinked:
+        work, command = located.unlinked
+        print(f"{prefix}: ticket={Path(work).name} step=none waiting=agent" + (" did=none" if prefix == "pdh-next" else ""))
+        print(f"missing: 作業中のチケット {work} の worktree と current-ticket のリンク（started_at はあるが、"
+              "このリポジトリの worktree のどれにもリンクが無い）")
+        print(f"next: {command} で worktree とリンクを戻し、そこで続ける")
+        return EXIT["agent"]
+    if located.work is None and count:
+        print(f"{prefix}: ticket=none step=none waiting=none candidates={count}")
+        print("missing: 調べるチケットを1つに決められない（current-ticket のリンクが無く、"
+              f"作業が始まっていて閉じていない PDH のチケットが {count} 件ある）")
+        print(f"next: python3 pdh/scripts/pdh.py {prefix.removeprefix('pdh-')} --ticket-dir <下の candidate のどれか> で、"
+              "進めるチケットを指定する。worktree= があるチケットは、その worktree で実行する")
+        for candidate in located.candidates:
+            print(f"candidate: {candidate}")
+        return SEVERAL_TICKETS
+    if located.work is None:
+        print(f"{prefix}: ticket=none step=none waiting=none")
+        print("missing: 作業中のチケット（current-ticket のリンクが無く、AC か progress.md のある "
+              "`./ticket.sh start` の前のチケットも、start 済みで閉じていないチケットも tickets/ に無い）")
+        print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")
+        return NO_TICKET
+    return None
+
+
+def elsewhere(located, command, arguments):
+    """Run the same command in the worktree that holds the started ticket, and pass its answer on."""
+    script = located.elsewhere / pdh.SCRIPTS / "pdh.py"
+    if not script.is_file():
+        raise Failed("bad-ticket-dir", f"{located.elsewhere} に {pdh.SCRIPTS}/pdh.py が無い")
+    result = subprocess.run([sys.executable, "-B", str(script), command, *arguments], cwd=located.elsewhere,
+                            check=False, capture_output=True, text=True,
+                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    sys.stdout.write(result.stdout)
+    sys.stderr.write(result.stderr)
+    print(f"note: この checkout に current-ticket のリンクが無いので、{located.work} を start した worktree "
+          f"{located.elsewhere} で {command} を実行した。next: のコマンドと記録の編集は、その worktree で行う")
+    return result.returncode
 
 
 def progress_lines(work, head):
@@ -108,20 +246,23 @@ def labelled(lines, label):
             for line in lines if re.match(rf"^-\s+{label}(?:\s*\||\s*$)", line)]
 
 
-def initial_agreement(lines):
+def initial_agreement(work, head, lines):
     """Decide whether the committed record carries a human's answer.
 
-    This is the only place that reads the shape of the 初回合意 line, so that the
-    treatment of agreements recorded before the answer field existed can be changed here.
-    Returns (state, sha) where state is none, malformed, unanswered or answered.
+    Returns (state, sha) where state is none, malformed, unanswered or answered. Whether an
+    agreement needs the answer field at all is the gate's rule (`pdh.check_first_agreement`):
+    one made before the gate had the field passes in the form of its time.
     """
     records = labelled(lines, "初回合意")
     if not records:
         return "none", None
     if len(records) != 1 or len(records[0]) < 2 or not pdh.SHA.fullmatch(records[0][1]):
         return "malformed", None
-    answered = len(records[0]) >= 3 and all(records[0][2:])
-    return ("answered" if answered else "unanswered"), records[0][1]
+    try:
+        pdh.check_first_agreement(work, records[0][1], head)
+    except pdh.GateError:
+        return "unanswered", records[0][1]
+    return "answered", records[0][1]
 
 
 def evidence_entries(path):
@@ -190,8 +331,12 @@ def held_twice(work, agreement, progress):
                    for fields in labelled(progress, "独立検収再開"))
 
 
-def inspect(work, notes):
-    """Walk the flow in order and raise Unmet at the first missing record."""
+def inspect(work, notes, context=None):
+    """Walk the flow in order and raise Unmet at the first missing record.
+
+    `context` receives what was established on the way (head, agreed, agreement, allowed).
+    """
+    context = {} if context is None else context
     directory = pdh.ROOT / work
     try:
         head = pdh.git("rev-parse", "HEAD").decode().strip()
@@ -207,6 +352,7 @@ def inspect(work, notes):
     if dirty:
         notes.append("commit されていない変更は数えない: " + ", ".join(sorted(dirty)))
     progress = progress_lines(work, head)
+    context.update(head=head, progress=progress)
 
     # PDH-agree-scope
     step = "PDH-agree-scope"
@@ -215,16 +361,19 @@ def inspect(work, notes):
         if not scope_path.is_file():
             raise pdh.GateError(f"{work}/scope.md が無い")
         scope = pdh.read_scope(scope_path)
-        if not pdh.git("ls-tree", "--name-only", head, "--", f"{work}/scope.md"):
+        if not pdh.git("ls-tree", "--name-only", head, "--", f"{work}/scope.md") or not any(
+                line.startswith("- ") for line in pdh.git("show", f"{head}:{work}/scope.md").decode("utf-8").splitlines()):
             raise pdh.GateError(f"{work}/scope.md が commit されていない")
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"scope.md の AC の行（{one_line(error)}）",
-                    f"{work}/scope.md に AC を1条件1行の `- 条件` で書いて commit する") from None
-    state, agreed = initial_agreement(progress)
+                    f"{work}/scope.md に AC を1条件1行の `- 条件` で書いて commit する", "scope") from None
+    state, agreed = initial_agreement(work, head, progress)
     if state == "malformed":
         raise Unmet(step, "agent", f"`{INITIAL}` の形の行が1つだけあること",
-                    f"{work}/progress.md の 初回合意 の行を1つにし、完全な commit SHA を書いて commit する")
+                    f"{work}/progress.md の 初回合意 の行を1つにし、完全な commit SHA を書いて commit する",
+                    "agreement-shape")
     agreement = agreed or head
+    context.update(scope=scope, agreed=agreed)
     try:
         if agreed:
             pdh.ancestor(agreed, head)
@@ -240,21 +389,23 @@ def inspect(work, notes):
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認・AC通読（{one_line(error)}）",
                     "AC ごとの `AC確認` の行と `AC通読` の行を progress.md に書いて commit する。"
-                    "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する") from None
+                    "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
+                    "ac-records") from None
+    context.update(agreement=agreement)
     if state != "answered":
         missing = ("初回合意の記録が無い" if state == "none" else "初回合意に人の明示回答の欄が無いか空")
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
-                    "人間（依頼者）に AC の全文を見せて返事を求める。返事を受けたら "
-                    f"`{INITIAL}` を {work}/progress.md に記録して commit する")
+                    "人間（依頼者）に、誰が何をできるようになるか・AC の全文・今回やらないこと・"
+                    "確かめられなかった前提を見せて返事を求める。返事を受けたら "
+                    f"`{INITIAL}` を {work}/progress.md に記録して commit する", "human-agreement")
     notes.append("初回合意の人の明示回答を書くのは agent なので、この記録は人が承認した証明にはならない")
-    commands = f"{work} {agreed}"
 
     # PDH-plan-tests
     checklist = directory / "checklist.md"
     items = checklist.read_text(encoding="utf-8").splitlines() if checklist.is_file() else []
     if not any(re.match(r"^- \[[ x-]\] \s*\S", line) for line in items):
         raise Unmet("PDH-plan-tests", "agent", "checklist.md の試す操作の行",
-                    f"{work}/checklist.md に、試す操作と照合する事実を `- [ ]` で書く")
+                    f"{work}/checklist.md に、試す操作と照合する事実を `- [ ]` で書く", "checklist")
 
     # PDH-implement-change
     try:
@@ -266,14 +417,16 @@ def inspect(work, notes):
         criteria, sections = evidence_entries(directory / "evidence.md")
     except pdh.GateError as error:
         raise Unmet("PDH-verify-behavior", "agent", f"読める形の記録（{one_line(error)}）",
-                    "上の理由を直して commit する") from None
+                    "上の理由を直して commit する", "records") from None
+    context.update(allowed=allowed)
     if not product:
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
-                    "製品と試験を変更して commit する")
+                    "製品と試験を変更して commit する",
+                    "product")
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
 
-    def section_record(name, step, action):
+    def section_record(name, step, action, key):
         entries = sections.get(name)
         if entries is None and name == "差分レビュー" and not review_required:
             return
@@ -283,13 +436,13 @@ def inspect(work, notes):
             pdh.check_counterexample(*entries[0], head, observed, agreement, coverage, pdh.SECTIONS[name])
         except pdh.GateError as error:
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
-                        action) from None
+                        action, key) from None
 
     # PDH-review-change
     section_record("差分レビュー", "PDH-review-change",
                    "会話を引き継がない読み手に差分を読ませ、evidence.md の `## 差分レビュー` に "
                    f"`- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する。"
-                   "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る")
+                   "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る", "diff-review")
 
     # PDH-verify-behavior
     step = "PDH-verify-behavior"
@@ -302,7 +455,7 @@ def inspect(work, notes):
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で観察した AC ごとの証拠（{one_line(error)}）",
                     "今の版で AC を確かめ、evidence.md に "
-                    "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する") from None
+                    "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する", "evidence") from None
     for name in ("verify-checklist.sh", "verify-coverage.sh"):
         if name == "verify-coverage.sh" and not coverage:
             continue
@@ -310,14 +463,14 @@ def inspect(work, notes):
         if stopped:
             raise Unmet(step, "agent", f"{name} が通る記録（{stopped}）",
                         "checklist.md の各行を `[x]` か `[-]` にして根拠を書き、"
-                        "tests/coverage.tsv と結果を対応付けて commit する")
+                        "tests/coverage.tsv と結果を対応付けて commit する", "checks")
 
     # PDH-review-counterexample
     section_record("反例確認", "PDH-review-counterexample",
                    "会話を引き継がない読み手が選んだ反例を試し、evidence.md の `## 反例確認` に "
                    f"`- {pdh.SECTIONS['反例確認']}` を1行書いて commit する。"
                    "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、"
-                   "`未確認` は PDH-verify-behavior に戻る")
+                   "`未確認` は PDH-verify-behavior に戻る", "counterexample")
 
     # PDH-check-readiness
     step = "PDH-check-readiness"
@@ -330,17 +483,19 @@ def inspect(work, notes):
                            ticket_tests=tests)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
-                    f"python3 {pdh.SCRIPTS}/pdh.py test {commands} を実行し、suite-pass を commit する") from None
+                    f"python3 {pdh.SCRIPTS}/pdh.py test {work} {agreed} を実行し、suite-pass を commit する",
+                    "suite") from None
     stopped = run_ready(work, agreed)
     if stopped:
         if held_twice(work, agreement, progress):
             raise Unmet(step, "human", f"再確認でも保留になった検収（{stopped}）",
                         "未解決の AC と証拠を人間（依頼者）に戻す。同じ AC のまま再開すると人が明示したら "
-                        "`- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を progress.md に記録する")
+                        "`- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を progress.md に記録する",
+                        "held-twice")
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     "上の理由を担当するステップに戻って直す。判定が無ければ "
                     f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision で資料を確かめて判定を取り、"
-                    f"commit して python3 {pdh.SCRIPTS}/pdh.py ready {commands} を実行する")
+                    f"commit して python3 {pdh.SCRIPTS}/pdh.py ready {work} {agreed} を実行する", "ready")
 
     # PDH-close-ticket
     step = "PDH-close-ticket"
@@ -348,16 +503,17 @@ def inspect(work, notes):
               f"`{APPROVAL}` を {work}/progress.md に記録して commit する")
     approvals = [fields for fields in labelled(progress, "完了承認") if len(fields) >= 3 and all(fields[1:])]
     if not approvals:
-        raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking)
+        raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
     if pdh.SHA.fullmatch(approved):
         try:
             pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
         except pdh.GateError as error:
             raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
-                        asking) from None
+                        asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
-    return step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close"
+    raise Unmet(step, "agent", "なし（調べた記録はすべてある。チケットはまだ閉じられていない）", "./ticket.sh close",
+                "close")
 
 
 def recorded_workers(work, notes):
@@ -400,37 +556,38 @@ def recorded_workers(work, notes):
     return None
 
 
+def examine(located, notes, context=None):
+    """What the ticket's own records say, then what its workers say: (unmet, worker turn or None)."""
+    try:
+        inspect(located.work, notes, context)
+        raise AssertionError("inspect always names what comes next")
+    except Unmet as found:
+        unmet = found
+    if located.before_start and unmet.key not in ("scope", "agreement-shape", "ac-records", "human-agreement"):
+        name = Path(located.work).name
+        unmet = Unmet(unmet.step, "agent", f"作業用の worktree（初回合意の記録はあるが、{name} は start されていない）",
+                      f"./ticket.sh start {name} で worktree に移り、そこで続ける", "start")
+    return unmet, recorded_workers(located.work, notes)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py status", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR",
                         help="ticket directory, absolute or relative to the repository root; "
                              "defaults to the target of current-ticket")
     args = parser.parse_args(argv)
-    name, notes, candidates = "none", [], []
+    name = "none"
     try:
-        work = find_ticket(args.ticket_dir, candidates)
-        if work is None and candidates:
-            print(f"pdh-status: ticket=none step=none waiting=none candidates={len(candidates)}")
-            print("missing: 調べるチケットを1つに決められない（current-ticket のリンクが無く、"
-                  f"`./ticket.sh start` の前の PDH のチケットが {len(candidates)} 件ある）")
-            print("next: python3 pdh/scripts/pdh.py status --ticket-dir <下の candidate のどれか> で、進めるチケットを指定する")
-            for candidate in candidates:
-                print(f"candidate: {candidate}")
-            return SEVERAL_TICKETS
-        if work is None:
-            print("pdh-status: ticket=none step=none waiting=none")
-            print("missing: 作業中のチケット（current-ticket のリンクが無く、"
-                  "`./ticket.sh start` の前の PDH のチケットも tickets/ に無い）")
-            print("next: ./ticket.sh start <名前> で作業中にするか、--ticket-dir tickets/<名前> を渡す")
-            return NO_TICKET
-        name = Path(work).name
-        if candidates:
-            notes.append(f"current-ticket のリンクが無いので、`./ticket.sh start` の前のチケット {work} を調べた")
-        try:
-            step, waiting, missing, action = inspect(work, notes)
-        except Unmet as unmet:
-            step, waiting, missing, action = unmet.step, unmet.waiting, unmet.missing, unmet.action
-        first = recorded_workers(work, notes)
+        located = locate(args.ticket_dir)
+        code = unlocated(located, "pdh-status")
+        if code is not None:
+            return code
+        name = Path(located.work).name
+        if located.elsewhere:
+            return elsewhere(located, "status", [])
+        notes = located.notes
+        unmet, first = examine(located, notes)
+        step, waiting, missing, action = unmet.step, unmet.waiting, unmet.missing, unmet.action
         if first:
             waiting, missing, action = first
     except Failed as failed:
