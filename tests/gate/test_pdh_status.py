@@ -815,6 +815,7 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertEqual([worker["kind"] for worker in self.workers()], ["diff-full"] * 3)
         output = self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=write-record")
+        self.assertIn("`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る", output)
         self.assertIn("記録に review-3", output)
 
     def test_implementation_needs_a_request_and_is_started_once(self):
@@ -954,6 +955,8 @@ class NextTest(Fixture):
             self.assertIn(expected, prompt)
         self.assertNotIn("一覧に期待した結果が表示された", prompt)
         output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
+        # Where each verdict sends the work back is said when the result is read.
+        self.assertIn("`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、`未確認` は PDH-verify-behavior に戻る", output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
         self.assertEqual(len(self.workers()), 1)
 
