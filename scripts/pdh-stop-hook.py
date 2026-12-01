@@ -227,6 +227,7 @@ def decide(event):
         title = "止まる前に、人に聞くことを書いてください"
         advice = ("次は人の番ですが、この返答には閉じていない `<request>` がありません。"
                   "上の `next:` が求める人の返事を、`<request id=\"Q1\">` と `</request>` で囲んで聞いてから止まってください。"
+                  "本文の先頭にも `Q1. ` と番号を書きます。返事を受けたら `<request-close id=\"…\">` で閉じ、受け取った返事を1行書きます。"
                   "すでに聞いて返事を待っているなら、同じ依頼をもう一度書いてください。")
     elif code == WORKER_WAIT:
         # 7. Waiting for a worker is limited by time, not by the count.
