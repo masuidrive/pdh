@@ -1,15 +1,20 @@
 """Remove one record at a time from a ticket and see which step and whose turn status reports."""
 
 import fcntl
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import signal
 import tempfile
+import time
 import unittest
 from pathlib import Path
+
+from test_pdh_worker import CLAUDE, CODEX
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +53,7 @@ class Fixture(unittest.TestCase):
         self.git("config", "user.email", "pdh@example.invalid")
         self.git("config", "commit.gpgsign", "false")
         for name in ("pdh/scripts/pdh.py", "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py",
-                     "pdh/scripts/pdh-stop-hook.py",
+                     "pdh/scripts/pdh_next.py", "pdh/scripts/spawn-worker.sh", "pdh/scripts/pdh-stop-hook.py",
                      "pdh/scripts/pdh_decision.py",
                      "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh-prose.txt",
                      "pdh/scripts/check_ticket_name.py", "pdh/checks/ticket-name.sh",
@@ -254,7 +259,7 @@ class StatusTest(Fixture):
     def test_no_suite_pass(self):
         self.build("suite")
         output = self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
-        self.assertIn(f"pdh.py test {WORK} {self.agreed}", output)
+        self.assertIn("next: python3 pdh/scripts/pdh.py next で全体試験を実行し", output)
 
     def test_no_decision(self):
         self.build("decision")
@@ -536,6 +541,259 @@ class StatusTest(Fixture):
         output = self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
         self.assertIn(f"commit されていない変更は数えない: {WORK}/progress.md", output)
         self.assertEqual(snapshot(), before)
+
+
+class NextTest(Fixture):
+    """What `pdh.py next` starts at each step and where it stops. The two CLIs are stand-ins."""
+
+    def setUp(self):
+        super().setUp()
+        self.fake = self.repo.parent / f"{self.repo.name}-fake"
+        (self.fake / "bin").mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, self.fake, ignore_errors=True)
+        for name, body in (("claude", CLAUDE), ("codex", CODEX)):
+            (self.fake / "bin" / name).write_text(body, encoding="utf-8")
+            (self.fake / "bin" / name).chmod(0o755)
+        self.addCleanup(self.stop_workers)
+
+    def environment(self, mode="ok", **extra):
+        environment = {"PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
+                       "FAKE_MODE": mode, "CLAUDECODE": "1", "CODEX_THREAD_ID": "", "PDH_PM_ENGINE": "", **extra}
+        return environment
+
+    def next(self, *args, mode="ok", **extra):
+        result = self.pdh("next", *args, env=self.environment(mode, **extra))
+        return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
+
+    def advance(self, code, first, *args, **options):
+        returncode, lines, output = self.next(*args, **options)
+        self.assertEqual(lines[0], f"pdh-next: ticket={NAME} {first}", output)
+        self.assertEqual(returncode, code, output)
+        self.assertEqual(len([line for line in lines if line.startswith("report: ")]), 1, output)
+        self.assertTrue(any("ステップが済んだとは言わない" in line for line in lines if line.startswith("note: ")), output)
+        return output
+
+    def workers(self, record=f"{WORK}/workers.json"):
+        path = self.repo / record
+        return json.loads(path.read_text(encoding="utf-8"))["workers"] if path.exists() else []
+
+    def receive(self, name):
+        """Let the worker end and have `worker wait` record how it ended."""
+        run = self.repo / next(worker["dir"] for worker in self.workers() if worker["name"] == name)
+        deadline = time.monotonic() + 15
+        while not (run / "rc.txt").exists():
+            self.assertLess(time.monotonic(), deadline, f"{name} did not end")
+            time.sleep(0.05)
+        waited = self.pdh("worker", "wait", name, "--seconds", "0", env=self.environment())
+        self.assertEqual(waited.returncode, 0, waited.stdout + waited.stderr)
+        return (run / "prompt.md").read_text(encoding="utf-8")
+
+    def stop_workers(self):
+        for record in self.repo.glob("tickets/*/workers.json"):
+            for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
+                run = self.repo / worker["dir"]
+                for file in ("pid.txt", "child-pid.txt"):
+                    if not (run / "rc.txt").exists() and (run / file).exists():
+                        try:
+                            os.kill(int((run / file).read_text().strip()), signal.SIGKILL)
+                        except (ProcessLookupError, ValueError):
+                            pass
+
+    def test_agreement_gets_one_reader_and_then_waits_for_the_human(self):
+        self.ticket()
+        self.write(f"{WORK}/scope.md", f"## 独立検収\n\n- {CRITERION}\n")
+        self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
+        self.write("request.md", "一覧を直してほしい。\n")
+        self.commit("Write the AC")
+        output = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=needs-pm next=none")
+        self.assertIn(f"行が無い AC: {CRITERION}", output)
+        self.assertEqual(self.workers(), [])
+        self.write(f"{WORK}/progress.md", f"- AC確認 | {CRITERION} | 一覧の画面と保存の処理 | 表示できる\n")
+        head = self.commit("Check the AC against the product")
+        wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
+        output = self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}")
+        worker, = self.workers()
+        self.assertEqual({key: worker[key] for key in ("name", "role", "engine", "kind", "ticket", "commit", "source")},
+                         {"name": "ac-read-1", "role": "ac-read", "engine": "claude", "kind": "ac-read", "ticket": WORK,
+                          "commit": head, "source": "next"})
+        self.assertIn(f"commit {head} で起こした", output)
+        self.assertIn(f"sha256={worker['request_sha256']}", output)
+        # While it runs or its result waits, nothing else is started.
+        output = self.advance(AGENT, f"step=PDH-agree-scope did=none waiting=agent reason=result-unreceived next={wait}")
+        prompt = self.receive("ac-read-1")
+        self.assertEqual(hashlib.sha256(prompt.split("\n\n", 1)[1].encode()).hexdigest(), worker["request_sha256"])
+        self.assertIn("# Brief", prompt)
+        self.assertIn(f"- {CRITERION}", prompt)
+        self.assertIn("会話を引き継いでいない読み手", prompt)
+        # Neither how to build it nor the PM's own check of the AC reaches the reader.
+        self.assertNotIn("一覧の画面と保存の処理", prompt)
+        output = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=none")
+        self.assertIn(f"結果は {WORK}/tmp/workers/ac-read-1/result.md", output)
+        self.assertEqual(len(self.workers()), 1)
+        # Another way of proceeding is asked for once, with the request as the human wrote it.
+        output = self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
+                                      "next=python3 pdh/scripts/pdh.py worker wait alternatives-1",
+                              "--alternatives", "request.md")
+        self.assertEqual(self.workers()[-1]["engine"], "codex")
+        self.assertIn("## 依頼の原文\n\n一覧を直してほしい。", self.receive("alternatives-1"))
+        self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=none",
+                     "--alternatives", "request.md")
+        self.write(f"{WORK}/progress.md", "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n", append=True)
+        agreed = self.commit("Record the reading")
+        output = self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=needs-human next=none")
+        self.assertIn("今回やらないこと", output)
+        # No implementation before the human's answer, through `next` or through the entry itself.
+        self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=out-of-order next=none",
+                     "--request", "request.md")
+        refused = self.pdh("worker", "start", "implement", "request.md", env=self.environment())
+        self.assertEqual(refused.returncode, 77, refused.stdout + refused.stderr)
+        self.assertEqual(len(self.workers()), 2)
+        self.write(f"{WORK}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n", append=True)
+        self.commit("Record the agreement")
+        self.advance(AGENT, f"step=PDH-plan-tests did=none waiting=agent reason=needs-start next=./ticket.sh start {NAME}")
+        self.advance(AGENT, f"step=PDH-plan-tests did=none waiting=agent reason=out-of-order next=none",
+                     "--request", "request.md")
+
+    def test_implementation_needs_a_request_and_is_started_once(self):
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        output = self.advance(AGENT, "step=PDH-implement-change did=none waiting=agent reason=needs-request next=none")
+        self.assertIn("--request <依頼ファイル>", output)
+        wait = "python3 pdh/scripts/pdh.py worker wait implement-1"
+        self.advance(WORKER, f"step=PDH-implement-change did=started-worker waiting=worker next={wait}",
+                     "--request", request, mode="sleep")
+        worker, = self.workers()
+        self.assertEqual((worker["role"], worker["engine"], worker["kind"], worker["request"]),
+                         ("implement", "codex", "implement", request))
+        # The same work is not started twice, by `next` or by the entry.
+        self.advance(WORKER, f"step=PDH-implement-change did=none waiting=worker reason=worker-running next={wait}",
+                     "--request", request)
+        again = self.pdh("worker", "start", "implement", request, env=self.environment())
+        self.assertEqual(again.returncode, 75, again.stdout + again.stderr)
+        self.assertEqual(len(self.workers()), 1)
+        reason = self.stop()
+        self.assertIn("waiting=worker", reason)
+        self.assertIn(f"next: {wait}", reason)
+
+    def test_whole_diff_is_read_once_and_then_only_the_fix(self):
+        self.build("review", "suite", "decision", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait review-"
+        head = self.git("rev-parse", "HEAD")
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
+        self.assertIn(f"差分の起点は {self.agreed}", output)
+        prompt = self.receive("review-1")
+        worker, = self.workers()
+        self.assertEqual((worker["kind"], worker["base"], worker["commit"], worker["engine"]),
+                         ("diff-full", self.agreed, head, "claude"))
+        for expected in ("# Brief", f"- {CRITERION}", "# 現在の制約", "-before\n+after", "失敗を成功として通してしまう分岐"):
+            self.assertIn(expected, prompt)
+        # What the implementer observed and the test results are not given.
+        self.assertNotIn("一覧に期待した結果が表示された", prompt)
+        self.assertNotIn("名前が一致した", prompt)
+        # The whole diff was read at this product: the PM reads the result, and no second reader starts.
+        output = self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=none")
+        self.assertIn("差分の全体を読むのは1回", output)
+        self.assertEqual(len(self.workers()), 1)
+        self.write("app.txt", "fixed\n")
+        fixed = self.commit("Fix what the reader found")
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2")
+        self.assertIn(f"{head} からの修正の差分だけを渡した", output)
+        prompt = self.receive("review-2")
+        self.assertEqual([(worker["kind"], worker["base"], worker["commit"]) for worker in self.workers()],
+                         [("diff-full", self.agreed, head), ("diff-fix", head, fixed)])
+        self.assertIn("-after\n+fixed", prompt)
+        self.assertNotIn("-before", prompt)
+        self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=none")
+        # The record is the PM's to write; with it the next record that is missing comes up.
+        self.evidence((), fixed)
+        self.commit("Record the review")
+        self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                            f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+
+    def test_counterexample_is_looked_for_once(self):
+        self.build("counterexample", "suite", "decision", "approval")
+        output = self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
+                                      "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        prompt = self.receive("review-1")
+        self.assertEqual(self.workers()[0]["kind"], "counterexample")
+        for expected in ("試す場面を1つ", "-before\n+after", f"{WORK}/tests/", "外部のサービスと本番のデータには触れません"):
+            self.assertIn(expected, prompt)
+        self.assertNotIn("一覧に期待した結果が表示された", prompt)
+        output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=none")
+        self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
+        self.assertEqual(len(self.workers()), 1)
+
+    def test_suite_runs_and_the_packet_is_built_but_not_sent(self):
+        self.build("suite", "decision", "approval")
+        head = self.git("rev-parse", "HEAD")
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=none",
+                              PDH_FIXTURE_SUITE="1")
+        self.assertIn(f"commit {head} で pdh.py test を実行し、exit 1 で止まった", output)
+        self.assertIn("note: test: pdh: scripts/test-all.sh failed", output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+        commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
+        output = self.advance(AGENT, f"step=PDH-check-readiness did=ran-test waiting=agent next={commit}")
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+        self.assertIn(f"commit {head} で pdh.py test を実行し、exit 0 で終わった", output)
+        self.commit("Record suite-pass")
+        returncode, lines, output = self.next(OPENAI_API_KEY="")
+        self.assertRegex(lines[0], rf"^pdh-next: ticket={NAME} step=PDH-check-readiness did=built-packet waiting=agent "
+                                   r"reason=needs-send next=bash pdh/scripts/pdh-ticket-ready\.sh decision --send [0-9a-f]{64}$")
+        self.assertEqual(returncode, AGENT, output)
+        self.assertIn("送信はしていない", output)
+        self.assertIn("OPENAI_API_KEY が要る（今は設定されていない）", output)
+        packet = json.loads((self.repo / WORK / "tmp/next-decision-packet.json").read_text(encoding="utf-8"))
+        self.assertEqual(packet["ticket"], WORK)
+        # Nothing was sent: the stand-in for the API would have left a judgment.
+        self.assertFalse((self.repo / WORK / "decision.json").exists())
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertTrue(self.judge())
+        output = self.advance(HUMAN, "step=PDH-close-ticket did=none waiting=human reason=needs-human next=none")
+        self.assertIn("完了の承認", output)
+        self.write(f"{WORK}/progress.md", f"- 完了承認 | {self.git('rev-parse', 'HEAD')} | Q2=1 閉じてよい\n", append=True)
+        self.commit("Record the approval")
+        self.advance(AGENT, "step=PDH-close-ticket did=none waiting=agent reason=ready-to-close next=./ticket.sh close")
+
+    def test_requests_that_cannot_be_carried_out_name_the_reason(self):
+        self.build("review", "suite", "decision", "approval")
+        for arguments, environment, first in (
+                (("--request", "absent.md"), {}, "step=none did=none waiting=none error=no-request"),
+                ((), {"PATH": "/usr/bin:/bin"}, "step=PDH-review-change did=none waiting=none error=no-cli"),
+                ((), {"CLAUDECODE": ""}, "step=PDH-review-change did=none waiting=none error=config")):
+            with self.subTest(first=first):
+                result = self.pdh("next", *arguments, env={**self.environment(), **environment})
+                lines = result.stdout.splitlines()
+                self.assertEqual((result.returncode, lines[0]), (FAILED, f"pdh-next: ticket={'none' if arguments else NAME} {first}"),
+                                 result.stdout + result.stderr)
+                self.assertTrue(lines[1].startswith("detail: "), result.stdout)
+                self.assertIn("実行できなかった", lines[2])
+        self.assertEqual(self.workers(), [])
+        (self.repo / "current-ticket").unlink()
+        returncode, lines, output = self.next()
+        self.assertEqual((returncode, lines[0]), (NO_TICKET, "pdh-next: ticket=none step=none waiting=none"), output)
+
+    def test_next_from_the_original_checkout_runs_in_the_worktree(self):
+        self.build("product", link=False)
+        self.ticket(started='"2026-12-01T01:00:00Z"')
+        self.git("add", ".")
+        self.git("commit", "-qm", f"[start] features/{NAME}")
+        place = self.repo.parent / f"{self.repo.name}-wt"
+        self.addCleanup(shutil.rmtree, place, ignore_errors=True)
+        self.git("worktree", "add", "-q", "-b", f"features/{NAME}", str(place))
+        (place / "current-ticket").symlink_to(WORK)
+        self.write("request.md", "一覧の並び順を直す。\n")
+        output = self.advance(WORKER, "step=PDH-implement-change did=started-worker waiting=worker "
+                                      "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", "request.md")
+        self.assertIn(f"worktree {place} で next を実行した", output)
+        record = json.loads((place / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
+        self.assertEqual(record[0]["request"], str(self.repo / "request.md"))
+        self.assertFalse((self.repo / WORK / "workers.json").exists())
+        deadline = time.monotonic() + 15
+        while not (place / record[0]["dir"] / "rc.txt").exists():
+            self.assertLess(time.monotonic(), deadline, "the worker did not end")
+            time.sleep(0.05)
+        self.assertEqual((self.fake / "codex.cwd").read_text().strip(), str(place))
 
 
 if __name__ == "__main__":

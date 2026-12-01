@@ -441,6 +441,10 @@ def main():
         sys.dont_write_bytecode = True
         import pdh_status
         return pdh_status.main(sys.argv[2:])
+    if sys.argv[1:2] == ["next"]:
+        sys.dont_write_bytecode = True
+        import pdh_next
+        return pdh_next.main(sys.argv[2:])
     if sys.argv[1:2] == ["worker"]:
         sys.dont_write_bytecode = True
         import pdh_worker

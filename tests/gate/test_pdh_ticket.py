@@ -47,7 +47,7 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
         self.run_command(base, "git", "config", "commit.gpgsign", "false")
         for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py",
-                     "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py",
+                     "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py",
                      "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_decision.py", "pdh/scripts/pdh_coverage.py",
                      "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh-prose.txt",
                      "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
@@ -97,6 +97,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertEqual(code, 0, shown)
             self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent\n", shown)
             self.assertIn(f"next: ./ticket.sh start {TICKET} ", shown)
+            self.assertIn(f"reason=needs-start next=./ticket.sh start {TICKET}\n", self.status(base, "next")[1])
 
             self.assertIn("feature worktree", self.run_command(
                 base, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", success=False))

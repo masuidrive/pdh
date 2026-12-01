@@ -20,6 +20,7 @@ EXIT = {"agent": 0, "human": 10, "worker": 11}
 NO_TICKET = 12
 SEVERAL_TICKETS = 13
 WORKER = "python3 pdh/scripts/pdh.py worker"
+NEXT = "python3 pdh/scripts/pdh.py next"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
@@ -388,7 +389,8 @@ def inspect(work, notes, context=None):
         pdh.check_ac_confirmations(work, agreed or head, agreement)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認・AC通読（{one_line(error)}）",
-                    "AC ごとの `AC確認` の行と `AC通読` の行を progress.md に書いて commit する。"
+                    "AC ごとの `AC確認` の行を progress.md に書いて commit する。`AC通読` の読み手は "
+                    f"{NEXT} が起こす。"
                     "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
                     "ac-records") from None
     context.update(agreement=agreement)
@@ -421,7 +423,7 @@ def inspect(work, notes, context=None):
     context.update(allowed=allowed)
     if not product:
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
-                    "製品と試験を変更して commit する",
+                    f"製品と試験を変更して commit する。実装を worker に任せるなら {NEXT} --request <依頼ファイル>",
                     "product")
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
@@ -440,8 +442,8 @@ def inspect(work, notes, context=None):
 
     # PDH-review-change
     section_record("差分レビュー", "PDH-review-change",
-                   "会話を引き継がない読み手に差分を読ませ、evidence.md の `## 差分レビュー` に "
-                   f"`- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する。"
+                   f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
+                   f"`## 差分レビュー` に `- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する。"
                    "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る", "diff-review")
 
     # PDH-verify-behavior
@@ -467,8 +469,8 @@ def inspect(work, notes, context=None):
 
     # PDH-review-counterexample
     section_record("反例確認", "PDH-review-counterexample",
-                   "会話を引き継がない読み手が選んだ反例を試し、evidence.md の `## 反例確認` に "
-                   f"`- {pdh.SECTIONS['反例確認']}` を1行書いて commit する。"
+                   f"{NEXT} で、会話を引き継がない読み手に反例を選ばせる。選ばれた反例を試し、evidence.md の "
+                   f"`## 反例確認` に `- {pdh.SECTIONS['反例確認']}` を1行書いて commit する。"
                    "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、"
                    "`未確認` は PDH-verify-behavior に戻る", "counterexample")
 
@@ -483,8 +485,7 @@ def inspect(work, notes, context=None):
                            ticket_tests=tests)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
-                    f"python3 {pdh.SCRIPTS}/pdh.py test {work} {agreed} を実行し、suite-pass を commit する",
-                    "suite") from None
+                    f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
     stopped = run_ready(work, agreed)
     if stopped:
         if held_twice(work, agreement, progress):
@@ -493,9 +494,8 @@ def inspect(work, notes, context=None):
                         "`- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を progress.md に記録する",
                         "held-twice")
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
-                    "上の理由を担当するステップに戻って直す。判定が無ければ "
-                    f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision で資料を確かめて判定を取り、"
-                    f"commit して python3 {pdh.SCRIPTS}/pdh.py ready {work} {agreed} を実行する", "ready")
+                    f"上の理由を担当するステップに戻って直す。判定が無ければ {NEXT} で検収の資料を作り、"
+                    f"表示された `--send` のコマンドで判定を取って commit する", "ready")
 
     # PDH-close-ticket
     step = "PDH-close-ticket"

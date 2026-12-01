@@ -74,7 +74,7 @@ class WorkerTest(unittest.TestCase):
         self.fake = self.repo.parent / "fake"
         (self.repo / "pdh/scripts").mkdir(parents=True)
         (self.fake / "bin").mkdir(parents=True)
-        for name in ("pdh.py", "pdh_worker.py", "spawn-worker.sh"):
+        for name in ("pdh.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
             shutil.copyfile(SCRIPTS / name, self.repo / "pdh/scripts" / name)
         for name, body in (("claude", CLAUDE), ("codex", CODEX)):
             (self.fake / "bin" / name).write_text(body, encoding="utf-8")
@@ -84,6 +84,8 @@ class WorkerTest(unittest.TestCase):
         self.git("config", "user.email", "pdh@example.invalid")
         self.git("config", "commit.gpgsign", "false")
         self.write("request.md", REQUEST)
+        # These tests start workers outside the flow of a ticket; the order of the flow has its own test.
+        self.write(".pdh-config.json", '{"order_check": "warn"}\n')
         self.head = self.commit("Product")
         self.started = []
         self.addCleanup(self.stop_workers)
@@ -347,6 +349,55 @@ class WorkerTest(unittest.TestCase):
         other = self.start("review")
         self.finish(other)
         self.assertEqual(self.record(other, f"{TICKET}/workers.json")["dir"], ".git/pdh-workers/review-1")
+
+    def test_implementation_is_not_started_before_the_human_agreed(self):
+        (self.repo / ".pdh-config.json").unlink()
+        self.commit("Refuse starts that are out of order, as by default")
+        refused = self.worker("start", "implement", "request.md", code=77)
+        self.assertIn("順序を外した起動なので起こさない", refused.stderr)
+        self.assertIn("作業中のチケットを1つに決められない", refused.stderr)
+        self.assertFalse((self.repo / ".git/pdh-workers").exists())
+        # A reader has no precondition.
+        self.finish(self.start("review"))
+        self.write(f"{TICKET}/ticket.md", "# Sample\n")
+        self.write(f"{TICKET}/scope.md", "- 利用者が結果を確認できる\n")
+        self.write("tickets/.gitignore", "*/tmp/\n")
+        os.symlink(TICKET, self.repo / "current-ticket")
+        self.write(".gitignore", "/current-ticket\n")
+        agreed = self.commit("Agree on the scope")
+        for line, reason in (("", "人の返事つきの"), (f"- 初回合意 | {agreed}\n", "人の返事つきの"),
+                             (f"- 初回合意 | {agreed} | \n", "人の返事つきの")):
+            with self.subTest(line=line):
+                self.write(f"{TICKET}/progress.md", line)
+                self.commit("Record no answer")
+                refused = self.worker("start", "implement", "request.md", code=77)
+                self.assertIn(reason, refused.stderr)
+                self.assertFalse((self.repo / TICKET / "workers.json").exists())
+        # The product can choose to be told only.
+        self.write(".pdh-config.json", '{"order_check": "warn"}\n')
+        told = self.worker("start", "implement", "request.md")
+        self.started.append("implement-1")
+        self.assertIn("note: 順序を外した起動", told.stderr)
+        self.finish("implement-1")
+        (self.repo / ".pdh-config.json").unlink()
+        self.write(f"{TICKET}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n")
+        self.commit("Record the answer")
+        self.assertEqual(self.start("implement"), "implement-2")
+        self.write(".pdh-config.json", '{"order_check": "ask"}\n')
+        self.assertIn("order_check は refuse / warn", self.worker("start", "review", "request.md", code=78).stderr)
+
+    def test_second_worker_of_a_running_role_is_not_started(self):
+        running = self.start("review", mode="sleep")
+        self.until(self.run_dir(running) / "child-pid.txt")
+        again = self.worker("start", "review", "request.md", code=75)
+        self.assertIn("同じ役割（review）の worker review-1 が走っているので、もう1つは起こさない", again.stderr)
+        self.assertIn("worker wait review-1", again.stderr)
+        self.assertEqual(len(json.loads((self.repo / ".git/pdh-workers/workers.json").read_text())["workers"]), 1)
+        # Another role is another piece of work.
+        self.finish(self.start("ac-read"))
+        os.kill(int((self.run_dir(running) / "pid.txt").read_text().strip()), signal.SIGTERM)
+        self.finish(running)
+        self.assertEqual(self.start("review"), "review-2")
 
     def test_requests_that_cannot_be_carried_out_stop_with_distinct_codes(self):
         self.assertIn("役割 'qa' は無い", self.worker("start", "qa", "request.md", code=78).stderr)
