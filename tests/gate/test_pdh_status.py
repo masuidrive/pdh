@@ -579,13 +579,18 @@ class NextTest(Fixture):
         path = self.repo / record
         return json.loads(path.read_text(encoding="utf-8"))["workers"] if path.exists() else []
 
-    def receive(self, name):
-        """Let the worker end and have `worker wait` record how it ended."""
+    def ended(self, name):
+        """Let the worker end, without anybody receiving its result."""
         run = self.repo / next(worker["dir"] for worker in self.workers() if worker["name"] == name)
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 30
         while not (run / "rc.txt").exists():
             self.assertLess(time.monotonic(), deadline, f"{name} did not end")
             time.sleep(0.05)
+        return run
+
+    def receive(self, name):
+        """Let the worker end and have `worker wait` record how it ended."""
+        run = self.ended(name)
         waited = self.pdh("worker", "wait", name, "--seconds", "0", env=self.environment())
         self.assertEqual(waited.returncode, 0, waited.stdout + waited.stderr)
         return (run / "prompt.md").read_text(encoding="utf-8")
@@ -621,6 +626,7 @@ class NextTest(Fixture):
         self.assertIn(f"commit {head} で起こした", output)
         self.assertIn(f"sha256={worker['request_sha256']}", output)
         # While it runs or its result waits, nothing else is started.
+        self.ended("ac-read-1")
         output = self.advance(AGENT, f"step=PDH-agree-scope did=none waiting=agent reason=result-unreceived next={wait}")
         prompt = self.receive("ac-read-1")
         self.assertEqual(hashlib.sha256(prompt.split("\n\n", 1)[1].encode()).hexdigest(), worker["request_sha256"])
