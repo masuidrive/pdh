@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Start a worker on the Claude or Codex CLI and report how it ended.
+
+The PM passes a role and a request file. Which engine runs the role, how the prompt
+reaches that CLI, and where its result lands are decided here.
+"""
+
+import argparse
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+
+class WorkerError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SPAWN = Path(__file__).resolve().with_name("spawn-worker.sh")
+ENTRY = "python3 pdh/scripts/pdh.py worker"
+CONFIG = ".pdh-config.json"
+CONFIG_KEYS = {"pm_engine", "workers"}
+RECORD = "workers.json"
+ENGINES = ("claude", "codex")
+# "other" is the engine the PM is not running on, "pm" is the PM's own engine.
+ENGINE_CHOICES = (*ENGINES, "pm", "other")
+# The stage releases ran the implementation on the engine the PM does not use and the
+# readers on the PM's engine, so that a reader never shares an engine with the implementer.
+ROLES = {
+    "implement": {"engine": "other", "effort": "medium"},
+    "review": {"engine": "pm", "effort": "xhigh"},
+    "ac-read": {"engine": "pm", "effort": "high"},
+    "alternatives": {"engine": "other", "effort": "medium"},
+}
+READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
+          "製品のファイルは変えません。")
+INSTRUCTIONS = {
+    "implement": "あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。",
+    "review": READER,
+    "ac-read": READER,
+    "alternatives": READER,
+}
+CLOSING = "最後のメッセージが、そのまま依頼者に渡る結果になります。したこと、確かめたこと、確かめていないことを分けて書いてください。"
+# Each CLI exports these to the commands it runs.
+PM_MARKERS = {"claude": ("CLAUDECODE",), "codex": ("CODEX_THREAD_ID",)}
+# sysexits.h: the PM can tell "call again" (75) from a request that could not be carried out.
+EX_NOINPUT, EX_UNAVAILABLE, EX_TEMPFAIL, EX_CONFIG = 66, 69, 75, 78
+STATES = {"DONE": 0, "FAILED": 1, "KILLED": 3, "EMPTY": 4, "LOST": 5, "RUNNING": EX_TEMPFAIL, "RESUMING": EX_TEMPFAIL}
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+WIDTH = 200
+
+
+def git(*args, check=True):
+    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False)
+    if result.returncode:
+        if check:
+            raise WorkerError(EX_CONFIG, f"git {args[0]} が失敗した: {result.stderr.strip()}")
+        return None
+    return result.stdout.strip()
+
+
+def load_config():
+    path = ROOT / CONFIG
+    if not path.exists():
+        return {}
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: JSON として読めない: {error}") from error
+    if not isinstance(config, dict) or set(config) - CONFIG_KEYS:
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: 使えるキーは {', '.join(sorted(CONFIG_KEYS))}")
+    if "pm_engine" in config and config["pm_engine"] not in ENGINES:
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: pm_engine は {' / '.join(ENGINES)}")
+    workers = config.get("workers", {})
+    if not isinstance(workers, dict) or set(workers) - set(ROLES):
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: workers に書ける役割は {', '.join(ROLES)}")
+    for role, entry in workers.items():
+        if not isinstance(entry, dict) or set(entry) - {"engine", "model", "effort"}:
+            raise WorkerError(EX_CONFIG, f"{CONFIG}: workers.{role} に書けるのは engine / model / effort")
+        if "engine" in entry and entry["engine"] not in ENGINE_CHOICES:
+            raise WorkerError(EX_CONFIG, f"{CONFIG}: workers.{role}.engine は {' / '.join(ENGINE_CHOICES)}")
+        for key in ("model", "effort"):
+            # Each CLI validates the value itself; this only keeps it one plain argument.
+            if key in entry and not (isinstance(entry[key], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]*", entry[key])):
+                raise WorkerError(EX_CONFIG, f"{CONFIG}: workers.{role}.{key} は空白を含まない文字列")
+    return config
+
+
+def pm_engine(explicit, config, environ):
+    """Return the PM's engine and where that answer came from."""
+    stated = (("--pm-engine", explicit), ("環境変数 PDH_PM_ENGINE", environ.get("PDH_PM_ENGINE")),
+              (f"{CONFIG} の pm_engine", config.get("pm_engine")))
+    for source, value in stated:
+        if value:
+            if value not in ENGINES:
+                raise WorkerError(EX_CONFIG, f"{source} は {' / '.join(ENGINES)} のどちらか（今の値: {value}）")
+            return value, source
+    found = {engine: [name for name in names if environ.get(name)] for engine, names in PM_MARKERS.items()}
+    present = [engine for engine, names in found.items() if names]
+    if len(present) == 1:
+        return present[0], f"環境変数 {found[present[0]][0]}"
+    markers = "、".join(f"{engine} は {' / '.join(names)}" for engine, names in PM_MARKERS.items())
+    seen = "両方ある" if present else "どちらも無い"
+    raise WorkerError(EX_CONFIG, (
+        f"PM の engine を決められない。CLI が渡す環境変数（{markers}）が{seen}。"
+        f"--pm-engine <{'|'.join(ENGINES)}>、環境変数 PDH_PM_ENGINE、{CONFIG} の pm_engine のどれかで指定する"))
+
+
+def decide(role, config, explicit, environ):
+    if role not in ROLES:
+        raise WorkerError(EX_CONFIG, f"役割 {role!r} は無い。使える役割: {', '.join(ROLES)}")
+    chosen = {**ROLES[role], "model": None, **config.get("workers", {}).get(role, {})}
+    decision = {"role": role, "model": chosen["model"], "effort": chosen["effort"], "pm_engine": None, "pm_source": None}
+    if chosen["engine"] in ENGINES and not explicit:
+        decision["engine"] = chosen["engine"]
+        return decision
+    decision["pm_engine"], decision["pm_source"] = pm_engine(explicit, config, environ)
+    if chosen["engine"] in ENGINES:
+        decision["engine"] = chosen["engine"]
+    elif chosen["engine"] == "pm":
+        decision["engine"] = decision["pm_engine"]
+    else:
+        decision["engine"] = next(engine for engine in ENGINES if engine != decision["pm_engine"])
+    return decision
+
+
+def command(decision, run):
+    """Both CLIs read the prompt from stdin and run without their sandbox."""
+    model = decision["model"]
+    if decision["engine"] == "claude":
+        # The event stream lets `wait` show progress; its last event carries the result.
+        return ["claude", "-p", "--output-format", "stream-json", "--verbose",
+                "--dangerously-skip-permissions", "--effort", decision["effort"],
+                *(["--model", model] if model else [])]
+    # `--sandbox danger-full-access` alone leaves approvals at on-request, which nobody answers here.
+    return ["codex", "exec", "--dangerously-bypass-approvals-and-sandbox",
+            "-c", f'model_reasoning_effort="{decision["effort"]}"',
+            *(["-m", model] if model else []),
+            "-o", str(run / "result.md"), "-"]
+
+
+def active_ticket():
+    link = ROOT / "current-ticket"
+    if not link.is_symlink():
+        return None
+    target = os.readlink(link).rstrip("/")
+    parts = PurePosixPath(target).parts
+    if len(parts) == 2 and parts[0] == "tickets" and (ROOT / target / "ticket.md").is_file():
+        return target
+    return None
+
+
+def places():
+    """Return the record file, the directory for run output, and the Git directory."""
+    git_dir = Path(git("rev-parse", "--absolute-git-dir"))
+    private = git_dir / "pdh-workers"
+    ticket = active_ticket()
+    if ticket is None:
+        return private / RECORD, private, git_dir
+    runs = ROOT / ticket / "tmp" / "workers"
+    # Output that Git would list as untracked stops `pdh.py test` and `ready`.
+    ignored = git("check-ignore", "-q", "--", str(runs / "probe"), check=False) is not None
+    return ROOT / ticket / RECORD, runs if ignored else private, git_dir
+
+
+def display(path):
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def read_record(path):
+    if not path.exists():
+        return {"version": 1, "workers": []}
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise WorkerError(EX_CONFIG, f"{display(path)}: JSON として読めない: {error}") from error
+    if not isinstance(record, dict) or record.get("version") != 1 or not isinstance(record.get("workers"), list):
+        raise WorkerError(EX_CONFIG, f"{display(path)}: version 1 の worker の記録ではない")
+    return record
+
+
+def write_record(path, record):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+class Locked:
+    """Serialize record updates. The lock file lives in the Git directory so it never dirties the tree."""
+
+    def __init__(self, git_dir):
+        self.path = git_dir / "pdh-workers.lock"
+
+    def __enter__(self):
+        self.handle = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+
+    def __exit__(self, *_):
+        os.close(self.handle)
+
+
+def timestamp(seconds=None):
+    moment = datetime.now(timezone.utc) if seconds is None else datetime.fromtimestamp(seconds, timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def release():
+    try:
+        return json.loads((ROOT / ".pdh-install.lock").read_text(encoding="utf-8")).get("release")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def start(args):
+    request = Path(args.request)
+    try:
+        body = request.read_bytes()
+    except OSError as error:
+        raise WorkerError(EX_NOINPUT, f"依頼ファイルを読めない: {args.request}: {error.strerror}") from error
+    if not body.strip():
+        raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {args.request}")
+    if args.name and not NAME.fullmatch(args.name):
+        raise WorkerError(EX_CONFIG, "--name は英数字で始まり、英数字と . _ - だけを使う")
+    decision = decide(args.role, load_config(), args.pm_engine, os.environ)
+    commit = git("rev-parse", "--verify", "HEAD^{commit}", check=False)
+    if commit is None:
+        raise WorkerError(EX_CONFIG, "対象の commit が無い。worker を起こす前に commit を作る")
+    summary = (f"role={args.role} engine={decision['engine']} model={decision['model'] or 'default'} "
+               f"effort={decision['effort']} pm_engine={decision['pm_engine'] or '-'} commit={commit}")
+    if decision["pm_source"]:
+        summary += f" pm_engine_source={decision['pm_source'].replace(' ', '_')}"
+    if args.dry_run:
+        print(f"DRY-RUN {summary}")
+        print("起動するコマンド: " + shlex.join(command(decision, Path("<出力ディレクトリ>"))))
+        return 0
+    if shutil.which(decision["engine"]) is None:
+        raise WorkerError(EX_UNAVAILABLE, (
+            f"{decision['engine']} の CLI が PATH に無い。CLI を入れるか、{CONFIG} の "
+            f"workers.{args.role}.engine で別の engine を指定する"))
+    record_path, runs, git_dir = places()
+    with Locked(git_dir):
+        record = read_record(record_path)
+        names = {worker.get("name") for worker in record["workers"]}
+        name = args.name or next(f"{args.role}-{number}" for number in range(1, len(names) + 2)
+                                 if f"{args.role}-{number}" not in names)
+        run = runs / name
+        if name in names or run.exists():
+            raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
+        run.mkdir(parents=True)
+        prompt = run / "prompt.md"
+        prompt.write_bytes(f"{INSTRUCTIONS[args.role]}\n{CLOSING}\n\n".encode() + body)
+        launched = subprocess.run(
+            ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
+            cwd=ROOT, capture_output=True, text=True, check=False)
+        if launched.returncode:
+            raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
+        record["workers"].append({
+            "name": name, "role": args.role, "engine": decision["engine"], "model": decision["model"],
+            "effort": decision["effort"], "pm_engine": decision["pm_engine"], "commit": commit,
+            "request": display(request.resolve()), "request_sha256": hashlib.sha256(body).hexdigest(),
+            "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
+            "dir": display(run), "pdh_release": release(),
+        })
+        write_record(record_path, record)
+    print(f"STARTED name={name} {summary} dir={display(run)} record={display(record_path)}")
+    print(f"次に実行する: {ENTRY} wait {name}（RUNNING が返る間は同じコマンドを呼び直す）")
+    return 0
+
+
+def find(name):
+    record_path, _, git_dir = places()
+    for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
+        for worker in read_record(path)["workers"]:
+            if worker.get("name") == name:
+                return path, worker, git_dir
+    raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: {display(record_path)}）")
+
+
+def text(path):
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def claude_lines(run):
+    """Render the Claude event stream as the lines a person would follow, and return its result."""
+    shown, result = [], None
+    for line in text(run / "stdout.txt").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            event = None
+        if not isinstance(event, dict):
+            shown.append(line)
+        elif event.get("type") == "assistant":
+            content = (event.get("message") or {}).get("content") or []
+            for block in content if isinstance(content, list) else []:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "text":
+                    shown.extend(str(block.get("text", "")).splitlines())
+                elif block.get("type") == "tool_use":
+                    given = block.get("input") if isinstance(block.get("input"), dict) else {}
+                    detail = given.get("command") or given.get("file_path") or json.dumps(given, ensure_ascii=False)
+                    shown.append(f"[{block.get('name')}] {' '.join(str(detail).split())}")
+        elif event.get("type") == "result":
+            result = event.get("result") if isinstance(event.get("result"), str) else ""
+    return shown, result
+
+
+def wait(args):
+    record_path, worker, git_dir = find(args.name)
+    run = Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+    if not run.is_dir():
+        raise WorkerError(EX_NOINPUT, f"worker {args.name} の出力ディレクトリが無い: {worker['dir']}")
+    waited = subprocess.run(["bash", str(SPAWN), "--wait", str(run), str(args.seconds)],
+                            capture_output=True, text=True, check=False)
+    reported = waited.stdout.splitlines()[0] if waited.stdout.strip() else ""
+    resumes = re.search(r" resumes=(\d+)", reported)
+    details = [f"name={args.name}", f"engine={worker['engine']}"]
+    if resumes:
+        details.append(f"resumes={resumes[1]}")
+    progress, result = claude_lines(run) if worker["engine"] == "claude" else (text(run / "stderr.txt").splitlines(), None)
+    result_file = run / "result.md"
+    finished = re.match(r"DONE rc=(-?\d+)", reported)
+    if finished:
+        code = int(finished[1])
+        if result is not None and not result_file.exists():
+            result_file.write_text(result if result.endswith("\n") or not result else result + "\n", encoding="utf-8")
+        answer = text(result_file)
+        details.insert(1, f"rc={code}")
+        if code >= 128:
+            state = "KILLED"
+            details += [f"signal={code - 128}", f"diag={display(run / 'diag.txt')}"]
+        elif code:
+            state = "FAILED"
+            details.append(f"stderr={display(run / 'stderr.txt')}")
+        elif answer.strip():
+            state = "DONE"
+            details.append(f"result={display(result_file)}")
+        else:
+            state = "EMPTY"
+            details.append(f"stderr={display(run / 'stderr.txt')}")
+        shown = answer.splitlines() if state == "DONE" else progress
+        if state != "DONE" and worker["engine"] == "claude":
+            shown = shown + text(run / "stderr.txt").splitlines()
+        ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
+        with Locked(git_dir):
+            record = read_record(record_path)
+            for entry in record["workers"]:
+                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
+                    entry.update(exit_code=code, state=state, ended_at=ended)
+                    write_record(record_path, record)
+    elif waited.returncode == EX_TEMPFAIL:
+        shown = progress
+        if "alive=no" in reported and not (run / "rc.txt").exists():
+            # The supervisor is gone without leaving an exit code: it was killed outright or the machine restarted.
+            state = "LOST"
+            details.append(f"dir={display(run)}")
+        else:
+            state = "RESUMING" if (run / "resume.log").exists() else "RUNNING"
+            details.append(f"waited={args.seconds}s")
+    else:
+        raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
+    print(f"{state} {' '.join(details)}")
+    if state in ("RUNNING", "RESUMING"):
+        print(f"まだ終わっていない。もう一度実行する: {ENTRY} wait {args.name}")
+    elif state == "DONE":
+        print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
+    for line in reported and waited.stdout.splitlines()[1:]:
+        print(line)
+    tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []
+    if tail:
+        print(f"--- 出力の最後の {len(tail)} 行 ---")
+        for line in tail:
+            print(line if len(line) <= WIDTH else line[:WIDTH] + "…")
+    return STATES[state]
+
+
+def main(arguments):
+    parser = argparse.ArgumentParser(prog="pdh.py worker", description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    starting = commands.add_parser("start", help="役割と依頼ファイルを渡して worker を起こす")
+    starting.add_argument("role", help=" / ".join(ROLES))
+    starting.add_argument("request", help="依頼を書いたファイル")
+    starting.add_argument("--name", help="worker の名前（既定は <役割>-<連番>）")
+    starting.add_argument("--pm-engine", choices=ENGINES, help="PM が動いている engine")
+    starting.add_argument("--dry-run", action="store_true", help="起こさずに、決まった engine とコマンドを表示する")
+    waiting = commands.add_parser("wait", help="worker の状態を1行目に返す")
+    waiting.add_argument("name")
+    waiting.add_argument("--seconds", type=int, default=150, help="終わるのを待つ秒数（既定 150）")
+    waiting.add_argument("--lines", type=int, default=8, help="返す出力の行数（既定 8）")
+    args = parser.parse_args(arguments)
+    if args.command == "wait" and (args.seconds < 0 or args.lines < 0):
+        parser.error("--seconds と --lines は 0 以上")
+    try:
+        return start(args) if args.command == "start" else wait(args)
+    except WorkerError as error:
+        print(f"pdh worker: {error}", file=sys.stderr)
+        return error.code
+    except OSError as error:
+        print(f"pdh worker: {error}", file=sys.stderr)
+        return EX_UNAVAILABLE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
