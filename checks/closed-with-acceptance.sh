@@ -17,7 +17,7 @@ uses_acceptance() {
     if git show "HEAD:$ticket/scope.md" 2>/dev/null | grep -qx '## 独立検収'; then
         return 0
     fi
-    agreed=$(git show "HEAD:$ticket/progress.md" 2>/dev/null | sed -n 's/^- 初回合意 | //p')
+    agreed=$(git show "HEAD:$ticket/progress.md" 2>/dev/null | sed -n 's/^- 初回合意 | \([^ ]*\).*/\1/p')
     if [[ $agreed =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] && has_judge "$agreed"; then
         return 0
     fi

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 # Older approvals retain the record format in use when they were committed.
 REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変更案の得失", "人の明示回答")
+FIRST_AGREEMENT_FORMAT = ("完全SHA", "人の明示回答")
 AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
 AC_READING_FORMAT = ("読み手が答えた、誰が何をできるようになるか", "読み手の指摘", "処置")
 SECTIONS = {"反例確認": "判定 | SHA | 操作 | 観察結果 | 処置", "差分レビュー": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
@@ -179,6 +180,27 @@ def check_ac_confirmations(work, agreed, agreement):
             progress_records(work, agreement, "AC通読", AC_READING_FORMAT)):
         raise GateError(f"{progress} at the agreement {agreement} has no AC通読 line。"
                         "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
+
+
+def check_first_agreement(work, agreed, head):
+    # The agreement is with the human who asked, so its record carries what that person answered.
+    if not agreed_with(agreed, "FIRST_AGREEMENT_FORMAT"):
+        return
+    progress = f"{work}/progress.md"
+    answers = []
+    if git("ls-tree", "--name-only", head, "--", progress):
+        for line in git("show", f"{head}:{progress}").decode("utf-8").splitlines():
+            if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
+                fields = [field.strip() for field in re.split(r" \|(?: |$)", line, maxsplit=2)]
+                if fields[1:2] == [agreed]:
+                    answers.append(fields[2] if len(fields) == 3 else "")
+    if len(answers) != 1 or not answers[0]:
+        found = "の行が複数ある" if len(answers) > 1 else "に人の明示回答が無い" if answers else "の行が無い"
+        raise GateError(f"{progress}: 初回合意 | {agreed} {found}。"
+                        "次にすること: 誰が何をできるようになるか・AC の全文・今回やらないこと・確かめられなかった前提を"
+                        "人間（依頼者）に見せて返事を受け、'- 初回合意 | " + " | ".join(FIRST_AGREEMENT_FORMAT)
+                        + "' の1行に質問番号と本人が選んだ内容を書いて commit する。"
+                        "PM と subagent の一致や agent 自身の判断は合意にあたらない")
 
 
 def scope_at_agreement(work, revision):
@@ -360,6 +382,7 @@ def run(command, work, agreed, send=None):
             marker.unlink(missing_ok=True)
         head, allowed, agreement = check_tree(work, agreed)
         check_ac_confirmations(work, agreed, agreement)
+        check_first_agreement(work, agreed, head)
         coverage = run_ticket_checks(work, agreed, head, command)
         scope = read_scope(directory / "scope.md")
         if command == "test":

@@ -26,7 +26,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。合意を得たら、Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit する。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA` の1行で記録し、commit する。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- 初回合意 | 完全SHA` のまま通る。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。プロジェクトの準備に `post_start_command` を設定すると、worktree を新設したときだけ実行される。
 4. チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
