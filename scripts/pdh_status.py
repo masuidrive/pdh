@@ -197,9 +197,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context):
     was_human = waiting == "human"
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
-        if not was_human:
-            notes.append(f"人の返事のほかに欠けている記録: {missing}")
-        needs = needs if was_human else human_course(work, context)
+        needs = needs if was_human else human_course(work, context) + [f"返事を待つあいだに進められる作業: {action}"]
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
@@ -240,7 +238,9 @@ def forms(key, work, agreed=None):
     """
     allowed = "`許容` の処置は `影響 / 回避 / 再判断条件` の3つを ` / ` で区切って書く"
     if key == "ac-records" and not agreed:
-        return ["`- AC確認 | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
+        return ["`AC確認`・`AC通読` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
+                "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
+                "`- AC確認 | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- AC通読 | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "読み手の答えに合わせて AC を足さない",

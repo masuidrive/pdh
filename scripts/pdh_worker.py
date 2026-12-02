@@ -282,6 +282,12 @@ def out_of_order(role, ticket):
     return None
 
 
+def from_worker():
+    """Why a worker is not started from inside a worker: the PM starts them, and answers for what they return."""
+    return (f"worker（{WORKER_MARK}={os.environ.get(WORKER_MARK)}）の中からは worker を起こさない。"
+            "起こしてほしい仕事があれば、結果に書いて依頼者に返す")
+
+
 def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None):
     """Start one worker and record it. Returns what was started; raises WorkerError when nothing was.
 
@@ -290,6 +296,8 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
     """
     if not body.strip():
         raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {request}")
+    if os.environ.get(WORKER_MARK) and not dry_run:
+        raise WorkerError(EX_NOPERM, from_worker())
     if name and not NAME.fullmatch(name):
         raise WorkerError(EX_CONFIG, "--name は英数字で始まり、英数字と . _ - だけを使う")
     config = load_config()

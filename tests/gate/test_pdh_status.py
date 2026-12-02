@@ -350,6 +350,20 @@ class StatusTest(Fixture):
         self.commit("Commit what the worker left")
         self.assertNotIn("commit していない", self.status()[2])
 
+    def test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked(self):
+        # The scene of issue #95: a command quoted in a field holds ` | `, the gate counts one field too many, and
+        # that was found only after the human had agreed. Before the agreement it is the agent's to put right.
+        self.build("agreement")
+        self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
+        self.write(f"{WORK}/progress.md", f"- AC確認 | {CRITERION} | `tail -c 1 | od -c` で末尾を見た | 表示できる\n"
+                                          "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+        self.commit("Quote a command in the check")
+        output = self.expect("PDH-agree-scope", "agent", AGENT, f"{WORK}/progress.md:1: expected AC確認 | AC の原文 | 開いて確かめたもの | 結果")
+        self.assertIn("欄の中に ` | `（前後に空白のある縦棒）を書かない", output)
+        code, lines, opened = self.request("open", "この AC で進めてよいですか。")
+        self.assertEqual(code, 0, opened)
+        self.assertIn(f"note: 初回合意の前の記録に欠けがある: 合意した版の Brief・scope・AC確認・AC通読（{WORK}/progress.md:1: expected AC確認", opened)
+
     def test_scope_without_criteria(self):
         self.build("scope")
         self.expect("PDH-agree-scope", "agent", AGENT, "scope.md")
@@ -848,10 +862,18 @@ class RequestTest(Fixture):
         output = self.expect("PDH-implement-change", "human", HUMAN, "開いている依頼: Q1 並び順の既定を決めてください。")
         self.assertIn("request close Q1", output)
         self.assertNotIn("Q2", output.splitlines()[1])
-        # `next` goes on with what does not depend on the answer, and says what is open.
-        advanced = self.pdh("next").stdout
-        self.assertIn("reason=needs-request", advanced)
+        # What can go on while the answer is awaited is said too, by status and by next alike.
+        self.assertIn("needs: 返事を待つあいだに進められる作業: 実装は worker が行う。", output)
+        advanced = self.pdh("next")
+        first = advanced.stdout.splitlines()[0]
+        self.assertEqual((advanced.returncode, first), (HUMAN, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none "
+                         "waiting=human reason=needs-request next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>"),
+                         advanced.stdout)
+        advanced = advanced.stdout
         self.assertIn("needs: 開いている依頼: Q1 並び順の既定を決めてください。", advanced)
+        self.assertIn("返事を待つあいだに進められる作業", advanced)
+        for shown in (output, advanced):
+            self.assertNotRegex(shown, r"(?m)^note: 人の返事のほかに欠けている記録: *$")
         self.request("close", "Q1", "Q1=1 新しい順")
         self.commit("Record the question and the answer")
         # Back to what the other records say; the file with the questions is not a change of the product.
@@ -921,7 +943,7 @@ class NextTest(Fixture):
 
     def environment(self, mode="ok", **extra):
         # `next` does not wait here for a worker that may have ended at once; the tests of that ask for the wait.
-        environment = {"PDH_NEXT_EARLY_SECONDS": "0",
+        environment = {"PDH_NEXT_EARLY_SECONDS": "0", "PDH_WORKER": "",  # this suite may itself be run by a worker
                        "PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
                        "FAKE_MODE": mode, "CLAUDECODE": "1", "CODEX_THREAD_ID": "", "PDH_PM_ENGINE": "", **extra}
         return environment
@@ -1224,6 +1246,24 @@ class NextTest(Fixture):
         self.assertTrue(lines[0].startswith("FAILED name=implement-1 rc=1 engine=codex"), waited.stdout)
         self.assertEqual(lines[1], "detail: 認証できていない。PM を起こす側で、worker の CLI がログインの情報"
                                    "（keychain、~/.claude、~/.codex）と通信に届くようにする", waited.stdout)
+
+    def test_worker_does_not_start_a_worker(self):
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        inside = {**self.environment(), "PDH_WORKER": "implement-9"}
+        result = self.pdh("next", "--request", request, env=inside)
+        lines = result.stdout.splitlines()
+        self.assertEqual((result.returncode, lines[0]),
+                         (FAILED, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none waiting=none error=from-worker"),
+                         result.stdout + result.stderr)
+        self.assertIn("PDH_WORKER=implement-9", lines[1])
+        started = self.pdh("worker", "start", "implement", request, env=inside)
+        self.assertEqual(started.returncode, 77, started.stdout + started.stderr)
+        self.assertIn("の中からは worker を起こさない", started.stderr)
+        self.assertEqual(self.workers(), [])
+        # Reading is not refused.
+        self.assertEqual(self.pdh("status", env=inside).returncode, AGENT)
 
     def test_implementer_that_cannot_be_started_names_the_setting_for_one_engine(self):
         self.build("product")
