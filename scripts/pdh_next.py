@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 import pdh
 import pdh_status
@@ -91,7 +92,8 @@ def known_limits():
 
 
 def diff_section(work, base, head):
-    files = sorted(pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS})
+    files = sorted(path for path in pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS}
+                   if not pdh.installed_by_pdh(path))
     heading = f"## 差分（{base}..{head}。チケットの記録のファイルを除く）\n\n"
     if not files:
         return heading + "差分は無い。\n"
@@ -131,6 +133,7 @@ def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
 
+EARLY = 2.0  # seconds `next` waits after a start, to see a worker that ended at once
 PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 
@@ -150,6 +153,24 @@ def start_worker(kind, located, body, request, base=None):
         return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
+    # A CLI that cannot log in or is refused by a sandbox ends within a moment: say so now, not at the first wait.
+    try:
+        early = float(os.environ.get("PDH_NEXT_EARLY_SECONDS", EARLY))
+    except ValueError:
+        early = EARLY
+    run, deadline, code = pdh_worker.run_directory(started), time.monotonic() + early, ""
+    while time.monotonic() < deadline and not (run / "rc.txt").exists():
+        time.sleep(0.1)
+    try:
+        code = (run / "rc.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+    if code not in ("", "0"):
+        cause = pdh_worker.cause_of(run)
+        return Outcome("agent", "worker-failed", wait, did="started-worker",
+                       done=f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした",
+                       needs=f"起こした worker {started['name']} は、すぐに 0 以外（rc={code}）で終わった。"
+                             + (f"原因: {cause}。" if cause else "") + f"{wait} で終わり方を受け取る")
     return Outcome("worker", None, wait, did="started-worker",
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
                          f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"
@@ -164,8 +185,7 @@ def used(kind, worker, then):
 
 
 def product_changed(since, context):
-    return any(not path.startswith(("tickets/", "work/"))
-               for path in pdh.changed_paths(since, context["head"]) - context["allowed"])
+    return bool(pdh.product_paths(pdh.changed_paths(since, context["head"]) - context["allowed"]))
 
 
 def scratch(work):
@@ -335,13 +355,14 @@ def report(work, step, missing, context, outcome):
     previous, block = state.get("step"), None
     if previous in pdh_status.STEPS and previous != step:
         back = pdh_status.STEPS.index(step) < pdh_status.STEPS.index(previous)
-        block = [f'<report finished="{previous}" next="{step}">',
+        count = state["count"] = int(state.get("count", 0)) + 1
+        block = [f'<report finished="{previous}" next="{step}" n="{count}">',
                  f"pdh.py next を commit {context.get('head')} で実行した。記録から求めたステップが {previous} から {step} に"
                  + ("戻った" if back else "変わった") + f"。次に欠けている記録: {missing}",
                  *([f"今回: {outcome.done}"] if outcome.done else []),
                  *pdh_status.course(work, context), "</report>"]
         state["pending"] = [*(entry for entry in state.get("pending", []) if isinstance(entry, dict)),
-                            {"finished": previous, "next": step, "text": "\n".join(block)}]
+                            {"finished": previous, "next": step, "n": count, "text": "\n".join(block)}]
         state.pop("held", None)
     if previous != step:
         state["step"] = step
@@ -415,6 +436,9 @@ def main(argv):
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={outcome.waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
+    # The report comes first: a reader of the top of the output must not miss it.
+    for line in report(located.work, step, missing, context, outcome) or ():
+        print(f"report: {line}")
     if outcome.done:
         print(f"did: {outcome.done}")
     print(f"missing: {missing}")
@@ -424,13 +448,11 @@ def main(argv):
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
         extra = pdh_status.human_course(located.work, context) if outcome.waiting == "human" else []
-        waiting, shown, _, extra = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
+        waiting, shown, _, extra, _ = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
         if waiting == "human" and outcome.waiting != "human":
             extra = [shown.removeprefix("人間（依頼者）の返事（").removesuffix("）") + "（人の返事を待っている。返事に依存しない作業は進めてよい）"]
         for line in extra:
             print(f"needs: {line}")
-    for line in report(located.work, step, missing, context, outcome) or ():
-        print(f"report: {line}")
     for note in notes:
         print(f"note: {note}")
     print("note: next が言うのは、記録の有無と、何をどの commit で実行したかまで。ステップが済んだとは言わない。"

@@ -123,6 +123,58 @@ def course(work, context):
     return lines
 
 
+FAILURES = 2  # workers of one role that failed in a row before the human is asked: the default engine, then one other setting
+
+
+def failing_workers(work, notes):
+    """(role, names, cause) when the last FAILURES or more workers of a role ended with a failure; else None.
+
+    The output a worker left counts as well as the record, so that a record that was rolled back or
+    rewritten does not hide the failures. Such a worker is named in a note.
+    """
+    try:
+        import pdh_worker
+        record_path, runs, _ = pdh_worker.places(work)
+        ended = {}
+        for path in pdh_worker.records(work):
+            for worker in pdh_worker.read_record(path)["workers"]:
+                if isinstance(worker, dict) and isinstance(worker.get("name"), str) and (
+                        path == record_path or worker.get("ticket") == work):
+                    code = worker.get("exit_code")
+                    ended[worker["name"]] = (str(worker.get("role")), pdh_worker.run_directory(worker) if worker.get("dir") else None,
+                                             "failed" if worker.get("state") in ("FAILED", "EMPTY") else
+                                             "done" if code == 0 and worker.get("state") == "DONE" else "other")
+        unrecorded = []
+        for run in sorted(runs.iterdir()) if runs.is_dir() else ():
+            named = re.fullmatch(r"(.+)-([0-9]+)", run.name)
+            if not run.is_dir() or not named or run.name in ended:
+                continue
+            unrecorded.append(run.name)
+            try:
+                code = (run / "rc.txt").read_text(encoding="utf-8").strip()
+            except OSError:
+                code = ""
+            ended[run.name] = (named[1], run, "done" if code == "0" else
+                               "failed" if code.isdigit() and int(code) < 128 else "other")
+        if unrecorded:
+            notes.append(f"出力のディレクトリがあるのに {pdh_worker.display(record_path)} に記録が無い worker: "
+                         + "、".join(unrecorded) + "。記録が巻き戻ったか、書き換えられている")
+        for role in sorted({role for role, _, _ in ended.values()}):
+            names = sorted((name for name, (owner, _, _) in ended.items() if owner == role),
+                           key=lambda name: (int(name.rsplit("-", 1)[1]) if name.rsplit("-", 1)[-1].isdigit() else 0, name))
+            streak = []
+            for name in reversed(names):
+                if ended[name][2] != "failed":
+                    break
+                streak.insert(0, name)
+            if len(streak) >= FAILURES:
+                last = ended[streak[-1]][1]
+                return role, streak, pdh_worker.cause_of(last) if last else None
+    except Exception as error:  # an addition to the answer; it must never stop it
+        notes.append(f"worker の終わり方を調べられなかった: {one_line(error)}")
+    return None
+
+
 def requests(work):
     """What `pdh.py request` recorded for the ticket; nothing when that command is not installed."""
     try:
@@ -135,7 +187,9 @@ def requests(work):
 def human_turn(work, waiting, missing, action, needs, notes, context):
     """Put the recorded requests into the answer: an open one to the human is the human's turn.
 
-    Returns (waiting, missing, action, needs). The other records keep the step.
+    Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
+    Stop hook goes by on the human's turn: `open Qn` while the human has not answered, `answered Qn` when the
+    last request was closed and nothing but the records of that has changed since, `none` otherwise.
     """
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
@@ -143,19 +197,35 @@ def human_turn(work, waiting, missing, action, needs, notes, context):
     was_human = waiting == "human"
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
+        if not was_human:
+            notes.append(f"人の返事のほかに欠けている記録: {missing}")
         needs = needs if was_human else human_course(work, context)
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
     elif waiting == "human":
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す"]
-    if waiting == "human" and answered:
+    told = "none"
+    if waiting_for:
+        told = "open " + "・".join(entry["id"] for entry in waiting_for)
+    elif waiting == "human" and answered and settled(work, answered[-1], context):
+        told = f"answered {answered[-1]['id']}"
+    if told.startswith("answered"):
         last = answered[-1]
         first = next((line for line in (last["answer"] or "").split("\n") if line.strip()), "")
         needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {one_line(first)}。同じことは聞き直さず、待っているものを1行書く"]
     if answered:
         notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
-    return waiting, missing, action, needs
+    return waiting, missing, action, needs, told
+
+
+def settled(work, entry, context):
+    """True when nothing but the record of the requests changed since this one was closed."""
+    try:
+        since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])
+    except (pdh.GateError, KeyError, TypeError):
+        return False
+    return not since - {f"{work}/requests.md", f"{work}/progress.md"}
 
 
 def human_course(work, context):
@@ -186,6 +256,7 @@ def forms(key, work, agreed=None):
                 "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
     if key == "product":
         return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所",
+                f"依頼ファイルは `{work}/tmp/` の下に置く（Git の無視対象で、worker も読める。記録にはリポジトリからの相対パスが入る）",
                 SAME_ENGINE]
     if key == "diff-review":
         return ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
@@ -601,6 +672,29 @@ def move(unmet, agreed=None):
     return "write-record"
 
 
+def uncommitted_work(work, head, notes):
+    """Say when the last implementing worker ended as DONE and what it changed is not committed.
+
+    A worker started inside a sandbox may be unable to write into the Git directory of the checkout.
+    """
+    try:
+        workers = recorded(work, ("implement",))
+        if not workers:
+            return
+        last = workers[-1]
+        if pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head)):
+            return  # the product was committed after that worker was started
+        untracked = pdh.git("ls-files", "--others", "--exclude-standard", "-z")
+        left = sorted(pdh.product_paths(pdh.changed_paths() | pdh.changed_paths("--cached", head)
+                                        | {os.fsdecode(path) for path in untracked.split(b"\0") if path}))
+    except Exception:  # a note must never stop the answer
+        return
+    if left:
+        notes.append(f"実装の worker {last.get('name')} は DONE で終わったが、製品の変更を commit していない。"
+                     "作業ツリーに未 commit の変更がある: " + "、".join(left[:8]) + ("…" if len(left) > 8 else "")
+                     + "。worker の結果を読み、内容を確かめて commit する")
+
+
 def implementer_note(work, notes):
     """Say when the product changed after the agreement and no implementing worker was received as DONE.
 
@@ -676,10 +770,15 @@ def inspect(work, notes, context=None):
     except pdh.GateError as error:
         if not agreed and not labelled(progress, "AC通読"):
             unreflected_note(work, "AC通読", notes)
+        if agreed:
+            # After the first agreement: the reader of the AC is not started again (once, before the agreement).
+            raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認（{one_line(error)}）",
+                        "変えた AC の `AC確認` の行を progress.md に書き直して commit し、人間（依頼者）に変更を選んでもらって、"
+                        f"`- 再合意 | 最初の合意の完全SHA | 改訂後の完全SHA | {' | '.join(pdh.REAGREEMENT_FORMAT)}` を記録して commit する",
+                        "ac-records") from None
         raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認・AC通読（{one_line(error)}）",
                     "AC ごとの `AC確認` の行を progress.md に書いて commit し、"
-                    f"{NEXT} で `AC通読` の読み手を起こす。"
-                    "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
+                    f"{NEXT} で `AC通読` の読み手を起こす",
                     "ac-records") from None
     context.update(agreement=agreement)
     if labelled(progress, "AC通読"):
@@ -702,8 +801,8 @@ def inspect(work, notes, context=None):
     # PDH-implement-change
     try:
         allowed = pdh.exclusions(work, head)
-        product = {path for path in pdh.changed_paths(agreed, head) - allowed
-                   if not path.startswith(("tickets/", "work/"))}
+        product = pdh.product_paths(pdh.changed_paths(agreed, head) - allowed)
+        uncommitted_work(work, head, notes)
         coverage = work if pdh.coverage_required(work, agreed, head) else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
         criteria, sections = evidence_entries(directory / "evidence.md")
@@ -715,6 +814,22 @@ def inspect(work, notes, context=None):
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
+    if agreement != agreed:
+        # A re-agreement that added or changed a criterion asks for a change of the product after it.
+        try:
+            def criteria_at(revision):
+                return {line.strip() for line in pdh.scope_at_agreement(work, revision).decode("utf-8").splitlines()
+                        if line.startswith("- ")}
+
+            added = sorted(line[2:].strip() for line in criteria_at(agreement) - criteria_at(agreed))
+            since = pdh.product_paths(pdh.changed_paths(agreement, head) - allowed)
+        except pdh.GateError:
+            added, since = [], True
+        if added and not since:
+            raise Unmet("PDH-implement-change", "agent",
+                        f"再合意 {agreement} からの製品の差分（再合意で足されたか変わった AC: {' / '.join(added)}）",
+                        f"再合意で変わった AC を実装する。実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
+                        "product")
     implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
@@ -920,10 +1035,18 @@ def main(argv):
         if first:
             (waiting, missing, action), needs = first, []
         command = action if first else move(unmet, context.get("agreed"))
+        stuck = failing_workers(located.work, notes)
+        if not first and stuck:
+            role, names, cause = stuck
+            waiting, needs, command = "human", [], "ask-human"
+            missing = (f"起こせる worker（{role} の worker が続けて {len(names)} 回、0 以外で終わった（{'、'.join(names)}）。"
+                       f"原因: {cause or '出力から見分けられなかった'}）")
+            action = ("人間（依頼者）に、worker を起こせる環境にしてもらう。直ったら " + NEXT + " をもう一度実行する。"
+                      "worker の記録（workers.json）は消さない")
         if not first:
             if waiting == "human":
                 needs += human_course(located.work, context)
-            waiting, missing, action, needs = human_turn(located.work, waiting, missing, action, needs, notes, context)
+            waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context)
             command = "ask-human" if waiting == "human" else command
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
@@ -936,6 +1059,8 @@ def main(argv):
     print(f"pdh-status: ticket={name} step={step} waiting={waiting} next={command}")
     print(f"missing: {missing}")
     print(f"next: {action}")
+    if waiting == "human" and not first:
+        print(f"asked: {asked}")
     for line in needs:
         print(f"needs: {line}")
     for note in notes:

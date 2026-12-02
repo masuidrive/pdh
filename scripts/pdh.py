@@ -91,9 +91,37 @@ def read_scope(path):
     return set(criteria)
 
 
+INSTALL_LOCK = ".pdh-install.lock"
+
+
+def installed_by_pdh(path):
+    """True for what the installer puts into a product: pdh/, its lock, and the entries the lock lists.
+
+    An update of PDH is not a change of the product: it neither starts the review of a change nor goes to a reader.
+    """
+    # .pdh-config.json says which engine runs a worker; it does not change what the product does.
+    if path.startswith("pdh/") or path in (INSTALL_LOCK, ".pdh-config.json"):
+        return True
+    try:
+        import json
+        listed = json.loads((ROOT / INSTALL_LOCK).read_text(encoding="utf-8"))["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return any(path == name or path.startswith(f"{name}/") for name in listed)
+
+
 def changed_paths(*range_args):
     output = git("diff", "--no-renames", "--name-only", "-z", *range_args, "--")
     return {os.fsdecode(path) for path in output.split(b"\0") if path}
+
+
+def product_paths(paths):
+    """The paths that are the product's: not a ticket's records, and not what PDH itself puts into the product.
+
+    The step and the diff a reader is given go by this. The gate does not: a change of its own checks makes the
+    records taken under the former checks stale, as before.
+    """
+    return {path for path in paths if not path.startswith(("tickets/", "work/")) and not installed_by_pdh(path)}
 
 
 def exclusions(work, head):
@@ -357,9 +385,10 @@ def unread_product(work, head, allowed, agreement, coverage=None):
         return None
     for worker in readers:
         if worker.get("kind") in ("diff-full", "diff-fix"):
+            # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
             try:
-                check_revision(str(worker.get("commit")), head, allowed, agreement, coverage_work=coverage)
-                return None
+                if not product_paths(changed_paths(str(worker.get("commit")), head) - allowed):
+                    return None
             except GateError:
                 pass
     return ("差分レビュー の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"

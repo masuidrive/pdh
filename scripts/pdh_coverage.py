@@ -194,7 +194,14 @@ def collect(args, runner, head, observed, recorded, persist):
         if row.get("runner") == runner:
             invalidate(name)
     persist()
-    with TemporaryDirectory() as directory:
+    # The ticket's ignored tmp/ rather than $TMPDIR: a sandbox that confines writes to the worktree refuses the latter.
+    scratch = pdh.ROOT / args.work / "tmp"
+    try:
+        scratch.mkdir(exist_ok=True)
+        ignored = subprocess.run(["git", "check-ignore", "-q", "--", str(scratch / "probe")], cwd=pdh.ROOT).returncode == 0
+    except OSError:
+        ignored = False
+    with TemporaryDirectory(dir=scratch if ignored else None) as directory:
         report = Path(directory) / "results.xml"
         command = [arg.replace("{junit}", str(report)) for arg in runner]
         result = subprocess.run(command, cwd=pdh.ROOT)

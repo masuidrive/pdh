@@ -179,9 +179,9 @@ class StopHookTest(unittest.TestCase):
         for form in ("`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を会話に出して",
                      "返事を受けたら `pdh.py request close <番号>` で残します"):
             self.assertIn(form, reason)
-        # A human who has answered and is asked nothing more is not given new options.
-        self.assertIn("返事を受けてもう聞くことが無いなら、何を待っているかを1行添えて同じ依頼をもう一度書いてください。新しい選択肢は作りません", reason)
-        self.assertLess(len(reason.split("\n\n")[-1]), 340)
+        # Nothing tells the agent to write an answered request once more.
+        self.assertNotIn("同じ依頼をもう一度", reason)
+        self.assertLess(len(reason.split("\n\n")[-1]), 260)
         self.assertIn("<request", reason)
         self.assertNotIn("/3", reason)
         # Asked once: a reply that still has no request is let through.
@@ -278,6 +278,88 @@ class StopHookTest(unittest.TestCase):
         for number, path in enumerate((both, neither, None)):
             self.assertIsNone(self.stop(code=13, env=started, session_id=f"session-n{number}", transcript_path=path), path)
         self.assertEqual(self.asked(), ["status"] * 3)
+
+    def test_human_turn_goes_by_what_the_record_says_was_asked(self):
+        def human(asked, **event):
+            output = STATUS.format(waiting="human") + f"\nasked: {asked}\n"
+            return self.stop(code=10, waiting="human", env={"FAKE_OUTPUT": output}, **event)
+
+        # Asked and waiting, or answered with nothing changed since: there is nothing more to ask, so the stop is let through.
+        self.assertIsNone(human("open Q5"))
+        self.assertIsNone(human("answered Q4", session_id="session-b"))
+        # Not even when the reply shows the answered request once more is a new number asked for.
+        self.assertIsNone(human("answered Q4", session_id="session-c", last_assistant_message=REQUEST))
+        # Nobody was asked: held once, to have the question recorded and put.
+        self.assertIn(ASK, human("none", session_id="session-d"))
+        self.assertIsNone(human("none", session_id="session-d", stop_hook_active=True))
+
+    def pending(self, root, *numbers, name="261201-090000-sample"):
+        path = root / "tickets" / name / "tmp/pdh-reports.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"step": "PDH-verify-behavior", "pending": [
+            {"finished": "PDH-review-change", "next": "PDH-verify-behavior", "n": number,
+             "text": f'<report finished="PDH-review-change" next="PDH-verify-behavior" n="{number}">\n本文 {number}\n</report>'}
+            for number in numbers]}))
+        return path
+
+    def test_report_held_once_leaves_the_other_counts_as_they_are(self):
+        self.pending(self.product, 1)
+        reason = self.stop(code=11, waiting="worker")
+        self.assertIn('<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">', reason)
+        # The reply carries the report now; the worker is still running, so the stop is still held.
+        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">\n本文 1\n</report>'
+        reason = self.stop(code=11, waiting="worker", stop_hook_active=True, last_assistant_message=said)
+        self.assertIn("worker の終了を待っています", reason)
+        # The same on the agent's turn: the hold for the report is not one of the three.
+        self.pending(self.product, 2)
+        self.assertIn("本文 2", self.stop(session_id="session-b"))
+        self.assertIn("1/3", self.stop(session_id="session-b", stop_hook_active=True))
+
+    def test_reports_are_read_where_the_status_was_run_and_told_apart_by_their_number(self):
+        worktree = self.product.parent / "worktree"
+        self.pending(worktree, 1, 2)
+        output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
+                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n")
+        # The same step was left twice; the report of the first time is in the reply, the second is not.
+        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">\n本文 1\n</report>'
+        reason = self.stop(env={"FAKE_OUTPUT": output}, last_assistant_message=said)
+        self.assertIn("本文 2", reason)
+        self.assertNotIn("本文 1", reason)
+
+    def test_report_that_codex_sent_with_its_message_tool_counts_as_shown(self):
+        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="{}">\n本文\n</report>'
+        # Codex CLI records a message sent to the user in the middle of a turn as a tool call and as an event,
+        # not as a message of the assistant.
+        call = {"type": "response_item", "payload": {"type": "function_call", "status": "completed",
+                                                     "name": "send_message_to_user_async",
+                                                     "arguments": json.dumps({"message": said.format(1)}, ensure_ascii=False)}}
+        event = {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+            "type": "AgentMessage", "content": [{"type": "Text", "text": said.format(2)}], "phase": "final_answer"}}}
+        ran = {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": "python3 pdh/scripts/pdh.py next"}}
+        self.pending(self.product, 1, 2, 3)
+        reason = self.stop(transcript_path=self.transcript(ran, call, event))
+        self.assertIn("本文 3", reason)
+        self.assertNotIn("本文 1", reason)
+        self.assertNotIn("本文 2", reason)
+
+    def test_report_asked_for_beside_a_request_goes_before_it(self):
+        self.pending(self.product, 1)
+        reason = self.stop(code=10, waiting="human", last_assistant_message=REQUEST)
+        self.assertIn("本文 1", reason)
+        self.assertIn("`<report>` を先に、`<request>` を最後に書いてください", reason)
+
+    def test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise(self):
+        reason = self.stop()
+        advice = reason.split("\n\n")[-1]
+        for text in ("次は agent の番です", "返答を終えてよいのは、`status` が人の番を返したときだけ", "聞かれたことに答えたうえで、上の `next:` の作業を続けて",
+                     "`python3 pdh/scripts/pdh.py request open` で人に聞きます"):
+            self.assertIn(text, advice)
+        self.assertNotIn("これ以上は止めません", advice)
+        self.assertLess(len(advice), 230)
+        self.stop(stop_hook_active=True)
+        last = self.stop(stop_hook_active=True)
+        self.assertIn("3/3", last)
+        self.assertIn("これ以上は止めません。続けないなら、`pdh.py request open` で理由を人に伝えてください", last)
 
     def test_agent_turn_and_worker_wait_continue_with_the_status_as_reason(self):
         reason = self.stop(code=0)

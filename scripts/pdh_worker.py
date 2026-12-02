@@ -49,7 +49,8 @@ ROLES = {
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
           "製品のファイルは変えません。")
 INSTRUCTIONS = {
-    "implement": "あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。",
+    "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
+                  "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
@@ -412,6 +413,25 @@ def run_directory(worker):
     return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
 
 
+CAUSES = (
+    (re.compile(r"failed to initialize in-process app-server client"),
+     "Codex の app-server を起こせない。PM を起こす側で、~/.codex への書き込みを許す（worktree の外へ書けない sandbox の中から codex を起こすと、ここで止まる）"),
+    (re.compile(r"Not logged in|Please run /login|authentication_failed|401 Unauthorized"),
+     "認証できていない。PM を起こす側で、worker の CLI がログインの情報（keychain、~/.claude、~/.codex）と通信に届くようにする"),
+    (re.compile(r"Operation not permitted"),
+     "書き込みか通信を断られた（Operation not permitted）。PM を起こす側の sandbox で、ネットワーク、~/.codex、元の checkout の .git への書き込みを許す"),
+)
+
+
+def cause_of(run):
+    """Why a worker ended with a failure, when its last output shows one of the known ways; else None."""
+    try:
+        shown = "".join(text(run / name)[-4000:] for name in ("stderr.txt", "stdout.txt"))
+    except OSError:
+        return None
+    return next((cause for pattern, cause in CAUSES if pattern.search(shown)), None)
+
+
 def observed(worker):
     """Say where a recorded worker stands without waiting for it. Reads only; `status` uses this.
 
@@ -548,10 +568,20 @@ def wait(args):
     else:
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
     print(f"{state} {' '.join(details)}")
+    if state in ("FAILED", "EMPTY") and cause_of(run):
+        print(f"detail: {cause_of(run)}")
     if state in ("RUNNING", "RESUMING"):
         print(f"まだ終わっていない。もう一度実行する: {again}")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
+        if worker.get("role") == "implement" and worker.get("ticket"):
+            sys.dont_write_bytecode = True
+            import pdh
+            import pdh_status
+            notes = []
+            pdh_status.uncommitted_work(worker["ticket"], pdh.git("rev-parse", "HEAD").decode().strip(), notes)
+            for note in notes:
+                print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:
         print(line)
     tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []
