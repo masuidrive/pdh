@@ -747,10 +747,15 @@ def inspect(work, notes, context=None):
     except pdh.GateError as error:
         if not agreed and not labelled(progress, "AC通読"):
             unreflected_note(work, "AC通読", notes)
+        if agreed:
+            # After the first agreement: the reader of the AC is not started again (once, before the agreement).
+            raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認（{one_line(error)}）",
+                        "変えた AC の `AC確認` の行を progress.md に書き直して commit し、人間（依頼者）に変更を選んでもらって、"
+                        f"`- 再合意 | 最初の合意の完全SHA | 改訂後の完全SHA | {' | '.join(pdh.REAGREEMENT_FORMAT)}` を記録して commit する",
+                        "ac-records") from None
         raise Unmet(step, "agent", f"合意した版の Brief・scope・AC確認・AC通読（{one_line(error)}）",
                     "AC ごとの `AC確認` の行を progress.md に書いて commit し、"
-                    f"{NEXT} で `AC通読` の読み手を起こす。"
-                    "合意のあとに Brief か scope を変えるなら、人に選んでもらって再合意を記録する",
+                    f"{NEXT} で `AC通読` の読み手を起こす",
                     "ac-records") from None
     context.update(agreement=agreement)
     if labelled(progress, "AC通読"):
@@ -785,6 +790,22 @@ def inspect(work, notes, context=None):
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
+    if agreement != agreed:
+        # A re-agreement that added or changed a criterion asks for a change of the product after it.
+        try:
+            def criteria_at(revision):
+                return {line.strip() for line in pdh.scope_at_agreement(work, revision).decode("utf-8").splitlines()
+                        if line.startswith("- ")}
+
+            added = sorted(line[2:].strip() for line in criteria_at(agreement) - criteria_at(agreed))
+            since = pdh.product_paths(pdh.changed_paths(agreement, head) - allowed)
+        except pdh.GateError:
+            added, since = [], True
+        if added and not since:
+            raise Unmet("PDH-implement-change", "agent",
+                        f"再合意 {agreement} からの製品の差分（再合意で足されたか変わった AC: {' / '.join(added)}）",
+                        f"再合意で変わった AC を実装する。実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
+                        "product")
     implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
