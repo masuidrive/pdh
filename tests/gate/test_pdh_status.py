@@ -820,11 +820,10 @@ class RequestTest(Fixture):
         code, lines, output = self.request("open", "--file", "-", text=self.QUESTION + "\n")
         self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
         # The question comes back ready for the conversation.
-        self.assertEqual("\n".join(lines[1:-1]), f'<request id="Q1">\nQ1. {self.QUESTION}\n</request>')
+        self.assertEqual("\n".join(lines[1:-2]), f'<request id="Q1">\nQ1. {self.QUESTION}\n</request>')
         progress = (self.repo / WORK / "progress.md").read_text(encoding="utf-8")
         self.assertIn("- 依頼 | Q1 | 開 | human | この ／ 条件で `進めて` よいですか。\n", progress)
         self.assertEqual(self.text_of(self.request("show", "Q1")[1], "依頼"), self.QUESTION)
-        self.commit("Record the question")
         # The records still read as before: nothing in the question counts as a line of theirs.
         self.expect("PDH-agree-scope", "human", HUMAN, "Q1")
         # Another clone, another process: the number goes on from the record.
@@ -854,6 +853,37 @@ class RequestTest(Fixture):
             self.assertEqual((code, lines[0]), (2, f"pdh-request: ticket={NAME} id={number} state=none error={word}"), output)
         self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=0")
 
+    def test_request_commits_its_own_two_files_and_nothing_else(self):
+        # A conversation that ends right after the question must leave it for the next one, in a new clone too.
+        self.build("product")
+        self.write("app.txt", "half done\n")
+        self.write("staged.txt", "staged\n")
+        self.git("add", "staged.txt")
+        before = self.git("rev-parse", "HEAD")
+        code, lines, output = self.request("open", "並び順の既定を決めてください。")
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("commit できなかった", output)
+        self.assertEqual(self.git("status", "--porcelain"), "M app.txt\nA  staged.txt")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), f"[{NAME}] 依頼 Q1 を開く: 並び順の既定を決めてください。")
+        self.assertEqual(set(self.git("diff", "--name-only", before, "HEAD").splitlines()),
+                         {f"{WORK}/requests.md", f"{WORK}/progress.md"})
+        self.request("close", "Q1", "Q1=1 新しい順")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), f"[{NAME}] 依頼 Q1 を閉じる: Q1=1 新しい順")
+        self.assertEqual(self.git("status", "--porcelain").count("\n"), 1)
+        # Nothing but the record of the request changed since it was closed, the commit of that included.
+        self.assertIn(self.git("rev-parse", "HEAD~1"), (self.repo / WORK / "requests.md").read_text())
+        # Where the commit is refused (a sandbox that keeps the Git directory read-only), that is said and the files stay.
+        git_dir = self.repo / ".git"
+        git_dir.chmod(0o555)
+        (git_dir / "objects").chmod(0o555)
+        self.addCleanup(git_dir.chmod, 0o755)
+        self.addCleanup((git_dir / "objects").chmod, 0o755)
+        code, lines, output = self.request("open", "もう1つ決めてください。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+        self.assertIn("note: commit できなかった（", output)
+        self.assertIn(f"{WORK}/requests.md と {WORK}/progress.md を commit する", output)
+        self.assertIn(f"{WORK}/requests.md", self.git("status", "--porcelain"))
+
     def test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed(self):
         self.build("product")
         self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
@@ -875,7 +905,6 @@ class RequestTest(Fixture):
         for shown in (output, advanced):
             self.assertNotRegex(shown, r"(?m)^note: 人の返事のほかに欠けている記録: *$")
         self.request("close", "Q1", "Q1=1 新しい順")
-        self.commit("Record the question and the answer")
         # Back to what the other records say; the file with the questions is not a change of the product.
         output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
         self.assertIn("note: 依頼の返事を書くのは agent なので、", output)
@@ -896,7 +925,6 @@ class RequestTest(Fixture):
                       "同じことは聞き直さず、待っているものを1行書く", shown)
         # The hook reads this line: asked and answered, with nothing changed since, is not a reason to ask again.
         self.assertIn("\nasked: answered Q1\n", shown)
-        self.commit("Record the question and the answer")
         self.assertIn("\nasked: answered Q1\n", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
         # Once something else changed, the answer is no longer the answer to what the records lack now.
         self.write("app.txt", "later\n")
@@ -907,7 +935,6 @@ class RequestTest(Fixture):
         self.build()
         self.request("open", "--file", "-", text=self.QUESTION)
         self.request("close", "Q1", "--file", "-", text=self.ANSWER)
-        self.commit("Record the question and the answer")
         ready = self.pdh("ready", WORK, self.agreed)
         self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
         self.expect("PDH-close-ticket", "agent", AGENT, "なし")
