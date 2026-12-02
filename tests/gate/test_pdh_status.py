@@ -478,6 +478,26 @@ class StatusTest(Fixture):
         self.build("evidence")
         self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
 
+    def test_evidence_lines_come_ready_to_fill_in_and_an_unfilled_one_is_not_evidence(self):
+        # Copying the AC by hand left a line break inside the line (three runs); the lines are given, one for each AC.
+        self.build("evidence")
+        output = self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
+        self.assertIn("needs: 行の雛形は python3 pdh/scripts/pdh.py evidence-lines が出す", output)
+        shown = self.pdh("evidence-lines")
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual((shown.returncode, shown.stdout), (0, f"- {CRITERION} | {head} | （観察を書く: どの入口で何と比べ何を観測したか）\n"),
+                         shown.stderr)
+        path = self.repo / WORK / "evidence.md"
+        path.write_text(shown.stdout + path.read_text(encoding="utf-8"), encoding="utf-8")
+        self.commit("Paste the lines")
+        self.expect("PDH-verify-behavior", "agent", AGENT, "観察の欄が雛形のまま")
+        path.write_text(path.read_text(encoding="utf-8").replace("（観察を書く: どの入口で何と比べ何を観測したか）", "一覧に結果が出た"),
+                        encoding="utf-8")
+        self.commit("Write the observation")
+        self.assertNotIn("step=PDH-verify-behavior", self.status()[1][0])
+        # Nothing is left to give once every AC has its line.
+        self.assertEqual(self.pdh("evidence-lines").stdout, "")
+
     def test_unchecked_checklist_item(self):
         self.build("checked")
         self.expect("PDH-verify-behavior", "agent", AGENT, "未チェック")

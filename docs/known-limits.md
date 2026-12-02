@@ -23,6 +23,7 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - GitHub の coding-bot の run では、Stop hook を働かせない（`PDH_STOP_HOOK=off`） / bot の run では、`<report>` と人への依頼は、文と `next` の出力だけが頼りになる / bot は Issue のコメントで人に聞いて止まる（`github-bot/_pdh.md`） / bot の run で報告や依頼の漏れが報告されたら、bot 向けの確認を足す / `github-bot/.github/coding-bot/run-action.sh` / 見張り: `tools/check-github-bot.sh`
 - Codex CLI は、利用者が hook を信頼するまで実行しない。hook の中身が変わると、もう一度信頼するまで、何も表示せずに飛ばす / 信頼するまで、Codex では Stop hook が働かない / 製品ごとに1回、Codex CLI の起動時の確認で hook を信頼する（`INSTALL.md`） / Codex の側の扱いが変わったら書き直す / `INSTALL.md` の Stop hook の節 / 見張り: 試験なし
 - Codex CLI を PM にすると、既定の sandbox では worker が動かない。通信を許しても、sandbox の中の worker は worktree で commit できない / 実装の worker が commit せずに終わる / 通信を許し、読み手を Claude に割り当てる（`scripts/README.md`「人のいない環境で動かす」）。commit は PM が行う。`worker wait` が未 commit の変更を知らせる / worker が自分で commit できる設定が分かったら書き直す / `scripts/pdh_worker.py`、`scripts/README.md` / 見張り: `tests/gate/test_pdh_status.py` の `test_implementer_that_left_its_work_uncommitted_is_pointed_out`
+- 読み手と実装の worker を待つ時間が、所要の大半を占める。読み手は製品を動かして確かめ、実行するコマンドの時間に上限が無い / 同じ製品・同じ題材（サブコマンド1つの追加）・同じ依頼文で、この手順より前の版は 724 秒、この版（読み手の既定の effort が `xhigh` のとき）は 3,491 秒（各1回。前の版は人の合意を取らずに実装した。差し戻しはどちらも3周）。この版の所要の 73% が worker の終了待ち。実走の記録 45 件の読み手（`xhigh`）は、所要の合計 8,246 秒の 84% がモデルの時間で、1件あたり平均 0.83 ドル、コマンドの実行は平均 10 回。1件は、10 億回の繰り返しを実際に走らせて 1,117 秒かかった / 製品の `.pdh-config.json` で、読み手の effort と model を変える。読み手の既定の effort は `high` に下げてある / `high` に下げたあとも遅いという報告が出たら、読み手を並行で起こす、修正の差分を同じ読み手に続けて読ませる、読み手のコマンドに時間の上限を入れる、を検討する / `scripts/pdh_worker.py` の `ROLES`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_worker.py` の `test_implementation_runs_on_the_engine_the_pm_does_not_use`
 - `migration.py` に、stage 版から移す処理が残っている / 入口の処理が長いまま / 無し / stage 版の導入先が無くなったら削る / `migration.py` / 見張り: `tests/test_entry_migration.py`
 
 ## 確かめていないこと
@@ -32,6 +33,7 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - GitHub の coding-bot の run で、`status`・`next`・`request` を使う流れを通していない。
 - Codex CLI で、sandbox の外へ出る許可が自動で通らない環境。その環境では PM が commit できない見込み。
 - Codex の subagent の中で Stop hook が走るかどうか。
+- 読み手の既定の effort を `xhigh` から `high` に下げたあとの、所要と指摘の質。上の数字は、どれも `xhigh` のときのもの。
 - Codex が利用者へ文を送る別の道具で出した `<report>` を、hook が数えること。試験では固定したが、実際の会話では起きていない。
 - 実際の混雑での worker の再開。偽の CLI でだけ確かめた。
 - 作業の最中に別の頼みごとを挟んだときに、漏れないか。人の番に挟んだ1回は漏れなかった。

@@ -177,7 +177,7 @@ class WorkerTest(unittest.TestCase):
                 self.assertIn(f" pm_engine={pm} ", shown)
         efforts = {role: self.worker("start", role, "request.md", "--dry-run").stdout.split("effort=")[1].split()[0]
                    for role in ("implement", "review", "ac-read", "alternatives")}
-        self.assertEqual(efforts, {"implement": "medium", "review": "xhigh", "ac-read": "high", "alternatives": "medium"})
+        self.assertEqual(efforts, {"implement": "medium", "review": "high", "ac-read": "high", "alternatives": "medium"})
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
 
     def test_product_configuration_changes_engine_model_and_effort_per_role(self):
@@ -189,8 +189,8 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("--effort high --model opus", shown)
         # A role pinned to one engine starts without knowing the PM's engine.
         shown = self.worker("start", "review", "request.md", "--dry-run", pm=None).stdout
-        self.assertIn("engine=codex model=gpt-5.2-codex effort=xhigh pm_engine=- ", shown)
-        self.assertIn("""-c 'model_reasoning_effort="xhigh"' -m gpt-5.2-codex""", shown)
+        self.assertIn("engine=codex model=gpt-5.2-codex effort=high pm_engine=- ", shown)
+        self.assertIn("""-c 'model_reasoning_effort="high"' -m gpt-5.2-codex""", shown)
         self.assertIn("engine=codex", self.worker("start", "ac-read", "request.md", "--dry-run", pm="codex").stdout)
 
     def test_pm_engine_is_stated_before_it_is_read_from_the_environment(self):
@@ -250,7 +250,7 @@ class WorkerTest(unittest.TestCase):
         name = self.start("review")
         self.finish(name)
         self.assertEqual(self.argv("claude.argv"), [
-            "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "xhigh"])
+            "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "high"])
         self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
         self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")

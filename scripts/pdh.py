@@ -540,6 +540,10 @@ def main():
         sys.dont_write_bytecode = True
         import pdh_worker
         return pdh_worker.main(sys.argv[2:])
+    if sys.argv[1:2] == ["evidence-lines"]:
+        sys.dont_write_bytecode = True
+        import pdh_status
+        return pdh_status.evidence_lines(sys.argv[2:])
     if sys.argv[1:2] == ["request"]:
         sys.dont_write_bytecode = True
         import pdh_request
