@@ -72,6 +72,35 @@ def known_limits_place():
     return "・".join(f"`{name}`" for name in names) if names else f"{pdh.PROSE} に載せた文書"
 
 
+UNOBSERVED = "（観察を書く: どの入口で何と比べ何を観測したか）"  # the last field of a line that `evidence-lines` gave
+
+
+def evidence_lines(argv):
+    """Print, for each AC that has no line in evidence.md yet, the line to fill in: the AC as written and the present commit."""
+    parser = argparse.ArgumentParser(prog="pdh.py evidence-lines", description=evidence_lines.__doc__)
+    parser.add_argument("--ticket-dir", metavar="DIR", help="ticket directory; defaults to the target of current-ticket")
+    args = parser.parse_args(argv)
+    try:
+        located = locate(args.ticket_dir)
+        code = unlocated(located, "pdh-evidence-lines")
+        if code is not None:
+            return code
+        if located.elsewhere:
+            return elsewhere(located, "evidence-lines", [])
+        directory = pdh.ROOT / located.work
+        head = pdh.git("rev-parse", "HEAD").decode().strip()
+        written = evidence_entries(directory / "evidence.md")[0]
+        # In the order of scope.md, each on one line whatever the file's line ends are.
+        for line in (directory / "scope.md").read_text(encoding="utf-8").splitlines():
+            criterion = line[2:].strip() if line.startswith("- ") else ""
+            if criterion and criterion not in written:
+                print(f"- {criterion} | {head} | {UNOBSERVED}")
+    except (Failed, pdh.GateError, OSError, ValueError) as error:
+        print(f"pdh-evidence-lines: {one_line(error)}", file=sys.stderr)
+        return FAILED
+    return 0
+
+
 STEPS = ("PDH-agree-scope", "PDH-plan-tests", "PDH-implement-change", "PDH-review-change", "PDH-verify-behavior",
          "PDH-review-counterexample", "PDH-check-readiness", "PDH-close-ticket")
 COURSE = "経過（`<request>` の「背景」に写す。言えるのは記録があることまでで、済んだとは言わない）: "
@@ -343,7 +372,9 @@ def forms(key, work, agreed=None):
         return lines + ["人に聞くこと: 残っている指摘を、直す／`許容` にする／範囲外として起票する／もう1回読ませる、のどれにするか。"
                         "製品が最後に読ませた版から変わっているあいだは、どれを選んでも、今の製品を読んだ読み手の記録が要る"]
     if key == "evidence":
-        return ["`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
+        return [f"行の雛形は python3 {pdh.SCRIPTS}/pdh.py evidence-lines が出す（まだ行の無い AC ごとに、原文と今の commit を入れた1行）。"
+                "evidence.md の先頭（`## ` の節より前）に貼り、観察の欄だけを書く。AC の原文を自分で写すなら、行の途中で改行しない",
+                "`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
                 "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"] + coverage_forms(work)
     if key == "checks":
         return ["`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  根拠: …` に観察結果か対象外の理由を書く。"
@@ -979,6 +1010,8 @@ def inspect(work, notes, context=None):
             fields, _ = criteria.get(criterion, (None, None))
             if not fields or len(fields) != 3 or not all(fields):
                 raise pdh.GateError(f"evidence.md に `{criterion}` の行が無い")
+            if fields[2] == UNOBSERVED:
+                raise pdh.GateError(f"evidence.md の `{criterion}` の行は、観察の欄が雛形のまま")
             pdh.check_revision(fields[1], head, observed, agreement, coverage_work=coverage)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で観察した AC ごとの証拠（{one_line(error)}）",

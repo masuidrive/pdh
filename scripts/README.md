@@ -145,6 +145,7 @@ python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 
 - `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換え（選択肢を `{Q}=1` のように書いておける。番号の無い `Q=1` が本文にあると `note:` で知らせる）、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は `--subject`、無ければ本文の1行目です。
 - `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`、本文が空か `--file` を読めないときは `error=no-text`（`open` も同じ。どれも終了コード 2）で断ります。
+- `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、`evidence.md` にまだ行の無い AC ごとに、`- AC の原文 | 今の commit | （観察を書く: …）` の1行を出します。証拠を書く番の `needs:` が案内します。観察の欄が雛形のままの行は、`status` が証拠に数えません（`ready` は欄の中身を見ていません）。
 - `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
 - 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は `test`・`ready` が製品の変更として扱わず、判定のあとに変わっても `decision.json` は使えます。
 - `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
@@ -170,11 +171,11 @@ python3 pdh/scripts/pdh.py worker wait <名前> [--seconds 150] [--lines 8] [--t
 | 役割 | 使う場面 | 既定の engine | 既定の effort |
 | --- | --- | --- | --- |
 | `implement` | 実装と試験 | PM と別 | `medium` |
-| `review` | 差分や反例を読む読み手 | PM と同じ | `xhigh` |
+| `review` | 差分や反例を読む読み手 | PM と同じ | `high` |
 | `ac-read` | 合意の前に AC を読む読み手 | PM と同じ | `high` |
 | `alternatives` | 別の進め方を返す読み手 | PM と別 | `medium` |
 
-model は既定では指定せず、それぞれの CLI の既定を使います。どちらの CLI も sandbox と承認を外して起こします。起こす CLI の環境変数 `PDH_WORKER` に worker の名前を入れます。製品の Stop hook はこの変数があると何もしないので、worker は返答を終えたところで終わります。
+model は既定では指定せず、それぞれの CLI の既定を使います。読み手と実装の worker は、PM とは別に CLI を1回ずつ動かすので、チケット1件で PM の費用のほかに worker の費用と待ち時間がかかります（[known-limits](../docs/known-limits.md) に測った数字があります）。effort と model は下の設定で役割ごとに変えられます。どちらの CLI も sandbox と承認を外して起こします。起こす CLI の環境変数 `PDH_WORKER` に worker の名前を入れます。製品の Stop hook はこの変数があると何もしないので、worker は返答を終えたところで終わります。
 
 | `wait` の1行目 | 意味 | 終了コード |
 | --- | --- | --- |

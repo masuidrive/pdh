@@ -42,7 +42,7 @@ ENGINE_CHOICES = (*ENGINES, "pm", "other")
 # readers on the PM's engine, so that a reader never shares an engine with the implementer.
 ROLES = {
     "implement": {"engine": "other", "effort": "medium"},
-    "review": {"engine": "pm", "effort": "xhigh"},
+    "review": {"engine": "pm", "effort": "high"},
     "ac-read": {"engine": "pm", "effort": "high"},
     "alternatives": {"engine": "other", "effort": "medium"},
 }
