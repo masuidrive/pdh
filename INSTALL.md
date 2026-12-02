@@ -59,7 +59,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 次のどれかなら何もしない。
 
 - この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。記録が無いか読めないときは、実行したものとして扱う。
-- 最後の返答に、閉じていない `<request>` がある。`id` があり、`</request>` で閉じてあり、中身が空でないものだけを数える。バッククォートで囲んだコードの中のものは数えない。
+- 最後の返答に閉じていない `<request>` があり、その番号がチケットの記録に開いている依頼としてある。`id` があり、`</request>` で閉じてあり、中身が空でないものだけを数える。バッククォートで囲んだコードの中のものは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットがその checkout に無いときは、返答の `<request>` だけで通す。
 - 調べるチケットが無いか、閉じていないチケットが2件以上あって1つに決められない。2件以上のときも、この会話が実行した PDH のコマンドにチケットの名前が1つだけあれば、そのチケットを調べる。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
 - 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
@@ -106,7 +106,7 @@ pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human next=ask-human
 missing: 初回合意の記録が無い（AC への人間の返事）
 ```
 
-あとに `next:` と `note:` の行が続く。これは知らせるだけで、start は止めない。`ticket.sh` は worktree を作った後にこの行を実行し、失敗しても start を続ける。`|| true` を付けているのは、人間の番（終了コード 10）のときに `ticket.sh` が準備の失敗として警告しないようにするためである。既にある worktree に戻る start と、`--no-worktree`・`--no-post-start` を付けた start では実行されない。
+あとに `next:`・`asked:`・`needs:`・`note:` の行が続く。これは知らせるだけで、start は止めない。`ticket.sh` は worktree を作った後にこの行を実行し、失敗しても start を続ける。`|| true` を付けているのは、人間の番（終了コード 10）のときに `ticket.sh` が準備の失敗として警告しないようにするためである。既にある worktree に戻る start と、`--no-worktree`・`--no-post-start` を付けた start では実行されない。
 
 製品が `post_start_command` を書いている場合、インストーラーは書き換えず、更新のたびに `note	.ticket-config.yaml keeps the project's post_start_command; …` を表示する。状態を表示するには、製品の行の末尾に `; python3 pdh/scripts/pdh.py status || true` を足す。表示しないままにするには、`post_start_command: ""` と書く。空の値には note も出ない。
 

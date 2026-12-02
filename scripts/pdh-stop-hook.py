@@ -361,13 +361,15 @@ def decide(event):
         # The reply asks somebody. With the request in the ticket's record the next conversation can read it,
         # so a request the record does not hold is sent back once to be recorded.
         recorded = recorded_requests(event, output)
-        if recorded is None or asked & recorded or state.get("unrecorded"):
+        if recorded is None or asked & recorded:
             forget(path)
             return None
-        state["unrecorded"] = True
-        return hold("PDH: この返答の `<request>` の番号（" + "、".join(sorted(asked)) + "）は、チケットの記録に開いている依頼としてありません。"
-                    "`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を"
-                    "会話に出してください。記録に残すと、次の会話でも質問と返事を読めます。")
+        if not state.get("unrecorded"):
+            state["unrecorded"] = True
+            return hold("PDH: この返答の `<request>` の番号（" + "、".join(sorted(asked)) + "）は、チケットの記録に開いている依頼としてありません。"
+                        "`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を"
+                        "会話に出してください。記録に残すと、次の会話でも質問と返事を読めます。")
+        # Asked for once and not recorded: the request does not count, and the turn is judged as without it.
     now = time.time()
     if code == HUMAN_TURN:
         # 6. The human's turn, and nobody was asked: said once, then the stop is let through.

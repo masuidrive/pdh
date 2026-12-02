@@ -37,7 +37,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 終了コード | 意味 |
 | --- | --- |
 | 0 | agent の番 |
-| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、のどれか |
+| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、人間宛ての依頼が開いている、同じ役割の worker が続けて 2 回 0 以外で終わった、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
@@ -100,7 +100,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
 | `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | `suite-pass` | `pdh.py test` を実行する。通れば `suite-pass` を commit するコマンドを返す | `ran-test`（失敗は `reason=test-failed`） |
-| `ready` が通る記録（判定が無い） | 検収の資料を作り、チケットの `tmp/next-decision-packet.json` に置く。送信はせず、`--send` 付きのコマンドと `OPENAI_API_KEY` が要ることを返す | `built-packet`、`needs-send` |
+| `ready` が通る記録（判定が無い） | 検収の資料を作り、チケットの `tmp/next-decision-packet.json` に置く。送信はせず、`--send` 付きのコマンドを返す。`OPENAI_API_KEY` が無いときは、人の番（10）として key を求める | `built-packet`、`needs-send`（key が無ければ `needs-key`） |
 | `ready` が通る記録（そのほか） | 止まる。再確認でも保留なら人間の番 | `none`、`needs-pm` / `needs-human` |
 | 完了の承認 | 止まる | `none`、`needs-human` |
 | なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |
@@ -115,7 +115,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|ask-human|write-record>
 ```
 
-2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: …`（記録から求めたステップが前の実行から変わったときだけ。`<report finished="…" next="…" n="通し番号">` から `</report>` までの数行で、1行目のすぐ後に出る。Stop hook は `n` で照合するので、同じステップを2度離れても別の報告になる。先頭の `report: ` を除いてそのまま会話に出す）、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`sandbox`（書き込みを断られた。`detail:` が場所を返す）、`no-cli`（engine の CLI が無い）、`launch-failed`（CLI はあるが起こせなかった）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
+2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: …`（記録から求めたステップが前の実行から変わったときだけ。`<report finished="…" next="…" n="通し番号">` から `</report>` までの数行で、1行目のすぐ後に出る。Stop hook は `n` で照合するので、同じステップを2度離れても別の報告になる。先頭の `report: ` を除いてそのまま会話に出す）、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`sandbox`（書き込みを断られた。`detail:` が場所を返す）、`from-worker`（worker の中から worker を起こそうとした。環境変数 `PDH_WORKER` がある）、`no-cli`（engine の CLI が無い）、`launch-failed`（CLI はあるが起こせなかった）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
 
 `next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` と、検収の資料の外部への送信は、`next` からは始めません。
 
@@ -142,10 +142,10 @@ python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 ```
 
 - `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換え（選択肢を `{Q}=1` のように書いておける）、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は `--subject`、無ければ本文の1行目です。
-- `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`（どちらも終了コード 2）で断ります。
+- `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`、本文が空か `--file` を読めないときは `error=no-text`（`open` も同じ。どれも終了コード 2）で断ります。
 - `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
 - 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。どちらも PM がほかの記録と一緒に commit します。`requests.md` は `test`・`ready` が製品の変更として扱わず、判定のあとに変わっても `decision.json` は使えます。
-- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。`next` は、開いている依頼があっても、返事に依存しない仕事は始めます。
+- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
 - 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）・`asked: answered Q4`（最後の依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていない。閉じたときの commit を `requests.md` の見出しの時刻に `@<SHA>` で残して比べる）・`asked: none` のどれかを出します。Stop hook は、`open` と `answered` では止めません。`none` なら1回止めて `request open` を求めます。
 - Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request open` を求めます。調べるチケットがその checkout に無いとき（チケットを作る前の質問など）は、今までどおり返答の `<request>` だけで通します。
 - 返事を書くのは agent なので、記録は人が答えた証明にはなりません。`test`・`ready`・`decision` は、開いている依頼があっても止めません。
@@ -187,6 +187,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 入口は次の2つを起こしません。
 
 - 同じ役割の worker が走っているあいだの、もう1つの worker。再開のあとに同じ仕事を二重に起こさないためです。
+- worker の中（環境変数 `PDH_WORKER` がある）からの worker。`worker start` は 77、`next` は `error=from-worker` で断ります。`status` や `request show` など、読むだけのものは通します。
 - 人の返事つきの `初回合意` が commit されていないチケットと、合意はあるが `./ticket.sh start` されていないチケットでの、実装（`implement`）の worker。`status`・`next` は、`--ticket-dir` でチケットを指定されても、start の前なら `./ticket.sh start <名前>` を返し、別の worktree で start 済みならその worktree で実行します。作業中のチケットを1つに決められないときも起こしません。`.pdh-config.json` に `"order_check": "warn"` を書くと、理由を標準エラーに出して起こします。既定は `"refuse"` です。読み手の役割には、この確認はありません。
 
 ### 役割ごとの割り当てを変える
@@ -227,7 +228,7 @@ claude -p --dangerously-skip-permissions < 依頼.md
 codex exec --dangerously-bypass-approvals-and-sandbox - < 依頼.md
 ```
 
-下の「実測」は 2026-12-02 に手元（macOS、Claude Code 2.1.332、codex-cli 0.166.0）で確かめたものです。worker の起動は偽の CLI で確かめました。GitHub Actions の上では確かめていません。
+下の「実測」は 2026-12-02 に手元（macOS、Claude Code 2.1.332、codex-cli 0.166.0）で確かめたものです。worker の起動は、下の「Codex を PM にするときの sandbox」に書いた実走のほかは、偽の CLI で確かめました。GitHub Actions の上では確かめていません。
 
 ### PM の engine
 
@@ -275,12 +276,13 @@ TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c san
 
 - 通信を許さない既定の `workspace-write` では worker は動きません（実測）。claude の worker は `Not logged in`、codex の worker は `failed to initialize in-process app-server client: Operation not permitted` で、起こした直後に終わります。`next` と `worker wait` は、この終わり方を `detail:` で返します。
 - 読み手を claude に割り当てれば、`~/.codex` を書き込み可にしなくて済みます（実測）。入れ子の codex は `~/.codex` に書けないと起動しません。書き込み可にすると、PM が Stop hook の信頼の記録を書き換えられるようになります。
-- sandbox の中の worker は、worktree で commit できません（実測）。`.git/worktrees/<名前>/index.lock` を作れず、`.git` を書き込み先に足すだけでは書けませんでした。worker は DONE で終わり、変更は作業ツリーに残ります。`status`・`next`・`worker wait` が `note:` でそれを知らせるので、PM が内容を確かめて commit します。
+- sandbox の中では、別の session の process に信号を送れません（`Operation not permitted`。実測）。`spawn-worker.sh` はこれを「いない」と読むので、`worker wait` が走っている worker を `LOST` と返していました（実走2回）。`pdh_worker.py` の側で、信号を断られた process は「いる」と数え、`RUNNING` を返します。`LOST` と記録された worker も、あとで終了コード（`rc.txt`）が現れていれば、`status` が受け取りを求め、次の `wait` が `DONE`／`FAILED` に直します。`spawn-worker.sh` は変えていません。
+- sandbox の中の worker は、worktree で commit できません（実測）。`.git/worktrees/<名前>/index.lock` を作れず、`.git` を書き込み先に足すだけでは書けませんでした。worker は DONE で終わり、変更は作業ツリーに残ります。`status`・`next`・`worker wait` が `note:` でそれを知らせるので、PM が内容を確かめて commit します（`worker wait` の `note:` を見て PM が commit するところまで、実走1回で確認）。
 - PM の `git commit` は、sandbox の外へ出る許可を通して実行されます。この環境では `approvals_reviewer = "auto_review"` があって自動で通りました（実測）。
 - sandbox の中では既定の `$TMPDIR` に書けず、`TMPDIR=/tmp` で通りました（実測）。`pdh.py` が一時ファイルを置くのはチケットの `tmp/` です（`pdh_coverage.py collect` の JUnit の出力先も、チケットの `tmp/` が Git の無視対象ならそこに置きます）。Stop hook が止めた回数を置くのは `$TMPDIR` で、書けないと hook は止めずに通します。
 - `--disable shell_snapshot` を付けないと、`~/.zshrc` で export した変数が、`env -u` で外しても Codex のシェルから見える回がありました（実測）。
-- `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。`test`・`ready` は今までどおり数えます。
-- 同じ役割の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因と `pdh.py request open` を `needs:` で返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
+- `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。合意のあとに `pdh/` を更新しても実装を飛ばさないことは、実走で確かめてあります（1回）。`test`・`ready` は今までどおり数えます。
+- 同じ役割の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因を `missing:` に、`pdh.py request open` を `needs:` に返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
 
 未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、検収より先。
 
@@ -297,7 +299,7 @@ Claude Code は Linux と macOS で、root か `sudo` での `--dangerously-skip
 | `pdh.py worker` が起こした worker | hook が実行されても、`PDH_WORKER` があるので何もしない |
 | 環境変数 `PDH_STOP_HOOK=off` を渡した起動 | hook が実行されても何もしない。起こした worker にも渡る |
 
-hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、最後の返答に `<request>` が無いと1回止めます。coding-bot は Issue のコメントを `<request>` で囲まない決まりなので、`run-action.sh` が engine を `PDH_STOP_HOOK=off` で起こし、bot の run では hook を働かせません（hook は試験で確認。bot の run では未確認）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
+hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、チケットの記録に人への依頼が無いとき（`status` の `asked: none`）だけ1回止めます。coding-bot は Issue のコメントを `<request>` で囲まない決まりなので、`run-action.sh` が engine を `PDH_STOP_HOOK=off` で起こし、bot の run では hook を働かせません（hook は試験で確認。bot の run では未確認）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
 
 ### 人の番
 
@@ -330,5 +332,5 @@ exit "$rc"
 | --- | --- |
 | [check_ticket_name.py](check_ticket_name.py) | [ticket-name.sh](../checks/ticket-name.sh) が呼び出します。チケットのパスと、名前に含まれる作成日時・短い名前（slug）が命名規則に合っているかを調べます。 |
 | [pdh-prose.txt](pdh-prose.txt) | `pdh.py` が読む設定です。ここに載っている文書だけを変更した場合は、同じ製品版のテスト結果を使えます。現在の対象は `docs/known-limits.md` です。 |
-| [pdh-stop-hook.py](pdh-stop-hook.py) | Claude Code と Codex CLI の Stop hook です。agent が返答を終えるときに `pdh.py status` を呼び、PDH のコマンドを実行した会話で、次が agent の番か worker の終了待ちなら終了を止めます。次が人間の番でも、返答に閉じていない `<request>` が無ければ1回止めます。登録と外し方は [INSTALL.md](../INSTALL.md#stop-hook) にあります。 |
+| [pdh-stop-hook.py](pdh-stop-hook.py) | Claude Code と Codex CLI の Stop hook です。agent が返答を終えるときに `pdh.py status` を呼び、PDH のコマンドを実行した会話で、次が agent の番か worker の終了待ちなら終了を止めます。次が人間の番で、チケットの記録に人への依頼が無いとき（`asked: none`）は1回止めます。`next` が返した `<report>` が会話に無いときも1回止めます。登録と外し方は [INSTALL.md](../INSTALL.md#stop-hook) にあります。 |
 | [pdh-session-context.sh](pdh-session-context.sh) | 旧版から更新したプロジェクトの SessionStart フックが呼ぶ入口です。いまは何もしません。 |

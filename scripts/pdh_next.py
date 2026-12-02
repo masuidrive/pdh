@@ -139,6 +139,8 @@ PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 def start_worker(kind, located, body, request, base=None):
     work = located.work
+    if os.environ.get(pdh_worker.WORKER_MARK):
+        return Outcome("agent", "refused", error="from-worker", detail=pdh_worker.from_worker())
     try:
         started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0],
                                     extra={"kind": kind, "ticket": work, "base": base, "source": "next"})
@@ -434,7 +436,11 @@ def main(argv):
         print(f"detail: {pdh_status.one_line(error)}")
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
-    print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={outcome.waiting}{reason} "
+    # An open request to the human is the human's turn for `next` as it is for `status`; what can go on is still said.
+    asking = [] if first else [entry for entry in pdh_status.requests(located.work)
+                               if entry["state"] == "open" and entry["to"] == "human"]
+    waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting
+    print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
     # The report comes first: a reader of the top of the output must not miss it.
     for line in report(located.work, step, missing, context, outcome) or ():
@@ -447,14 +453,18 @@ def main(argv):
     if not first and outcome.waiting != "worker":
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
-        extra = pdh_status.human_course(located.work, context) if outcome.waiting == "human" else []
-        waiting, shown, _, extra, _ = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
-        if waiting == "human" and outcome.waiting != "human":
-            extra = [shown.removeprefix("人間（依頼者）の返事（").removesuffix("）") + "（人の返事を待っている。返事に依存しない作業は進めてよい）"]
+        if outcome.waiting == "human":
+            extra = pdh_status.human_turn(located.work, "human", "", "", pdh_status.human_course(located.work, context),
+                                          notes, context)[3]
+        elif asking:
+            extra = ["開いている依頼: " + "、".join(f"{entry['id']} {entry['subject']}" for entry in asking)
+                     + "（人の返事を待っている）。返事を待つあいだに進められる作業: 上の needs: のとおり"]
+        else:
+            extra = []
         for line in extra:
             print(f"needs: {line}")
     for note in notes:
         print(f"note: {note}")
     print("note: next が言うのは、記録の有無と、何をどの commit で実行したかまで。ステップが済んだとは言わない。"
           "worker の DONE も、依頼どおりかを示さない")
-    return pdh_status.EXIT[outcome.waiting]
+    return pdh_status.EXIT[waiting]

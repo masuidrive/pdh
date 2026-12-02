@@ -348,6 +348,12 @@ class StopHookTest(unittest.TestCase):
         self.assertIn("本文 1", reason)
         self.assertIn("`<report>` を先に、`<request>` を最後に書いてください", reason)
 
+    def test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn(self):
+        (self.product / "tickets/261201-090000-sample").mkdir(parents=True)
+        self.assertIn("pdh.py request open", self.stop(last_assistant_message=REQUEST))
+        # Written a second time, it is still not a question the record knows: the turn is counted as the agent's.
+        self.assertIn("1/3", self.stop(last_assistant_message=REQUEST, stop_hook_active=True))
+
     def test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise(self):
         reason = self.stop()
         advice = reason.split("\n\n")[-1]

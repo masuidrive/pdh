@@ -116,6 +116,16 @@ def opened(args, work):
     store(work, number, "開", to, subject, body, f"{to} | {subject}")
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
     print(tagged(number, to, body))
+    if to == HUMAN:
+        # A question for the first agreement must not go out while the records it rests on are still to be put right.
+        try:
+            notes, context = [], {}
+            pdh_status.inspect(work, notes, context)
+        except pdh_status.Unmet as unmet:
+            if not context.get("agreed") and unmet.waiting == "agent" and unmet.step == "PDH-agree-scope":
+                print(f"note: 初回合意の前の記録に欠けがある: {unmet.missing}。初回合意を求める依頼なら、先に直して commit する")
+        except Exception:  # a note must never stop the answer
+            pass
     print(f"next: 上の `<request>` を会話に出す。返事を受けたら {ENTRY} close {number} --file <返事のファイル>"
           f"（短い返事は引数で渡せる）。{work}/{FILE} と progress.md を commit する")
     return 0
