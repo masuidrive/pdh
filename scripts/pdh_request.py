@@ -43,9 +43,11 @@ def load(work):
         if heading:
             number, state, to, moment, subject = (field.strip() for field in heading.groups())
             moment, _, at = moment.partition("@")
+            moment, _, reason = moment.partition("#")
             text = []
             if state == "開":
                 found[number] = {"id": number, "to": to, "subject": subject, "opened": moment, "body": text,
+                                 "reason": reason or None,
                                  "state": "open", "answer": None, "closed": None}
             elif number in found:
                 found[number].update(state="closed", answer=text, closed=moment, closed_at=at or None)
@@ -69,8 +71,11 @@ def append(path, text):
     path.write_text(before + ("" if not before or before.endswith("\n") else "\n") + text, encoding="utf-8")
 
 
-def store(work, number, state, to, subject, text, progress):
+def store(work, number, state, to, subject, text, progress, reason=None):
     moment = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if reason:
+        # What the records were waiting for when the human was asked. `status` goes by it; the agent does not write it.
+        moment += "#" + reason
     if state == "閉":
         # The commit at which it was closed: `status` tells from it whether anything else changed since the answer.
         try:
@@ -128,8 +133,30 @@ def tagged(number, to, body):
     return f'<request id="{number}"{attribute}>\n{lead}{body}\n</request>'
 
 
-def opened(args, work):
+class Serial:
+    """One opening or closing at a time: the number is taken, the files are written and committed under the ticket's lock."""
+
+    def __init__(self, work):
+        import pdh_worker
+        self.lock = pdh_worker.Locked(Path(pdh.git("rev-parse", "--absolute-git-dir").decode().strip()),
+                                      pdh.ROOT / work / "workers.json")
+
+    def __enter__(self):
+        self.lock.__enter__()
+
+    def __exit__(self, *details):
+        self.lock.__exit__(*details)
+
+
+def opened(args, located):
+    work = located.work
     body = given(args, "subject")
+    with Serial(work):
+        return write_opening(args, located, body)
+
+
+def write_opening(args, located, body):
+    work = located.work
     first = next(line for line in body.split("\n") if line.strip())
     subject = one_line(args.subject if args.file is not None and args.subject else re.sub(r"^Q[0-9]+\.\s*", "", first))
     numbers = [int(entry["id"][1:]) for entry in load(work)]
@@ -137,22 +164,22 @@ def opened(args, work):
     unnumbered = re.search(r"(?<![A-Za-z0-9{])Q=[0-9]", body)  # a choice written before the number was known
     body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)  # the number is not known while the question is written
     to = one_line(args.to)
-    store(work, number, "開", to, subject, body, f"{to} | {subject}")
+    turn, context = None, {}
+    if to == HUMAN:
+        try:
+            turn = pdh_status.judge(located, [], context)
+        except Exception:  # the question is recorded even when the ticket cannot be judged
+            turn = None
+    reason = turn["key"] if turn and turn["waiting"] == "human" else "question" if to == HUMAN else None
+    store(work, number, "開", to, subject, body, f"{to} | {subject}", reason)
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
     print(tagged(number, to, body))
     if unnumbered:
         print(f"note: 本文に番号の無い `Q=…` がある。返し方は `{number}=1` の形で書く（質問のファイルには `{{Q}}=1` と書けば、"
               "open が番号に置き換える）。会話に出す `<request>` では、番号を入れて直す")
-    if to == HUMAN:
-        # A question for the first agreement must not go out while the records it rests on are still to be put right.
-        try:
-            notes, context = [], {}
-            pdh_status.inspect(work, notes, context)
-        except pdh_status.Unmet as unmet:
-            if not context.get("agreed") and unmet.waiting == "agent" and unmet.step == "PDH-agree-scope":
-                print(f"note: 初回合意の前の記録に欠けがある: {unmet.missing}。初回合意を求める依頼なら、先に直して commit する")
-        except Exception:  # a note must never stop the answer
-            pass
+    # A question for the first agreement must not go out while the records it rests on are still to be put right.
+    if turn and not context.get("agreed") and turn["waiting"] == "agent" and turn["step"] == "PDH-agree-scope":
+        print(f"note: 初回合意の前の記録に欠けがある: {turn['missing']}。初回合意を求める依頼なら、先に直して commit する")
     refused = committed(work, f"[{Path(work).name}] 依頼 {number} を開く: {subject}")
     print(f"next: 上の `<request>` を会話に出す。返事を受けたら {ENTRY} close {number} --file <返事のファイル>"
           "（短い返事は引数で渡せる）")
@@ -168,7 +195,13 @@ def find(work, number):
     return entry
 
 
-def closed(args, work):
+def closed(args, located):
+    work = located.work
+    with Serial(work):
+        return write_closing(args, work)
+
+
+def write_closing(args, work):
     entry = find(work, args.id)
     if entry["state"] == "closed":
         raise Refused("closed", f"{args.id} は {entry['closed']} に閉じてある。返事は {ENTRY} show {args.id} で読む")
@@ -185,7 +218,8 @@ def closed(args, work):
     return 0
 
 
-def shown(args, work):
+def shown(args, located):
+    work = located.work
     if args.id is None:
         waiting = [entry for entry in load(work) if entry["state"] == "open"]
         print(f"pdh-request: ticket={Path(work).name} open={len(waiting)}")
@@ -242,7 +276,7 @@ def main(argv):
                     following_file = index > 0 and argv[index - 1] == "--file" and item != "-"
                     forwarded.append(str(Path(item).resolve()) if following_file else item)
             return pdh_status.elsewhere(located, "request", forwarded)
-        return {"open": opened, "close": closed, "show": shown}[args.command](args, located.work)
+        return {"open": opened, "close": closed, "show": shown}[args.command](args, located)
     except Refused as refused:
         number = getattr(args, "id", None) or "none"
         print(f"pdh-request: ticket={name} id={number} state=none error={refused.word}")

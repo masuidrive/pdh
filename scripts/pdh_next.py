@@ -222,7 +222,7 @@ def run_suite(work, context, notes):
 
 def build_packet(work, context, stopped):
     """Make what the independent acceptance would be sent. Sending is left to whoever decides to send it."""
-    if not re.search(r"decision\.json を生成して commit", stopped):
+    if not pdh_status.NO_JUDGMENT.search(stopped):
         return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する。"
                                                   "初回の hold は、対象の AC か反例に戻って新しい観察を残す")
     receipt = f"{work}/decision.json"
@@ -246,12 +246,11 @@ def build_packet(work, context, stopped):
         return Outcome("human", "needs-key", did="built-packet", done=done,
                        needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に key を設定してもらう。"
                              f"key が設定されたら {NEXT} をもう一度実行する")
-    key = "設定されている"
     return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
                    did="built-packet",
                    done=done,
                    needs="資料を確かめ、外部（OpenAI の API）へ送ってよければ next= のコマンドで判定を取り、"
-                         f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は{key}）")
+                         f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は設定されている）")
 
 
 def advance(args, located, unmet, context, notes):
@@ -457,6 +456,13 @@ def main(argv):
             outcome = advance(args, located, unmet, context, notes)
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
+        reflected = None
+        if outcome.waiting == "human" and not first:
+            # The same judgment as `status`: an answer that leaves the agent something to record is the agent's turn.
+            reflected = pdh_status.human_turn(located.work, "human", missing, outcome.needs or "",
+                                              pdh_status.human_course(located.work, context), notes, context, unmet.key)
+            if reflected[0] == "agent":
+                outcome.waiting, outcome.reason, outcome.needs, missing = "agent", "answered", reflected[2], reflected[1]
     except pdh_status.Failed as failed:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
@@ -488,9 +494,8 @@ def main(argv):
     if not first and outcome.waiting != "worker":
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
-        if outcome.waiting == "human":
-            extra = pdh_status.human_turn(located.work, "human", "", "", pdh_status.human_course(located.work, context),
-                                          notes, context)[3]
+        if reflected and outcome.waiting == "human":
+            extra = reflected[3]
         elif asking:
             extra = ["開いている依頼: " + "、".join(f"{entry['id']} {entry['subject']}" for entry in asking)
                      + "（人の返事を待っている）。返事を待つあいだに進められる作業: 上の needs: のとおり"]

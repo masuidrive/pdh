@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -57,10 +58,6 @@ def open_requests(message):
     closed = {match[1] for attrs in CLOSED.findall(prose) if (match := ID.search(attrs))}
     return {match[1] for attrs, body in OPENED.findall(prose)
             if (match := ID.search(attrs)) and body.strip() and match[1] not in closed}
-
-
-def open_request(message):
-    return bool(open_requests(message))
 
 
 RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (開|閉) \| ", re.M)  # the headings `pdh.py request` writes into requests.md
@@ -145,7 +142,7 @@ def assistant_texts(transcript):
         return
 
 
-def unreported(event, root, asking=False):
+def unreported(event, root, asking=False, ticket=None):
     """The reports that `pdh.py next` returned and the conversation does not show, as the reason to hold; else None.
 
     `next` leaves them in the ticket's uncommitted tmp/, in the checkout where it ran. Each has a number, which the
@@ -153,7 +150,7 @@ def unreported(event, root, asking=False):
     """
     texts = None
     reasons = []
-    for path in sorted(root.glob("tickets/*/tmp/pdh-reports.json")):
+    for path in ([root / "tickets" / ticket / "tmp/pdh-reports.json"] if ticket else []):
         try:
             state = json.loads(path.read_text(encoding="utf-8"))
             pending = [entry for entry in state.get("pending", []) if isinstance(entry, dict) and entry.get("text")]
@@ -277,14 +274,26 @@ def status(cwd, *arguments, script=None):
     if not script.is_file():
         return None, ""
     try:
-        result = subprocess.run(
+        # Its own session, so that a status that takes too long is stopped together with what it started
+        # (the gate it runs holds the ticket's lock until it ends).
+        process = subprocess.Popen(
             [sys.executable, str(script), "status", *arguments], cwd=cwd, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-            timeout=STATUS_TIMEOUT, check=False,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True,
         )
+    except OSError:
+        return None, ""
+    try:
+        output = process.communicate(timeout=STATUS_TIMEOUT)[0]
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            process.kill()
+        process.communicate()
+        return None, ""
     except (OSError, subprocess.SubprocessError):
         return None, ""
-    return result.returncode, result.stdout.strip()
+    return process.returncode, output.strip()
 
 
 def chosen(output, names, cwd):
@@ -349,7 +358,9 @@ def decide(event):
     # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
     # `next` ran in the original checkout before `./ticket.sh start` and runs in the worktree after it: both are asked.
     roots = list(dict.fromkeys((record_root(event, output), product_root(event))))
-    reports = [found for found in (unreported(event, root, bool(asked)) for root in roots) if found]
+    # Only the ticket that the status is about: what another ticket or a broken-off conversation left is not this one's to say.
+    about = re.match(r"pdh-status: ticket=(\S+)", output)
+    reports = [found for found in (unreported(event, root, bool(asked), about[1] if about else None) for root in roots) if found]
     report = reports[0] + "".join("\n\n" + more.split("\n\n", 1)[1] for more in reports[1:]) if reports else None
     if report:
         return hold(report)

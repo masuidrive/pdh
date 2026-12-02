@@ -170,10 +170,11 @@ class Fixture(unittest.TestCase):
         self.assertIn(missing, lines[1], output)
         return output
 
-    def request(self, *args, text=None, cwd=None):
+    def request(self, *args, text=None, cwd=None, env=None):
         """Run `pdh.py request`; `text` goes in on standard input."""
         result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "request", *args], cwd=cwd or self.repo, input=text,
-                                capture_output=True, text=True, check=False)
+                                capture_output=True, text=True, check=False,
+                                env={**os.environ, "OPENAI_API_KEY": "fixture", **(env or {})})
         return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
 
     def asked(self):
@@ -309,6 +310,39 @@ class StatusTest(Fixture):
         self.assertIn("validated files differ", ready.stderr)
         output = self.expect("PDH-review-change", "agent", AGENT, "validated files differ")
         self.assertIn("pdh/scripts/pdh-prose.txt", output)
+
+    def test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly(self):
+        # Two failed readers of the AC, long after the agreement: the step at hand does not start that role.
+        self.build("product")
+        for number in (1, 2):
+            self.write(f"{WORK}/tmp/workers/ac-read-{number}/rc.txt", "1\n")
+        output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+        self.assertIn("記録が無い worker: ac-read-1、ac-read-2", output)
+        # A record that cannot be read is said to be that, by status and by the gate, and is the agent's to put right.
+        self.setUp()
+        self.build()
+        self.write(f"{WORK}/workers.json", "<<<<<<< HEAD\n{\n")
+        self.commit("Leave a conflict in the record")
+        output = self.expect("PDH-review-change", "agent", AGENT, f"{WORK}/workers.json")
+        self.assertIn("JSON として読めない", output)
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 1, ready.stderr)
+        self.assertNotIn("Traceback", ready.stderr)
+        self.assertIn("JSON として読めない", ready.stderr)
+
+    def test_reader_of_the_criteria_alone_does_not_ask_for_a_recorded_reader_of_the_diff(self):
+        # The AC were read by a reader that `next` started; the diff was read another way (the bot may use a subagent).
+        self.build("decision", "approval")
+        self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": [{
+            "name": "ac-read-1", "role": "ac-read", "kind": "ac-read", "ticket": WORK, "source": "next", "engine": "claude",
+            "commit": self.agreed, "exit_code": 0, "state": "DONE", "dir": f"{WORK}/tmp/workers/ac-read-1"}]}))
+        self.commit("Record the reader")
+        self.assertTrue(self.judge())
+        self.write(f"{WORK}/progress.md", f"- 完了承認 | {self.git('rev-parse', 'HEAD')} | Q3=1 閉じてよい\n", append=True)
+        self.commit("Record the approval")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
 
     def test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause(self):
         self.build("product")
@@ -571,7 +605,7 @@ class StatusTest(Fixture):
         (self.repo / "current-ticket").symlink_to(WORK)
         self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
 
-    def test_agreement_made_before_the_answer_field_passes_in_the_form_of_its_time(self):
+    def test_pdh_updated_under_a_ticket_agreed_before_the_answer_field_sends_it_back_to_the_review(self):
         # The gate at the agreed commit decides: one without FIRST_AGREEMENT_FORMAT did not ask for the answer.
         gate = self.repo / "pdh/scripts/pdh.py"
         current = gate.read_text(encoding="utf-8")
@@ -917,7 +951,7 @@ class RequestTest(Fixture):
         self.assertIn("needs: python3 pdh/scripts/pdh.py request open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                       "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える", shown)
         self.assertIn("\nasked: none\n", shown)
-        self.request("open", "OPENAI_API_KEY を設定してもらえますか。")
+        self.request("open", "OPENAI_API_KEY を設定してもらえますか。", env={"OPENAI_API_KEY": ""})
         self.assertIn("\nasked: open Q1\n", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
         self.request("close", "Q1", "Q1=2 key は用意しない")
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout
@@ -938,6 +972,31 @@ class RequestTest(Fixture):
         self.assertEqual(code, 0, output)
         self.assertIn("note: 本文に番号の無い `Q=…` がある。", output)
         self.assertNotIn("番号の無い", self.request("open", "並び順を決めてください。{Q}=1 新しい順／{Q}=2 古い順")[2])
+
+    def test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn(self):
+        # The human answered and the agent closed the request: what is left is the agent's, so a reply may not end here.
+        for omit, line, hint in ((("agreement",), "初回合意", "`- 初回合意 | 完全SHA | 人の明示回答` を"),
+                                 (("approval",), "完了承認", "`- 完了承認 | 対象の版の完全SHA | 人の返事` を")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(*omit)
+                step = self.status()[1][0].split(" step=")[1].split()[0]
+                self.request("open", "これで進めてよいですか。")
+                self.expect(step, "human", HUMAN, "開いている依頼: Q1")
+                self.request("close", "Q1", "Q1=1 進めてよい")
+                output = self.expect(step, "agent", AGENT, "人の返事（Q1: Q1=1 進めてよい）を記録に反映していない")
+                self.assertIn(hint, output)
+                self.assertNotIn("asked: answered", output)
+                self.assertIn("次は agent の番です", self.stop())
+
+    def test_requests_opened_at_once_get_numbers_of_their_own(self):
+        self.build("product")
+        running = [subprocess.Popen([sys.executable, "pdh/scripts/pdh.py", "request", "open", f"質問 {index}"], cwd=self.repo,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for index in range(4)]
+        numbers = sorted(process.communicate()[0].splitlines()[0].split(" id=")[1].split()[0] for process in running)
+        self.assertEqual(numbers, ["Q1", "Q2", "Q3", "Q4"])
+        self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=4")
+        self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_gate_reads_a_ticket_with_requests_as_before(self):
         self.build()

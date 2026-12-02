@@ -52,7 +52,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
 | 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。`test`・`ready`・`decision` は今までどおり数えるので、pdh を更新すると、前の版で取った記録（差分レビューの行、証拠、`suite-pass`、検収の判定）は取り直しになる | `PDH-implement-change` | agent |
-| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った読み手の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする） | `PDH-review-change` | agent |
+| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
 | `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent。`decision.json` の最後が再確認での `hold` で、`独立検収再開` の記録が無ければ人間 |
@@ -148,7 +148,9 @@ python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 - `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
 - 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は `test`・`ready` が製品の変更として扱わず、判定のあとに変わっても `decision.json` は使えます。
 - `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
-- 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）・`asked: answered Q4`（最後の依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていない。閉じたときの commit を `requests.md` の見出しの時刻に `@<SHA>` で残して比べる）・`asked: none` のどれかを出します。Stop hook は、`open` と `answered` では止めません。`none` なら1回止めて `request open` を求めます。
+- 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）・`asked: answered Q4`・`asked: none` のどれかを出します。Stop hook は、`open` と `answered` では止めません。`none` なら1回止めて `request open` を求めます。
+- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`no-key`・`held-twice`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は次のように返します。返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・検収の再開・worker を起こせる環境）は **agent の番**で、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。agent にできることが無い場合（検収の key が無い）だけ、`asked: answered` のまま人の番です。`next` も同じ判定をします。
+- `open` と `close` は、番号を取って書いて commit するまでを、チケットの lock（worker の記録と同じ `tmp/pdh-workers.lock`）の中で行います。同時に実行しても番号は重なりません。
 - Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request open` を求めます。調べるチケットがその checkout に無いとき（チケットを作る前の質問など）は、今までどおり返答の `<request>` だけで通します。
 - 返事を書くのは agent なので、記録は人が答えた証明にはなりません。`test`・`ready`・`decision` は、開いている依頼があっても止めません。
 
@@ -281,10 +283,10 @@ TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c san
 - sandbox の中では、別の session の process に信号を送れません（いる process は `Operation not permitted`、いない pid は `No such process`。実測）。`spawn-worker.sh` は断られた信号を「いない」と読みますが、`pdh_worker.py` が断られた process を「いる」と数えるので、`worker wait` は走っている worker に `RUNNING` を返します（直したあとの実走1回で、`wait` 3回とも `LOST` は出ていません。直す前は実走2回で `LOST` を返しました）。`LOST` と記録された worker も、あとで終了コード（`rc.txt`）が現れていれば、次の `wait` が `DONE`／`FAILED` に直します。`spawn-worker.sh` は変えていません。
 - sandbox の中の worker は、worktree で commit できません（実測）。`.git/worktrees/<名前>/index.lock` を作れず、`.git` を書き込み先に足すだけでは書けませんでした。worker は DONE で終わり、変更は作業ツリーに残ります。`status`・`next`・`worker wait` が `note:` でそれを知らせるので、PM が内容を確かめて commit します（`worker wait` の `note:` を見て PM が commit するところまで、実走1回で確認）。
 - PM の `git commit` は、sandbox の外へ出る許可を通して実行されます。この環境では `approvals_reviewer = "auto_review"` があって自動で通りました（実測）。
-- sandbox の中では既定の `$TMPDIR` に書けず、`TMPDIR=/tmp` で通りました（実測）。`pdh.py` が一時ファイルを置くのはチケットの `tmp/` です（`pdh_coverage.py collect` の JUnit の出力先も、チケットの `tmp/` が Git の無視対象ならそこに置きます）。Stop hook が止めた回数を置くのは `$TMPDIR` で、書けないと hook は止めずに通します。
+- sandbox の中では既定の `$TMPDIR` に書けず、`TMPDIR=/tmp` で通りました（実測）。`pdh.py` が一時ファイルを置くのはチケットの `tmp/` です（`pdh_coverage.py collect` の JUnit の出力先も、チケットの `tmp/` が Git の無視対象ならそこに置きます）。Stop hook が止めた回数を置くのは `$TMPDIR` で、書けないと hook は回数を数えられません（engine が `stop_hook_active` を渡すときは1回止めてから通し、渡さないときは止めずに通します）。
 - `--disable shell_snapshot` を付けないと、`~/.zshrc` で export した変数が、`env -u` で外しても Codex のシェルから見える回がありました（実測）。
 - `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。合意のあとに `pdh/` を更新しても実装を飛ばさないことは、実走で確かめてあります（1回）。`test`・`ready` は今までどおり数えます。
-- 同じ役割の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因を `missing:` に、`pdh.py request open` を `needs:` に返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
+- 今のステップが起こす役割（合意の前は `ac-read`、実装は `implement`、差分レビューと反例は `review`）の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因を `missing:` に、`pdh.py request open` を `needs:` に返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
 
 未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、検収より先。
 

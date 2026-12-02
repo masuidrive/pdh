@@ -166,8 +166,11 @@ def plan_migration(target: Path, entry_gone: bool):
         if (new := render(changed)) != old_agents:
             changed[agents] = new
     for path, value in changed.items():
-        # A file that held nothing but PDH's entry goes away with it.
-        plan[path.name] = value.encode() if value or generated else None
+        # A file that held nothing but PDH's entry goes away with it, unless the other one is a link to it:
+        # that link would be left pointing at nothing.
+        other = agents if path == claude else claude
+        linked = other.is_symlink() and other.resolve() == path.resolve()
+        plan[path.name] = value.encode() if value or generated or linked else None
 
     # Old stage and earlier shared releases used the project's scripts directory.
     for name in HOOK_FILES:

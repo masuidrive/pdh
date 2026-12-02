@@ -506,9 +506,11 @@ class StopHookTest(unittest.TestCase):
 
         bare = self.temp / "bare"
         bare.mkdir()
-        self.assertEqual((run(bare).returncode, run(bare).stdout), (0, ""))
+        first = run(bare)
+        self.assertEqual((first.returncode, first.stdout), (0, ""))
         subprocess.run(["git", "init", "-q", str(bare)], check=True)
-        self.assertEqual((run(bare).returncode, run(bare).stdout), (0, ""))
+        again = run(bare)
+        self.assertEqual((again.returncode, again.stdout), (0, ""))
         subprocess.run(["git", "init", "-q", str(self.product)], check=True)
         nested = self.product / "src/deep"
         nested.mkdir(parents=True)

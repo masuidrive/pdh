@@ -175,7 +175,7 @@ def reread_limit(work, head, allowed):
 FAILURES = 2  # workers of one role that failed in a row before the human is asked: the default engine, then one other setting
 
 
-def failing_workers(work, notes):
+def failing_workers(work, notes, roles=None):
     """(role, names, cause) when the last FAILURES or more workers of a role ended with a failure; else None.
 
     The output a worker left counts as well as the record, so that a record that was rolled back or
@@ -208,7 +208,7 @@ def failing_workers(work, notes):
         if unrecorded:
             notes.append(f"出力のディレクトリがあるのに {pdh_worker.display(record_path)} に記録が無い worker: "
                          + "、".join(unrecorded) + "。記録が巻き戻ったか、書き換えられている")
-        for role in sorted({role for role, _, _ in ended.values()}):
+        for role in sorted({role for role, _, _ in ended.values() if roles is None or role in roles}):
             names = sorted((name for name, (owner, _, _) in ended.items() if owner == role),
                            key=lambda name: (int(name.rsplit("-", 1)[1]) if name.rsplit("-", 1)[-1].isdigit() else 0, name))
             streak = []
@@ -233,35 +233,51 @@ def requests(work):
         return []
 
 
-def human_turn(work, waiting, missing, action, needs, notes, context):
+# What the agent does with an answer, by what the records were waiting for. Where the answer leaves nothing for the
+# agent to do (no key for the judgment, and the human will not set one), the turn stays the human's.
+REFLECT = {
+    "human-agreement": (f"合意なら `{INITIAL}` を progress.md に記録して commit する。"
+                        "変更の求めなら、scope.md と `AC確認` の行を直して commit し、もう一度聞く"),
+    "approval": (f"承認なら `{APPROVAL}` を progress.md に記録して commit し、./ticket.sh close を実行する。"
+                 "差し戻しなら、理由に対応するステップへ戻る"),
+    "held-twice": ("同じ AC のまま再開するとの返事なら `- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を"
+                   "progress.md に記録して commit する。そうでなければ、返事のとおりに AC か実装へ戻る"),
+    "stuck": f"worker を起こせる環境になったとの返事なら {NEXT} を実行する。そうでなければ、返事のとおりに進める",
+}
+
+
+def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     """Put the recorded requests into the answer: an open one to the human is the human's turn.
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered, `answered Qn` when the
-    last request was closed and nothing but the records of that has changed since, `none` otherwise.
+    request for this turn was closed, nothing else has changed since, and the answer leaves the agent nothing
+    to do; `none` otherwise. An answer that leaves the agent something to record makes it the agent's turn.
     """
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
     answered = [entry for entry in asked if entry["state"] == "closed" and entry["to"] == "human"]
-    was_human = waiting == "human"
+    was_human, told = waiting == "human", "none"
+    last = answered[-1] if answered else None
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
         needs = needs if was_human else human_course(work, context) + [f"返事を待つあいだに進められる作業: {action}"]
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
-    elif waiting == "human":
+        told = "open " + "・".join(entry["id"] for entry in waiting_for)
+    elif was_human and key and last and last.get("reason") == key and settled(work, last, context):
+        first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
+        if key in REFLECT:
+            waiting = "agent"
+            missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"
+            action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
+        else:
+            told = f"answered {last['id']}"
+            needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {first}。同じことは聞き直さず、待っているものを1行書く"]
+    elif was_human:
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                          "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
-    told = "none"
-    if waiting_for:
-        told = "open " + "・".join(entry["id"] for entry in waiting_for)
-    elif waiting == "human" and answered and settled(work, answered[-1], context):
-        told = f"answered {answered[-1]['id']}"
-    if told.startswith("answered"):
-        last = answered[-1]
-        first = next((line for line in (last["answer"] or "").split("\n") if line.strip()), "")
-        needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {one_line(first)}。同じことは聞き直さず、待っているものを1行書く"]
     if answered:
         notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
     return waiting, missing, action, needs, told
@@ -657,7 +673,9 @@ def run_ready(work, agreed):
         os.close(directory)
     result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
                             check=False, capture_output=True, text=True,
-                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                            # The check of every closed ticket of the product says nothing about this ticket's step; with
+                            # hundreds of them it alone takes longer than the Stop hook waits. `close` still runs it.
+                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"})
     if result.returncode == 0:
         return None
     output = [line for line in result.stderr.splitlines() if line.strip()]
@@ -1097,6 +1115,37 @@ def examine(located, notes, context=None):
     return unmet, recorded_workers(located, notes)
 
 
+NEEDS_ROLE = {"product": ("implement",), "diff-review": ("review",), "reread-limit": ("review",),
+              "reread-allowed": ("review",), "counterexample": ("review",)}
+
+
+def judge(located, notes, context):
+    """Whose turn the ticket's records and its workers make it, before the recorded requests are looked at.
+
+    `key` names what is waited for; `pdh.py request open` keeps it with a question to the human, so that the
+    answer can be told from an answer to something else.
+    """
+    unmet, first = examine(located, notes, context)
+    turn = {"step": unmet.step, "waiting": unmet.waiting, "missing": unmet.missing, "action": unmet.action,
+            "key": unmet.key, "first": first, "needs": forms(unmet.key, located.work, context.get("agreed")),
+            "command": move(unmet, context.get("agreed"))}
+    if first:
+        waiting, missing, action = first
+        return {**turn, "waiting": waiting, "missing": missing, "action": action, "needs": [], "command": action,
+                "key": "worker"}
+    # Only a role that the step at hand starts: failures of another one are left behind once the step has moved on.
+    roles = ("ac-read",) if unmet.key == "ac-records" and not context.get("agreed") else NEEDS_ROLE.get(unmet.key, ())
+    stuck = failing_workers(located.work, notes, roles)
+    if stuck:
+        role, names, cause = stuck
+        return {**turn, "waiting": "human", "needs": [], "command": "ask-human", "key": "stuck",
+                "missing": (f"起こせる worker（{role} の worker が続けて {len(names)} 回、0 以外で終わった（{'、'.join(names)}）。"
+                            f"原因: {cause or '出力から見分けられなかった'}）"),
+                "action": ("人間（依頼者）に、worker を起こせる環境にしてもらう。直ったら " + NEXT + " をもう一度実行する。"
+                           "worker の記録（workers.json）は消さない")}
+    return turn
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py status", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR",
@@ -1114,25 +1163,16 @@ def main(argv):
             return elsewhere(located, "status", [])
         notes = located.notes
         context = {}
-        unmet, first = examine(located, notes, context)
-        step, waiting, missing, action = unmet.step, unmet.waiting, unmet.missing, unmet.action
-        needs = forms(unmet.key, located.work, context.get("agreed"))
-        if first:
-            (waiting, missing, action), needs = first, []
-        command = action if first else move(unmet, context.get("agreed"))
-        stuck = failing_workers(located.work, notes)
-        if not first and stuck:
-            role, names, cause = stuck
-            waiting, needs, command = "human", [], "ask-human"
-            missing = (f"起こせる worker（{role} の worker が続けて {len(names)} 回、0 以外で終わった（{'、'.join(names)}）。"
-                       f"原因: {cause or '出力から見分けられなかった'}）")
-            action = ("人間（依頼者）に、worker を起こせる環境にしてもらう。直ったら " + NEXT + " をもう一度実行する。"
-                      "worker の記録（workers.json）は消さない")
+        turn = judge(located, notes, context)
+        step, waiting, missing, action, needs, command, first = (
+            turn[name_] for name_ in ("step", "waiting", "missing", "action", "needs", "command", "first"))
         if not first:
             if waiting == "human":
                 needs += human_course(located.work, context)
-            waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context)
-            command = "ask-human" if waiting == "human" else command
+            before = waiting
+            waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context,
+                                                                turn["key"])
+            command = "ask-human" if waiting == "human" else "write-record" if before == "human" else command
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
