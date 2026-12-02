@@ -351,13 +351,14 @@ def report(work, step, missing, context, outcome):
     previous, block = state.get("step"), None
     if previous in pdh_status.STEPS and previous != step:
         back = pdh_status.STEPS.index(step) < pdh_status.STEPS.index(previous)
-        block = [f'<report finished="{previous}" next="{step}">',
+        count = state["count"] = int(state.get("count", 0)) + 1
+        block = [f'<report finished="{previous}" next="{step}" n="{count}">',
                  f"pdh.py next を commit {context.get('head')} で実行した。記録から求めたステップが {previous} から {step} に"
                  + ("戻った" if back else "変わった") + f"。次に欠けている記録: {missing}",
                  *([f"今回: {outcome.done}"] if outcome.done else []),
                  *pdh_status.course(work, context), "</report>"]
         state["pending"] = [*(entry for entry in state.get("pending", []) if isinstance(entry, dict)),
-                            {"finished": previous, "next": step, "text": "\n".join(block)}]
+                            {"finished": previous, "next": step, "n": count, "text": "\n".join(block)}]
         state.pop("held", None)
     if previous != step:
         state["step"] = step
@@ -431,6 +432,9 @@ def main(argv):
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={outcome.waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
+    # The report comes first: a reader of the top of the output must not miss it.
+    for line in report(located.work, step, missing, context, outcome) or ():
+        print(f"report: {line}")
     if outcome.done:
         print(f"did: {outcome.done}")
     print(f"missing: {missing}")
@@ -440,13 +444,11 @@ def main(argv):
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
         extra = pdh_status.human_course(located.work, context) if outcome.waiting == "human" else []
-        waiting, shown, _, extra = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
+        waiting, shown, _, extra, _ = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
         if waiting == "human" and outcome.waiting != "human":
             extra = [shown.removeprefix("人間（依頼者）の返事（").removesuffix("）") + "（人の返事を待っている。返事に依存しない作業は進めてよい）"]
         for line in extra:
             print(f"needs: {line}")
-    for line in report(located.work, step, missing, context, outcome) or ():
-        print(f"report: {line}")
     for note in notes:
         print(f"note: {note}")
     print("note: next が言うのは、記録の有無と、何をどの commit で実行したかまで。ステップが済んだとは言わない。"

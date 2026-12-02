@@ -99,7 +99,8 @@ def installed_by_pdh(path):
 
     An update of PDH is not a change of the product, so it is no part of what a ticket's records cover.
     """
-    if path.startswith("pdh/") or path == INSTALL_LOCK:
+    # .pdh-config.json says which engine runs a worker; it does not change what the product does.
+    if path.startswith("pdh/") or path in (INSTALL_LOCK, ".pdh-config.json"):
         return True
     try:
         import json

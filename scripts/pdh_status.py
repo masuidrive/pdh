@@ -187,7 +187,9 @@ def requests(work):
 def human_turn(work, waiting, missing, action, needs, notes, context):
     """Put the recorded requests into the answer: an open one to the human is the human's turn.
 
-    Returns (waiting, missing, action, needs). The other records keep the step.
+    Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
+    Stop hook goes by on the human's turn: `open Qn` while the human has not answered, `answered Qn` when the
+    last request was closed and nothing but the records of that has changed since, `none` otherwise.
     """
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
@@ -195,19 +197,35 @@ def human_turn(work, waiting, missing, action, needs, notes, context):
     was_human = waiting == "human"
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
+        if not was_human:
+            notes.append(f"人の返事のほかに欠けている記録: {missing}")
         needs = needs if was_human else human_course(work, context)
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
     elif waiting == "human":
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す"]
-    if waiting == "human" and answered:
+    told = "none"
+    if waiting_for:
+        told = "open " + "・".join(entry["id"] for entry in waiting_for)
+    elif waiting == "human" and answered and settled(work, answered[-1], context):
+        told = f"answered {answered[-1]['id']}"
+    if told.startswith("answered"):
         last = answered[-1]
         first = next((line for line in (last["answer"] or "").split("\n") if line.strip()), "")
         needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {one_line(first)}。同じことは聞き直さず、待っているものを1行書く"]
     if answered:
         notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
-    return waiting, missing, action, needs
+    return waiting, missing, action, needs, told
+
+
+def settled(work, entry, context):
+    """True when nothing but the record of the requests changed since this one was closed."""
+    try:
+        since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])
+    except (pdh.GateError, KeyError, TypeError):
+        return False
+    return not since - {f"{work}/requests.md", f"{work}/progress.md"}
 
 
 def human_course(work, context):
@@ -984,7 +1002,7 @@ def main(argv):
         if not first:
             if waiting == "human":
                 needs += human_course(located.work, context)
-            waiting, missing, action, needs = human_turn(located.work, waiting, missing, action, needs, notes, context)
+            waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context)
             command = "ask-human" if waiting == "human" else command
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
@@ -997,6 +1015,8 @@ def main(argv):
     print(f"pdh-status: ticket={name} step={step} waiting={waiting} next={command}")
     print(f"missing: {missing}")
     print(f"next: {action}")
+    if waiting == "human" and not first:
+        print(f"asked: {asked}")
     for line in needs:
         print(f"needs: {line}")
     for note in notes:

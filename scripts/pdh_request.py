@@ -42,12 +42,13 @@ def load(work):
         heading = HEADING.match(line)
         if heading:
             number, state, to, moment, subject = (field.strip() for field in heading.groups())
+            moment, _, at = moment.partition("@")
             text = []
             if state == "開":
                 found[number] = {"id": number, "to": to, "subject": subject, "opened": moment, "body": text,
                                  "state": "open", "answer": None, "closed": None}
             elif number in found:
-                found[number].update(state="closed", answer=text, closed=moment)
+                found[number].update(state="closed", answer=text, closed=moment, closed_at=at or None)
         elif text is not None:
             text.append(line[len(INDENT):] if line.startswith(INDENT) else line.strip())
     for entry in found.values():
@@ -70,6 +71,12 @@ def append(path, text):
 
 def store(work, number, state, to, subject, text, progress):
     moment = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if state == "閉":
+        # The commit at which it was closed: `status` tells from it whether anything else changed since the answer.
+        try:
+            moment += "@" + pdh.git("rev-parse", "HEAD").decode().strip()
+        except pdh.GateError:
+            pass
     block = f"## {number} {state} | {to} | {moment} | {subject}\n" + "".join(
         f"{INDENT}{line}\n" for line in text.split("\n")) + "\n"
     append(pdh.ROOT / work / FILE, block)
@@ -104,6 +111,7 @@ def opened(args, work):
     subject = one_line(args.subject if args.file is not None and args.subject else re.sub(r"^Q[0-9]+\.\s*", "", first))
     numbers = [int(entry["id"][1:]) for entry in load(work)]
     number = f"Q{max(numbers, default=0) + 1}"
+    body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)  # the number is not known while the question is written
     to = one_line(args.to)
     store(work, number, "開", to, subject, body, f"{to} | {subject}")
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")

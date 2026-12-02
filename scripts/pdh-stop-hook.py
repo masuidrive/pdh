@@ -73,13 +73,16 @@ def product_root(event):
                 Path(__file__).resolve().parents[2])
 
 
+def record_root(event, output):
+    """The checkout that holds the ticket's records: a status that was run in the worktree of the started ticket says so."""
+    moved = MOVED.search(output)
+    return Path(moved[1]) if moved else product_root(event)
+
+
 def recorded_requests(event, output):
     """The requests that the ticket's record holds open, or None when this checkout has no such ticket to record into."""
     ticket = re.match(r"pdh-status: ticket=(\S+)", output)
-    # A status that was run in the worktree of the started ticket says so; the record is there.
-    moved = re.search(r"^note: .*を start した worktree (.+?) で status を実行した", output, re.M)
-    root = Path(moved[1]) if moved else product_root(event)
-    directory = root / "tickets" / ticket[1] if ticket else None
+    directory = record_root(event, output) / "tickets" / ticket[1] if ticket else None
     if directory is None or not directory.is_dir():
         return None
     try:
@@ -92,7 +95,11 @@ def recorded_requests(event, output):
     return {number for number, mark in state.items() if mark == "開"}
 
 
-REPORTED = re.compile(r'<report(?=\s)[^>]*\bfinished="([^"]+)"')
+REPORTED = re.compile(r"<report(?=\s)[^>]*>")
+FINISHED = re.compile(r'\bfinished="([^"]+)"')
+NUMBER = re.compile(r'\bn="([0-9]+)"')
+ASKED = re.compile(r"^asked: (open|answered|none)\b", re.M)  # what `status` says the record holds of the human's turn
+MOVED = re.compile(r"^note: .*を start した worktree (.+?) で status を実行した", re.M)
 
 
 def assistant_texts(transcript):
@@ -120,12 +127,12 @@ def assistant_texts(transcript):
         return
 
 
-def unreported(event):
+def unreported(event, root):
     """The reports that `pdh.py next` returned and the conversation does not show, as the reason to hold; else None.
 
-    `next` leaves them in the ticket's uncommitted tmp/. Held once: the second stop lets them go.
+    `next` leaves them in the ticket's uncommitted tmp/, in the checkout where it ran. Each has a number, which the
+    report carries, so that leaving the same step twice makes two reports. Held once: the second stop lets them go.
     """
-    root = product_root(event)
     texts = None
     reasons = []
     for path in sorted(root.glob("tickets/*/tmp/pdh-reports.json")):
@@ -139,8 +146,12 @@ def unreported(event):
         if texts is None:
             message = event.get("last_assistant_message")
             texts = [*assistant_texts(event.get("transcript_path")), message if isinstance(message, str) else ""]
-            shown = {name for text in texts for name in REPORTED.findall(SPAN.sub("\0", FENCE.sub("\0", text)))}
-        left = [] if state.get("held") else [entry for entry in pending if entry.get("finished") not in shown]
+            tags = [tag for text in texts for tag in REPORTED.findall(SPAN.sub("\0", FENCE.sub("\0", text)))]
+            shown = {(number[1] if (number := NUMBER.search(tag)) else None, name[1])
+                     for tag in tags if (name := FINISHED.search(tag))}
+        left = [] if state.get("held") else [
+            entry for entry in pending
+            if (str(entry["n"]) if "n" in entry else None, entry.get("finished")) not in shown]
         state["pending"], state["held"] = left, bool(left)
         try:
             path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -149,8 +160,8 @@ def unreported(event):
         reasons += [str(entry["text"]) for entry in left]
     if not reasons:
         return None
-    return ("PDH: ステップが変わったことを、まだ人に伝えていません。次の `<report>` を会話に出してから続けてください"
-            "（複数あれば、まとめて出します）。\n\n" + "\n\n".join(reasons))
+    return ("PDH: ステップが変わったことを、まだ人に伝えていません。次の `<report>` を、タグの `n=` も含めてそのまま会話に出してから"
+            "続けてください（複数あれば、まとめて出します）。\n\n" + "\n\n".join(reasons))
 
 
 def shell_commands(entry):
@@ -288,10 +299,6 @@ def decide(event):
     if names is None:
         forget(path)
         return None
-    # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
-    report = unreported(event)
-    if report:
-        return report
     # 2. The reply is waiting for somebody's answer. Whether the record knows the request is asked below.
     message = event.get("last_assistant_message")
     asked = open_requests(message) if isinstance(message, str) else set()
@@ -299,11 +306,17 @@ def decide(event):
     #    neither would be held at every stop.
     state = chain(path, event.get("stop_hook_active"))
     if state is None or (path is None and "stop_hook_active" not in event):
-        if asked:
-            forget(path)
-            return None
         forget(path)
         return None
+
+    def hold(reason):
+        # Every hold leaves the state, so that the stop after it is still counted as part of the chain.
+        try:
+            path.write_text(json.dumps(state))
+        except (AttributeError, OSError):
+            pass  # The next stop of this chain cannot read the count and is let through.
+        return reason
+
     # 5. Only an answer in the agreed form holds the agent.
     cwd = event.get("cwd")
     cwd = cwd if isinstance(cwd, str) and os.path.isdir(cwd) else None
@@ -311,6 +324,17 @@ def decide(event):
     if code == SEVERAL_TICKETS and names:
         code, output = chosen(output, names, cwd)
     if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
+        forget(path)
+        return None
+    # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
+    report = unreported(event, record_root(event, output))
+    if report:
+        return hold(report)
+    told = ASKED.search(output)
+    told = told[1] if told else None
+    if code == HUMAN_TURN and told in ("open", "answered"):
+        # The record says that the human is asked and has not answered, or has answered and nothing changed since:
+        # there is nothing more to put before stopping, and nothing to ask a second time.
         forget(path)
         return None
     if asked:
@@ -321,16 +345,12 @@ def decide(event):
             forget(path)
             return None
         state["unrecorded"] = True
-        try:
-            path.write_text(json.dumps(state))
-        except (AttributeError, OSError):
-            return None
-        return ("PDH: この返答の `<request>` の番号（" + "、".join(sorted(asked)) + "）は、チケットの記録に開いている依頼としてありません。"
-                "`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を"
-                "会話に出してください。記録に残すと、次の会話でも質問と返事を読めます。")
+        return hold("PDH: この返答の `<request>` の番号（" + "、".join(sorted(asked)) + "）は、チケットの記録に開いている依頼としてありません。"
+                    "`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を"
+                    "会話に出してください。記録に残すと、次の会話でも質問と返事を読めます。")
     now = time.time()
     if code == HUMAN_TURN:
-        # 6. The human's turn, and the reply asks nothing: said once, then the stop is let through.
+        # 6. The human's turn, and nobody was asked: said once, then the stop is let through.
         if state.get("asked"):
             forget(path)
             return None
@@ -338,9 +358,7 @@ def decide(event):
         title = "止まる前に、人に聞くことを書いてください"
         advice = ("次は人の番ですが、この返答には閉じていない `<request>` がありません。"
                   "上の `next:` が求める人の返事を、`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、"
-                  "返された `<request>` を会話に出して聞いてから止まってください。返事を受けたら `pdh.py request close <番号>` で残します。"
-                  "すでに聞いて返事を待っているか、返事を受けてもう聞くことが無いなら、何を待っているかを1行添えて同じ依頼をもう一度書いてください。"
-                  "新しい選択肢は作りません。")
+                  "返された `<request>` を会話に出して聞いてから止まってください。返事を受けたら `pdh.py request close <番号>` で残します。")
     elif code == WORKER_WAIT:
         # 7. Waiting for a worker is limited by time, not by the count.
         if now - state.setdefault("waiting", now) > WAIT_LIMIT:
@@ -348,7 +366,7 @@ def decide(event):
             return None
         title = "まだ止まれません（worker の終了待ち）"
         advice = ("worker の終了を待っています。worker が終わるまで待ち、結果を受け取ってから続けてください。"
-                  "待つあいだに人の判断が要ることは `<request>` で聞いてください。")
+                  "待つあいだに人の判断が要ることは `pdh.py request open` で聞いてください。")
     else:
         # 8. The agent's own turn, at most LIMIT times in a row.
         blocked = state.get("blocked", 0)
@@ -357,15 +375,14 @@ def decide(event):
             return None
         state["blocked"] = blocked + 1
         title = f"まだ止まれません（{blocked + 1}/{LIMIT} 回目）"
-        advice = ("次は agent の番です。上の `next:` から続けてください。"
-                  "人の返事が要るなら `<request>` で聞いてください。")
+        advice = ("次は agent の番です。この製品で返答を終えてよいのは、`status` が人の番を返したときだけです。"
+                  "聞かれたことに答えたうえで、上の `next:` の作業を続けてください。続けるべきでない・続けられないなら、黙って終えず、"
+                  "`python3 pdh/scripts/pdh.py request open` で人に聞きます（人の番になり、返答を終えられます）。")
+        if blocked + 1 == LIMIT:
+            advice += "これ以上は止めません。続けないなら、`pdh.py request open` で理由を人に伝えてください。"
     if code != WORKER_WAIT:
         state.pop("waiting", None)  # the next wait starts its own clock
-    try:
-        path.write_text(json.dumps(state))
-    except (AttributeError, OSError):
-        pass  # The next stop of this chain cannot read the count and is let through.
-    return f"PDH: {title}。`pdh.py status` の出力:\n\n{output}\n\n{advice}"
+    return hold(f"PDH: {title}。`pdh.py status` の出力:\n\n{output}\n\n{advice}")
 
 
 def main():

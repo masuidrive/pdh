@@ -291,6 +291,7 @@ class StatusTest(Fixture):
             self.write("pdh/scripts/pdh-prose.txt", "# a newer release\n", append=True)
             self.write("pdh/USAGE.md", "# 新しい版の説明\n")
             self.write(".claude/skills/pdh/SKILL.md", "新しい版のスキル\n")
+            self.write(".pdh-config.json", json.dumps({"workers": {"implement": {"engine": "pm"}}}))
             self.write(".pdh-install.lock", json.dumps({"version": 1, "release": "0" * 40, "ticket_config": {},
                                                         "files": {".claude/skills/pdh": {}, "pdh/USAGE.md": {}}}))
             return self.commit("pdh を更新")
@@ -642,8 +643,8 @@ class StatusTest(Fixture):
         self.build("agreement", link=False)
         self.asked()
         self.assertIsNone(self.stop(last_assistant_message=ASKED))
-        # A reply that asks the human nothing is held once, to have it ask.
-        self.assertIn("人に聞くことを", self.stop())
+        # The record holds the question, so a later reply without it is not held either.
+        self.assertIsNone(self.stop())
         # The same ticket holds the agent as soon as what is missing is its own to write.
         self.request("close", "Q1", "Q1=2 AC を直す")
         self.write(f"{WORK}/progress.md", "作業の経緯。\n")
@@ -745,7 +746,9 @@ class RequestTest(Fixture):
         clone = self.repo.parent / f"{self.repo.name}-clone"
         self.addCleanup(shutil.rmtree, clone, ignore_errors=True)
         subprocess.run(["git", "clone", "-q", str(self.repo), str(clone)], check=True, capture_output=True)
-        code, lines, output = self.request("open", "次の質問です。", "--to", "browser-agent", "--ticket-dir", WORK, cwd=clone)
+        code, lines, output = self.request("open", "次の質問です。{Q}=1 か {Q}=2 で答えてください。", "--to", "browser-agent",
+                                           "--ticket-dir", WORK, cwd=clone)
+        self.assertIn("Q2. 次の質問です。Q2=1 か Q2=2 で答えてください。", output)
         self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=browser-agent"), output)
         self.assertIn('<request id="Q2" to="browser-agent">', output)
         # Closing keeps the whole answer; the opening stays in the file, so the history shows both.
@@ -790,12 +793,22 @@ class RequestTest(Fixture):
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout
         self.assertIn("waiting=human", shown)
         self.assertIn("needs: python3 pdh/scripts/pdh.py request open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す", shown)
+        self.assertIn("\nasked: none\n", shown)
         self.request("open", "OPENAI_API_KEY を設定してもらえますか。")
+        self.assertIn("\nasked: open Q1\n", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
         self.request("close", "Q1", "Q1=2 key は用意しない")
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout
         self.assertIn("waiting=human", shown)
         self.assertIn("needs: 答え済みの依頼: Q1 OPENAI_API_KEY を設定してもらえますか。 → Q1=2 key は用意しない。"
                       "同じことは聞き直さず、待っているものを1行書く", shown)
+        # The hook reads this line: asked and answered, with nothing changed since, is not a reason to ask again.
+        self.assertIn("\nasked: answered Q1\n", shown)
+        self.commit("Record the question and the answer")
+        self.assertIn("\nasked: answered Q1\n", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
+        # Once something else changed, the answer is no longer the answer to what the records lack now.
+        self.write("app.txt", "later\n")
+        self.commit("Change the product")
+        self.assertNotIn("asked: answered", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
 
     def test_gate_reads_a_ticket_with_requests_as_before(self):
         self.build()
@@ -813,8 +826,8 @@ class RequestTest(Fixture):
         self.assertIn("pdh.py request open", reason)
         self.asked()
         self.assertIsNone(self.stop(last_assistant_message=ASKED))
-        # The record says that the human is asked; a reply without the request is held once to carry it.
-        self.assertIn("人に聞くことを", self.stop())
+        # The record says that the human is asked and has not answered: there is nothing more to put before stopping.
+        self.assertIsNone(self.stop())
         # A request to somebody who is not the human does not make it the human's turn.
         self.request("close", "Q1", "Q1=1")
         self.request("open", "一覧の先頭の時刻を返してください。", "--to", "browser-agent")
@@ -1189,7 +1202,9 @@ class NextTest(Fixture):
         # The step the records give has changed: `next` returns the report, tags and all, and counts the send-backs.
         block = [line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: ")]
         self.assertEqual((block[0], block[-1]),
-                         ('<report finished="PDH-review-change" next="PDH-check-readiness">', "</report>"), output)
+                         ('<report finished="PDH-review-change" next="PDH-check-readiness" n="1">', "</report>"), output)
+        # The report comes right after the first line, so that a reader of the top of the output sees it.
+        self.assertTrue(output.splitlines()[1].startswith("report: <report "), output)
         body = "\n".join(block[1:-1])
         self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} で実行した", body)
         self.assertIn("差し戻し: 修正の差分を読ませた回数 1（review-2）", body)
@@ -1198,7 +1213,7 @@ class NextTest(Fixture):
         # A reply that ends without that report is held once and given the text; the next stop is not held for it.
         reason = self.stop()
         self.assertIn("\n".join(block), reason)
-        self.assertIn("`<report>` を会話に出してから", reason)
+        self.assertIn("そのまま会話に出してから", reason)
         self.assertNotIn("<report finished=", self.stop())
         # The review line names a product that a reader read; the counterexample line has no reader behind it.
         self.assertNotIn("note: `差分レビュー` の行はあるが、", output)
@@ -1230,9 +1245,9 @@ class NextTest(Fixture):
         output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
                                      f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
         block = "\n".join(line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: "))
-        self.assertTrue(block.startswith('<report finished="PDH-review-change" next="PDH-check-readiness">'), output)
+        self.assertTrue(block.startswith('<report finished="PDH-review-change" next="PDH-check-readiness" n="1">'), output)
         reason = self.stop(last_assistant_message=f"差分レビューの記録を残しました。\n\n{block}\n")
-        self.assertNotIn("`<report>` を会話に出してから", reason)
+        self.assertNotIn("そのまま会話に出してから", reason)
         self.assertIn("次は agent の番です", reason)
 
     def test_counterexample_is_looked_for_once(self):
