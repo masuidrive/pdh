@@ -412,6 +412,25 @@ def run_directory(worker):
     return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
 
 
+CAUSES = (
+    (re.compile(r"failed to initialize in-process app-server client"),
+     "Codex の app-server を起こせない。PM を起こす側で、~/.codex への書き込みを許す（worktree の外へ書けない sandbox の中から codex を起こすと、ここで止まる）"),
+    (re.compile(r"Not logged in|Please run /login|authentication_failed|401 Unauthorized"),
+     "認証できていない。PM を起こす側で、worker の CLI がログインの情報（keychain、~/.claude、~/.codex）と通信に届くようにする"),
+    (re.compile(r"Operation not permitted"),
+     "書き込みか通信を断られた（Operation not permitted）。PM を起こす側の sandbox で、ネットワーク、~/.codex、元の checkout の .git への書き込みを許す"),
+)
+
+
+def cause_of(run):
+    """Why a worker ended with a failure, when its last output shows one of the known ways; else None."""
+    try:
+        shown = "".join(text(run / name)[-4000:] for name in ("stderr.txt", "stdout.txt"))
+    except OSError:
+        return None
+    return next((cause for pattern, cause in CAUSES if pattern.search(shown)), None)
+
+
 def observed(worker):
     """Say where a recorded worker stands without waiting for it. Reads only; `status` uses this.
 
@@ -548,6 +567,8 @@ def wait(args):
     else:
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
     print(f"{state} {' '.join(details)}")
+    if state in ("FAILED", "EMPTY") and cause_of(run):
+        print(f"detail: {cause_of(run)}")
     if state in ("RUNNING", "RESUMING"):
         print(f"まだ終わっていない。もう一度実行する: {again}")
     elif state == "DONE":

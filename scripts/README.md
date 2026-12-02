@@ -51,7 +51,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `AC確認` と `AC通読` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
 | `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
-| 初回合意の commit から、チケットと説明の文書を除いた差分がある | `PDH-implement-change` | agent |
+| 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）の変更は、ここでも、`test`・`ready` の「検証した版からの変更」でも、読み手に渡す差分でも数えない（合意のあとに pdh を更新しても、ステップは変わらない） | `PDH-implement-change` | agent |
 | `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った読み手の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする） | `PDH-review-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
 | `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
@@ -174,7 +174,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 | `wait` の1行目 | 意味 | 終了コード |
 | --- | --- | --- |
 | `DONE` | CLI が 0 で終わり、結果が空でない | 0 |
-| `FAILED` | CLI が 0 以外で終わった | 1 |
+| `FAILED` | CLI が 0 以外で終わった。出力の末尾から、認証できていない・Codex の app-server を起こせない・`Operation not permitted` を見分けられたときは、2行目の `detail:` に原因と、PM を起こす側で許すことを返す | 1 |
 | `KILLED` | signal で止められた。送り主の親子関係は `diag.txt` にある | 3 |
 | `EMPTY` | CLI は 0 で終わったが、結果が空 | 4 |
 | `LOST` | 終了コードを残さずに worker が消えた | 5 |
@@ -213,7 +213,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 | チケットが無い | `.git/pdh-workers/workers.json` | `.git/pdh-workers/<worker の名前>/` |
 | `next` が `start` の前のチケットで起こした | `tickets/<名前>/workers.json` | `tickets/<名前>/tmp/workers/<worker の名前>/` |
 
-`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパスと SHA-256、開始と終了の時刻、終了コード、最後に見た状態、出力の場所、PDH の版が入ります。`next` が起こした worker には、何の仕事か（`kind`: `ac-read`・`alternatives`・`diff-full`・`diff-fix`・`counterexample`・`implement`）、チケット、差分の起点の commit も入ります。終了コードと終了時刻は、終わったあとの `wait` が書き込みます。`wait` が `LOST` を返したときは、状態だけを `LOST` に書き換えます。`pdh.py status` はこの記録と出力のディレクトリを読み、走っている worker と、結果を受け取っていない worker を返します。名前は記録ファイルごとの連番なので、`status`・`next`・`wait` が読むのは、そのチケットの `workers.json` と `.git/pdh-workers/workers.json` だけです。ほかのチケットの同じ名前の worker は探しません。連番は、記録に無くても出力のディレクトリが残っている番号を飛ばします（`git stash -u` などで記録が巻き戻っても、次の worker を起こせます）。チケットの `workers.json` はほかの記録と一緒に commit します。`pdh.py test` と `ready` は、このファイルの変更を製品の変更として扱いません。出力のディレクトリには、渡した prompt（`prompt.md`）、結果（`result.md`）、標準出力と標準エラー、終了コード（`rc.txt`）が残ります。`next` は、最後に見たステップと、まだ会話に出ていない報告を、チケットの `tmp/pdh-reports.json` に置きます（commit しない。記録ではない）。Stop hook はこのファイルを読み、報告が会話に無いまま返答を終えようとしたら1回だけ止めて本文を返します。人の番（`waiting=human`）では、`status`・`next` とも、人が最後に返事をしてからの経過（記録にある行、受け取った worker、修正の差分を読ませた回数）を `needs:` 1〜2行で返します。記録を書き換えるときの lock は、チケットの worker ならチケットの `tmp/pdh-workers.lock`、チケットが無ければ `.git/pdh-workers.lock` です（worktree の外へ書けない sandbox の中でも、チケットの worker を起こせます）。`--pm-engine` は `next` も受け取り、起こす worker の入口へ渡します。チケットの `tmp/` が Git の無視対象でないときは、出力を `.git/pdh-workers/` に置きます。
+`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパスと SHA-256、開始と終了の時刻、終了コード、最後に見た状態、出力の場所、PDH の版が入ります。`next` が起こした worker には、何の仕事か（`kind`: `ac-read`・`alternatives`・`diff-full`・`diff-fix`・`counterexample`・`implement`）、チケット、差分の起点の commit も入ります。終了コードと終了時刻は、終わったあとの `wait` が書き込みます。`wait` が `LOST` を返したときは、状態だけを `LOST` に書き換えます。`pdh.py status` はこの記録と出力のディレクトリを読み、走っている worker と、結果を受け取っていない worker を返します。名前は記録ファイルごとの連番なので、`status`・`next`・`wait` が読むのは、そのチケットの `workers.json` と `.git/pdh-workers/workers.json` だけです。ほかのチケットの同じ名前の worker は探しません。連番は、記録に無くても出力のディレクトリが残っている番号を飛ばします（`git stash -u` などで記録が巻き戻っても、次の worker を起こせます）。チケットの `workers.json` はほかの記録と一緒に commit します。`pdh.py test` と `ready` は、このファイルの変更を製品の変更として扱いません。出力のディレクトリには、渡した prompt（`prompt.md`）、結果（`result.md`）、標準出力と標準エラー、終了コード（`rc.txt`）が残ります。`next` は worker を起こしたあと最大 2 秒だけ待ち、その間に 0 以外で終わっていれば `waiting=agent reason=worker-failed` と原因を返します（終わっていなければ今までどおり `waiting=worker`）。`next` は、最後に見たステップと、まだ会話に出ていない報告を、チケットの `tmp/pdh-reports.json` に置きます（commit しない。記録ではない）。Stop hook はこのファイルを読み、報告が会話に無いまま返答を終えようとしたら1回だけ止めて本文を返します。人の番（`waiting=human`）では、`status`・`next` とも、人が最後に返事をしてからの経過（記録にある行、受け取った worker、修正の差分を読ませた回数）を `needs:` 1〜2行で返します。記録を書き換えるときの lock は、チケットの worker ならチケットの `tmp/pdh-workers.lock`、チケットが無ければ `.git/pdh-workers.lock` です（worktree の外へ書けない sandbox の中でも、チケットの worker を起こせます）。`--pm-engine` は `next` も受け取り、起こす worker の入口へ渡します。チケットの `tmp/` が Git の無視対象でないときは、出力を `.git/pdh-workers/` に置きます。
 
 切り離し、区切って待つ処理、Codex の混雑時の再開は [spawn-worker.sh](spawn-worker.sh) が行います。再開の上限と待ち秒数は環境変数 `PDH_CODEX_RESUME_MAX`（既定 4）と `PDH_CODEX_RESUME_DELAY_SECONDS`（既定 60、以後は倍）で変えられます。
 
@@ -257,6 +257,16 @@ coding-bot は、選んだ engine が claude のとき Codex のログインも�
 ```
 
 寄せないまま起こすと、CLI が無ければ `start` が 69 で断り、CLI はあって認証が無ければ `wait` が `FAILED` を返します（実測）。
+
+### Codex を PM にするときの sandbox
+
+Codex CLI の既定の sandbox（`workspace-write`）の中から起こした worker は、同じ sandbox の中で動きます。下の「実測」は 2026-12-02 に手元（macOS、codex-cli 0.166.0）で、実走の担当が確かめたものです。
+
+- 既定のままでは worker は動きません（実測）。通信と keychain に届かず、claude の worker は `Not logged in`、codex の worker は `failed to initialize in-process app-server client: Operation not permitted` で、起こした直後に終わります。`next` と `worker wait` は、この終わり方を `detail:` で返します。
+- `-c sandbox_workspace_write.network_access=true` を付けると、sandbox の中で `claude -p` が返答するところまでは確かめてあります（実測）。PM から `next` を通して実装の worker を最後まで動かすことは、まだ確かめていません。
+- 入れ子の codex は `~/.codex` に書けないと起動しません（実測）。読み手と実装を claude に割り当てる（`.pdh-config.json` の `workers.<役割>.engine` を `"claude"`）か、`~/.codex` を書き込み可にします。後者では、PM が Stop hook の信頼の記録を書き換えられるようになります。
+- チケットの worker の記録・出力・lock はチケットのディレクトリに置くので、worktree の外への書き込みは要りません。worker が commit するには、元の checkout の `.git` に書ける必要があります。`/tmp` 以外に置いた製品では、`--add-dir` で元の checkout の `.git` を足す必要があるはずです（未確認）。
+- 同じ役割の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因と `pdh.py request open` を `needs:` で返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
 
 ### root で動かさない
 

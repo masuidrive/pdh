@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 import pdh
 import pdh_status
@@ -131,6 +132,7 @@ def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
 
+EARLY = 2.0  # seconds `next` waits after a start, to see a worker that ended at once
 PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 
@@ -150,6 +152,20 @@ def start_worker(kind, located, body, request, base=None):
         return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
+    # A CLI that cannot log in or is refused by a sandbox ends within a moment: say so now, not at the first wait.
+    run, deadline, code = pdh_worker.run_directory(started), time.monotonic() + EARLY, ""
+    while time.monotonic() < deadline and not (run / "rc.txt").exists():
+        time.sleep(0.1)
+    try:
+        code = (run / "rc.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+    if code not in ("", "0"):
+        cause = pdh_worker.cause_of(run)
+        return Outcome("agent", "worker-failed", wait, did="started-worker",
+                       done=f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした",
+                       needs=f"起こした worker {started['name']} は、すぐに 0 以外（rc={code}）で終わった。"
+                             + (f"原因: {cause}。" if cause else "") + f"{wait} で終わり方を受け取る")
     return Outcome("worker", None, wait, did="started-worker",
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
                          f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"

@@ -91,9 +91,27 @@ def read_scope(path):
     return set(criteria)
 
 
+INSTALL_LOCK = ".pdh-install.lock"
+
+
+def installed_by_pdh(path):
+    """True for what the installer puts into a product: pdh/, its lock, and the entries the lock lists.
+
+    An update of PDH is not a change of the product, so it is no part of what a ticket's records cover.
+    """
+    if path.startswith("pdh/") or path == INSTALL_LOCK:
+        return True
+    try:
+        import json
+        listed = json.loads((ROOT / INSTALL_LOCK).read_text(encoding="utf-8"))["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return any(path == name or path.startswith(f"{name}/") for name in listed)
+
+
 def changed_paths(*range_args):
     output = git("diff", "--no-renames", "--name-only", "-z", *range_args, "--")
-    return {os.fsdecode(path) for path in output.split(b"\0") if path}
+    return {path for path in (os.fsdecode(path) for path in output.split(b"\0") if path) if not installed_by_pdh(path)}
 
 
 def exclusions(work, head):

@@ -229,7 +229,7 @@ class StatusTest(Fixture):
                   "needs: 各行に、試す操作、正しさを照合する別の事実、途中で何が見えれば失敗かを書く", "1仮定1行")),
                 (("product",), "PDH-implement-change",
                  ("next --request <依頼ファイル>", "needs: 依頼ファイルに書くもの: 利用者が得る結果、担当範囲、"
-                  f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所", 'needs: PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと')),
+                  f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所", f"依頼ファイルは `{WORK}/tmp/` の下に置く", 'needs: PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと')),
                 (("review",), "PDH-review-change",
                  ("`- 判定 | SHA | 読んだ範囲 | 指摘 | 処置`", "needs: 判定は `問題なし`・`許容`・`要修正`・`約束変更`",
                   "`許容` の処置は `影響 / 回避 / 再判断条件`", "`要修正` は PDH-implement-change", "検索してから起票する")),
@@ -284,6 +284,50 @@ class StatusTest(Fixture):
         self.setUp()
         self.build("review")
         self.assertNotIn("経過（", self.status()[2])
+
+    def test_pdh_updated_after_the_agreement_is_not_a_change_of_the_product(self):
+        # What the installer puts into the product is PDH's, not the ticket's: an update leaves the step where it was.
+        def update():
+            self.write("pdh/scripts/pdh-prose.txt", "# a newer release\n", append=True)
+            self.write("pdh/USAGE.md", "# 新しい版の説明\n")
+            self.write(".claude/skills/pdh/SKILL.md", "新しい版のスキル\n")
+            self.write(".pdh-install.lock", json.dumps({"version": 1, "release": "0" * 40, "ticket_config": {},
+                                                        "files": {".claude/skills/pdh": {}, "pdh/USAGE.md": {}}}))
+            return self.commit("pdh を更新")
+
+        self.build("product")
+        update()
+        self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+        # The records of a ticket that was ready stay valid for the same product.
+        self.setUp()
+        self.build()
+        update()
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+
+    def test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause(self):
+        self.build("product")
+        self.worker("implement-1", exit_code=1, state="FAILED", rc_txt=1,
+                    stdout_txt='{"is_error":true,"result":"Not logged in · Please run /login","type":"result"}')
+        # One failure may be the first try of a setting.
+        self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+        workers = (self.repo / WORK / "workers.json").read_text()
+        self.write(f"{WORK}/tmp/workers/implement-2/rc.txt", "1\n")
+        self.write(f"{WORK}/tmp/workers/implement-2/stderr.txt",
+                   "Error: failed to initialize in-process app-server client: Operation not permitted (os error 1)\n")
+        # The second one failed too, and its record is gone: the output it left still counts.
+        output = self.expect("PDH-implement-change", "human", HUMAN,
+                             "implement の worker が続けて 2 回、0 以外で終わった（implement-1、implement-2）")
+        self.assertIn("原因: Codex の app-server を起こせない", output)
+        self.assertIn("needs: python3 pdh/scripts/pdh.py request open --file <質問のファイル>", output)
+        self.assertIn(f"note: 出力のディレクトリがあるのに {WORK}/workers.json に記録が無い worker: implement-2", output)
+        (self.repo / WORK / "workers.json").unlink()
+        self.expect("PDH-implement-change", "human", HUMAN, "implement-1、implement-2")
+        # A worker of that role that was received as DONE ends it.
+        self.write(f"{WORK}/workers.json", workers)
+        self.worker("implement-3", exit_code=0, state="DONE", rc_txt=0)
+        self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
 
     def test_scope_without_criteria(self):
         self.build("scope")
@@ -1074,6 +1118,20 @@ class NextTest(Fixture):
                          result.stdout + result.stderr)
         self.assertIn(f"{WORK}/tmp", lines[1])
         self.assertIn("書き込みを許可", lines[1])
+
+    def test_worker_that_ends_at_once_with_a_failure_is_told_at_the_start_and_wait_names_the_cause(self):
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        wait = "python3 pdh/scripts/pdh.py worker wait implement-1"
+        output = self.advance(AGENT, f"step=PDH-implement-change did=started-worker waiting=agent reason=worker-failed next={wait}",
+                              "--request", request, mode="fail")
+        self.assertIn("needs: 起こした worker implement-1 は、すぐに 0 以外（rc=1）で終わった。", output)
+        waited = self.pdh("worker", "wait", "implement-1", "--seconds", "0", env=self.environment())
+        lines = waited.stdout.splitlines()
+        self.assertTrue(lines[0].startswith("FAILED name=implement-1 rc=1 engine=codex"), waited.stdout)
+        self.assertEqual(lines[1], "detail: 認証できていない。PM を起こす側で、worker の CLI がログインの情報"
+                                   "（keychain、~/.claude、~/.codex）と通信に届くようにする", waited.stdout)
 
     def test_implementer_that_cannot_be_started_names_the_setting_for_one_engine(self):
         self.build("product")
