@@ -92,7 +92,8 @@ def known_limits():
 
 
 def diff_section(work, base, head):
-    files = sorted(pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS})
+    files = sorted(path for path in pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS}
+                   if not pdh.installed_by_pdh(path))
     heading = f"## 差分（{base}..{head}。チケットの記録のファイルを除く）\n\n"
     if not files:
         return heading + "差分は無い。\n"
@@ -153,7 +154,11 @@ def start_worker(kind, located, body, request, base=None):
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
     # A CLI that cannot log in or is refused by a sandbox ends within a moment: say so now, not at the first wait.
-    run, deadline, code = pdh_worker.run_directory(started), time.monotonic() + EARLY, ""
+    try:
+        early = float(os.environ.get("PDH_NEXT_EARLY_SECONDS", EARLY))
+    except ValueError:
+        early = EARLY
+    run, deadline, code = pdh_worker.run_directory(started), time.monotonic() + early, ""
     while time.monotonic() < deadline and not (run / "rc.txt").exists():
         time.sleep(0.1)
     try:
@@ -180,8 +185,7 @@ def used(kind, worker, then):
 
 
 def product_changed(since, context):
-    return any(not path.startswith(("tickets/", "work/"))
-               for path in pdh.changed_paths(since, context["head"]) - context["allowed"])
+    return bool(pdh.product_paths(pdh.changed_paths(since, context["head"]) - context["allowed"]))
 
 
 def scratch(work):

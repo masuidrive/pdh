@@ -299,13 +299,16 @@ class StatusTest(Fixture):
         self.build("product")
         update()
         self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
-        # The records of a ticket that was ready stay valid for the same product.
+        # The gate is another matter: checks that changed are run again. A ticket whose product is there is not sent
+        # back to the implementation; the first record made under the former checks is what is missing.
         self.setUp()
         self.build()
         update()
         ready = self.pdh("ready", WORK, self.agreed)
-        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
-        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        self.assertNotEqual(ready.returncode, 0)
+        self.assertIn("validated files differ", ready.stderr)
+        output = self.expect("PDH-review-change", "agent", AGENT, "validated files differ")
+        self.assertIn("pdh/scripts/pdh-prose.txt", output)
 
     def test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause(self):
         self.build("product")
@@ -526,8 +529,7 @@ class StatusTest(Fixture):
         self.build("answer", "suite", "decision", "approval")
         gate.write_text(current, encoding="utf-8")
         self.commit("Update PDH")
-        # The update of PDH itself is not a change of the product, so the records made before it still cover it.
-        self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
+        self.expect("PDH-review-change", "agent", AGENT, "validated files differ")
 
     def worktree(self, name=NAME):
         """What `./ticket.sh start` leaves in worktree mode: the start on the base branch, a worktree with the link."""
@@ -849,7 +851,9 @@ class NextTest(Fixture):
         self.addCleanup(self.stop_workers)
 
     def environment(self, mode="ok", **extra):
-        environment = {"PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
+        # `next` does not wait here for a worker that may have ended at once; the tests of that ask for the wait.
+        environment = {"PDH_NEXT_EARLY_SECONDS": "0",
+                       "PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
                        "FAKE_MODE": mode, "CLAUDECODE": "1", "CODEX_THREAD_ID": "", "PDH_PM_ENGINE": "", **extra}
         return environment
 
@@ -1005,7 +1009,7 @@ class NextTest(Fixture):
             # The one that fails at once is told at the start; the one that ends with nothing is found by the wait.
             if mode == "fail":
                 self.advance(AGENT, f"step=PDH-review-change did=started-worker waiting=agent reason=worker-failed "
-                                    f"next={wait}{number}", mode=mode)
+                                    f"next={wait}{number}", mode=mode, PDH_NEXT_EARLY_SECONDS="10")
             else:
                 self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}{number}", mode=mode)
             self.ended(f"review-{number}")
@@ -1144,7 +1148,7 @@ class NextTest(Fixture):
         self.write(request, "一覧の並び順を直す。\n")
         wait = "python3 pdh/scripts/pdh.py worker wait implement-1"
         output = self.advance(AGENT, f"step=PDH-implement-change did=started-worker waiting=agent reason=worker-failed next={wait}",
-                              "--request", request, mode="fail")
+                              "--request", request, mode="fail", PDH_NEXT_EARLY_SECONDS="10")
         self.assertIn("needs: 起こした worker implement-1 は、すぐに 0 以外（rc=1）で終わった。", output)
         waited = self.pdh("worker", "wait", "implement-1", "--seconds", "0", env=self.environment())
         lines = waited.stdout.splitlines()

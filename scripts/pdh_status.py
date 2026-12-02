@@ -773,8 +773,7 @@ def inspect(work, notes, context=None):
     # PDH-implement-change
     try:
         allowed = pdh.exclusions(work, head)
-        product = {path for path in pdh.changed_paths(agreed, head) - allowed
-                   if not path.startswith(("tickets/", "work/"))}
+        product = pdh.product_paths(pdh.changed_paths(agreed, head) - allowed)
         coverage = work if pdh.coverage_required(work, agreed, head) else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
         criteria, sections = evidence_entries(directory / "evidence.md")
