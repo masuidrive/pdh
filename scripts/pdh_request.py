@@ -83,6 +83,29 @@ def store(work, number, state, to, subject, text, progress):
     append(pdh.ROOT / work / "progress.md", f"- 依頼 | {number} | {state} | {progress}\n")
 
 
+def committed(work, message):
+    """Commit the two files this command wrote, and nothing else; return why not when the commit is refused.
+
+    A conversation may end right after the question, and the next one may start from a new clone.
+    Other changes, staged or not, stay as they are.
+    """
+    paths = [f"{work}/{FILE}", f"{work}/progress.md"]
+    try:
+        pdh.git("add", "--", *paths)
+        pdh.git("commit", "--quiet", "--only", "-m", message, "--", *paths)
+    except pdh.GateError as error:
+        return pdh_status.one_line(error) or "git commit が失敗した"
+    return None
+
+
+def closing_lines(work, refused):
+    """What is left to do about the record: nothing when it is committed."""
+    if refused is None:
+        return [f"note: {work}/{FILE} と progress.md を commit した"]
+    return [f"note: commit できなかった（{refused}）。{work}/{FILE} と {work}/progress.md を commit する"
+            "（sandbox の中なら、commit を外で実行する許可を通す）。commit しないと、次の会話にこの依頼が残らない"]
+
+
 def given(args, name):
     """The text of a question or an answer: a file, standard input, or the one argument."""
     if args.file is not None:
@@ -126,8 +149,11 @@ def opened(args, work):
                 print(f"note: 初回合意の前の記録に欠けがある: {unmet.missing}。初回合意を求める依頼なら、先に直して commit する")
         except Exception:  # a note must never stop the answer
             pass
+    refused = committed(work, f"[{Path(work).name}] 依頼 {number} を開く: {subject}")
     print(f"next: 上の `<request>` を会話に出す。返事を受けたら {ENTRY} close {number} --file <返事のファイル>"
-          f"（短い返事は引数で渡せる）。{work}/{FILE} と progress.md を commit する")
+          "（短い返事は引数で渡せる）")
+    for line in closing_lines(work, refused):
+        print(line)
     return 0
 
 
@@ -147,7 +173,10 @@ def closed(args, work):
     store(work, args.id, "閉", entry["to"], entry["subject"], answer, first)
     print(f"pdh-request: ticket={Path(work).name} id={args.id} state=closed to={entry['to']}")
     print(f'<request-close id="{args.id}">\n{first}\n</request-close>')
-    print(f"next: 上の `<request-close>` を会話に出す。{work}/{FILE} と progress.md を commit する")
+    refused = committed(work, f"[{Path(work).name}] 依頼 {args.id} を閉じる: {first}")
+    print("next: 上の `<request-close>` を会話に出す")
+    for line in closing_lines(work, refused):
+        print(line)
     print("note: 返事を書くのは agent なので、この記録は人が答えた証明にはならない")
     return 0
 
