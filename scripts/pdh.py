@@ -28,7 +28,8 @@ CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
 BRIEF = "product-brief.md"
 TICKET_NAME_EXCEPTIONS = "tickets/ignore.md"
-RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md", "decision.json", "coverage-results.json")
+RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md", "decision.json", "coverage-results.json",
+           "workers.json")
 
 
 def git(*args):
@@ -435,6 +436,10 @@ def run(command, work, agreed, send=None):
 
 
 def main():
+    if sys.argv[1:2] == ["worker"]:
+        sys.dont_write_bytecode = True
+        import pdh_worker
+        return pdh_worker.main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("test", "decision", "ready"))
     parser.add_argument("work")

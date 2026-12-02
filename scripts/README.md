@@ -22,6 +22,65 @@
 
 [pdh_judge_api.py](pdh_judge_api.py) は検収を OpenAI Responses API に依頼します。判定の指示と回答形式もここにあります。
 
+## worker を起こす
+
+PM は役割と依頼ファイルだけを渡します。どの engine で動かすか、prompt の渡し方、結果の受け取り先は [pdh_worker.py](pdh_worker.py) が決めます。`pdh.py worker` がその入口です。
+
+```bash
+python3 pdh/scripts/pdh.py worker start <役割> <依頼ファイル> [--name <名前>] [--pm-engine claude|codex] [--dry-run]
+python3 pdh/scripts/pdh.py worker wait <名前> [--seconds 150] [--lines 8]
+```
+
+`start` は worker を切り離して起こし、すぐに返ります。`wait` は終わるまで最大 `--seconds` 秒待ち、1行目に状態を、続けて worker の出力の最後の数行を返します。`RUNNING` と `RESUMING` は失敗ではなく、同じコマンドを呼び直す合図です。1回の待ち時間を長くすると、PM のシェルの制限時間に近づきます。
+
+| 役割 | 使う場面 | 既定の engine | 既定の effort |
+| --- | --- | --- | --- |
+| `implement` | 実装と試験 | PM と別 | `medium` |
+| `review` | 差分や反例を読む読み手 | PM と同じ | `xhigh` |
+| `ac-read` | 合意の前に AC を読む読み手 | PM と同じ | `high` |
+| `alternatives` | 別の進め方を返す読み手 | PM と別 | `medium` |
+
+model は既定では指定せず、それぞれの CLI の既定を使います。どちらの CLI も sandbox と承認を外して起こします。
+
+| `wait` の1行目 | 意味 | 終了コード |
+| --- | --- | --- |
+| `DONE` | CLI が 0 で終わり、結果が空でない | 0 |
+| `FAILED` | CLI が 0 以外で終わった | 1 |
+| `KILLED` | signal で止められた。送り主の親子関係は `diag.txt` にある | 3 |
+| `EMPTY` | CLI は 0 で終わったが、結果が空 | 4 |
+| `LOST` | 終了コードを残さずに worker が消えた | 5 |
+| `RUNNING` | 実行中 | 75 |
+| `RESUMING` | Codex がモデルの混雑で止まり、同じ会話で再開している | 75 |
+
+依頼を実行できなかったときは標準エラーに理由を出し、依頼ファイルや記録が無ければ 66、CLI が無ければ 69、設定か PM の engine が決まらなければ 78 で終わります。
+
+### 役割ごとの割り当てを変える
+
+製品のリポジトリ直下に `.pdh-config.json` を置いて commit します。書いたキーだけが既定を上書きします。PDH の更新はこのファイルを変更しません。
+
+```json
+{
+  "pm_engine": "claude",
+  "workers": {
+    "implement": {"engine": "codex", "model": "<model 名>", "effort": "high"},
+    "review": {"effort": "high"}
+  }
+}
+```
+
+`engine` は `claude`・`codex`・`pm`（PM と同じ）・`other`（PM と別）のどれかです。PM の engine は、`--pm-engine`、環境変数 `PDH_PM_ENGINE`、`.pdh-config.json` の `pm_engine`、CLI が自分の実行するコマンドに渡す環境変数（Claude Code は `CLAUDECODE`、Codex は `CODEX_THREAD_ID`）の順に調べ、最初に見つかったものを使います。最後の方法で印が両方あるか両方無いときは、理由を出して止まります。`engine` を `claude` か `codex` に固定した役割は、PM の engine が分からなくても起こせます。
+
+### 記録と出力の場所
+
+| 状況 | 記録 | worker の出力 |
+| --- | --- | --- |
+| 作業中のチケットがある | `tickets/<名前>/workers.json` | `tickets/<名前>/tmp/workers/<worker の名前>/` |
+| チケットが無い | `.git/pdh-workers/workers.json` | `.git/pdh-workers/<worker の名前>/` |
+
+`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパスと SHA-256、開始と終了の時刻、終了コード、最後に見た状態、出力の場所、PDH の版が入ります。終了コードと終了時刻は、終わったあとの `wait` が書き込みます。チケットの `workers.json` はほかの記録と一緒に commit します。`pdh.py test` と `ready` は、このファイルの変更を製品の変更として扱いません。出力のディレクトリには、渡した prompt（`prompt.md`）、結果（`result.md`）、標準出力と標準エラー、終了コード（`rc.txt`）が残ります。チケットの `tmp/` が Git の無視対象でないときは、出力を `.git/pdh-workers/` に置きます。
+
+切り離し、区切って待つ処理、Codex の混雑時の再開は [spawn-worker.sh](spawn-worker.sh) が行います。再開の上限と待ち秒数は環境変数 `PDH_CODEX_RESUME_MAX`（既定 4）と `PDH_CODEX_RESUME_DELAY_SECONDS`（既定 60、以後は倍）で変えられます。
+
 ## 命名規則・設定・旧版との互換性
 
 | ファイル | 用途 |

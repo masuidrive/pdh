@@ -137,6 +137,17 @@ flowchart TD
 
 **成果物と終了条件**　対象版への明示の承認を得たら、返答と版を `progress.md` に記録して commit する。DB の変更があれば、その確認への返答も同じ所に記録する。チケットの worktree で `./ticket.sh close` を実行し、成功したら完了。通常の close は `ready` を呼ぶ。
 
+## worker を起こす
+
+実装や読み手を別のプロセスに任せるときは、依頼をファイルに書き、役割を付けて起こす。engine・model・effort は入口が決める。既定では、実装（`implement`）と別の進め方を返す役（`alternatives`）は PM と別の engine、読み手（`review`、`ac-read`）は PM と同じ engine で動く。割り当ては製品の `.pdh-config.json` で変えられる。[設定・状態・記録](../../scripts/README.md#worker-を起こす)
+
+```bash
+python3 pdh/scripts/pdh.py worker start implement <依頼ファイル>   # すぐ返り、worker の名前を表示する
+python3 pdh/scripts/pdh.py worker wait <名前>                     # 1行目が状態。RUNNING か RESUMING なら呼び直す
+```
+
+`wait` の1行目が `DONE` なら、同じ行の `result=` にあるファイルを読む。`DONE` が示すのは CLI が正常に終わり結果が空でないことだけなので、依頼どおりかは PM が確かめる。
+
 ## 記録と文面の言葉
 
 文書・チケット・commit message・人へのメッセージに当てる。

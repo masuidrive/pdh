@@ -171,6 +171,25 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual((self.project / "scripts/checks/product.sh").read_text(), "local check\n")
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
 
+    def test_worker_configuration_survives_install_and_update(self):
+        config = '{"workers": {"implement": {"engine": "pm", "effort": "high"}}}\n'
+        self.write(self.project / ".pdh-config.json", config)
+        self.commit(self.project, "worker configuration")
+        self.assertNotIn(".pdh-config.json", self.install().stdout)
+        self.commit(self.project, "install")
+        new = self.release / "scripts/pdh_worker.py"
+        new.write_text(new.read_text() + "\n# A second release.\n")
+        self.commit(self.release, "update the distribution")
+        updated = self.install().stdout
+        self.assertIn("update\tpdh/scripts/pdh_worker.py\n", updated)
+        self.assertNotIn(".pdh-config.json", updated)
+        self.assertEqual((self.project / ".pdh-config.json").read_text(), config)
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        decided = subprocess.run(
+            [sys.executable, "pdh/scripts/pdh.py", "worker", "start", "implement", "product-brief.md",
+             "--dry-run", "--pm-engine", "codex"], cwd=self.project, capture_output=True, text=True)
+        self.assertIn("DRY-RUN role=implement engine=codex model=default effort=high", decided.stdout, decided.stderr)
+
     def test_fresh_project_can_use_its_unborn_branch(self):
         self.project = self.work / "unborn"
         self.init_repo(self.project)

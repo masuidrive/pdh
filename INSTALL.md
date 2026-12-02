@@ -29,6 +29,7 @@ git -C "$project" status --short
 | `.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
+| `.pdh-config.json` | 製品側で管理する設定（任意）。[worker の役割ごとの engine・model・effort](scripts/README.md#役割ごとの割り当てを変える) |
 
 PDH の skill は `pdh` と `pdh-update` の2つである。インストーラーは実行のたびに、以前の stage 版が製品に置いたものを削除する。
 

@@ -137,6 +137,17 @@ class GateTest(unittest.TestCase):
         self.commit("Change moved scope without approval")
         self.assertIn("no committed re-agreement", self.gate("test", success=False))
 
+    def test_worker_record_is_not_a_product_change(self):
+        self.move_ticket()
+        revision = self.run_suite()
+        self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
+        self.write(f"{self.ticket}/workers.json", '{"version": 1, "workers": []}\n')
+        self.gate("ready")
+        self.commit("Record the workers")
+        self.gate("ready")
+        self.write(f"{self.ticket}/workers.txt", "not a record\n")
+        self.assertIn("uncommitted paths must be committed", self.gate("ready", success=False))
+
     def test_agreement_prefers_ticket_scope_when_both_paths_exist(self):
         self.ticket = TICKET
         scope = f"{self.ticket}/scope.md"
