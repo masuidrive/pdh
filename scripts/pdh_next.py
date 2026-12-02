@@ -423,9 +423,12 @@ def main(argv):
     if not first and outcome.waiting != "worker":
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
-        if outcome.waiting == "human":
-            for line in pdh_status.human_course(located.work, context):
-                print(f"needs: {line}")
+        extra = pdh_status.human_course(located.work, context) if outcome.waiting == "human" else []
+        waiting, shown, _, extra = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
+        if waiting == "human" and outcome.waiting != "human":
+            extra = [shown.removeprefix("人間（依頼者）の返事（").removesuffix("）") + "（人の返事を待っている。返事に依存しない作業は進めてよい）"]
+        for line in extra:
+            print(f"needs: {line}")
     for line in report(located.work, step, missing, context, outcome) or ():
         print(f"report: {line}")
     for note in notes:

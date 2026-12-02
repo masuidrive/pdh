@@ -137,7 +137,9 @@ class StopHookTest(unittest.TestCase):
             '<request id="Q5">\nQ5. `pdh.py test` を実行してよいですか。\n```\nQ5=1\n```\n</request>')))
         # Naming the tag before the request does not hide the request.
         self.assertIsNone(self.stop(last_assistant_message="返事が要るので <request> で聞きます。\n\n" + REQUEST))
-        self.assertEqual(self.asked(), [])
+        # The status is asked for the ticket, whose record says whether the request is known; without such a ticket
+        # in this checkout the reply is let through as it is.
+        self.assertEqual(self.asked(), ["status"] * 4)
         # A request that already has its answer is not a reason to stop.
         self.assertIn("PDH-implement", self.stop(last_assistant_message=ANSWERED))
         self.assertIn("PDH-implement", self.stop(
@@ -174,12 +176,12 @@ class StopHookTest(unittest.TestCase):
         self.assertIn(STATUS.format(waiting="human"), reason)
         self.assertIn(ASK, reason)
         # The form of the request and of its closing comes with the reason; skills/pdh/SKILL.md does not repeat it.
-        for form in ('`<request id="Q1">` と `</request>`', "本文の先頭にも `Q1. ` と番号を書きます",
-                     '返事を受けたら `<request-close id="…">` で閉じ、受け取った返事を1行書きます'):
+        for form in ("`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を会話に出して",
+                     "返事を受けたら `pdh.py request close <番号>` で残します"):
             self.assertIn(form, reason)
         # A human who has answered and is asked nothing more is not given new options.
         self.assertIn("返事を受けてもう聞くことが無いなら、何を待っているかを1行添えて同じ依頼をもう一度書いてください。新しい選択肢は作りません", reason)
-        self.assertLess(len(reason.split("\n\n")[-1]), 320)
+        self.assertLess(len(reason.split("\n\n")[-1]), 340)
         self.assertIn("<request", reason)
         self.assertNotIn("/3", reason)
         # Asked once: a reply that still has no request is let through.

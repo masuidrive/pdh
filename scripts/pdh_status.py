@@ -21,6 +21,7 @@ NO_TICKET = 12
 SEVERAL_TICKETS = 13
 WORKER = "python3 pdh/scripts/pdh.py worker"
 NEXT = "python3 pdh/scripts/pdh.py next"
+REQUEST = "python3 pdh/scripts/pdh.py request"
 FAILED = 2
 APPROVAL = "- 完了承認 | 対象の版の完全SHA | 人の返事"
 INITIAL = "- 初回合意 | 完全SHA | 人の明示回答"
@@ -32,8 +33,7 @@ SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.
                "PM と同じ engine で実装の worker を起こせる")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
 NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
-NO_KEY_CHOICES = ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない。"
-                  "人が key を用意しないと答えたら、新しい選択肢を作らず、何を待っているかを1行書いて止まる")
+NO_KEY_CHOICES = "人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない"
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
@@ -111,12 +111,51 @@ def course(work, context):
     if workers:
         held.append("DONE で受け取った worker: " + "、".join(
             f"{worker.get('name')}（{worker.get('kind')}、{worker.get('engine')}）" for worker in workers))
+    asked = requests(work)
+    for label, state in (("開いている依頼", "open"), ("閉じた依頼", "closed")):
+        numbers = [entry["id"] for entry in asked if entry["state"] == state]
+        held += [f"{label} {'・'.join(numbers)}"] if numbers else []
     lines = ["記録にあるもの: " + "、".join(held)] if held else []
     fixes = [str(worker.get("name")) for worker in workers if worker.get("kind") == "diff-fix"]
     if fixes:
         lines.append(f"差し戻し: 修正の差分を読ませた回数 {len(fixes)}（{'、'.join(fixes)}）"
                      + (f"。`差分レビュー` の行の指摘と処置: {review[3]} / {review[4]}" if review and len(review) == 5 else ""))
     return lines
+
+
+def requests(work):
+    """What `pdh.py request` recorded for the ticket; nothing when that command is not installed."""
+    try:
+        import pdh_request
+        return pdh_request.load(work)
+    except Exception:  # an addition to the answer; it must never stop it
+        return []
+
+
+def human_turn(work, waiting, missing, action, needs, notes, context):
+    """Put the recorded requests into the answer: an open one to the human is the human's turn.
+
+    Returns (waiting, missing, action, needs). The other records keep the step.
+    """
+    asked = requests(work)
+    waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
+    answered = [entry for entry in asked if entry["state"] == "closed" and entry["to"] == "human"]
+    was_human = waiting == "human"
+    if waiting_for:
+        listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
+        needs = needs if was_human else human_course(work, context)
+        waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
+        action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
+                  "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
+    elif waiting == "human":
+        needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す"]
+    if waiting == "human" and answered:
+        last = answered[-1]
+        first = next((line for line in (last["answer"] or "").split("\n") if line.strip()), "")
+        needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {one_line(first)}。同じことは聞き直さず、待っているものを1行書く"]
+    if answered:
+        notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
+    return waiting, missing, action, needs
 
 
 def human_course(work, context):
@@ -138,7 +177,7 @@ def forms(key, work, agreed=None):
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
-        return ["回答の欄には質問番号と本人が選んだ内容を書く。完全SHA は Brief・scope・`AC確認`・`AC通読` の行を含む commit"]
+        return [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`AC確認`・`AC通読` の行を含む commit"]
     if key == "checklist":
         return ["行の形は `- [ ] 試す操作…`。見出しと空行のほかに地の文を書かない（verify-checklist.sh が止める）。"
                 "どこで作業し、どんな状態を引き継いで始めるかも、この行の中に書く",
@@ -176,7 +215,8 @@ def forms(key, work, agreed=None):
                 "DB のスキーマか既存のデータを変えたなら「DB の変更」の欄を必ず設ける: 変更前後のテーブル・列・索引・制約、"
                 "移行の内容と件数、適用の手順と時間、止まる機能、戻し方と戻せなくなる点、適用済みとこれから適用する環境。"
                 "この変更でよいかは、閉じてよいかとは別の質問番号で聞き、返答も progress.md に記録する",
-                "最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る"]
+                "最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る。"
+                f"`完了承認` の行の返事の欄には、{REQUEST} close で残した返事と同じ質問番号を書く"]
     return []
 
 
@@ -880,8 +920,11 @@ def main(argv):
         if first:
             (waiting, missing, action), needs = first, []
         command = action if first else move(unmet, context.get("agreed"))
-        if waiting == "human" and not first:
-            needs += human_course(located.work, context)
+        if not first:
+            if waiting == "human":
+                needs += human_course(located.work, context)
+            waiting, missing, action, needs = human_turn(located.work, waiting, missing, action, needs, notes, context)
+            command = "ask-human" if waiting == "human" else command
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
@@ -898,5 +941,5 @@ def main(argv):
     for note in notes:
         print(f"note: {note}")
     print("note: status は記録の有無と記録が指す commit だけを見る。ステップが済んだかどうか、"
-          "会話の中で開いている依頼、作業の順序は分からない")
+          "`pdh.py request` で記録していない依頼、作業の順序は分からない")
     return EXIT[waiting]

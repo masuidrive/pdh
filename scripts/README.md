@@ -72,7 +72,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 `status` が言うのは「この記録がある・無い」「記録がこの commit を指している」までです。次のことは分かりません。
 
 - ステップが済んだかどうか。人の返事の欄を書くのは agent なので、記録は人が承認した証明になりません。
-- 会話の中で開いている依頼（`<request>`）と、記録に書かれなかった頼まれごと。費用や実機の確認で人を待っていても `waiting=agent` と出ます。
+- `pdh.py request open` で記録していない依頼と、記録に書かれなかった頼まれごと。記録した人間宛ての依頼は、人の番として返します。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
 - 実装を worker が行ったかどうか。初回合意のあとに製品が変わっているのに、`next --request` が起こして `DONE` で受け取った実装の worker（`implement`）の記録が `workers.json` に無いときは、`note:` を1行出します。番は変えません。PM と別の engine の CLI が無い環境では、`.pdh-config.json` の `workers.implement.engine` を `"pm"` にして worker を起こします（`next` が `needs:` と `detail:` でこの書き方を返します）。
 - 読み手を実際に起こしたかどうか。`AC通読`・`差分レビュー`・`反例確認` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`差分レビュー` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
@@ -130,6 +130,24 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|built
 | [pdh_decision.py](pdh_decision.py) | 合意した条件、コードの変更内容、テストや観察の記録をまとめます。検収を依頼すると、返ってきた判定を `decision.json` に保存します。`ready` のときは保存済みの判定を照合します。 |
 
 [pdh_judge_api.py](pdh_judge_api.py) は検収を OpenAI Responses API に依頼します。判定の指示と回答形式もここにあります。
+
+## 人への依頼と返事を残す
+
+人に聞いたことと返事は、会話の中だけでなくチケットに残します。次の会話や bot の次の run が、番号の続きと、前の質問・返事を読めます。
+
+```sh
+python3 pdh/scripts/pdh.py request open [<短い依頼>] [--file <質問のファイル|->] [--subject <件名>] [--to human|browser-agent|…] [--ticket-dir <DIR>]
+python3 pdh/scripts/pdh.py request close <番号> [<短い返事>] [--file <返事のファイル|->] [--ticket-dir <DIR>]
+python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
+```
+
+- `open` は、そのチケットで最後に発行した番号の次を取り、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は `--subject`、無ければ本文の1行目です。
+- `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`（どちらも終了コード 2）で断ります。
+- `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
+- 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。どちらも PM がほかの記録と一緒に commit します。`requests.md` は `test`・`ready` が製品の変更として扱わず、判定のあとに変わっても `decision.json` は使えます。
+- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。`next` は、開いている依頼があっても、返事に依存しない仕事は始めます。
+- Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request open` を求めます。調べるチケットがその checkout に無いとき（チケットを作る前の質問など）は、今までどおり返答の `<request>` だけで通します。
+- 返事を書くのは agent なので、記録は人が答えた証明にはなりません。`test`・`ready`・`decision` は、開いている依頼があっても止めません。
 
 ## worker を起こす
 

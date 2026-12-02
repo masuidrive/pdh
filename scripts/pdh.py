@@ -29,7 +29,7 @@ PROSE = f"{SCRIPTS}/pdh-prose.txt"
 BRIEF = "product-brief.md"
 TICKET_NAME_EXCEPTIONS = "tickets/ignore.md"
 RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md", "decision.json", "coverage-results.json",
-           "workers.json")
+           "workers.json", "requests.md")
 
 
 def git(*args):
@@ -502,6 +502,10 @@ def main():
         sys.dont_write_bytecode = True
         import pdh_worker
         return pdh_worker.main(sys.argv[2:])
+    if sys.argv[1:2] == ["request"]:
+        sys.dont_write_bytecode = True
+        import pdh_request
+        return pdh_request.main(sys.argv[2:])
     if sys.argv[1:2] == ["agreement"]:
         sys.dont_write_bytecode = True
         return committed_agreements(sys.argv[2:])

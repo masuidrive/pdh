@@ -47,19 +47,49 @@ CODEX_SHELL = re.compile(r"shell|exec")  # shell, shell_command, exec_command, e
 CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
 
 
-def open_request(message):
-    """True when the reply still waits for an answer to one of its <request> blocks.
+def open_requests(message):
+    """The ids of the <request> blocks in the reply that still wait for an answer.
 
     A request counts with an id, a closing tag and a body, outside of code: a reply that only
     names the tag, or quotes how to write one, asks nobody.
     """
     prose = SPAN.sub("\0", FENCE.sub("\0", message))
     closed = {match[1] for attrs in CLOSED.findall(prose) if (match := ID.search(attrs))}
-    for attrs, body in OPENED.findall(prose):
-        match = ID.search(attrs)
-        if match and body.strip() and match[1] not in closed:
-            return True
-    return False
+    return {match[1] for attrs, body in OPENED.findall(prose)
+            if (match := ID.search(attrs)) and body.strip() and match[1] not in closed}
+
+
+def open_request(message):
+    return bool(open_requests(message))
+
+
+RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (開|閉) \| ", re.M)  # the headings `pdh.py request` writes into requests.md
+
+
+def product_root(event):
+    cwd = event.get("cwd")
+    start = Path(cwd) if isinstance(cwd, str) and os.path.isdir(cwd) else Path.cwd()
+    return next((base for base in (start, *start.parents) if (base / "pdh/scripts/pdh.py").is_file()),
+                Path(__file__).resolve().parents[2])
+
+
+def recorded_requests(event, output):
+    """The requests that the ticket's record holds open, or None when this checkout has no such ticket to record into."""
+    ticket = re.match(r"pdh-status: ticket=(\S+)", output)
+    # A status that was run in the worktree of the started ticket says so; the record is there.
+    moved = re.search(r"^note: .*を start した worktree (.+?) で status を実行した", output, re.M)
+    root = Path(moved[1]) if moved else product_root(event)
+    directory = root / "tickets" / ticket[1] if ticket else None
+    if directory is None or not directory.is_dir():
+        return None
+    try:
+        text = (directory / "requests.md").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return set()
+    state = {}
+    for number, mark in RECORDED.findall(text):
+        state[number] = mark
+    return {number for number, mark in state.items() if mark == "開"}
 
 
 REPORTED = re.compile(r'<report(?=\s)[^>]*\bfinished="([^"]+)"')
@@ -95,10 +125,7 @@ def unreported(event):
 
     `next` leaves them in the ticket's uncommitted tmp/. Held once: the second stop lets them go.
     """
-    cwd = event.get("cwd")
-    start = Path(cwd) if isinstance(cwd, str) and os.path.isdir(cwd) else Path.cwd()
-    root = next((base for base in (start, *start.parents) if (base / "pdh/scripts/pdh.py").is_file()),
-                Path(__file__).resolve().parents[2])
+    root = product_root(event)
     texts = None
     reasons = []
     for path in sorted(root.glob("tickets/*/tmp/pdh-reports.json")):
@@ -265,15 +292,16 @@ def decide(event):
     report = unreported(event)
     if report:
         return report
-    # 2. The reply is waiting for somebody's answer.
+    # 2. The reply is waiting for somebody's answer. Whether the record knows the request is asked below.
     message = event.get("last_assistant_message")
-    if isinstance(message, str) and open_request(message):
-        forget(path)
-        return None
+    asked = open_requests(message) if isinstance(message, str) else set()
     # 4. Without a count, only the engine's word ends a chain of blocks. An engine that gives
     #    neither would be held at every stop.
     state = chain(path, event.get("stop_hook_active"))
     if state is None or (path is None and "stop_hook_active" not in event):
+        if asked:
+            forget(path)
+            return None
         forget(path)
         return None
     # 5. Only an answer in the agreed form holds the agent.
@@ -285,6 +313,21 @@ def decide(event):
     if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
         forget(path)
         return None
+    if asked:
+        # The reply asks somebody. With the request in the ticket's record the next conversation can read it,
+        # so a request the record does not hold is sent back once to be recorded.
+        recorded = recorded_requests(event, output)
+        if recorded is None or asked & recorded or state.get("unrecorded"):
+            forget(path)
+            return None
+        state["unrecorded"] = True
+        try:
+            path.write_text(json.dumps(state))
+        except (AttributeError, OSError):
+            return None
+        return ("PDH: この返答の `<request>` の番号（" + "、".join(sorted(asked)) + "）は、チケットの記録に開いている依頼としてありません。"
+                "`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、返された `<request>` を"
+                "会話に出してください。記録に残すと、次の会話でも質問と返事を読めます。")
     now = time.time()
     if code == HUMAN_TURN:
         # 6. The human's turn, and the reply asks nothing: said once, then the stop is let through.
@@ -294,8 +337,8 @@ def decide(event):
         state["asked"] = True
         title = "止まる前に、人に聞くことを書いてください"
         advice = ("次は人の番ですが、この返答には閉じていない `<request>` がありません。"
-                  "上の `next:` が求める人の返事を、`<request id=\"Q1\">` と `</request>` で囲んで聞いてから止まってください。"
-                  "本文の先頭にも `Q1. ` と番号を書きます。返事を受けたら `<request-close id=\"…\">` で閉じ、受け取った返事を1行書きます。"
+                  "上の `next:` が求める人の返事を、`python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で番号を取り、"
+                  "返された `<request>` を会話に出して聞いてから止まってください。返事を受けたら `pdh.py request close <番号>` で残します。"
                   "すでに聞いて返事を待っているか、返事を受けてもう聞くことが無いなら、何を待っているかを1行添えて同じ依頼をもう一度書いてください。"
                   "新しい選択肢は作りません。")
     elif code == WORKER_WAIT:
