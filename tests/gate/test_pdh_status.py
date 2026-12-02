@@ -498,6 +498,45 @@ class StatusTest(Fixture):
         # Nothing is left to give once every AC has its line.
         self.assertEqual(self.pdh("evidence-lines").stdout, "")
 
+    def test_lines_of_the_two_readers_come_ready_to_fill_in_too(self):
+        # The verdict lines were stopped by the gate three times in one run: a second line in the section, a field too many.
+        self.build("review")
+        output = self.expect("PDH-review-change", "agent", AGENT, "差分レビュー")
+        self.assertIn("needs: 行の雛形は python3 pdh/scripts/pdh.py evidence-lines が出す", output)
+        self.assertIn("節の中はこの1行だけにする", output)
+        head = self.git("rev-parse", "HEAD")
+        shown = self.pdh("evidence-lines")
+        line = (f"- （判定を書く: 問題なし／許容／要修正／約束変更） | {head} | （読んだ範囲を書く） | "
+                "（指摘を書く。無ければ「指摘なし」） | （処置を書く。許容なら「影響 / 回避 / 再判断条件」の3つ）\n")
+        self.assertEqual((shown.returncode, shown.stdout), (0, "\n## 差分レビュー\n" + line), shown.stderr)
+        path = self.repo / WORK / "evidence.md"
+        path.write_text(path.read_text(encoding="utf-8") + shown.stdout, encoding="utf-8")
+        self.commit("Paste the line")
+        self.expect("PDH-review-change", "agent", AGENT, "差分レビュー")
+        # The verdict alone does not make it a record: the other fields are still what the command gave.
+        path.write_text(path.read_text(encoding="utf-8").replace("（判定を書く: 問題なし／許容／要修正／約束変更）", "問題なし"),
+                        encoding="utf-8")
+        self.commit("Write the verdict only")
+        self.expect("PDH-review-change", "agent", AGENT, "欄が雛形のまま")
+        text = path.read_text(encoding="utf-8")
+        for field, written in (("（読んだ範囲を書く）", "合意からの差分全体"), ("（指摘を書く。無ければ「指摘なし」）", "指摘なし"),
+                               ("（処置を書く。許容なら「影響 / 回避 / 再判断条件」の3つ）", "継続")):
+            text = text.replace(field, written)
+        path.write_text(text, encoding="utf-8")
+        self.commit("Write the line")
+        self.assertNotIn("step=PDH-review-change", self.status()[1][0])
+        # A section that is there already gets the line alone, to take the place of the one in it.
+        self.setUp()
+        self.build("review-verdict")
+        shown = self.pdh("evidence-lines")
+        self.assertTrue(shown.stdout.startswith("- （判定を書く: "), shown.stdout)
+        self.assertIn("今ある行と入れ替える", shown.stderr)
+        self.setUp()
+        self.build("counterexample")
+        shown = self.pdh("evidence-lines")
+        self.assertTrue(shown.stdout.startswith("\n## 反例確認\n- （判定を書く: 問題なし／許容／要修正／約束変更／未確認） | "), shown.stdout)
+        self.assertIn(" | （操作を書く） | （観察結果を書く） | ", shown.stdout)
+
     def test_unchecked_checklist_item(self):
         self.build("checked")
         self.expect("PDH-verify-behavior", "agent", AGENT, "未チェック")
@@ -1583,7 +1622,7 @@ class NextTest(Fixture):
         self.assertIn("needs: 経過（", output)
         # What may be put before the human is said here, and what may not.
         for text in ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く",
-                     "検収を通さずに merge・close する案は示さない"):
+                     "検収を通さずに merge・close する案は示さない", "pdh の外でなら merge・close できる、という言い方も書かない"):
             self.assertIn(text, output)
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""})
         self.assertEqual((shown.returncode, shown.stdout.splitlines()[0]),

@@ -34,7 +34,8 @@ SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.
                "PM と同じ engine で実装の worker を起こせる")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
 NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
-NO_KEY_CHOICES = "人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない"
+NO_KEY_CHOICES = ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない。"
+                  "pdh の外でなら merge・close できる、という言い方も書かない")
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
@@ -75,8 +76,20 @@ def known_limits_place():
 UNOBSERVED = "（観察を書く: どの入口で何と比べ何を観測したか）"  # the last field of a line that `evidence-lines` gave
 
 
+# The fields of a verdict line as `evidence-lines` gives them. A line that still holds one is not a record.
+VERDICTS = {"差分レビュー": "問題なし／許容／要修正／約束変更", "反例確認": "問題なし／許容／要修正／約束変更／未確認"}
+MIDDLE = {"差分レビュー": ("（読んだ範囲を書く）", "（指摘を書く。無ければ「指摘なし」）"),
+          "反例確認": ("（操作を書く）", "（観察結果を書く）")}
+DISPOSAL = "（処置を書く。許容なら「影響 / 回避 / 再判断条件」の3つ）"
+UNWRITTEN = {DISPOSAL, *(field for fields in MIDDLE.values() for field in fields),
+             *(f"（判定を書く: {words}）" for words in VERDICTS.values())}
+
+
 def evidence_lines(argv):
-    """Print, for each AC that has no line in evidence.md yet, the line to fill in: the AC as written and the present commit."""
+    """Print the lines of evidence.md that the step at hand asks for, ready to fill in.
+
+    For the two readers' sections that is the one verdict line, with the present commit and the right number
+    of fields; otherwise one line for each AC that has none yet, with the AC as written."""
     parser = argparse.ArgumentParser(prog="pdh.py evidence-lines", description=evidence_lines.__doc__)
     parser.add_argument("--ticket-dir", metavar="DIR", help="ticket directory; defaults to the target of current-ticket")
     args = parser.parse_args(argv)
@@ -89,7 +102,28 @@ def evidence_lines(argv):
             return elsewhere(located, "evidence-lines", [])
         directory = pdh.ROOT / located.work
         head = pdh.git("rev-parse", "HEAD").decode().strip()
-        written = evidence_entries(directory / "evidence.md")[0]
+        written, sections = evidence_entries(directory / "evidence.md")
+        try:
+            inspect(located.work, [], {})
+            key = None
+        except Unmet as unmet:
+            key = unmet.key
+        except (Failed, pdh.GateError):
+            key = None
+        section = {"diff-review": "差分レビュー", "reread-limit": "差分レビュー", "reread-allowed": "差分レビュー",
+                   "counterexample": "反例確認"}.get(key)
+        if section:
+            first, second = MIDDLE[section]
+            line = f"- （判定を書く: {VERDICTS[section]}） | {head} | {first} | {second} | {DISPOSAL}"
+            if section in sections:
+                print(line)
+                print(f"`## {section}` の節の、今ある行と入れ替える。", end="", file=sys.stderr)
+            else:
+                print(f"\n## {section}\n{line}")
+                print("evidence.md の末尾に足す。", end="", file=sys.stderr)
+            print("節の中はこの1行だけにする（前の判定の行を残さない。経緯は progress.md に書く）。"
+                  "欄は ` | ` で区切るので、欄の中に ` | ` を書かない", file=sys.stderr)
+            return 0
         # In the order of scope.md, each on one line whatever the file's line ends are.
         for line in (directory / "scope.md").read_text(encoding="utf-8").splitlines():
             criterion = line[2:].strip() if line.startswith("- ") else ""
@@ -353,8 +387,11 @@ def forms(key, work, agreed=None):
         return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所",
                 f"依頼ファイルは `{work}/tmp/` の下に置く（Git の無視対象で、worker も読める。記録にはリポジトリからの相対パスが入る）",
                 SAME_ENGINE]
+    if key in ("diff-review", "counterexample"):
+        template = [f"行の雛形は python3 {pdh.SCRIPTS}/pdh.py evidence-lines が出す（今の commit と、欄の数が合った1行）。"
+                    "節の中はこの1行だけにする。前の判定の行は残さず、経緯は progress.md に書く"]
     if key == "diff-review":
-        return ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
+        return template + ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
                 "直さない指摘は、利用者への影響から `許容` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
     if key == "reread-limit":
         lines = []
@@ -384,7 +421,7 @@ def forms(key, work, agreed=None):
         return [f"検収の資料は {NEXT} が作る（送信はしない）。key が設定されたら、同じコマンドが `--send` のコマンドを返す",
                 NO_KEY_CHOICES]
     if key == "counterexample":
-        return ["判定は `問題なし`・`許容`・`要修正`・`約束変更`・`未確認` のどれか。SHA は試した版の完全な commit SHA。"
+        return template + ["判定は `問題なし`・`許容`・`要修正`・`約束変更`・`未確認` のどれか。SHA は試した版の完全な commit SHA。"
                 "`問題なし` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
                 f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
@@ -980,6 +1017,10 @@ def inspect(work, notes, context=None):
                 reread(f"今の版を覆い、判定が通る `{name}` の行が無い: {one_line(error)}")
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
+
+        if UNWRITTEN & {field.strip() for field in entries[0][0].split(" | ")}:
+            raise Unmet(step, "agent", f"`{name}` の行は、欄が雛形のまま（{entries[0][1]}）",
+                        f"evidence.md の `## {name}` の行の、（…を書く）の欄を書いて commit する", key)
 
         if name == "差分レビュー":
             unread = pdh.unread_product(work, head, observed, agreement, coverage)
