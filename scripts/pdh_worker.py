@@ -441,22 +441,35 @@ def observed(worker):
     UNKNOWN: the record or its output directory cannot be read, so `wait` could not settle it either.
     """
     try:
-        if worker.get("exit_code") is not None or worker.get("state") == "LOST":
+        if worker.get("exit_code") is not None:
             return "RECEIVED"
         run = run_directory(worker)
         if not run.is_dir():
-            return "UNKNOWN"
+            return "RECEIVED" if worker.get("state") == "LOST" else "UNKNOWN"
     except (AttributeError, KeyError, TypeError, OSError):
         return "UNKNOWN"
+    # A worker reported LOST may have left its exit code after all (a wait inside a sandbox could not see it running).
     if (run / "rc.txt").exists() or (run / "rc").exists():
         return "UNRECEIVED"
+    if worker.get("state") == "LOST":
+        # Reported lost while its supervisor is still there: it is running, and a second one is not to be started.
+        return "RUNNING" if supervised(run) else "RECEIVED"
+    return "RUNNING" if supervised(run) else "LOST"
+
+
+def supervised(run):
+    """True unless the worker's supervisor is known to be gone.
+
+    A signal that is refused (EPERM) says the process is there: a sandbox refuses signals to the
+    processes of another session, and spawn-worker.sh reads that refusal as `alive=no`.
+    """
     try:
         os.kill(int((run / "pid.txt").read_text(encoding="utf-8").strip()), 0)
     except PermissionError:
-        return "RUNNING"
+        return True
     except (OSError, ValueError):
-        return "LOST"
-    return "RUNNING"
+        return False
+    return True
 
 
 def records(ticket=None):
@@ -551,7 +564,7 @@ def wait(args):
                     write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress
-        if "alive=no" in reported and not (run / "rc.txt").exists():
+        if "alive=no" in reported and not (run / "rc.txt").exists() and not supervised(run):
             # The supervisor is gone without leaving an exit code: it was killed outright or the machine restarted.
             state = "LOST"
             details.append(f"dir={display(run)}")

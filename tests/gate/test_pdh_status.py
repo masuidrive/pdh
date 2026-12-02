@@ -669,6 +669,38 @@ class StatusTest(Fixture):
         output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
         self.assertIn("note: worker の記録を読めなかった", output)
 
+    def test_worker_that_cannot_be_signalled_is_not_called_lost_and_a_lost_one_with_an_exit_code_is_received(self):
+        # Inside a sandbox a signal to a process of another session is refused (EPERM), as it is here for process 1.
+        # That says the process is there, not that it is gone.
+        if os.geteuid() == 0:
+            self.skipTest("root may signal every process")
+        self.build("product")
+
+        def wait(name="implement-1"):
+            result = self.pdh("worker", "wait", name, "--seconds", "0")
+            return result.returncode, result.stdout.splitlines()[0] if result.stdout else result.stderr
+
+        self.worker("implement-1", pid_txt=1)
+        self.expect("PDH-implement-change", "worker", WORKER, "実行中: implement-1")
+        code, line = wait()
+        self.assertEqual(code, 75, line)
+        self.assertTrue(line.startswith("RUNNING name=implement-1 "), line)
+        state = json.loads((self.repo / WORK / "workers.json").read_text())["workers"][0]["state"]
+        self.assertEqual(state, "RUNNING")
+        # The exit code turns up: the same wait receives it.
+        for file, text in (("rc.txt", "0"), ("result.md", "実装した。")):
+            self.write(f"{WORK}/tmp/workers/implement-1/{file}", f"{text}\n")
+        code, line = wait()
+        self.assertEqual(code, 0, line)
+        self.assertTrue(line.startswith("DONE name=implement-1 rc=0 "), line)
+        # A worker that an earlier wait recorded as LOST and that left an exit code after all is received, not left lost.
+        self.worker("review-1", state="LOST", pid_txt=self.gone(), rc_txt=0, result_md="指摘なし。")
+        self.expect("PDH-implement-change", "agent", AGENT, "終わったが wait で結果を受け取っていない: review-1")
+        code, line = wait("review-1")
+        self.assertEqual(code, 0, line)
+        entry = json.loads((self.repo / WORK / "workers.json").read_text())["workers"][-1]
+        self.assertEqual((entry["state"], entry["exit_code"]), ("DONE", 0))
+
     def test_worker_started_before_the_ticket_is_read_from_the_private_record(self):
         # Before `./ticket.sh start` there is no current-ticket, so `worker start` records under .git.
         self.build("agreement", link=False)
