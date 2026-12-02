@@ -134,11 +134,15 @@ def opened(args, work):
     subject = one_line(args.subject if args.file is not None and args.subject else re.sub(r"^Q[0-9]+\.\s*", "", first))
     numbers = [int(entry["id"][1:]) for entry in load(work)]
     number = f"Q{max(numbers, default=0) + 1}"
+    unnumbered = re.search(r"(?<![A-Za-z0-9{])Q=[0-9]", body)  # a choice written before the number was known
     body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)  # the number is not known while the question is written
     to = one_line(args.to)
     store(work, number, "開", to, subject, body, f"{to} | {subject}")
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
     print(tagged(number, to, body))
+    if unnumbered:
+        print(f"note: 本文に番号の無い `Q=…` がある。返し方は `{number}=1` の形で書く（質問のファイルには `{{Q}}=1` と書けば、"
+              "open が番号に置き換える）。会話に出す `<request>` では、番号を入れて直す")
     if to == HUMAN:
         # A question for the first agreement must not go out while the records it rests on are still to be put right.
         try:

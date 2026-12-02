@@ -202,7 +202,8 @@ def human_turn(work, waiting, missing, action, needs, notes, context):
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
     elif waiting == "human":
-        needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す"]
+        needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
+                         "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
     told = "none"
     if waiting_for:
         told = "open " + "・".join(entry["id"] for entry in waiting_for)

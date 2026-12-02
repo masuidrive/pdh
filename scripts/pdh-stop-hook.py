@@ -347,7 +347,10 @@ def decide(event):
         forget(path)
         return None
     # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
-    report = unreported(event, record_root(event, output), bool(asked))
+    # `next` ran in the original checkout before `./ticket.sh start` and runs in the worktree after it: both are asked.
+    roots = list(dict.fromkeys((record_root(event, output), product_root(event))))
+    reports = [found for found in (unreported(event, root, bool(asked)) for root in roots) if found]
+    report = reports[0] + "".join("\n\n" + more.split("\n\n", 1)[1] for more in reports[1:]) if reports else None
     if report:
         return hold(report)
     told = ASKED.search(output)

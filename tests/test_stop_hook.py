@@ -354,6 +354,17 @@ class StopHookTest(unittest.TestCase):
         # Written a second time, it is still not a question the record knows: the turn is counted as the agent's.
         self.assertIn("1/3", self.stop(last_assistant_message=REQUEST, stop_hook_active=True))
 
+    def test_report_left_in_the_checkout_before_the_start_is_asked_for_after_it(self):
+        # `next` ran in the original checkout before `./ticket.sh start` and in the worktree after it.
+        worktree = self.product.parent / "worktree"
+        self.pending(self.product, 1)
+        self.pending(worktree, 2)
+        output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
+                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n")
+        reason = self.stop(env={"FAKE_OUTPUT": output})
+        self.assertIn("本文 1", reason)
+        self.assertIn("本文 2", reason)
+
     def test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise(self):
         reason = self.stop()
         advice = reason.split("\n\n")[-1]
