@@ -525,7 +525,8 @@ class StatusTest(Fixture):
         self.build("answer", "suite", "decision", "approval")
         gate.write_text(current, encoding="utf-8")
         self.commit("Update PDH")
-        self.expect("PDH-review-change", "agent", AGENT, "validated files differ")
+        # The update of PDH itself is not a change of the product, so the records made before it still cover it.
+        self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
 
     def worktree(self, name=NAME):
         """What `./ticket.sh start` leaves in worktree mode: the start on the base branch, a worktree with the link."""
@@ -988,7 +989,12 @@ class NextTest(Fixture):
         self.build("review", "suite", "decision", "approval")
         wait = "python3 pdh/scripts/pdh.py worker wait review-"
         for number, (mode, code, state) in enumerate((("fail", 1, "FAILED"), ("empty", 4, "EMPTY")), 1):
-            self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}{number}", mode=mode)
+            # The one that fails at once is told at the start; the one that ends with nothing is found by the wait.
+            if mode == "fail":
+                self.advance(AGENT, f"step=PDH-review-change did=started-worker waiting=agent reason=worker-failed "
+                                    f"next={wait}{number}", mode=mode)
+            else:
+                self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}{number}", mode=mode)
             self.ended(f"review-{number}")
             waited = self.pdh("worker", "wait", f"review-{number}", "--seconds", "0", env=self.environment())
             self.assertEqual(waited.returncode, code, waited.stdout + waited.stderr)
