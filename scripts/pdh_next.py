@@ -27,6 +27,7 @@ DIFF_LIMIT = 150_000  # characters of diff put into a reader's material; beyond 
 # the AC are read once before the agreement, another way of proceeding is asked for once, the whole
 # diff is read once (after a fix only the fix is read, as often as there are fixes), and a
 # counterexample is looked for once per piece of work.
+# The fix after a reading is read as often as there are fixes, up to pdh_status.REREADS times; one more takes the human's answer.
 ONCE = {"ac-read": "AC の通読は合意の前に1回", "alternatives": "別の進め方を聞くのは合意の前に1回",
         "diff-full": "差分の全体を読むのは1回", "counterexample": "反例を新しく探すのは作業ごとに原則1回"}
 ROLE = {"ac-read": "ac-read", "alternatives": "alternatives", "diff-full": "review", "diff-fix": "review",
@@ -137,13 +138,13 @@ EARLY = 2.0  # seconds `next` waits after a start, to see a worker that ended at
 PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 
-def start_worker(kind, located, body, request, base=None):
+def start_worker(kind, located, body, request, base=None, more=None):
     work = located.work
     if os.environ.get(pdh_worker.WORKER_MARK):
         return Outcome("agent", "refused", error="from-worker", detail=pdh_worker.from_worker())
     try:
         started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0],
-                                    extra={"kind": kind, "ticket": work, "base": base, "source": "next"})
+                                    extra={"kind": kind, "ticket": work, "base": base, "source": "next", **(more or {})})
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
             return Outcome("worker", "worker-running", needs=pdh_status.one_line(error))
@@ -221,7 +222,7 @@ def run_suite(work, context, notes):
 
 def build_packet(work, context, stopped):
     """Make what the independent acceptance would be sent. Sending is left to whoever decides to send it."""
-    if not re.search(r"decision\.json を生成して commit", stopped):
+    if not pdh_status.NO_JUDGMENT.search(stopped):
         return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する。"
                                                   "初回の hold は、対象の AC か反例に戻って新しい観察を残す")
     receipt = f"{work}/decision.json"
@@ -245,12 +246,11 @@ def build_packet(work, context, stopped):
         return Outcome("human", "needs-key", did="built-packet", done=done,
                        needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に key を設定してもらう。"
                              f"key が設定されたら {NEXT} をもう一度実行する")
-    key = "設定されている"
     return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
                    did="built-packet",
                    done=done,
                    needs="資料を確かめ、外部（OpenAI の API）へ送ってよければ next= のコマンドで判定を取り、"
-                         f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は{key}）")
+                         f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は設定されている）")
 
 
 def advance(args, located, unmet, context, notes):
@@ -297,16 +297,26 @@ def advance(args, located, unmet, context, notes):
                        f"{NEXT} --request <依頼ファイル>",
                        needs=f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する")
 
-    if key == "diff-review":
+    if key in ("diff-review", "reread-limit", "reread-allowed"):
         readings = recorded(work, ("diff-full", "diff-fix"))
         if not any(worker["kind"] == "diff-full" for worker in readings):
             base = context["agreed"]
             return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base)
         last = readings[-1]
         if product_changed(last["commit"], context):
-            base = last["commit"]
+            base, more = last["commit"], None
+            limit = pdh_status.reread_limit(work, head, context["allowed"])
+            if limit:
+                # Past the readings of a fix that are started here, one more takes the human's answer and the PM's word.
+                if not limit["by"]:
+                    return Outcome("human", "reread-limit", needs=unmet.action if unmet.key == "reread-limit" else
+                                   f"修正の差分を {len(limit['names'])} 回読ませた。次を読ませるかは、人間（依頼者）に決めてもらう")
+                if not args.allow_reread:
+                    return Outcome("agent", "needs-allow", f"{NEXT} --allow-reread",
+                                   needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
+                more = {"allowed_by": limit["by"]}
             notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
-            return start_worker("diff-fix", located, material("diff-fix", work, head, base), "next:diff-fix", base)
+            return start_worker("diff-fix", located, material("diff-fix", work, head, base), "next:diff-fix", base, more)
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
                     f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## 差分レビュー` に "
@@ -401,6 +411,8 @@ def main(argv):
     parser.add_argument("--request", metavar="FILE", help="依頼を書いたファイル。実装の worker を起こす")
     parser.add_argument("--alternatives", metavar="FILE",
                         help="依頼の原文を書いたファイル。合意の前に、別の進め方を返す役を起こす")
+    parser.add_argument("--allow-reread", action="store_true",
+                        help="修正の差分を、上限を越えてもう1回読ませる。上限のあとに閉じた人間宛ての依頼が記録にあるときだけ受ける")
     parser.add_argument("--pm-engine", choices=pdh_worker.ENGINES, help="PM が動いている engine。worker の入口へ渡す")
     args = parser.parse_args(argv)
     PM_ENGINE[0] = args.pm_engine
@@ -430,6 +442,8 @@ def main(argv):
                          for item in (f"--{option}", getattr(args, f"{option}_file"))]
             if args.pm_engine:
                 forwarded += ["--pm-engine", args.pm_engine]
+            if args.allow_reread:
+                forwarded.append("--allow-reread")
             return pdh_status.elsewhere(located, "next", forwarded)
         notes, context = located.notes, {}
         unmet, first = pdh_status.examine(located, notes, context)
@@ -442,6 +456,13 @@ def main(argv):
             outcome = advance(args, located, unmet, context, notes)
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
+        reflected = None
+        if outcome.waiting == "human" and not first:
+            # The same judgment as `status`: an answer that leaves the agent something to record is the agent's turn.
+            reflected = pdh_status.human_turn(located.work, "human", missing, outcome.needs or "",
+                                              pdh_status.human_course(located.work, context), notes, context, unmet.key)
+            if reflected[0] == "agent":
+                outcome.waiting, outcome.reason, outcome.needs, missing = "agent", "answered", reflected[2], reflected[1]
     except pdh_status.Failed as failed:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
@@ -473,9 +494,8 @@ def main(argv):
     if not first and outcome.waiting != "worker":
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
-        if outcome.waiting == "human":
-            extra = pdh_status.human_turn(located.work, "human", "", "", pdh_status.human_course(located.work, context),
-                                          notes, context)[3]
+        if reflected and outcome.waiting == "human":
+            extra = reflected[3]
         elif asking:
             extra = ["開いている依頼: " + "、".join(f"{entry['id']} {entry['subject']}" for entry in asking)
                      + "（人の返事を待っている）。返事を待つあいだに進められる作業: 上の needs: のとおり"]

@@ -54,6 +54,19 @@ class ProjectEntrypointTest(unittest.TestCase):
                 subprocess.run(["bash", str(generator), "--check"], check=True)
                 self.assertEqual(entrypoints(project), ({}, []))
 
+    def test_file_that_the_other_one_links_to_is_emptied_and_not_deleted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "CLAUDE.md").write_text("@pdh-flow.md\n")
+            (project / "pdh-flow.md").write_text(ENTRY)
+            (project / "AGENTS.md").symlink_to("CLAUDE.md")
+            plan, _ = entrypoints(project)
+            # Deleting it would leave AGENTS.md pointing at nothing.
+            self.assertEqual(plan.get("CLAUDE.md"), b"")
+            self.assertNotIn("AGENTS.md", plan)
+            (project / "AGENTS.md").unlink()
+            self.assertIsNone(entrypoints(project)[0]["CLAUDE.md"])
+
     def test_released_entry_leaves_and_every_other_byte_stays(self):
         block = ENTRY.rstrip()
         cases = {
@@ -64,9 +77,9 @@ class ProjectEntrypointTest(unittest.TestCase):
             "@brief.md\n@pdh-flow.md\nOurs.\n": "@brief.md\nOurs.\n",
             "Ours.\n" + block + "\nMore of ours.": "Ours.\nMore of ours.",
             "@./PDH-AGENTS.md  \nOurs.\n": "Ours.\n",
-            # A file that held nothing else is deleted.
-            "@pdh-flow.md\n\n": None,
-            block + "\n": None,
+            # A file that held nothing else is emptied: CLAUDE.md links to it here, and deleting it would break the link.
+            "@pdh-flow.md\n\n": "",
+            block + "\n": "",
         }
         for before, after in cases.items():
             with self.subTest(before=before), tempfile.TemporaryDirectory() as temp:
@@ -75,7 +88,7 @@ class ProjectEntrypointTest(unittest.TestCase):
                 (project / "CLAUDE.md").symlink_to("AGENTS.md")
                 plan, notes = entrypoints(project)
                 self.assertEqual(notes, [])
-                self.assertEqual(plan, {"AGENTS.md": after.encode() if after else None})
+                self.assertEqual(plan, {"AGENTS.md": after.encode()})
 
     def test_project_text_that_only_looks_like_the_entry_stays(self):
         block = ENTRY.rstrip()

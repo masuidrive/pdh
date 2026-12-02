@@ -92,6 +92,9 @@ def read_scope(path):
 
 
 INSTALL_LOCK = ".pdh-install.lock"
+# Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
+SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
+PRODUCT_WIDE = ("closed-with-acceptance.sh",)
 
 
 def installed_by_pdh(path):
@@ -294,6 +297,8 @@ def run_ticket_checks(work, agreed, head, command):
         path = Path(os.fsdecode(name))
         if path.parent != checks_dir or path.suffix != ".sh":
             continue
+        if command == "ready" and os.environ.get(SKIP_PRODUCT_WIDE) and path.name in PRODUCT_WIDE:
+            continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
         result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False,
@@ -370,27 +375,31 @@ def check_counterexample(record, context, head, allowed, agreement, work=None, s
 def unread_product(work, head, allowed, agreement, coverage=None):
     """Why the 差分レビュー line has no reader of the present product behind it, or None.
 
-    Only a ticket with a reader that `pdh.py next` started is asked for this: a reader started
-    another way (the bot uses a subagent) leaves no record to compare with.
+    Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
+    started another way (the bot may use a subagent) leaves no record to compare with, whoever read the AC.
+    A record that cannot be read is said to be that; it is not passed over.
     """
     try:
         sys.dont_write_bytecode = True
         import pdh_worker
+    except ImportError:
+        return None
+    try:
         readers = [worker for path in pdh_worker.records(work) for worker in pdh_worker.read_record(path)["workers"]
                    if isinstance(worker, dict) and worker.get("ticket") == work and worker.get("source") == "next"
-                   and worker.get("state") == "DONE" and worker.get("role") != "implement"]
-    except (ImportError, OSError, KeyError, TypeError, RuntimeError):
-        return None
+                   and worker.get("state") == "DONE" and worker.get("kind") in ("diff-full", "diff-fix")]
+    except (pdh_worker.WorkerError, OSError, KeyError, TypeError, ValueError) as error:
+        return (f"worker の記録を読めない（{' '.join(str(error).split())}）。{work}/workers.json を JSON として読める形に"
+                "直して commit する")
     if not readers:
         return None
     for worker in readers:
-        if worker.get("kind") in ("diff-full", "diff-fix"):
-            # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
-            try:
-                if not product_paths(changed_paths(str(worker.get("commit")), head) - allowed):
-                    return None
-            except GateError:
-                pass
+        # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
+        try:
+            if not product_paths(changed_paths(str(worker.get("commit")), head) - allowed):
+                return None
+        except GateError:
+            pass
     return ("差分レビュー の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"
             "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
 
