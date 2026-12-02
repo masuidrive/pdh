@@ -117,7 +117,25 @@ def assistant_texts(transcript):
                     continue
                 if not isinstance(entry, dict):
                     continue
-                message = entry.get("message") if entry.get("type") == "assistant" else entry.get("payload")
+                payload = entry.get("payload")
+                if isinstance(payload, dict):
+                    # Codex CLI: a message sent to the user in the middle of a turn is a call of its message tool
+                    # and an event, not a message of the assistant.
+                    if payload.get("type") == "function_call" and str(payload.get("name", "")).startswith("send_message_to_user"):
+                        try:
+                            sent = json.loads(payload.get("arguments") or "{}")
+                        except (TypeError, ValueError):
+                            sent = {}
+                        if isinstance(sent, dict) and isinstance(sent.get("message"), str):
+                            yield sent["message"]
+                        continue
+                    item = payload.get("item")
+                    if isinstance(item, dict) and item.get("type") == "AgentMessage":
+                        for block in item.get("content") if isinstance(item.get("content"), list) else ():
+                            if isinstance(block, dict) and isinstance(block.get("text"), str):
+                                yield block["text"]
+                        continue
+                message = entry.get("message") if entry.get("type") == "assistant" else payload
                 if not isinstance(message, dict) or (entry.get("type") != "assistant" and message.get("role") != "assistant"):
                     continue
                 for block in message.get("content") if isinstance(message.get("content"), list) else ():
@@ -127,7 +145,7 @@ def assistant_texts(transcript):
         return
 
 
-def unreported(event, root):
+def unreported(event, root, asking=False):
     """The reports that `pdh.py next` returned and the conversation does not show, as the reason to hold; else None.
 
     `next` leaves them in the ticket's uncommitted tmp/, in the checkout where it ran. Each has a number, which the
@@ -161,7 +179,9 @@ def unreported(event, root):
     if not reasons:
         return None
     return ("PDH: ステップが変わったことを、まだ人に伝えていません。次の `<report>` を、タグの `n=` も含めてそのまま会話に出してから"
-            "続けてください（複数あれば、まとめて出します）。\n\n" + "\n\n".join(reasons))
+            "続けてください（複数あれば、まとめて出します）。"
+            + ("人への質問が返答の最後に来るように、`<report>` を先に、`<request>` を最後に書いてください。" if asking else "")
+            + "\n\n" + "\n\n".join(reasons))
 
 
 def shell_commands(entry):
@@ -327,7 +347,7 @@ def decide(event):
         forget(path)
         return None
     # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
-    report = unreported(event, record_root(event, output))
+    report = unreported(event, record_root(event, output), bool(asked))
     if report:
         return hold(report)
     told = ASKED.search(output)

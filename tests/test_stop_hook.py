@@ -326,6 +326,28 @@ class StopHookTest(unittest.TestCase):
         self.assertIn("本文 2", reason)
         self.assertNotIn("本文 1", reason)
 
+    def test_report_that_codex_sent_with_its_message_tool_counts_as_shown(self):
+        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="{}">\n本文\n</report>'
+        # Codex CLI records a message sent to the user in the middle of a turn as a tool call and as an event,
+        # not as a message of the assistant.
+        call = {"type": "response_item", "payload": {"type": "function_call", "status": "completed",
+                                                     "name": "send_message_to_user_async",
+                                                     "arguments": json.dumps({"message": said.format(1)}, ensure_ascii=False)}}
+        event = {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+            "type": "AgentMessage", "content": [{"type": "Text", "text": said.format(2)}], "phase": "final_answer"}}}
+        ran = {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": "python3 pdh/scripts/pdh.py next"}}
+        self.pending(self.product, 1, 2, 3)
+        reason = self.stop(transcript_path=self.transcript(ran, call, event))
+        self.assertIn("本文 3", reason)
+        self.assertNotIn("本文 1", reason)
+        self.assertNotIn("本文 2", reason)
+
+    def test_report_asked_for_beside_a_request_goes_before_it(self):
+        self.pending(self.product, 1)
+        reason = self.stop(code=10, waiting="human", last_assistant_message=REQUEST)
+        self.assertIn("本文 1", reason)
+        self.assertIn("`<report>` を先に、`<request>` を最後に書いてください", reason)
+
     def test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise(self):
         reason = self.stop()
         advice = reason.split("\n\n")[-1]

@@ -333,6 +333,23 @@ class StatusTest(Fixture):
         self.worker("implement-3", exit_code=0, state="DONE", rc_txt=0)
         self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
 
+    def test_implementer_that_left_its_work_uncommitted_is_pointed_out(self):
+        # A worker inside a sandbox may be unable to commit: it ends as DONE, and the change lies in the working tree.
+        self.build("product")
+        head = self.git("rev-parse", "HEAD")
+        self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": [{
+            "name": "implement-1", "role": "implement", "kind": "implement", "ticket": WORK, "engine": "claude",
+            "commit": head, "exit_code": 0, "state": "DONE", "dir": f"{WORK}/tmp/workers/implement-1"}]}))
+        self.commit("Record the worker")
+        self.assertNotIn("commit していない", self.status()[2])
+        self.write("app.txt", "after\n")
+        self.write("lib/new.txt", "new\n")
+        output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+        self.assertIn("note: 実装の worker implement-1 は DONE で終わったが、製品の変更を commit していない。"
+                      "作業ツリーに未 commit の変更がある: app.txt、lib/new.txt。", output)
+        self.commit("Commit what the worker left")
+        self.assertNotIn("commit していない", self.status()[2])
+
     def test_scope_without_criteria(self):
         self.build("scope")
         self.expect("PDH-agree-scope", "agent", AGENT, "scope.md")

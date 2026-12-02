@@ -49,7 +49,8 @@ ROLES = {
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
           "製品のファイルは変えません。")
 INSTRUCTIONS = {
-    "implement": "あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。",
+    "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
+                  "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
@@ -573,6 +574,14 @@ def wait(args):
         print(f"まだ終わっていない。もう一度実行する: {again}")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
+        if worker.get("role") == "implement" and worker.get("ticket"):
+            sys.dont_write_bytecode = True
+            import pdh
+            import pdh_status
+            notes = []
+            pdh_status.uncommitted_work(worker["ticket"], pdh.git("rev-parse", "HEAD").decode().strip(), notes)
+            for note in notes:
+                print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:
         print(line)
     tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []

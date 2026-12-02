@@ -261,13 +261,28 @@ coding-bot は、選んだ engine が claude のとき Codex のログインも�
 
 ### Codex を PM にするときの sandbox
 
-Codex CLI の既定の sandbox（`workspace-write`）の中から起こした worker は、同じ sandbox の中で動きます。下の「実測」は 2026-12-02 に手元（macOS、codex-cli 0.166.0）で、実走の担当が確かめたものです。
+Codex CLI の sandbox の中から起こした worker は、同じ sandbox の中で動きます。下の「実測」は 2026-12-02 に手元（macOS、codex-cli 0.166.0）で、実走の担当が確かめたものです。
 
-- 既定のままでは worker は動きません（実測）。通信と keychain に届かず、claude の worker は `Not logged in`、codex の worker は `failed to initialize in-process app-server client: Operation not permitted` で、起こした直後に終わります。`next` と `worker wait` は、この終わり方を `detail:` で返します。
-- `-c sandbox_workspace_write.network_access=true` を付けると、sandbox の中で `claude -p` が返答するところまでは確かめてあります（実測）。PM から `next` を通して実装の worker を最後まで動かすことは、まだ確かめていません。
-- 入れ子の codex は `~/.codex` に書けないと起動しません（実測）。読み手と実装を claude に割り当てる（`.pdh-config.json` の `workers.<役割>.engine` を `"claude"`）か、`~/.codex` を書き込み可にします。後者では、PM が Stop hook の信頼の記録を書き換えられるようになります。
-- チケットの worker の記録・出力・lock はチケットのディレクトリに置くので、worktree の外への書き込みは要りません。worker が commit するには、元の checkout の `.git` に書ける必要があります。`/tmp` 以外に置いた製品では、`--add-dir` で元の checkout の `.git` を足す必要があるはずです（未確認）。
+次の形で、実装の worker（claude）と読み手3回が動き、検収の番（`OPENAI_API_KEY` が無く、人の番）まで着きました（実測、1回）。
+
+```bash
+TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c sandbox_workspace_write.network_access=true - < 依頼.md
+```
+
+```json
+{"workers": {"review": {"engine": "claude"}, "ac-read": {"engine": "claude"}, "alternatives": {"engine": "claude"}}}
+```
+
+- 通信を許さない既定の `workspace-write` では worker は動きません（実測）。claude の worker は `Not logged in`、codex の worker は `failed to initialize in-process app-server client: Operation not permitted` で、起こした直後に終わります。`next` と `worker wait` は、この終わり方を `detail:` で返します。
+- 読み手を claude に割り当てれば、`~/.codex` を書き込み可にしなくて済みます（実測）。入れ子の codex は `~/.codex` に書けないと起動しません。書き込み可にすると、PM が Stop hook の信頼の記録を書き換えられるようになります。
+- sandbox の中の worker は、worktree で commit できません（実測）。`.git/worktrees/<名前>/index.lock` を作れず、`.git` を書き込み先に足すだけでは書けませんでした。worker は DONE で終わり、変更は作業ツリーに残ります。`status`・`next`・`worker wait` が `note:` でそれを知らせるので、PM が内容を確かめて commit します。
+- PM の `git commit` は、sandbox の外へ出る許可を通して実行されます。この環境では `approvals_reviewer = "auto_review"` があって自動で通りました（実測）。
+- sandbox の中では既定の `$TMPDIR` に書けず、`TMPDIR=/tmp` で通りました（実測）。`pdh.py` が一時ファイルを置くのはチケットの `tmp/` です（`pdh_coverage.py collect` の JUnit の出力先も、チケットの `tmp/` が Git の無視対象ならそこに置きます）。Stop hook が止めた回数を置くのは `$TMPDIR` で、書けないと hook は止めずに通します。
+- `--disable shell_snapshot` を付けないと、`~/.zshrc` で export した変数が、`env -u` で外しても Codex のシェルから見える回がありました（実測）。
+- `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。`test`・`ready` は今までどおり数えます。
 - 同じ役割の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因と `pdh.py request open` を `needs:` で返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
+
+未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、検収より先。
 
 ### root で動かさない
 

@@ -672,6 +672,29 @@ def move(unmet, agreed=None):
     return "write-record"
 
 
+def uncommitted_work(work, head, notes):
+    """Say when the last implementing worker ended as DONE and what it changed is not committed.
+
+    A worker started inside a sandbox may be unable to write into the Git directory of the checkout.
+    """
+    try:
+        workers = recorded(work, ("implement",))
+        if not workers:
+            return
+        last = workers[-1]
+        if pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head)):
+            return  # the product was committed after that worker was started
+        untracked = pdh.git("ls-files", "--others", "--exclude-standard", "-z")
+        left = sorted(pdh.product_paths(pdh.changed_paths() | pdh.changed_paths("--cached", head)
+                                        | {os.fsdecode(path) for path in untracked.split(b"\0") if path}))
+    except Exception:  # a note must never stop the answer
+        return
+    if left:
+        notes.append(f"実装の worker {last.get('name')} は DONE で終わったが、製品の変更を commit していない。"
+                     "作業ツリーに未 commit の変更がある: " + "、".join(left[:8]) + ("…" if len(left) > 8 else "")
+                     + "。worker の結果を読み、内容を確かめて commit する")
+
+
 def implementer_note(work, notes):
     """Say when the product changed after the agreement and no implementing worker was received as DONE.
 
@@ -779,6 +802,7 @@ def inspect(work, notes, context=None):
     try:
         allowed = pdh.exclusions(work, head)
         product = pdh.product_paths(pdh.changed_paths(agreed, head) - allowed)
+        uncommitted_work(work, head, notes)
         coverage = work if pdh.coverage_required(work, agreed, head) else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
         criteria, sections = evidence_entries(directory / "evidence.md")
