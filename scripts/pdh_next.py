@@ -130,10 +130,13 @@ def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
 
+PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
+
+
 def start_worker(kind, located, body, request, base=None):
     work = located.work
     try:
-        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work,
+        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0],
                                     extra={"kind": kind, "ticket": work, "base": base, "source": "next"})
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
@@ -242,7 +245,7 @@ def advance(args, located, unmet, context, notes):
 
     if args.request is not None:
         if key in ("scope", "agreement-shape", "ac-records", "human-agreement", "checklist", "start", "close"):
-            return Outcome(unmet.waiting, "out-of-order",
+            return Outcome(unmet.waiting, "out-of-order", pdh_status.move(unmet) if key == "start" else None,
                            needs=f"実装の worker は、まだ起こさない。先に要る記録: {unmet.missing}。{unmet.action}")
         return start_worker("implement", located, args.request.encode("utf-8"), args.request_path)
 
@@ -320,7 +323,9 @@ def main(argv):
     parser.add_argument("--request", metavar="FILE", help="依頼を書いたファイル。実装の worker を起こす")
     parser.add_argument("--alternatives", metavar="FILE",
                         help="依頼の原文を書いたファイル。合意の前に、別の進め方を返す役を起こす")
+    parser.add_argument("--pm-engine", choices=pdh_worker.ENGINES, help="PM が動いている engine。worker の入口へ渡す")
     args = parser.parse_args(argv)
+    PM_ENGINE[0] = args.pm_engine
     name, step, notes = "none", "none", []
     try:
         for option in ("request", "alternatives"):
@@ -345,6 +350,8 @@ def main(argv):
         if located.elsewhere:
             forwarded = [item for option in ("request", "alternatives") if getattr(args, option) is not None
                          for item in (f"--{option}", getattr(args, f"{option}_file"))]
+            if args.pm_engine:
+                forwarded += ["--pm-engine", args.pm_engine]
             return pdh_status.elsewhere(located, "next", forwarded)
         notes, context = located.notes, {}
         unmet, first = pdh_status.examine(located, notes, context)
@@ -362,7 +369,13 @@ def main(argv):
         print(f"detail: {failed.detail}")
         print(f"report: {step} で pdh.py next は実行できなかった（error={failed.word}）")
         return pdh_status.FAILED
-    except (pdh.GateError, pdh_worker.WorkerError, OSError, ValueError, RuntimeError) as error:
+    except OSError as error:
+        refused = pdh_worker.refused_write(error)
+        print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={'sandbox' if refused else 'internal'}")
+        print(f"detail: {refused or pdh_status.one_line(error)}")
+        print(f"report: {step} で pdh.py next は実行できなかった（error={'sandbox' if refused else 'internal'}）")
+        return pdh_status.FAILED
+    except (pdh.GateError, pdh_worker.WorkerError, ValueError, RuntimeError) as error:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error=internal")
         print(f"detail: {pdh_status.one_line(error)}")
         print(f"report: {step} で pdh.py next は実行できなかった（error=internal）")

@@ -751,7 +751,7 @@ class NextTest(Fixture):
         self.write(f"{WORK}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n", append=True)
         self.commit("Record the agreement")
         self.advance(AGENT, f"step=PDH-plan-tests did=none waiting=agent reason=needs-start next=./ticket.sh start {NAME}")
-        self.advance(AGENT, f"step=PDH-plan-tests did=none waiting=agent reason=out-of-order next=write-record",
+        self.advance(AGENT, f"step=PDH-plan-tests did=none waiting=agent reason=out-of-order next=./ticket.sh start {NAME}",
                      "--request", "request.md")
 
     def test_worker_is_looked_up_in_its_own_ticket_only(self):
@@ -895,12 +895,44 @@ class NextTest(Fixture):
                                          f"next=./ticket.sh start {NAME}"), output)
         request = f"{WORK}/tmp/request.md"
         self.write(request, "一覧の並び順を直す。\n")
-        self.advance(AGENT, "step=PDH-implement-change did=none waiting=agent reason=out-of-order next=write-record",
+        self.advance(AGENT, f"step=PDH-implement-change did=none waiting=agent reason=out-of-order next=./ticket.sh start {NAME}",
                      "--request", request, "--ticket-dir", WORK)
         started = self.pdh("worker", "start", "implement", request, env=self.environment())
         self.assertEqual(started.returncode, 77, started.stdout + started.stderr)
         self.assertIn(f"./ticket.sh start {NAME}", started.stderr)
         self.assertEqual(self.workers(), [])
+
+    def test_worker_of_a_ticket_is_started_without_writing_outside_the_ticket(self):
+        # A sandbox that confines writes to the worktree (Codex's default) leaves the Git directory read-only.
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        git_dir = self.repo / ".git"
+        git_dir.chmod(0o555)
+        self.addCleanup(git_dir.chmod, 0o755)
+        # The PM's engine is passed the way `worker start` takes it.
+        self.advance(WORKER, "step=PDH-implement-change did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", request,
+                     "--pm-engine", "codex", CLAUDECODE="", mode="sleep")
+        worker, = self.workers()
+        self.assertEqual((worker["engine"], worker["pm_engine"]), ("claude", "codex"))
+        self.assertFalse((git_dir / "pdh-workers.lock").exists())
+        self.assertTrue((self.repo / WORK / "tmp/pdh-workers.lock").exists())
+
+    def test_write_that_the_sandbox_refuses_is_named_with_its_place(self):
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        scratch = self.repo / WORK / "tmp"
+        scratch.chmod(0o555)
+        self.addCleanup(scratch.chmod, 0o755)
+        result = self.pdh("next", "--request", request, env=self.environment())
+        lines = result.stdout.splitlines()
+        self.assertEqual((result.returncode, lines[0]),
+                         (FAILED, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none waiting=none error=sandbox"),
+                         result.stdout + result.stderr)
+        self.assertIn(f"{WORK}/tmp", lines[1])
+        self.assertIn("書き込みを許可", lines[1])
 
     def test_implementer_that_cannot_be_started_names_the_setting_for_one_engine(self):
         self.build("product")

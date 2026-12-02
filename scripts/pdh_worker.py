@@ -210,17 +210,35 @@ def write_record(path, record):
 
 
 class Locked:
-    """Serialize record updates. The lock file lives in the Git directory so it never dirties the tree."""
+    """Serialize record updates. The lock file lives where it never dirties the tree.
 
-    def __init__(self, git_dir):
+    For a ticket's record that is the ticket's ignored tmp/: a sandbox that confines writes to the
+    worktree (Codex's default) does not let a linked worktree write into the Git directory.
+    """
+
+    def __init__(self, git_dir, record_path=None):
         self.path = git_dir / "pdh-workers.lock"
+        if record_path is not None and record_path.parent != git_dir / "pdh-workers":
+            scratch = record_path.parent / "tmp"
+            if git("check-ignore", "-q", "--", str(scratch / "probe"), check=False) is not None:
+                self.path = scratch / "pdh-workers.lock"
 
     def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.handle = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         fcntl.flock(self.handle, fcntl.LOCK_EX)
 
     def __exit__(self, *_):
         os.close(self.handle)
+
+
+def refused_write(error):
+    """What to tell the PM when the system refused a write, as a sandbox does; None for any other error."""
+    if not isinstance(error, PermissionError) and getattr(error, "errno", None) != 30:  # 30 is EROFS
+        return None
+    place = display(Path(error.filename)) if error.filename else "（場所は分からない）"
+    return (f"{place} に書けない（{error.strerror}）。sandbox がこの場所への書き込みを止めているなら、その場所への書き込みを許可して"
+            "実行し直す。チケットの worker の記録・出力・lock は、チケットのディレクトリ（workers.json と tmp/）に置く")
 
 
 def timestamp(seconds=None):
@@ -298,7 +316,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
         print(f"pdh worker: note: 順序を外した起動（{CONFIG} の order_check が warn なので起こす）: {reason}",
               file=sys.stderr)
     record_path, runs, git_dir = places(ticket)
-    with Locked(git_dir):
+    with Locked(git_dir, record_path):
         for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
             for worker in read_record(path)["workers"]:
                 if isinstance(worker, dict) and worker.get("role") == role and observed(worker) == "RUNNING":
@@ -505,7 +523,7 @@ def wait(args):
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
         ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
-        with Locked(git_dir):
+        with Locked(git_dir, record_path):
             record = read_record(record_path)
             for entry in record["workers"]:
                 if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
@@ -518,7 +536,7 @@ def wait(args):
             state = "LOST"
             details.append(f"dir={display(run)}")
             # Recorded so that `status` stops listing a worker whose loss the PM has been told about.
-            with Locked(git_dir):
+            with Locked(git_dir, record_path):
                 record = read_record(record_path)
                 for entry in record["workers"]:
                     if entry.get("name") == args.name and entry.get("state") != state:
@@ -568,7 +586,7 @@ def main(arguments):
         print(f"pdh worker: {error}", file=sys.stderr)
         return error.code
     except OSError as error:
-        print(f"pdh worker: {error}", file=sys.stderr)
+        print(f"pdh worker: {refused_write(error) or error}", file=sys.stderr)
         return EX_UNAVAILABLE
 
 
