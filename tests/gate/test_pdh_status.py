@@ -914,7 +914,8 @@ class RequestTest(Fixture):
         returncode, lines, output = self.status()
         shown = self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout
         self.assertIn("waiting=human", shown)
-        self.assertIn("needs: python3 pdh/scripts/pdh.py request open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す", shown)
+        self.assertIn("needs: python3 pdh/scripts/pdh.py request open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
+                      "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える", shown)
         self.assertIn("\nasked: none\n", shown)
         self.request("open", "OPENAI_API_KEY を設定してもらえますか。")
         self.assertIn("\nasked: open Q1\n", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
@@ -930,6 +931,13 @@ class RequestTest(Fixture):
         self.write("app.txt", "later\n")
         self.commit("Change the product")
         self.assertNotIn("asked: answered", self.pdh("status", env={"OPENAI_API_KEY": ""}).stdout)
+
+    def test_choice_written_without_the_number_is_pointed_out(self):
+        self.build("product")
+        code, lines, output = self.request("open", "並び順を決めてください。Q=1 新しい順／Q=2 古い順")
+        self.assertEqual(code, 0, output)
+        self.assertIn("note: 本文に番号の無い `Q=…` がある。", output)
+        self.assertNotIn("番号の無い", self.request("open", "並び順を決めてください。{Q}=1 新しい順／{Q}=2 古い順")[2])
 
     def test_gate_reads_a_ticket_with_requests_as_before(self):
         self.build()
@@ -1386,6 +1394,18 @@ class NextTest(Fixture):
                                      f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
         block = "\n".join(line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: "))
         self.assertTrue(block.startswith('<report finished="PDH-review-change" next="PDH-check-readiness" n="1">'), output)
+        # The number goes on through the ticket: another checkout of it (the worktree that start makes) counts from here.
+        place = self.repo.parent / f"{self.repo.name}-other"
+        self.addCleanup(shutil.rmtree, place, ignore_errors=True)
+        self.git("worktree", "add", "-q", "--detach", str(place))
+        (place / "current-ticket").symlink_to(WORK)
+        self.write(f"{WORK}/progress.md", "作業を続けた。\n", append=True)
+        there = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "next"], cwd=place, capture_output=True, text=True,
+                               env={**os.environ, **self.environment(), "OPENAI_API_KEY": "fixture"})
+        self.assertIn("pdh-next: ", there.stdout, there.stderr)
+        self.assertNotIn('n="1"', there.stdout)
+        state = json.loads((place / WORK / "tmp/pdh-reports.json").read_text())
+        self.assertEqual((state.get("count"), state.get("step")), (1, there.stdout.split(" step=")[1].split()[0]), there.stdout)
         reason = self.stop(last_assistant_message=f"差分レビューの記録を残しました。\n\n{block}\n")
         self.assertNotIn("そのまま会話に出してから", reason)
         self.assertIn("次は agent の番です", reason)

@@ -592,7 +592,8 @@ def wait(args):
     if state in ("FAILED", "EMPTY") and cause_of(run):
         print(f"detail: {cause_of(run)}")
     if state in ("RUNNING", "RESUMING"):
-        print(f"まだ終わっていない。もう一度実行する: {again}")
+        print(f"まだ終わっていない（終了コード 75 は失敗ではない）。同じコマンドをそのまま呼び直す: {again}")
+        print("終わると、この出力の1行目が DONE／FAILED などになり、結果の場所（result=）が出る。出力を捨てず、自分で待つ仕組みを作らない")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
         if worker.get("role") == "implement" and worker.get("ticket"):

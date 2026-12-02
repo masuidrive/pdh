@@ -177,7 +177,8 @@ def start_worker(kind, located, body, request, base=None):
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
                          f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"
                          + (f"、差分の起点は {base}" if base else "")),
-                   needs=f"{wait} で終わるのを待ち、結果を読む")
+                   needs=f"{wait} を実行する。`RUNNING`（終了コード 75）が返ったら、同じコマンドをそのまま呼び直す"
+                         "（1回の待ちは最大 150 秒。失敗ではない）。出力は捨てない: 終わり方と結果の場所は、その出力の1行目にある")
 
 
 def used(kind, worker, then):
@@ -354,6 +355,25 @@ def report(work, step, missing, context, outcome):
         state = state if isinstance(state, dict) else {}
     except (OSError, ValueError):
         state = {}
+    # The ticket's other checkouts: `next` runs in the original one before `./ticket.sh start` and in the worktree
+    # after it. The number of a report goes on through the ticket, and so does the step that was seen last.
+    inherited = False
+    try:
+        others = []
+        for place, _ in pdh_status.worktrees():
+            other = place / work / "tmp" / REPORTS
+            if place.resolve() != pdh.ROOT.resolve() and other.is_file():
+                seen = json.loads(other.read_text(encoding="utf-8"))
+                if isinstance(seen, dict):
+                    others.append((other.stat().st_mtime, seen))
+        if others:
+            highest = max(int(seen.get("count", 0)) for _, seen in others)
+            if highest > int(state.get("count", 0)):
+                state["count"], inherited = highest, True
+            if "step" not in state:
+                state["step"], inherited = max(others, key=lambda item: item[0])[1].get("step"), True
+    except (OSError, ValueError, TypeError):
+        pass
     previous, block = state.get("step"), None
     if previous in pdh_status.STEPS and previous != step:
         back = pdh_status.STEPS.index(step) < pdh_status.STEPS.index(previous)
@@ -366,7 +386,7 @@ def report(work, step, missing, context, outcome):
         state["pending"] = [*(entry for entry in state.get("pending", []) if isinstance(entry, dict)),
                             {"finished": previous, "next": step, "n": count, "text": "\n".join(block)}]
         state.pop("held", None)
-    if previous != step:
+    if previous != step or inherited:
         state["step"] = step
         try:
             path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
