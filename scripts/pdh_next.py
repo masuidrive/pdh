@@ -9,6 +9,7 @@ It says which record exists and at which commit something was run. It never says
 """
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -130,10 +131,13 @@ def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
 
+PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
+
+
 def start_worker(kind, located, body, request, base=None):
     work = located.work
     try:
-        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work,
+        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0],
                                     extra={"kind": kind, "ticket": work, "base": base, "source": "next"})
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
@@ -142,7 +146,7 @@ def start_worker(kind, located, body, request, base=None):
         if error.code == pdh_worker.EX_UNAVAILABLE and not detail.endswith("を指定する"):
             word = "launch-failed"  # the CLI is there; starting it failed
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
-            detail += "。" + pdh_status.OWN_WORK_ADVICE
+            detail += "。" + pdh_status.SAME_ENGINE
         return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
@@ -216,8 +220,8 @@ def build_packet(work, context, stopped):
             f"（{len(result.stdout)} 文字、送信のハッシュ {signature[1]}）。送信はしていない")
     if not os.environ.get("OPENAI_API_KEY"):
         return Outcome("human", "needs-key", did="built-packet", done=done,
-                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に、key を設定してもらうか、"
-                             f"検収をどう進めるかを決めてもらう。key が設定されたら {NEXT} をもう一度実行する")
+                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に key を設定してもらう。"
+                             f"key が設定されたら {NEXT} をもう一度実行する")
     key = "設定されている"
     return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
                    did="built-packet",
@@ -242,7 +246,7 @@ def advance(args, located, unmet, context, notes):
 
     if args.request is not None:
         if key in ("scope", "agreement-shape", "ac-records", "human-agreement", "checklist", "start", "close"):
-            return Outcome(unmet.waiting, "out-of-order",
+            return Outcome(unmet.waiting, "out-of-order", pdh_status.move(unmet) if key == "start" else None,
                            needs=f"実装の worker は、まだ起こさない。先に要る記録: {unmet.missing}。{unmet.action}")
         return start_worker("implement", located, args.request.encode("utf-8"), args.request_path)
 
@@ -314,13 +318,49 @@ def advance(args, located, unmet, context, notes):
     return Outcome("agent", "needs-pm", needs=unmet.action)
 
 
+REPORTS = "pdh-reports.json"  # in the ticket's ignored tmp/: the step `next` last saw, and reports not yet seen in the conversation
+
+
+def report(work, step, missing, context, outcome):
+    """The report to put before the human when the step the records give has changed since the last run, else None.
+
+    The file is not a record: it is left uncommitted, and the Stop hook reads it to ask for a report that the reply lacks.
+    """
+    path = scratch(work) / REPORTS
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+        state = state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        state = {}
+    previous, block = state.get("step"), None
+    if previous in pdh_status.STEPS and previous != step:
+        back = pdh_status.STEPS.index(step) < pdh_status.STEPS.index(previous)
+        block = [f'<report finished="{previous}" next="{step}">',
+                 f"pdh.py next を commit {context.get('head')} で実行した。記録から求めたステップが {previous} から {step} に"
+                 + ("戻った" if back else "変わった") + f"。次に欠けている記録: {missing}",
+                 *([f"今回: {outcome.done}"] if outcome.done else []),
+                 *pdh_status.course(work, context), "</report>"]
+        state["pending"] = [*(entry for entry in state.get("pending", []) if isinstance(entry, dict)),
+                            {"finished": previous, "next": step, "text": "\n".join(block)}]
+        state.pop("held", None)
+    if previous != step:
+        state["step"] = step
+        try:
+            path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError:
+            pass  # the report is still returned; only the hook's reminder is lost
+    return block
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py next", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR", help="ticket directory; defaults to the target of current-ticket")
     parser.add_argument("--request", metavar="FILE", help="依頼を書いたファイル。実装の worker を起こす")
     parser.add_argument("--alternatives", metavar="FILE",
                         help="依頼の原文を書いたファイル。合意の前に、別の進め方を返す役を起こす")
+    parser.add_argument("--pm-engine", choices=pdh_worker.ENGINES, help="PM が動いている engine。worker の入口へ渡す")
     args = parser.parse_args(argv)
+    PM_ENGINE[0] = args.pm_engine
     name, step, notes = "none", "none", []
     try:
         for option in ("request", "alternatives"):
@@ -345,6 +385,8 @@ def main(argv):
         if located.elsewhere:
             forwarded = [item for option in ("request", "alternatives") if getattr(args, option) is not None
                          for item in (f"--{option}", getattr(args, f"{option}_file"))]
+            if args.pm_engine:
+                forwarded += ["--pm-engine", args.pm_engine]
             return pdh_status.elsewhere(located, "next", forwarded)
         notes, context = located.notes, {}
         unmet, first = pdh_status.examine(located, notes, context)
@@ -360,12 +402,15 @@ def main(argv):
     except pdh_status.Failed as failed:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")
-        print(f"report: {step} で pdh.py next は実行できなかった（error={failed.word}）")
         return pdh_status.FAILED
-    except (pdh.GateError, pdh_worker.WorkerError, OSError, ValueError, RuntimeError) as error:
+    except OSError as error:
+        refused = pdh_worker.refused_write(error)
+        print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={'sandbox' if refused else 'internal'}")
+        print(f"detail: {refused or pdh_status.one_line(error)}")
+        return pdh_status.FAILED
+    except (pdh.GateError, pdh_worker.WorkerError, ValueError, RuntimeError) as error:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error=internal")
         print(f"detail: {pdh_status.one_line(error)}")
-        print(f"report: {step} で pdh.py next は実行できなかった（error=internal）")
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={outcome.waiting}{reason} "
@@ -378,11 +423,16 @@ def main(argv):
     if not first and outcome.waiting != "worker":
         for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
             print(f"needs: {line}")
-    print(f"report: {step} で pdh.py next を実行した。"
-          + (outcome.done if outcome.done else f"何も始めなかった（reason={outcome.reason}）。欠けている記録: {missing}"))
+        extra = pdh_status.human_course(located.work, context) if outcome.waiting == "human" else []
+        waiting, shown, _, extra = pdh_status.human_turn(located.work, outcome.waiting, "", "", extra, notes, context)
+        if waiting == "human" and outcome.waiting != "human":
+            extra = [shown.removeprefix("人間（依頼者）の返事（").removesuffix("）") + "（人の返事を待っている。返事に依存しない作業は進めてよい）"]
+        for line in extra:
+            print(f"needs: {line}")
+    for line in report(located.work, step, missing, context, outcome) or ():
+        print(f"report: {line}")
     for note in notes:
         print(f"note: {note}")
-    print("note: report: の行は、このステップを終えるときに会話へ出す `<report finished=\"…\" next=\"…\">` の本文に写す")
     print("note: next が言うのは、記録の有無と、何をどの commit で実行したかまで。ステップが済んだとは言わない。"
           "worker の DONE も、依頼どおりかを示さない")
     return pdh_status.EXIT[outcome.waiting]
