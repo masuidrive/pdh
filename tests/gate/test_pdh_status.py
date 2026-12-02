@@ -1383,6 +1383,57 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertIn("step=PDH-check-readiness ", self.status()[1][0])
 
+    def test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide(self):
+        self.build("review", "suite", "decision", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait review-"
+
+        def fix(text):
+            self.write("app.txt", f"{text}\n")
+            return self.commit(f"Fix: {text}")
+
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
+        self.receive("review-1")
+        fix("first")
+        # A reader that failed is not one of the two.
+        self.advance(AGENT, f"step=PDH-review-change did=started-worker waiting=agent reason=worker-failed next={wait}2",
+                     mode="fail", PDH_NEXT_EARLY_SECONDS="10")
+        self.pdh("worker", "wait", "review-2", "--seconds", "0", env=self.environment())
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
+        self.receive("review-3")
+        fix("second")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}4")
+        self.receive("review-4")
+        # No change of the product since: asking again starts nobody and counts nothing.
+        self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=write-record")
+        fix("third")
+        # Two fixes were read. A third round is not started; the human decides what becomes of what is left.
+        output = self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 2 回読ませたが、今の製品を読んだ読み手の記録が無い")
+        self.assertIn(f"needs: 残っている指摘: 最後の読み手 review-4 の結果は {WORK}/tmp/workers/review-4/result.md", output)
+        self.assertIn("直す／`許容` にする／範囲外として起票する／もう1回読ませる", output)
+        self.assertIn("request open", output)
+        output = self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human")
+        self.assertIn("review-4", output)
+        self.assertEqual(len(self.workers()), 4)
+        # The flag alone is not the human's answer.
+        self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human", "--allow-reread")
+        self.assertEqual(len(self.workers()), 4)
+        # With the answer on record, one more reading is started, on the PM's word.
+        self.request("open", "残った指摘をどうしますか。")
+        self.request("close", "Q1", "Q1=4 もう1回読ませる")
+        allow = "python3 pdh/scripts/pdh.py next --allow-reread"
+        returncode, lines, output = self.status()
+        self.assertEqual((returncode, lines[0]), (AGENT, f"pdh-status: ticket={NAME} step=PDH-review-change waiting=agent next={allow}"),
+                         output)
+        self.advance(AGENT, f"step=PDH-review-change did=none waiting=agent reason=needs-allow next={allow}")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}5", "--allow-reread")
+        self.receive("review-5")
+        self.assertEqual(self.workers()[-1].get("allowed_by"), "Q1")
+        # That answer is used up: after another change the human is asked again.
+        fix("fourth")
+        self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 3 回読ませたが")
+        self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human", "--allow-reread")
+        self.assertEqual(len(self.workers()), 5)
+
     def test_report_that_the_reply_carries_is_not_asked_for_again(self):
         self.build("review", "suite", "decision", "approval")
         self.assertNotIn("report: ", self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "

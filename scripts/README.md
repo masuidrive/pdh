@@ -37,7 +37,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 終了コード | 意味 |
 | --- | --- |
 | 0 | agent の番 |
-| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、人間宛ての依頼が開いている、同じ役割の worker が続けて 2 回 0 以外で終わった、のどれか |
+| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、人間宛ての依頼が開いている、同じ役割の worker が続けて 2 回 0 以外で終わった、修正の差分を 2 回読ませたあとも今の製品を読んだ記録が無い、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
@@ -84,7 +84,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 `python3 pdh/scripts/pdh.py next` は、PM が「今のステップの作業は済んだ」と合図するコマンドです。`status` と同じ判定で最初に欠けている記録を調べ、その記録に向けて機械にできることがあれば始めます。無ければ、PM か人間に要るものを返して止まります。判定と資料の組み立ては [pdh_next.py](pdh_next.py) にあります。
 
 ```bash
-python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイル>] [--alternatives <依頼の原文のファイル>] [--pm-engine claude|codex]
+python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイル>] [--alternatives <依頼の原文のファイル>] [--allow-reread] [--pm-engine claude|codex]
 ```
 
 | 欠けている記録 | `next` がすること | 1行目の `did=` と `reason=` |
@@ -105,7 +105,9 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | 完了の承認 | 止まる | `none`、`needs-human` |
 | なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |
 
-読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけ、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します（`reason=worker-running`・`result-unreceived`）。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。それより前の `--request` と、AC を書く前か合意のあとの `--alternatives` には、何も始めずに `reason=out-of-order` を返します。終了コードは 2 ではなく、そのときの番（0 か 10）です。
+読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけを 2 回まで（3 回目は人の番。下の段落）、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します（`reason=worker-running`・`result-unreceived`）。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。それより前の `--request` と、AC を書く前か合意のあとの `--alternatives` には、何も始めずに `reason=out-of-order` を返します。終了コードは 2 ではなく、そのときの番（0 か 10）です。
+
+修正の差分を読ませるのは、`next` が自分で起こす分は 2 回までです。2 回を `DONE` で受け取ったあと、製品がまた変わって今の製品を読んだ読み手の記録が要るとき、`next` は起こさずに `waiting=human reason=reread-limit`（10）を返し、`status` も人の番を返します。`needs:` に、最後の読み手の結果の場所、`差分レビュー` の行の指摘と処置、人に聞くこと（直す／`許容` にする／範囲外として起票する／もう1回読ませる）が出ます。人の返事を `pdh.py request close` で残すと、`status` は `next=… next --allow-reread` を返し、`next --allow-reread` が1回だけ読み手を起こします（`--allow-reread` が無ければ `reason=needs-allow`）。受けるのは、最後の修正の読み手が終わったあとに開いて閉じた人間宛ての依頼が記録にあり、その依頼をまだ使っていないときだけです（使った依頼の番号は worker の記録の `allowed_by` に入ります）。落ちた読み手（`FAILED`・`EMPTY`・`LOST`）と、製品が変わっていないので起こさなかった回は数えません。記録が消えていても、出力のディレクトリ（`rc.txt` が 0、`result.md` があり、`prompt.md` が修正の差分の依頼）から数えます。`ready` の検査は変えていません。
 
 読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。資料には、何を返してほしいか、Brief、AC、既知の制約（`pdh-prose.txt` に載っている文書）、差分が入ります。差分からはチケットの記録のファイル（`evidence.md`、`checklist.md`、`progress.md` など）を除くので、実装者の説明と試験の結果は渡りません。差分が 150,000 文字を超えるときは、ファイルの一覧と `git diff` のコマンドだけを入れます。渡した資料は、役割の文を前に付けて worker の出力のディレクトリの `prompt.md` に残ります。worker の記録に入るのは、役割の文を除いた資料の SHA-256（`prompt.md` のものとは違う）と対象の commit です。
 

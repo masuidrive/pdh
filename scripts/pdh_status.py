@@ -4,6 +4,7 @@ The answer is derived from the ticket's records each time; no state is stored.
 A record says that it exists and which commit it names. It does not say that a step is done.
 """
 import argparse
+from datetime import datetime, timezone
 import fcntl
 import os
 from pathlib import Path
@@ -121,6 +122,54 @@ def course(work, context):
         lines.append(f"差し戻し: 修正の差分を読ませた回数 {len(fixes)}（{'、'.join(fixes)}）"
                      + (f"。`差分レビュー` の行の指摘と処置: {review[3]} / {review[4]}" if review and len(review) == 5 else ""))
     return lines
+
+
+REREADS = 2  # readings of a fix that `next` starts on its own; one more takes the human's answer
+FIX_TITLE = "# 依頼: 修正の差分を読む"  # how the material of such a reading begins (pdh_next.TITLES)
+
+
+def moment(text):
+    try:
+        return datetime.strptime(str(text), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+
+
+def reread_limit(work, head, allowed):
+    """None while `next` may start a reading of a fix on its own. Otherwise what stands in the way:
+    {"names": the readings of a fix that were received, "last": the last reading of the diff, "by": the id of
+    the human's answer that allows one more, or None}.
+
+    Counted are readings received as DONE. The output a reading left counts as well as its record
+    (the same material as for workers that keep failing), so a record that was rewritten does not reset the count.
+    """
+    try:
+        import pdh_worker
+        readings = recorded(work, ("diff-full", "diff-fix"))
+        fixes = {worker["name"]: moment(worker.get("ended_at")) for worker in readings if worker.get("kind") == "diff-fix"}
+        runs = pdh_worker.places(work)[1]
+        for run in sorted(runs.iterdir()) if runs.is_dir() else ():
+            try:
+                if run.name not in fixes and (run / "rc.txt").read_text(encoding="utf-8").strip() == "0" \
+                        and (run / "result.md").read_text(encoding="utf-8").strip() \
+                        and FIX_TITLE in (run / "prompt.md").read_text(encoding="utf-8")[:400] \
+                        and not any(worker.get("name") == run.name for worker in readings):
+                    fixes[run.name] = (run / "rc.txt").stat().st_mtime
+            except (OSError, ValueError):
+                continue
+        if len(fixes) < REREADS or not readings:
+            return None
+        last = readings[-1]
+        if not pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head) - allowed):
+            return None  # the present product was read; nothing more is to be started
+        since = max((when for when in fixes.values() if when is not None), default=0)
+        used = {worker.get("allowed_by") for worker in readings}
+        answer = next((entry["id"] for entry in requests(work)
+                       if entry["state"] == "closed" and entry["to"] == "human" and entry["id"] not in used
+                       and (moment(entry["opened"]) or 0) >= int(since)), None)
+        return {"names": sorted(fixes, key=lambda name: (len(name), name)), "last": last, "by": answer}
+    except Exception:  # an addition to the answer; it must never stop it
+        return None
 
 
 FAILURES = 2  # workers of one role that failed in a row before the human is asked: the default engine, then one other setting
@@ -262,6 +311,21 @@ def forms(key, work, agreed=None):
     if key == "diff-review":
         return ["判定は `問題なし`・`許容`・`要修正`・`約束変更` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
                 "直さない指摘は、利用者への影響から `許容` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
+    if key == "reread-limit":
+        lines = []
+        try:
+            import pdh_worker
+            readings = recorded(work, ("diff-full", "diff-fix"))
+            review = evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("差分レビュー")
+            fields = review[0][0].split(" | ") if review else []
+            if readings:
+                lines.append(f"残っている指摘: 最後の読み手 {readings[-1]['name']} の結果は "
+                             f"{pdh_worker.display(pdh_worker.run_directory(readings[-1]) / 'result.md')}"
+                             + (f"。`差分レビュー` の行の指摘と処置: {fields[3]} / {fields[4]}" if len(fields) == 5 else ""))
+        except Exception:  # the form is an addition; it must never stop the answer
+            pass
+        return lines + ["人に聞くこと: 残っている指摘を、直す／`許容` にする／範囲外として起票する／もう1回読ませる、のどれにするか。"
+                        "製品が最後に読ませた版から変わっているあいだは、どれを選んでも、今の製品を読んだ読み手の記録が要る"]
     if key == "evidence":
         return ["`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
                 "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"] + coverage_forms(work)
@@ -668,6 +732,8 @@ def move(unmet, agreed=None):
         return NEXT
     if unmet.key == "product":
         return f"{NEXT} --request <依頼ファイル>"
+    if unmet.key == "reread-allowed":
+        return f"{NEXT} --allow-reread"
     if unmet.key in ("start", "close"):
         return unmet.action.split(" で ")[0]
     return "write-record"
@@ -835,6 +901,21 @@ def inspect(work, notes, context=None):
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
 
+    def reread(reason):
+        """Past the readings of a fix that `next` starts on its own, the next one is the human's to decide."""
+        limit = reread_limit(work, head, allowed)
+        if not limit:
+            return
+        count = f"修正の差分を {len(limit['names'])} 回読ませたが、今の製品を読んだ読み手の記録が無い（{reason}）"
+        if limit["by"]:
+            raise Unmet("PDH-review-change", "agent", count,
+                        f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら {NEXT} --allow-reread を実行する。"
+                        "読ませないなら、製品を最後に読ませた版に戻す", "reread-allowed")
+        raise Unmet("PDH-review-change", "human", count,
+                    "人間（依頼者）に、残っている指摘をどうするかを決めてもらう。"
+                    f"返事を {REQUEST} close で残したあと、もう1回読ませるなら {NEXT} --allow-reread を実行する",
+                    "reread-limit")
+
     def section_record(name, step, action, key):
         entries = sections.get(name)
         if entries is None and name == "差分レビュー" and not review_required:
@@ -846,12 +927,15 @@ def inspect(work, notes, context=None):
         except pdh.GateError as error:
             if not entries:
                 unreflected_note(work, name, notes)
+            if name == "差分レビュー":
+                reread(f"今の版を覆い、判定が通る `{name}` の行が無い: {one_line(error)}")
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
 
         if name == "差分レビュー":
             unread = pdh.unread_product(work, head, observed, agreement, coverage)
             if unread:
+                reread(unread)
                 raise Unmet(step, "agent", unread, action, key)
 
         def read_this_product(worker):
