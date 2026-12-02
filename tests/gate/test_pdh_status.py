@@ -255,6 +255,25 @@ class StatusTest(Fixture):
         # No line in progress.md takes the place of that worker: a product with one engine configures it.
         self.assertNotIn("自前実装", output)
 
+    def test_human_turn_comes_with_what_the_records_hold_since_the_human_last_answered(self):
+        course = "needs: 経過（`<request>` の「背景」に写す。言えるのは記録があることまでで、済んだとは言わない）: "
+        for omit, expected in ((("agreement",), ("`AC確認` 1 行", "`AC通読` の行")),
+                               (("approval",), ("`差分レビュー` の行（判定 問題なし）", "`反例確認` の行（判定 問題なし）", "AC の証拠 1 行",
+                                                "suite-pass", "検収の判定 present（1 回）"))):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(*omit)
+                returncode, lines, output = self.status()
+                self.assertEqual(returncode, HUMAN, output)
+                shown = [line for line in lines if line.startswith(course)]
+                self.assertEqual(len(shown), 1, output)
+                for text in expected:
+                    self.assertIn(text, shown[0])
+        # The agent's own turn is not given the course.
+        self.setUp()
+        self.build("review")
+        self.assertNotIn("経過（", self.status()[2])
+
     def test_scope_without_criteria(self):
         self.build("scope")
         self.expect("PDH-agree-scope", "agent", AGENT, "scope.md")
@@ -339,7 +358,9 @@ class StatusTest(Fixture):
         self.evidence((), self.candidate, "再試験で時刻も表示された")
         self.commit("Observe again")
         self.assertTrue(self.judge("hold"))
-        self.expect("PDH-check-readiness", "human", HUMAN, "再確認でも保留")
+        output = self.expect("PDH-check-readiness", "human", HUMAN, "再確認でも保留")
+        self.assertIn("needs: 経過（", output)
+        self.assertIn("検収の判定 hold（2 回）", output)
         receipt = re.findall(r'"receipt_sha256": "([0-9a-f]{64})"',
                              (self.repo / WORK / "decision.json").read_text(encoding="utf-8"))[-1]
         self.write(f"{WORK}/progress.md", f"- 独立検収再開 | {receipt} | Q3=1 同じ AC で観察を足す\n", append=True)
@@ -662,7 +683,6 @@ class NextTest(Fixture):
         returncode, lines, output = self.next(*args, **options)
         self.assertEqual(lines[0], f"pdh-next: ticket={NAME} {first}", output)
         self.assertEqual(returncode, code, output)
-        self.assertEqual(len([line for line in lines if line.startswith("report: ")]), 1, output)
         self.assertTrue(any("ステップが済んだとは言わない" in line for line in lines if line.startswith("note: ")), output)
         return output
 
@@ -868,7 +888,8 @@ class NextTest(Fixture):
         # The hash is of the material without the role's sentences, which is what the record holds.
         digest = self.workers()[0]["request_sha256"]
         self.assertIn(f"prompt.md（役割の文を除いた資料の sha256={digest}）", output)
-        self.assertIn("note: report: の行は、", output)
+        # The step the records give has not changed in this run, so there is nothing to report.
+        self.assertNotIn("report: ", output)
         self.receive("review-1")
         output = self.expect("PDH-review-change", "agent", AGENT, "差分レビュー")
         self.assertIn(f"note: 読み手 review-1（commit {self.workers()[0]['commit']}）を DONE で受け取ったが、`差分レビュー` の行が無い。"
@@ -981,6 +1002,20 @@ class NextTest(Fixture):
         self.commit("Record the review")
         output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
                                      f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        # The step the records give has changed: `next` returns the report, tags and all, and counts the send-backs.
+        block = [line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: ")]
+        self.assertEqual((block[0], block[-1]),
+                         ('<report finished="PDH-review-change" next="PDH-check-readiness">', "</report>"), output)
+        body = "\n".join(block[1:-1])
+        self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} で実行した", body)
+        self.assertIn("差し戻し: 修正の差分を読ませた回数 1（review-2）", body)
+        self.assertIn("review-1（diff-full、claude）", body)
+        self.assertNotIn("済んだ。", body)
+        # A reply that ends without that report is held once and given the text; the next stop is not held for it.
+        reason = self.stop()
+        self.assertIn("\n".join(block), reason)
+        self.assertIn("`<report>` を会話に出してから", reason)
+        self.assertNotIn("<report finished=", self.stop())
         # The review line names a product that a reader read; the counterexample line has no reader behind it.
         self.assertNotIn("note: `差分レビュー` の行はあるが、", output)
         self.assertIn("note: `反例確認` の行はあるが、", output)
@@ -1000,6 +1035,21 @@ class NextTest(Fixture):
         self.assertIn(f"{fixed} からの修正の差分だけを渡した", output)
         self.receive("review-3")
         self.assertIn("step=PDH-check-readiness ", self.status()[1][0])
+
+    def test_report_that_the_reply_carries_is_not_asked_for_again(self):
+        self.build("review", "suite", "decision", "approval")
+        self.assertNotIn("report: ", self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
+                                                          "next=python3 pdh/scripts/pdh.py worker wait review-1"))
+        self.receive("review-1")
+        self.evidence((), self.candidate)
+        self.commit("Record the review")
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                                     f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        block = "\n".join(line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: "))
+        self.assertTrue(block.startswith('<report finished="PDH-review-change" next="PDH-check-readiness">'), output)
+        reason = self.stop(last_assistant_message=f"差分レビューの記録を残しました。\n\n{block}\n")
+        self.assertNotIn("`<report>` を会話に出してから", reason)
+        self.assertIn("次は agent の番です", reason)
 
     def test_counterexample_is_looked_for_once(self):
         self.build("review", "counterexample", "suite", "decision", "approval")
@@ -1041,6 +1091,7 @@ class NextTest(Fixture):
                                                          "waiting=human reason=needs-key next=ask-human"), output)
         self.assertIn("送信はしていない", output)
         self.assertIn("needs: 環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。", output)
+        self.assertIn("needs: 経過（", output)
         # What may be put before the human is said here, and what may not.
         for text in ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く",
                      "検収を通さずに merge・close する案は示さない", "何を待っているかを1行"):
@@ -1080,7 +1131,7 @@ class NextTest(Fixture):
                 self.assertEqual((result.returncode, lines[0]), (FAILED, f"pdh-next: ticket={'none' if arguments else NAME} {first}"),
                                  result.stdout + result.stderr)
                 self.assertTrue(lines[1].startswith("detail: "), result.stdout)
-                self.assertIn("実行できなかった", lines[2])
+                self.assertEqual(len(lines), 2, result.stdout)
         self.assertEqual(self.workers(), [])
         (self.repo / "current-ticket").unlink()
         returncode, lines, output = self.next()

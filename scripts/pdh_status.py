@@ -71,6 +71,59 @@ def known_limits_place():
     return "・".join(f"`{name}`" for name in names) if names else f"{pdh.PROSE} に載せた文書"
 
 
+STEPS = ("PDH-agree-scope", "PDH-plan-tests", "PDH-implement-change", "PDH-review-change", "PDH-verify-behavior",
+         "PDH-review-counterexample", "PDH-check-readiness", "PDH-close-ticket")
+COURSE = "経過（`<request>` の「背景」に写す。言えるのは記録があることまでで、済んだとは言わない）: "
+
+
+def course(work, context):
+    """What the records hold since the human last answered, in at most two lines; nothing when they hold nothing.
+
+    Before the agreement that is the work on the AC, after it everything else. Both the report
+    that `next` returns and the human's turn are told from this.
+    """
+    agreed, progress, held, review = context.get("agreed"), context.get("progress") or [], [], None
+    try:
+        if not agreed:
+            checks = len(labelled(progress, "AC確認"))
+            held += [f"`AC確認` {checks} 行"] if checks else []
+            held += ["`AC通読` の行"] if labelled(progress, "AC通読") else []
+            kinds = ("ac-read", "alternatives")
+        else:
+            criteria, sections = evidence_entries(pdh.ROOT / work / "evidence.md")
+            for name in ("差分レビュー", "反例確認"):
+                if sections.get(name):
+                    fields = sections[name][0][0].split(" | ")
+                    review = fields if name == "差分レビュー" else review
+                    held.append(f"`{name}` の行（判定 {fields[0]}）")
+            held += [f"AC の証拠 {len(criteria)} 行"] if criteria else []
+            held += ["suite-pass"] if (pdh.ROOT / work / "suite-pass").is_file() else []
+            try:
+                import pdh_decision
+                rows = pdh_decision.load_rows(pdh.ROOT / work / "decision.json")
+                held += [f"検収の判定 {rows[-1]['result']['verdict']}（{len(rows)} 回）"] if rows else []
+            except (ImportError, OSError, ValueError, KeyError, TypeError):
+                pass
+            kinds = ("implement", "diff-full", "diff-fix", "counterexample")
+        workers = recorded(work, kinds)
+    except Exception:  # the course is an addition; it must never stop the answer
+        return []
+    if workers:
+        held.append("DONE で受け取った worker: " + "、".join(
+            f"{worker.get('name')}（{worker.get('kind')}、{worker.get('engine')}）" for worker in workers))
+    lines = ["記録にあるもの: " + "、".join(held)] if held else []
+    fixes = [str(worker.get("name")) for worker in workers if worker.get("kind") == "diff-fix"]
+    if fixes:
+        lines.append(f"差し戻し: 修正の差分を読ませた回数 {len(fixes)}（{'、'.join(fixes)}）"
+                     + (f"。`差分レビュー` の行の指摘と処置: {review[3]} / {review[4]}" if review and len(review) == 5 else ""))
+    return lines
+
+
+def human_course(work, context):
+    lines = course(work, context)
+    return [COURSE + lines[0], *lines[1:]] if lines else []
+
+
 def forms(key, work, agreed=None):
     """What the PM writes for the record that is missing: the form of the line and what goes into it.
 
@@ -827,6 +880,8 @@ def main(argv):
         if first:
             (waiting, missing, action), needs = first, []
         command = action if first else move(unmet, context.get("agreed"))
+        if waiting == "human" and not first:
+            needs += human_course(located.work, context)
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")

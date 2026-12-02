@@ -62,6 +62,70 @@ def open_request(message):
     return False
 
 
+REPORTED = re.compile(r'<report(?=\s)[^>]*\bfinished="([^"]+)"')
+
+
+def assistant_texts(transcript):
+    """What the agent wrote to the conversation, as far as the transcript names a report."""
+    if not isinstance(transcript, str) or not transcript:
+        return
+    try:
+        with open(transcript, "rb") as lines:
+            for line in lines:
+                if b"<report" not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                message = entry.get("message") if entry.get("type") == "assistant" else entry.get("payload")
+                if not isinstance(message, dict) or (entry.get("type") != "assistant" and message.get("role") != "assistant"):
+                    continue
+                for block in message.get("content") if isinstance(message.get("content"), list) else ():
+                    if isinstance(block, dict) and isinstance(block.get("text"), str):
+                        yield block["text"]
+    except OSError:
+        return
+
+
+def unreported(event):
+    """The reports that `pdh.py next` returned and the conversation does not show, as the reason to hold; else None.
+
+    `next` leaves them in the ticket's uncommitted tmp/. Held once: the second stop lets them go.
+    """
+    cwd = event.get("cwd")
+    start = Path(cwd) if isinstance(cwd, str) and os.path.isdir(cwd) else Path.cwd()
+    root = next((base for base in (start, *start.parents) if (base / "pdh/scripts/pdh.py").is_file()),
+                Path(__file__).resolve().parents[2])
+    texts = None
+    reasons = []
+    for path in sorted(root.glob("tickets/*/tmp/pdh-reports.json")):
+        try:
+            state = json.loads(path.read_text(encoding="utf-8"))
+            pending = [entry for entry in state.get("pending", []) if isinstance(entry, dict) and entry.get("text")]
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not pending:
+            continue
+        if texts is None:
+            message = event.get("last_assistant_message")
+            texts = [*assistant_texts(event.get("transcript_path")), message if isinstance(message, str) else ""]
+            shown = {name for text in texts for name in REPORTED.findall(SPAN.sub("\0", FENCE.sub("\0", text)))}
+        left = [] if state.get("held") else [entry for entry in pending if entry.get("finished") not in shown]
+        state["pending"], state["held"] = left, bool(left)
+        try:
+            path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError:
+            continue  # without the mark this would hold at every stop
+        reasons += [str(entry["text"]) for entry in left]
+    if not reasons:
+        return None
+    return ("PDH: ステップが変わったことを、まだ人に伝えていません。次の `<report>` を会話に出してから続けてください"
+            "（複数あれば、まとめて出します）。\n\n" + "\n\n".join(reasons))
+
+
 def shell_commands(entry):
     """The shell commands that one transcript line records the agent as running."""
     if not isinstance(entry, dict):
@@ -192,14 +256,18 @@ def decide(event):
             or os.environ.get(SWITCH) == "off":
         return None
     path = counter_path(event.get("session_id"))
-    # 2. The reply is waiting for somebody's answer.
-    message = event.get("last_assistant_message")
-    if isinstance(message, str) and open_request(message):
-        forget(path)
-        return None
     # 3. A conversation about something else is not held for a ticket it never touched.
     names = session_tickets(event.get("transcript_path"))
     if names is None:
+        forget(path)
+        return None
+    # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
+    report = unreported(event)
+    if report:
+        return report
+    # 2. The reply is waiting for somebody's answer.
+    message = event.get("last_assistant_message")
+    if isinstance(message, str) and open_request(message):
         forget(path)
         return None
     # 4. Without a count, only the engine's word ends a chain of blocks. An engine that gives

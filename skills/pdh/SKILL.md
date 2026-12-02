@@ -40,7 +40,7 @@ flowchart TD
 
 新規の実装は `PDH-agree-scope` から始める。実行履歴についての質問なら、記録を読んで答える。
 
-**ステップ終了時の報告**　各ステップを終えるたびに、`next` の出力の `report:` の行を `<report finished="終えたステップの見出し名" next="進む先の見出し名">` と `</report>` で囲んで、会話に1回出す。差し戻すときは理由を添える。`./ticket.sh close` が成功したら `next="done"` とする。
+**ステップ終了時の報告**　`next` が `report:` の行を返したら、先頭の `report: ` を除いて、`<report …>` から `</report>` までをそのまま会話に出す。`./ticket.sh close` が成功したら `<report finished="PDH-close-ticket" next="done">` を出す。
 
 ## 利用者からメッセージを受けたとき
 
