@@ -1,0 +1,33 @@
+# PDH 自身の制約
+
+PDH のスクリプトと手順に残っている制約と、まだ確かめていないことの一覧です。PDH を直す前に読み、直したら該当する行を消します。行の形は、製品の known-limits と同じです。
+
+`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`
+
+## 受け入れた制約
+
+- Stop hook は、止めた回数を一時ディレクトリに置く / sandbox の中などでそこに書けないと、hook は数えられず、止めずに通す / 書ける `TMPDIR` を渡して CLI を起こす / Codex CLI の既定の sandbox で hook が働かない報告が出たら、置き場をチケットの `tmp/` へ移す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- Stop hook は、agent の番で3回止めても agent が続けなければ、4回目に通す / agent が人に聞かないまま返答を終えられる / 3回目の理由で `pdh.py request open` を求めている / 3回止めても進まなかった会話が報告されたら、上限と文面を見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise`
+- `pdh.py request open` で中身の薄い依頼を開けば、agent は人の番にして返答を終えられる / 人の判断が要らない所で作業が止まる / 無し。依頼の中身は検査していない / 中身の薄い依頼で止まった会話が報告されたら、依頼に要る項目を検査する / `scripts/pdh_request.py`、`scripts/pdh_status.py` / 見張り: 試験なし
+- 初回合意の回答の欄と、`requests.md` の返事を書くのは agent / 記録は、人が実際に答えたことの証明にならない / `status` と `next` が `note:` でそう知らせる / 人が答えていないのに記録された例が報告されたら、返事を人の側から残す手段を検討する / `scripts/pdh.py`、`scripts/pdh_request.py` / 見張り: 試験なし
+- 記録の行（`AC確認`、`AC通読` など）の欄の中に ` | ` を書く手段が無い / 欄の中にコマンドの例などで ` | ` を書くと、欄の数が合わず検査が止まる / 空白を詰めて `a|b` と書くか、言葉で書く。合意の前に `status` が見つけて直し方を返す / 言い換えでは書けない内容が出たら、行の解析に逃がし方を足す / `scripts/pdh.py` の行の解析 / 見張り: `tests/gate/test_pdh_status.py` の `test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked`
+- AC の文言だけを変えた再合意でも、`status` は再合意のあとの製品の差分を求める / 製品を変える必要が無い再合意で、実装のステップから進めない / 製品の文書や試験など、変える所を1つ commit する / この場面が実際に起きたら、文言だけの変更を見分ける / `scripts/pdh_status.py` / 見張り: 試験なし
+- 合意のあとに `pdh/` を更新すると、gate は `差分レビュー` の行から順に記録の取り直しを求める / 全体試験と検収だけでなく、差分レビューと証拠も取り直しになる / チケットの途中で PDH を更新しない / 更新のたびに取り直しが重いという報告が出たら、PDH のファイルだけが変わった場合の扱いを決める / `scripts/pdh.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_agreement_made_before_the_answer_field_passes_in_the_form_of_its_time`
+- 会話の途中で足された依頼を追う仕組みが無い / agent が `checklist.md` に行を足さなければ、依頼が close まで残らない / `SKILL.md` が、足された依頼を `checklist.md` に1依頼1行で書くよう求めている / 足した依頼が漏れた会話が1件報告されたら、依頼を記録するコマンドを足す / `skills/pdh/SKILL.md` / 見張り: 試験なし
+- `<report>` の番号と、まだ会話に出ていない報告は、チケットの `tmp/` に置く / 新しい clone や別のマシンの会話には引き継がれず、報告の確認が働かない / 無し / 会話が切れる環境で報告の漏れが問題になったら、置き場を記録へ移す / `scripts/pdh_next.py`、`scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- GitHub の coding-bot の run では、Stop hook を働かせない（`PDH_STOP_HOOK=off`） / bot の run では、`<report>` と人への依頼は、文と `next` の出力だけが頼りになる / bot は Issue のコメントで人に聞いて止まる（`github-bot/_pdh.md`） / bot の run で報告や依頼の漏れが報告されたら、bot 向けの確認を足す / `github-bot/.github/coding-bot/run-action.sh` / 見張り: `tools/check-github-bot.sh`
+- Codex CLI は、利用者が hook を信頼するまで実行しない。hook の中身が変わると、もう一度信頼するまで、何も表示せずに飛ばす / 信頼するまで、Codex では Stop hook が働かない / 製品ごとに1回、Codex CLI の起動時の確認で hook を信頼する（`INSTALL.md`） / Codex の側の扱いが変わったら書き直す / `INSTALL.md` の Stop hook の節 / 見張り: 試験なし
+- Codex CLI を PM にすると、既定の sandbox では worker が動かない。通信を許しても、sandbox の中の worker は worktree で commit できない / 実装の worker が commit せずに終わる / 通信を許し、読み手を Claude に割り当てる（`scripts/README.md`「人のいない環境で動かす」）。commit は PM が行う。`worker wait` が未 commit の変更を知らせる / worker が自分で commit できる設定が分かったら書き直す / `scripts/pdh_worker.py`、`scripts/README.md` / 見張り: `tests/gate/test_pdh_status.py` の `test_implementer_that_left_its_work_uncommitted_is_pointed_out`
+- `migration.py` に、stage 版から移す処理が残っている / 入口の処理が長いまま / 無し / stage 版の導入先が無くなったら削る / `migration.py` / 見張り: `tests/test_entry_migration.py`
+
+## 確かめていないこと
+
+- 本物の検収（外部へ送る判定）から `./ticket.sh close` までを、`status`・`next`・Stop hook を入れた版で通していない。
+- 実際の CLI にチケットを通したのは macOS だけ。Linux では `tools/test-all.sh` が通ることだけを確かめた。
+- GitHub の coding-bot の run で、`status`・`next`・`request` を使う流れを通していない。
+- Codex CLI で、sandbox の外へ出る許可が自動で通らない環境。その環境では PM が commit できない見込み。
+- Codex の subagent の中で Stop hook が走るかどうか。
+- Codex が利用者へ文を送る別の道具で出した `<report>` を、hook が数えること。試験では固定したが、実際の会話では起きていない。
+- 実際の混雑での worker の再開。偽の CLI でだけ確かめた。
+- 作業の最中に別の頼みごとを挟んだときに、漏れないか。人の番に挟んだ1回は漏れなかった。
+- `skills/pdh/SKILL.md` の token 数。Claude Code が compaction の後に付け直すのは、1つのスキルにつき先頭の 5,000 token まで。

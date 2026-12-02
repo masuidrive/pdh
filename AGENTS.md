@@ -5,6 +5,7 @@
 ## 配布元で開発するとき
 
 - 製品の目的は [Product Brief](product-brief.md)、導入・移行は [INSTALL.md](INSTALL.md)、チケット操作は [USAGE.md](USAGE.md) を参照する。
+- PDH 自身に残っている制約と、まだ確かめていないことは [docs/known-limits.md](docs/known-limits.md) にある。PDH を直す前に読み、制約を直したら該当する行を消す。新しく制約を受け入れたら、同じ形で1行足す。
 - 実装とテストの指示は [実装者用プロンプト](skills/pdh/references/implementation.md) と [手法の選び方](skills/pdh/references/methods.md) にある。`scripts/` と `checks/` がチケットの検収を実行する。
 - 配布元で `bash tools/test-all.sh` を実行する。導入・更新は使い捨ての製品リポジトリでも試し、製品固有の設定・試験が保たれ、二度目の更新予定が空になることを確かめる。
 - 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pdh/SKILL.md` から次の 3 つを消さない。
