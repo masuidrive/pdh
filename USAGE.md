@@ -27,8 +27,8 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
    ```
 
 2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- 初回合意 | 完全SHA` のまま通る。
-3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。プロジェクトの準備に `post_start_command` を設定すると、worktree を新設したときだけ実行される。
-4. チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
+3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `初回合意` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
+4. 全体試験と検収の資料作りは `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは、チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
 この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [当時の手順](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) を使う。
 
@@ -76,7 +76,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 
 ## 独立検収
 
-新しく起票したチケットには `ticket.sh new` が `scope.md` に見出し `## 独立検収` を用意する。新方式で合意したチケットは見出しが抜けても提出前に判定が必要。導入前に合意したチケットは当時の方式で扱う。ACの箇条書きはこれまで通り。全体試験の成功後、`suite-pass`、ACごとの観察、反例確認、チェックリストを commit する。人が evidence.md から結果を開けるように、見出し `## [独立検収の判定](decision.json)` を添えられる。
+新しく起票したチケットには `ticket.sh new` が `scope.md` に見出し `## 独立検収` を用意する。新方式で合意したチケットは見出しが抜けても提出前に判定が必要。導入前に合意したチケットは当時の方式で扱う。ACの箇条書きはこれまで通り。全体試験の成功後、`suite-pass`、ACごとの観察、反例確認、チェックリストを commit する。人が evidence.md から結果を開けるように、見出し `## [独立検収の判定](decision.json)` を添えられる。`pdh.py next` は、下の 1 の資料をチケットの `tmp/next-decision-packet.json` に作り、2 の `--send` 付きのコマンドを返す。送信はしない。
 
 1. チケットの worktree で `bash pdh/scripts/pdh-ticket-ready.sh decision` を実行する。チケットと初回合意の SHA を自動で特定する。標準出力が送信する資料の全文、標準エラーが送信に指定する SHA-256。ローカルで確認する。新方式ではシナリオ対応表・実行結果・指定した試験ソースも渡す。共通の対象は Brief、scope、evidence、checklist、suite-pass、docs/known-limits.md（存在時）、当該 ticket tests と製品差分、該当コミットの件名・版。再合意時は元の約束と再合意行も含む。画像は送られない。画像で観察したことは evidence.md に書く。差分はどのファイルがどれだけ変わったかを検収者に示すために送る。1ファイルの差分が 20,000 文字を超えると、ビルドの生成物でも手で書いたものでも、そのファイルは先頭の 20,000 文字までを送る。切ったことと全体の追加・削除の行数は、そのファイルの差分の頭に書く。標準エラーにもファイル名を表示する。資料の全体が 100,000 文字を超えると大きい項目を表示し、300,000 文字を超えると送らずに止める。止まったら、表示された項目を見て、チケットを分けるか証拠の記録を短くする。資料は OpenAI の Responses API に送る。会話本文・識別情報・資格情報など送れない内容が含まれるときは送信を止め、機密を含まない証拠に整えるか人に戻す。
 2. 確認した同じコマンドに `--send <表示されたSHA-256>` を付ける。環境変数 `OPENAI_API_KEY` を用意する。Linux と macOS で同じ手順になる。モデルは `gpt-6.2-astra`、effort は `medium`。Claude Code と Codex CLI のログインを使う検収は廃止した。その方式で取った判定は `ready` で引き続き照合できるが、同じ合意で判定を取り直すには再合意が必要。利用枠不足や通信失敗は人に返す。判定には合意したACごとに番号を振り、モデルは候補から1つ選ぶ。スクリプトが番号とAC原文を対応付け、両方を `$WORK/decision.json` に残す。保留時も記録を commit する。同じ資料と指示に対する保存済みの判定は再利用する。通信失敗・不正な応答では新しい判定は記録されない。
@@ -122,7 +122,7 @@ PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっ�
 ## チケットの中身
 
 - `scope.md` に、利用者の入口で確かめられる完了条件を書く。
-- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。
+- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。人への依頼と返事は `pdh.py request open`／`close` が `- 依頼 | 番号 | 開か閉 | …` の1行を足し、全文を `requests.md` に置く。
 - `evidence.md` に、条件ごとの観察、差分レビューの結果、反例確認の結果を記録する。
 - `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は `- [-] 確認事項` とし、直下に半角スペース2個で字下げした `根拠: …` を1行書く。確認済みなら観察と判断、対象外なら理由を書く。詳しい観察は evidence.md の該当箇所を指せる。記録を commit してから `ready` を実行する。
 - 再実行する ticket test は、実行できるコードとして `tests/` に保存する。チケットの worktree では `./current_ticket/tests/` から使える。実行可能な `tests/test-ticket-local.sh` を置けば、`./pdh/scripts/test-ticket-local.sh` が作業中のチケットを選んで実行する。チケット名を引数で渡せば完了済みのチケットも指定できる。専用スクリプト・実データ操作の結果は機微データを除いて `evidence.md` に残す。手動で足りる場合は手順も書く。close 後も検査する application test は製品の通常スイートに置く。

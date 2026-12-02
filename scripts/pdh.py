@@ -29,7 +29,7 @@ PROSE = f"{SCRIPTS}/pdh-prose.txt"
 BRIEF = "product-brief.md"
 TICKET_NAME_EXCEPTIONS = "tickets/ignore.md"
 RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md", "decision.json", "coverage-results.json",
-           "workers.json")
+           "workers.json", "requests.md")
 
 
 def git(*args):
@@ -91,9 +91,40 @@ def read_scope(path):
     return set(criteria)
 
 
+INSTALL_LOCK = ".pdh-install.lock"
+# Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
+SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
+PRODUCT_WIDE = ("closed-with-acceptance.sh",)
+
+
+def installed_by_pdh(path):
+    """True for what the installer puts into a product: pdh/, its lock, and the entries the lock lists.
+
+    An update of PDH is not a change of the product: it neither starts the review of a change nor goes to a reader.
+    """
+    # .pdh-config.json says which engine runs a worker; it does not change what the product does.
+    if path.startswith("pdh/") or path in (INSTALL_LOCK, ".pdh-config.json"):
+        return True
+    try:
+        import json
+        listed = json.loads((ROOT / INSTALL_LOCK).read_text(encoding="utf-8"))["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return any(path == name or path.startswith(f"{name}/") for name in listed)
+
+
 def changed_paths(*range_args):
     output = git("diff", "--no-renames", "--name-only", "-z", *range_args, "--")
     return {os.fsdecode(path) for path in output.split(b"\0") if path}
+
+
+def product_paths(paths):
+    """The paths that are the product's: not a ticket's records, and not what PDH itself puts into the product.
+
+    The step and the diff a reader is given go by this. The gate does not: a change of its own checks makes the
+    records taken under the former checks stale, as before.
+    """
+    return {path for path in paths if not path.startswith(("tickets/", "work/")) and not installed_by_pdh(path)}
 
 
 def exclusions(work, head):
@@ -183,6 +214,32 @@ def check_ac_confirmations(work, agreed, agreement):
                         "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
 
 
+def first_agreements(lines):
+    """Each `初回合意` line of a progress.md as (the commit it names, the human's answer); a missing field is "".
+
+    The one place that reads the line: the gate, `status`, and the shell callers through `pdh.py agreement`.
+    """
+    found = []
+    for line in lines:
+        if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
+            fields = [field.strip() for field in re.split(r"\s\|(?:\s|$)", line, maxsplit=2)]
+            found.append(((fields + ["", ""])[1], (fields + ["", ""])[2]))
+    return found
+
+
+def committed_agreements(works):
+    """For the shell callers: `<ticket>\t<commit>` for each 初回合意 line that names one in the committed progress.md."""
+    for work in works:
+        try:
+            lines = git("show", f"HEAD:{work}/progress.md").decode("utf-8", errors="replace").splitlines()
+        except GateError:
+            continue
+        for revision, _ in first_agreements(lines):
+            if revision:
+                print(f"{work}\t{revision}")
+    return 0
+
+
 def check_first_agreement(work, agreed, head):
     # The agreement is with the human who asked, so its record carries what that person answered.
     if not agreed_with(agreed, "FIRST_AGREEMENT_FORMAT"):
@@ -190,11 +247,8 @@ def check_first_agreement(work, agreed, head):
     progress = f"{work}/progress.md"
     answers = []
     if git("ls-tree", "--name-only", head, "--", progress):
-        for line in git("show", f"{head}:{progress}").decode("utf-8").splitlines():
-            if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
-                fields = [field.strip() for field in re.split(r" \|(?: |$)", line, maxsplit=2)]
-                if fields[1:2] == [agreed]:
-                    answers.append(fields[2] if len(fields) == 3 else "")
+        answers = [answer for revision, answer in
+                   first_agreements(git("show", f"{head}:{progress}").decode("utf-8").splitlines()) if revision == agreed]
     if len(answers) != 1 or not answers[0]:
         found = "の行が複数ある" if len(answers) > 1 else "に人の明示回答が無い" if answers else "の行が無い"
         raise GateError(f"{progress}: 初回合意 | {agreed} {found}。"
@@ -242,6 +296,8 @@ def run_ticket_checks(work, agreed, head, command):
     for name in sorted(path for path in files.split(b"\0") if path):
         path = Path(os.fsdecode(name))
         if path.parent != checks_dir or path.suffix != ".sh":
+            continue
+        if command == "ready" and os.environ.get(SKIP_PRODUCT_WIDE) and path.name in PRODUCT_WIDE:
             continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
@@ -314,6 +370,38 @@ def check_counterexample(record, context, head, allowed, agreement, work=None, s
         if len(details) != 3 or not all(details):
             raise GateError(f"{context}: 許容 requires 影響 / 回避 / 再判断条件")
     check_revision(revision, head, allowed, agreement, coverage_work=work)
+
+
+def unread_product(work, head, allowed, agreement, coverage=None):
+    """Why the 差分レビュー line has no reader of the present product behind it, or None.
+
+    Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
+    started another way (the bot may use a subagent) leaves no record to compare with, whoever read the AC.
+    A record that cannot be read is said to be that; it is not passed over.
+    """
+    try:
+        sys.dont_write_bytecode = True
+        import pdh_worker
+    except ImportError:
+        return None
+    try:
+        readers = [worker for path in pdh_worker.records(work) for worker in pdh_worker.read_record(path)["workers"]
+                   if isinstance(worker, dict) and worker.get("ticket") == work and worker.get("source") == "next"
+                   and worker.get("state") == "DONE" and worker.get("kind") in ("diff-full", "diff-fix")]
+    except (pdh_worker.WorkerError, OSError, KeyError, TypeError, ValueError) as error:
+        return (f"worker の記録を読めない（{' '.join(str(error).split())}）。{work}/workers.json を JSON として読める形に"
+                "直して commit する")
+    if not readers:
+        return None
+    for worker in readers:
+        # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
+        try:
+            if not product_paths(changed_paths(str(worker.get("commit")), head) - allowed):
+                return None
+        except GateError:
+            pass
+    return ("差分レビュー の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"
+            "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
 
 
 def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False):
@@ -407,6 +495,9 @@ def run(command, work, agreed, send=None):
                            ticket_tests=ticket_tests_prefix(work))
             check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None,
                            review=agreed_with(agreed, "AC_READING_FORMAT"))
+            unread = unread_product(work, head, allowed, agreement, work if coverage else None)
+            if unread:
+                raise GateError(f"{work}/evidence.md: {unread}")
             if check_tree(work, agreed)[0] != head:
                 raise GateError("HEAD changed during readiness validation")
             named_ticket = ticket_tests_prefix(work) is not None
@@ -436,10 +527,30 @@ def run(command, work, agreed, send=None):
 
 
 def main():
+    if sys.argv[1:2] == ["status"]:
+        # status only reads; keep it from leaving bytecode in the product.
+        sys.dont_write_bytecode = True
+        import pdh_status
+        return pdh_status.main(sys.argv[2:])
+    if sys.argv[1:2] == ["next"]:
+        sys.dont_write_bytecode = True
+        import pdh_next
+        return pdh_next.main(sys.argv[2:])
     if sys.argv[1:2] == ["worker"]:
         sys.dont_write_bytecode = True
         import pdh_worker
         return pdh_worker.main(sys.argv[2:])
+    if sys.argv[1:2] == ["evidence-lines"]:
+        sys.dont_write_bytecode = True
+        import pdh_status
+        return pdh_status.evidence_lines(sys.argv[2:])
+    if sys.argv[1:2] == ["request"]:
+        sys.dont_write_bytecode = True
+        import pdh_request
+        return pdh_request.main(sys.argv[2:])
+    if sys.argv[1:2] == ["agreement"]:
+        sys.dont_write_bytecode = True
+        return committed_agreements(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("test", "decision", "ready"))
     parser.add_argument("work")

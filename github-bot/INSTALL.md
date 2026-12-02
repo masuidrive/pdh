@@ -80,7 +80,7 @@ docker compose -p coding-bot -f .devcontainer/docker-compose.yml exec -T -u node
 
 ## 2. リポジトリ変数・secret を設定する
 
-engine を選び、その認証を入れる。**基本はサブスク（購読ログイン）で運用する** — Claude は `CODING_BOT_CLAUDE_OAUTH_TOKEN`、Codex は `CODING_BOT_CODEX_AUTH_JSON`。engine の認証に API key 課金は使わない。`CODING_BOT_OPENAI_API_KEY` は、PDH の独立検収と、製品の試験が OpenAI を呼ぶために使う（下の「独立検収」）。
+engine を選び、その認証を入れる。PDH の worker が使うもう一方の engine の扱いは [人のいない環境で動かす](../scripts/README.md#人のいない環境で動かすcicoding-bot) にある。**基本はサブスク（購読ログイン）で運用する** — Claude は `CODING_BOT_CLAUDE_OAUTH_TOKEN`、Codex は `CODING_BOT_CODEX_AUTH_JSON`。engine の認証に API key 課金は使わない。`CODING_BOT_OPENAI_API_KEY` は、PDH の独立検収と、製品の試験が OpenAI を呼ぶために使う（下の「独立検収」）。
 
 ```bash
 # engine を選ぶ（claude か codex。未設定だと workflow は fail-fast する）

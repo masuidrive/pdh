@@ -209,7 +209,8 @@ def review(command, root, work, agreed, agreement, head, scope, send, git, chang
         old = last["candidate"]
         if git("merge-base", old, head).decode().strip() != old:
             raise ValueError("判定対象版が現在の履歴にありません")
-        if not changed(old, head) - {f"{work}/{RECEIPT}", f"{work}/progress.md"}:
+        # So can a question to the human: the request for the approval is recorded after the judgment.
+        if not changed(old, head) - {f"{work}/{RECEIPT}", f"{work}/progress.md", f"{work}/requests.md"}:
             candidate = old
     payload = make_packet(git, changed, work, agreed, agreement, candidate, materials,
                           file_limit=FILE_DIFF_LIMIT, source_limit=MAX_PACKET)

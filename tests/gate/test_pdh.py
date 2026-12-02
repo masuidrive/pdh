@@ -398,6 +398,34 @@ class GateTest(unittest.TestCase):
         self.commit("Record the review of the candidate")
         self.gate("ready")
 
+    def test_shell_callers_read_the_agreement_through_the_gates_own_reader(self):
+        # close (pdh-ticket-ready.sh) and closed-with-acceptance.sh ask for the commit that the line names.
+        self.write(f"{WORK}/progress.md", "作業の経緯。\n")
+        other = "work/261125-120001-other"
+        sha = "a" * 40
+        self.write(f"{other}/progress.md", f"- 初回合意 | {sha}\n")
+        self.commit("Record progress without an agreement")
+
+        def agreement(*works):
+            result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "agreement", *works], cwd=self.repo,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            return result.stdout
+
+        self.assertEqual(agreement(WORK, other, "work/absent"), f"{other}\t{sha}\n")
+        for record, expected in ((f"- 初回合意 | {sha} | {ANSWER}\n", [sha]),
+                                 (f"- 初回合意 | {sha} | 選んだ案 | 補足\n", [sha]),
+                                 (f"-  初回合意  |  {sha}  |  {ANSWER}\n", [sha]),
+                                 (f"- 初回合意 | {sha} | {ANSWER}\n- 初回合意 | {'b' * 40}\n", [sha, "b" * 40]),
+                                 ("- 初回合意\n- 初回合意の経緯 | x\n初回合意 | y\n", [])):
+            with self.subTest(record=record):
+                self.write(f"{WORK}/progress.md", record)
+                self.commit("Record the agreement")
+                self.assertEqual(agreement(WORK), "".join(f"{WORK}\t{name}\n" for name in expected))
+        # An uncommitted line is not an agreement.
+        self.write(f"{WORK}/progress.md", f"- 初回合意 | {sha} | {ANSWER}\n")
+        self.assertEqual(agreement(WORK), "")
+
     def test_first_agreement_requires_the_humans_answer(self):
         self.ticket = TICKET
         self.write(f"{TICKET}/scope.md", f"- {CRITERION}\n")

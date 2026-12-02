@@ -357,8 +357,7 @@ def release_files(release):
     files = {name: File(object_ids[oid], 0 if mode == b"120000" else
                         0o755 if mode == b"100755" else 0o644, mode == b"120000")
              for name, (mode, oid) in entries.items()}
-    for required in ("integration/.ticket-config.yaml", "integration/pdh-flow.md",
-                     "scripts/pdh-ticket-ready.sh", "skills/pdh/SKILL.md", "skills/pdh-update/SKILL.md",
+    for required in ("integration/.ticket-config.yaml", "scripts/pdh-ticket-ready.sh", "skills/pdh/SKILL.md", "skills/pdh-update/SKILL.md",
                      "README.md", "USAGE.md"):
         if required not in files:
             raise ValueError(f"Missing release file {required}")
@@ -382,6 +381,7 @@ class Plan:
         self.target = target
         self.changes = {}
         self.retained = set()
+        self.notes = []
 
     def add(self, name, wanted, existing):
         project_path(name)
@@ -474,8 +474,12 @@ def former_assets(assets):
     return names
 
 
+# Earlier releases placed this entry in the project root and pointed CLAUDE.md and AGENTS.md at it.
+FORMER_ENTRY = "pdh-flow.md"
+
+
 def retire_former_assets(plan, assets, installed):
-    obsolete = set(former_assets(assets)) | {name for name in installed if name.startswith("pdh/") and name not in assets}
+    obsolete = set(former_assets(assets)) | {FORMER_ENTRY} | {name for name in installed if name.startswith("pdh/") and name not in assets}
     for former in sorted(obsolete & installed.keys()):
         installed_version = installed.pop(former)
         try:
@@ -589,8 +593,12 @@ def build_plan(release, target):
         raise ValueError(f"{config_name}: commit existing changes before installing")
     plan.add(config_name, File(updated, config.mode if config else 0o644), config)
     avoid_generated_files(target, plan, updated, config_name)
+    after_start = scalar(parse_config(updated, config_name)[1].get("post_start_command", (0, 0, ""))[2])
+    if after_start and "pdh.py status" not in after_start:
+        # The line is the project's own preparation. An empty value means the project switched it off.
+        plan.notes.append(f"{config_name} keeps the project's post_start_command; to show the PDH step after "
+                          f"./ticket.sh start, append: ; {scalar(template_config['post_start_command'][2])}")
     files["current_ticket"] = File(b"current-ticket", 0, True)
-    files["pdh-flow.md"] = source["integration/pdh-flow.md"]
     ticket, current_ticket = upstream_ticket(target)
     if ticket != current_ticket and current_ticket is not None and git_modified(target, "ticket.sh"):
         raise ValueError("ticket.sh: commit existing changes before installing")
@@ -620,11 +628,16 @@ def build_plan(release, target):
         if exc.name != "migration":
             raise
         raise ValueError("The release has no migration planner") from exc
-    for name, data in plan_migration(target, source["integration/pdh-flow.md"].data).items():
+    # The import of a pdh-flow.md the project rewrote stays with the file.
+    entry_gone = (not os.path.lexists(target / FORMER_ENTRY)
+                  or plan.changes.get(FORMER_ENTRY, (None, True))[1] is None)
+    migration, notes = plan_migration(target, entry_gone)
+    plan.notes.extend(notes)
+    for name, data in migration.items():
         if name in files or name in (INSTALL_LOCK, config_name):
             raise ValueError(f"{name}: migration overlaps with a shared file")
         current = read_file(target, name)
-        wanted = File(data, current.mode if current else 0o644)
+        wanted = None if data is None else File(data, current.mode if current else 0o644)
         if current and wanted != current and not is_head_file(target, name, current):
             raise ValueError(f"{name}: commit existing changes before installing")
         plan.add(name, wanted, current)
@@ -663,14 +676,15 @@ def main():
             plan = build_plan(RELEASE, target)
             if not plan.changes and not plan.retained:
                 print("PDH already up to date")
-                return 0
-            if not args.check:
+            elif not args.check:
                 plan.apply()
             for name, (before, after) in plan.changes.items():
                 action = "create" if before is None else "delete" if after is None else "update"
                 print(f"{action}\t{name}")
             for name in sorted(plan.retained):
                 print(f"retain\t{name}")
+            for note in plan.notes:
+                print(f"note\t{note}")
             return 0
         finally:
             os.close(descriptor)

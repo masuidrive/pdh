@@ -4,61 +4,116 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from migration import ENTRY, IMPORT_ROUTE, MARKER, plan_migration
+from migration import HOOK_FILES, STOP_COMMAND, plan_migration
 
 ROOT = Path(__file__).resolve().parents[1]
-USAGE = (ROOT / "integration" / ENTRY).read_bytes()
+# The entry as the last release with pdh-flow.md shipped it.
+ENTRY = subprocess.check_output(
+    ["git", "show", "3554f6a33b818ae41510bdbc9f772f2400936ab9:integration/pdh-flow.md"], cwd=ROOT, text=True)
+STOP_GROUP = {"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]}
+
+
+def entrypoints(project, entry_gone=True):
+    """The planned files other than the two engine hook files, and the notes."""
+    plan, notes = plan_migration(project, entry_gone)
+    return {name: data for name, data in plan.items() if name not in HOOK_FILES}, notes
+
+
+def hooks(project):
+    return plan_migration(project, True)[0]
 
 
 class ProjectEntrypointTest(unittest.TestCase):
-    def test_generator_and_custom_instructions_survive_the_update(self):
+    def test_generated_agents_file_follows_the_instructions_without_the_entry(self):
+        for route in ("@PDH-AGENTS.md", "@pdh-flow.md"):
+            with self.subTest(route=route), tempfile.TemporaryDirectory() as temp:
+                project = Path(temp)
+                (project / "scripts").mkdir()
+                generator = project / "scripts/gen-agents-md.sh"
+                generator.write_bytes(subprocess.check_output([
+                    "git", "show", "5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41:claude/templates/gen-agents-md.sh"
+                ], cwd=ROOT))
+                (project / ".codex").mkdir()
+                (project / ".codex/config.toml").write_text("")
+                own = "@product-brief.md\nUse our disposable test database.\n"
+                (project / "CLAUDE.md").write_text(own.replace("\n", f"\n{route}\n", 1))
+                (project / "product-brief.md").write_text("Project intent\n")
+                (project / route[1:]).write_text("Detailed PDH rules\n")
+                subprocess.run(["bash", str(generator)], check=True)
+                self.assertIn("Detailed PDH rules", (project / "AGENTS.md").read_text())
+
+                plan, notes = entrypoints(project)
+                self.assertEqual((set(plan), notes), ({"AGENTS.md", "CLAUDE.md"}, []))
+                self.assertEqual(plan["CLAUDE.md"].decode(), own)
+                self.assertNotIn("Detailed PDH rules", plan["AGENTS.md"].decode())
+                self.assertIn("Use our disposable test database.", plan["AGENTS.md"].decode())
+                # The installer deletes the imported file in the same update.
+                (project / route[1:]).unlink()
+                for name, data in plan.items():
+                    (project / name).write_bytes(data)
+                subprocess.run(["bash", str(generator), "--check"], check=True)
+                self.assertEqual(entrypoints(project), ({}, []))
+
+    def test_file_that_the_other_one_links_to_is_emptied_and_not_deleted(self):
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
-            (project / "scripts").mkdir()
-            generator = project / "scripts/gen-agents-md.sh"
-            generator.write_bytes(subprocess.check_output([
-                "git", "show", "5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41:claude/templates/gen-agents-md.sh"
-            ], cwd=ROOT))
-            (project / ".codex").mkdir()
-            (project / ".codex/config.toml").write_text("")
-            (project / "CLAUDE.md").write_text("@product-brief.md\n@PDH-AGENTS.md\nUse our disposable test database.\n")
-            (project / "product-brief.md").write_text("Project intent\n")
-            (project / "PDH-AGENTS.md").write_text("Detailed legacy stage rules\n")
-            subprocess.run(["bash", str(generator)], check=True)
+            (project / "CLAUDE.md").write_text("@pdh-flow.md\n")
+            (project / "pdh-flow.md").write_text(ENTRY)
+            (project / "AGENTS.md").symlink_to("CLAUDE.md")
+            plan, _ = entrypoints(project)
+            # Deleting it would leave AGENTS.md pointing at nothing.
+            self.assertEqual(plan.get("CLAUDE.md"), b"")
+            self.assertNotIn("AGENTS.md", plan)
+            (project / "AGENTS.md").unlink()
+            self.assertIsNone(entrypoints(project)[0]["CLAUDE.md"])
 
-            plan = plan_migration(project, USAGE)
-            self.assertEqual(set(plan), {"AGENTS.md", "CLAUDE.md"})
-            self.assertNotIn("Detailed legacy stage rules", plan["AGENTS.md"].decode())
-            self.assertLessEqual(len(plan["CLAUDE.md"].decode()), len((project / "CLAUDE.md").read_text()))
-            (project / ENTRY).write_bytes(USAGE)
-            for name, data in plan.items():
-                (project / name).write_bytes(data)
-                self.assertIn(IMPORT_ROUTE if name == "CLAUDE.md" else MARKER, data.decode())
-                self.assertIn("Use our disposable test database.", data.decode())
-            subprocess.run(["bash", str(generator), "--check"], check=True)
-            self.assertEqual(plan_migration(project, USAGE), {})
+    def test_released_entry_leaves_and_every_other_byte_stays(self):
+        block = ENTRY.rstrip()
+        cases = {
+            # What the former installer wrote above the project's text.
+            "@pdh-flow.md\n\nOurs.\n": "Ours.\n",
+            block + "\n\n\nOurs after an empty line.\n": "\nOurs after an empty line.\n",
+            # In place of the stage import, between the project's lines.
+            "@brief.md\n@pdh-flow.md\nOurs.\n": "@brief.md\nOurs.\n",
+            "Ours.\n" + block + "\nMore of ours.": "Ours.\nMore of ours.",
+            "@./PDH-AGENTS.md  \nOurs.\n": "Ours.\n",
+            # A file that held nothing else is emptied: CLAUDE.md links to it here, and deleting it would break the link.
+            "@pdh-flow.md\n\n": "",
+            block + "\n": "",
+        }
+        for before, after in cases.items():
+            with self.subTest(before=before), tempfile.TemporaryDirectory() as temp:
+                project = Path(temp)
+                (project / "AGENTS.md").write_text(before)
+                (project / "CLAUDE.md").symlink_to("AGENTS.md")
+                plan, notes = entrypoints(project)
+                self.assertEqual(notes, [])
+                self.assertEqual(plan, {"AGENTS.md": after.encode()})
 
-    def test_upgrade_refreshes_the_installed_inline_instructions(self):
+    def test_project_text_that_only_looks_like_the_entry_stays(self):
+        block = ENTRY.rstrip()
+        for text, entry_gone, noted in (
+            # The project rewrote pdh-flow.md, so the file and its import stay.
+            ("@pdh-flow.md\n\nOurs.\n", False, False),
+            ("\nSee @pdh-flow.md and PDH-AGENTS.md for history.\n", True, False),
+            ("  @pdh-flow.md\n", True, False),
+            (block.replace("製品の変更", "Our change") + "\n\nOurs.\n", True, True),
+        ):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as temp:
+                project = Path(temp)
+                (project / "CLAUDE.md").write_text(text)
+                plan, notes = entrypoints(project, entry_gone)
+                self.assertEqual(plan, {})
+                self.assertEqual(len(notes), noted)
+                if noted:
+                    self.assertIn("CLAUDE.md: the block between the pdh-workflow markers differs", notes[0])
+
+    def test_instructions_without_a_trace_of_pdh_are_not_read(self):
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
-            former = MARKER + "\nPrior release instructions.\n<!-- /pdh-workflow -->"
-            (project / ENTRY).write_text(former + "\n")
-            (project / "AGENTS.md").write_text(former + "\n\nOur project instructions.\n")
-            (project / "CLAUDE.md").symlink_to("AGENTS.md")
-            updated = plan_migration(project, USAGE)["AGENTS.md"].decode()
-            self.assertEqual(updated, USAGE.decode() + "\nOur project instructions.\n")
-            (project / "AGENTS.md").write_text(updated.replace("製品の変更", "User customization"))
-            with self.assertRaisesRegex(ValueError, "workflow block was edited"):
-                plan_migration(project, USAGE)
-
-    def test_existing_entrypoint_symlink_is_preserved(self):
-        with tempfile.TemporaryDirectory() as temp:
-            project = Path(temp)
-            (project / "AGENTS.md").write_text("Use our test server.\n")
-            (project / "CLAUDE.md").symlink_to("AGENTS.md")
-            plan = plan_migration(project, USAGE)
-            self.assertEqual(set(plan), {"AGENTS.md"})
-            self.assertIn("Use our test server.", plan["AGENTS.md"].decode())
+            (project / "CLAUDE.md").write_bytes(b"\xff\xfe not UTF-8\n")
+            (project / "AGENTS.md").symlink_to("missing.md")
+            self.assertEqual(entrypoints(project), ({}, []))
 
     def test_only_session_start_commands_using_the_project_helper_are_moved(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -88,9 +143,52 @@ class ProjectEntrypointTest(unittest.TestCase):
                     "comment": "Keep existing formatting",
                 }, indent=4) + "\n"
                 path.write_text(doc)
-                expected_text[name] = doc.replace(json.dumps(old), json.dumps(new), 1)
-            plan = plan_migration(project, USAGE)
+                # The project's own Stop hook stays and the PDH one follows it.
+                moved = json.loads(doc.replace(json.dumps(old), json.dumps(new), 1))
+                moved["hooks"]["Stop"].append(STOP_GROUP)
+                expected_text[name] = json.dumps(moved, indent=4) + "\n"
+            plan = hooks(project)
             for name, expected in expected_text.items():
                 self.assertEqual(plan[name].decode(), expected)
                 (project / name).write_text(expected)
-            self.assertFalse(set(templates) & plan_migration(project, USAGE).keys())
+            self.assertFalse(set(templates) & hooks(project).keys())
+
+    def test_stop_hook_is_added_once_beside_the_projects_own_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            own = {"type": "command", "command": "bash scripts/notify.sh"}
+            settings = {
+                "permissions": {"allow": ["Bash(npm test)"]},
+                "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [own]}], "Stop": [{"hooks": [own]}]},
+                "名前": "製品の設定",
+            }
+            (project / ".claude").mkdir()
+            (project / ".claude/settings.json").write_text(json.dumps(settings, indent="\t", ensure_ascii=False) + "\n")
+            plan = hooks(project)
+            self.assertLessEqual(set(HOOK_FILES), set(plan))
+            # A missing file is created with the hook alone.
+            self.assertEqual(json.loads(plan[".codex/hooks.json"]), {"hooks": {"Stop": [STOP_GROUP]}})
+            settings["hooks"]["Stop"].append(STOP_GROUP)
+            self.assertEqual(plan[".claude/settings.json"].decode(),
+                             json.dumps(settings, indent="\t", ensure_ascii=False) + "\n")
+            for name in HOOK_FILES:
+                (project / name).parent.mkdir(exist_ok=True)
+                (project / name).write_bytes(plan[name])
+            self.assertFalse(set(HOOK_FILES) & hooks(project).keys())
+            # A project that rewrote the command, for example to switch the hook off, keeps its version.
+            off = (project / ".codex/hooks.json").read_text().replace("sh -c ", ": sh -c ")
+            (project / ".codex/hooks.json").write_text(off)
+            self.assertFalse(set(HOOK_FILES) & hooks(project).keys())
+            # Removing the entry is not remembered: the next update adds it again.
+            (project / ".codex/hooks.json").write_text('{"hooks": {}}\n')
+            self.assertEqual(json.loads(hooks(project)[".codex/hooks.json"]),
+                             {"hooks": {"Stop": [STOP_GROUP]}})
+
+    def test_hook_file_that_cannot_take_the_stop_hook_stops_the_plan(self):
+        for text in ("// comment\n{}\n", "[]\n", '{"hooks": {"Stop": {}}}\n', ""):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as temp:
+                project = Path(temp)
+                (project / ".codex").mkdir()
+                (project / ".codex/hooks.json").write_text(text)
+                with self.assertRaisesRegex(ValueError, r"\.codex/hooks\.json: cannot add the PDH Stop hook"):
+                    hooks(project)

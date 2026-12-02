@@ -9,6 +9,7 @@ import argparse
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -29,8 +30,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SPAWN = Path(__file__).resolve().with_name("spawn-worker.sh")
 ENTRY = "python3 pdh/scripts/pdh.py worker"
 CONFIG = ".pdh-config.json"
-CONFIG_KEYS = {"pm_engine", "workers"}
+CONFIG_KEYS = {"pm_engine", "workers", "order_check"}
+# What the entry does with a start that is out of the flow's order: refuse it, or start it and say so.
+ORDER_CHECKS = ("refuse", "warn")
 RECORD = "workers.json"
+WORKER_MARK = "PDH_WORKER"
 ENGINES = ("claude", "codex")
 # "other" is the engine the PM is not running on, "pm" is the PM's own engine.
 ENGINE_CHOICES = (*ENGINES, "pm", "other")
@@ -38,14 +42,15 @@ ENGINE_CHOICES = (*ENGINES, "pm", "other")
 # readers on the PM's engine, so that a reader never shares an engine with the implementer.
 ROLES = {
     "implement": {"engine": "other", "effort": "medium"},
-    "review": {"engine": "pm", "effort": "xhigh"},
+    "review": {"engine": "pm", "effort": "high"},
     "ac-read": {"engine": "pm", "effort": "high"},
     "alternatives": {"engine": "other", "effort": "medium"},
 }
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
           "製品のファイルは変えません。")
 INSTRUCTIONS = {
-    "implement": "あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。",
+    "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
+                  "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
@@ -54,7 +59,8 @@ CLOSING = "最後のメッセージが、そのまま依頼者に渡る結果に
 # Each CLI exports these to the commands it runs.
 PM_MARKERS = {"claude": ("CLAUDECODE",), "codex": ("CODEX_THREAD_ID",)}
 # sysexits.h: the PM can tell "call again" (75) from a request that could not be carried out.
-EX_NOINPUT, EX_UNAVAILABLE, EX_TEMPFAIL, EX_CONFIG = 66, 69, 75, 78
+# 77 (EX_NOPERM) is a start that the flow's order does not allow yet.
+EX_NOINPUT, EX_UNAVAILABLE, EX_TEMPFAIL, EX_NOPERM, EX_CONFIG = 66, 69, 75, 77, 78
 STATES = {"DONE": 0, "FAILED": 1, "KILLED": 3, "EMPTY": 4, "LOST": 5, "RUNNING": EX_TEMPFAIL, "RESUMING": EX_TEMPFAIL}
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 WIDTH = 200
@@ -81,6 +87,8 @@ def load_config():
         raise WorkerError(EX_CONFIG, f"{CONFIG}: 使えるキーは {', '.join(sorted(CONFIG_KEYS))}")
     if "pm_engine" in config and config["pm_engine"] not in ENGINES:
         raise WorkerError(EX_CONFIG, f"{CONFIG}: pm_engine は {' / '.join(ENGINES)}")
+    if config.get("order_check", ORDER_CHECKS[0]) not in ORDER_CHECKS:
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: order_check は {' / '.join(ORDER_CHECKS)}")
     workers = config.get("workers", {})
     if not isinstance(workers, dict) or set(workers) - set(ROLES):
         raise WorkerError(EX_CONFIG, f"{CONFIG}: workers に書ける役割は {', '.join(ROLES)}")
@@ -160,11 +168,14 @@ def active_ticket():
     return None
 
 
-def places():
-    """Return the record file, the directory for run output, and the Git directory."""
+def places(ticket=None):
+    """Return the record file, the directory for run output, and the Git directory.
+
+    `ticket` names the ticket when the caller knows it without the link (`next` before `./ticket.sh start`).
+    """
     git_dir = Path(git("rev-parse", "--absolute-git-dir"))
     private = git_dir / "pdh-workers"
-    ticket = active_ticket()
+    ticket = ticket or active_ticket()
     if ticket is None:
         return private / RECORD, private, git_dir
     runs = ROOT / ticket / "tmp" / "workers"
@@ -200,17 +211,35 @@ def write_record(path, record):
 
 
 class Locked:
-    """Serialize record updates. The lock file lives in the Git directory so it never dirties the tree."""
+    """Serialize record updates. The lock file lives where it never dirties the tree.
 
-    def __init__(self, git_dir):
+    For a ticket's record that is the ticket's ignored tmp/: a sandbox that confines writes to the
+    worktree (Codex's default) does not let a linked worktree write into the Git directory.
+    """
+
+    def __init__(self, git_dir, record_path=None):
         self.path = git_dir / "pdh-workers.lock"
+        if record_path is not None and record_path.parent != git_dir / "pdh-workers":
+            scratch = record_path.parent / "tmp"
+            if git("check-ignore", "-q", "--", str(scratch / "probe"), check=False) is not None:
+                self.path = scratch / "pdh-workers.lock"
 
     def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.handle = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         fcntl.flock(self.handle, fcntl.LOCK_EX)
 
     def __exit__(self, *_):
         os.close(self.handle)
+
+
+def refused_write(error):
+    """What to tell the PM when the system refused a write, as a sandbox does; None for any other error."""
+    if not isinstance(error, PermissionError) and getattr(error, "errno", None) != 30:  # 30 is EROFS
+        return None
+    place = display(Path(error.filename)) if error.filename else "（場所は分からない）"
+    return (f"{place} に書けない（{error.strerror}）。sandbox がこの場所への書き込みを止めているなら、その場所への書き込みを許可して"
+            "実行し直す。チケットの worker の記録・出力・lock は、チケットのディレクトリ（workers.json と tmp/）に置く")
 
 
 def timestamp(seconds=None):
@@ -225,69 +254,240 @@ def release():
         return None
 
 
+def out_of_order(role, ticket):
+    """Why the flow does not allow this start yet, or None. Only an implementation has a precondition."""
+    if role != "implement":
+        return None
+    sys.dont_write_bytecode = True
+    import pdh
+    import pdh_status
+    try:
+        if ticket is None:
+            located = pdh_status.locate(None)
+            if located.elsewhere:
+                return f"{located.work} は worktree {located.elsewhere} で start されている。実装はその worktree で起こす"
+            ticket = located.work
+        if ticket is None:
+            return "作業中のチケットを1つに決められない。実装は、人の返事つきの `初回合意` があるチケットで起こす"
+        head = pdh.git("rev-parse", "HEAD").decode().strip()
+        state, _ = pdh_status.initial_agreement(ticket, head, pdh_status.progress_lines(ticket, head))
+    except (pdh.GateError, pdh_status.Failed, OSError, ValueError) as error:
+        return f"初回合意の記録を読めなかった: {' '.join(str(error).split())}"
+    if state == "answered" and pdh_status.not_started(ticket):
+        name = ticket.rsplit("/", 1)[-1]
+        return (f"{ticket} は start されていない。./ticket.sh start {name} で worktree に移り、そこで実装を起こす")
+    if state != "answered":
+        return (f"{ticket}/progress.md に、人の返事つきの `{pdh_status.INITIAL}` が commit されていない。"
+                "人間（依頼者）に AC を見せて返事を受け、記録してから実装を起こす")
+    return None
+
+
+def from_worker():
+    """Why a worker is not started from inside a worker: the PM starts them, and answers for what they return."""
+    return (f"worker（{WORKER_MARK}={os.environ.get(WORKER_MARK)}）の中からは worker を起こさない。"
+            "起こしてほしい仕事があれば、結果に書いて依頼者に返す")
+
+
+def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None):
+    """Start one worker and record it. Returns what was started; raises WorkerError when nothing was.
+
+    `body` is the request as bytes and `request` the path shown in the record. `extra` adds fields to
+    the record (`next` notes which reading this is and which commit its diff starts from).
+    """
+    if not body.strip():
+        raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {request}")
+    if os.environ.get(WORKER_MARK) and not dry_run:
+        raise WorkerError(EX_NOPERM, from_worker())
+    if name and not NAME.fullmatch(name):
+        raise WorkerError(EX_CONFIG, "--name は英数字で始まり、英数字と . _ - だけを使う")
+    config = load_config()
+    decision = decide(role, config, pm_engine, os.environ)
+    commit = git("rev-parse", "--verify", "HEAD^{commit}", check=False)
+    if commit is None:
+        raise WorkerError(EX_CONFIG, "対象の commit が無い。worker を起こす前に commit を作る")
+    summary = (f"role={role} engine={decision['engine']} model={decision['model'] or 'default'} "
+               f"effort={decision['effort']} pm_engine={decision['pm_engine'] or '-'} commit={commit}")
+    if decision["pm_source"]:
+        summary += f" pm_engine_source={decision['pm_source'].replace(' ', '_')}"
+    started = {"name": None, "summary": summary, "command": command(decision, Path("<出力ディレクトリ>")),
+               "commit": commit, "engine": decision["engine"]}
+    if dry_run:
+        return started
+    if shutil.which(decision["engine"]) is None:
+        raise WorkerError(EX_UNAVAILABLE, (
+            f"{decision['engine']} の CLI が PATH に無い。CLI を入れるか、{CONFIG} の "
+            f"workers.{role}.engine で別の engine を指定する"))
+    reason = out_of_order(role, ticket)
+    if reason and config.get("order_check", ORDER_CHECKS[0]) == "refuse":
+        raise WorkerError(EX_NOPERM, f"順序を外した起動なので起こさない: {reason}。"
+                                     f"知らせるだけにするには {CONFIG} に \"order_check\": \"warn\" を書く")
+    if reason:
+        print(f"pdh worker: note: 順序を外した起動（{CONFIG} の order_check が warn なので起こす）: {reason}",
+              file=sys.stderr)
+    record_path, runs, git_dir = places(ticket)
+    with Locked(git_dir, record_path):
+        for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
+            for worker in read_record(path)["workers"]:
+                if isinstance(worker, dict) and worker.get("role") == role and observed(worker) == "RUNNING":
+                    raise WorkerError(EX_TEMPFAIL, (
+                        f"同じ役割（{role}）の worker {worker.get('name')} が走っているので、もう1つは起こさない。"
+                        f"次に実行する: {ENTRY} wait {worker.get('name')}"))
+        record = read_record(record_path)
+        names = {worker.get("name") for worker in record["workers"]}
+        # A record that was rolled back (a stash, a checkout) leaves its ignored output behind: skip those numbers too.
+        name = name or next(f"{role}-{number}" for number in itertools.count(1)
+                            if f"{role}-{number}" not in names and not (runs / f"{role}-{number}").exists())
+        run = runs / name
+        if name in names or run.exists():
+            raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
+        run.mkdir(parents=True)
+        prompt = run / "prompt.md"
+        prompt.write_bytes(f"{INSTRUCTIONS[role]}\n{CLOSING}\n\n".encode() + body)
+        # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
+        launched = subprocess.run(
+            ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
+            cwd=ROOT, capture_output=True, text=True, check=False, env={**os.environ, WORKER_MARK: name})
+        if launched.returncode:
+            raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
+        record["workers"].append({
+            "name": name, "role": role, "engine": decision["engine"], "model": decision["model"],
+            "effort": decision["effort"], "pm_engine": decision["pm_engine"], "commit": commit,
+            "request": request, "request_sha256": hashlib.sha256(body).hexdigest(),
+            "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
+            "dir": display(run), "pdh_release": release(), **(extra or {}),
+        })
+        write_record(record_path, record)
+    started.update(name=name, dir=display(run), record=display(record_path))
+    return started
+
+
 def start(args):
     request = Path(args.request)
     try:
         body = request.read_bytes()
     except OSError as error:
         raise WorkerError(EX_NOINPUT, f"依頼ファイルを読めない: {args.request}: {error.strerror}") from error
-    if not body.strip():
-        raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {args.request}")
-    if args.name and not NAME.fullmatch(args.name):
-        raise WorkerError(EX_CONFIG, "--name は英数字で始まり、英数字と . _ - だけを使う")
-    decision = decide(args.role, load_config(), args.pm_engine, os.environ)
-    commit = git("rev-parse", "--verify", "HEAD^{commit}", check=False)
-    if commit is None:
-        raise WorkerError(EX_CONFIG, "対象の commit が無い。worker を起こす前に commit を作る")
-    summary = (f"role={args.role} engine={decision['engine']} model={decision['model'] or 'default'} "
-               f"effort={decision['effort']} pm_engine={decision['pm_engine'] or '-'} commit={commit}")
-    if decision["pm_source"]:
-        summary += f" pm_engine_source={decision['pm_source'].replace(' ', '_')}"
+    located = locate(None)
+    if located.elsewhere:
+        return forward(located, ["start", args.role, str(request.resolve()),
+                                 *(["--name", args.name] if args.name else []),
+                                 *(["--pm-engine", args.pm_engine] if args.pm_engine else []),
+                                 *(["--dry-run"] if args.dry_run else [])])
+    started = launch(args.role, body, display(request.resolve()), name=args.name, pm_engine=args.pm_engine,
+                     dry_run=args.dry_run)
     if args.dry_run:
-        print(f"DRY-RUN {summary}")
-        print("起動するコマンド: " + shlex.join(command(decision, Path("<出力ディレクトリ>"))))
+        print(f"DRY-RUN {started['summary']}")
+        print("起動するコマンド: " + shlex.join(started["command"]))
         return 0
-    if shutil.which(decision["engine"]) is None:
-        raise WorkerError(EX_UNAVAILABLE, (
-            f"{decision['engine']} の CLI が PATH に無い。CLI を入れるか、{CONFIG} の "
-            f"workers.{args.role}.engine で別の engine を指定する"))
-    record_path, runs, git_dir = places()
-    with Locked(git_dir):
-        record = read_record(record_path)
-        names = {worker.get("name") for worker in record["workers"]}
-        name = args.name or next(f"{args.role}-{number}" for number in range(1, len(names) + 2)
-                                 if f"{args.role}-{number}" not in names)
-        run = runs / name
-        if name in names or run.exists():
-            raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
-        run.mkdir(parents=True)
-        prompt = run / "prompt.md"
-        prompt.write_bytes(f"{INSTRUCTIONS[args.role]}\n{CLOSING}\n\n".encode() + body)
-        launched = subprocess.run(
-            ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
-            cwd=ROOT, capture_output=True, text=True, check=False)
-        if launched.returncode:
-            raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
-        record["workers"].append({
-            "name": name, "role": args.role, "engine": decision["engine"], "model": decision["model"],
-            "effort": decision["effort"], "pm_engine": decision["pm_engine"], "commit": commit,
-            "request": display(request.resolve()), "request_sha256": hashlib.sha256(body).hexdigest(),
-            "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
-            "dir": display(run), "pdh_release": release(),
-        })
-        write_record(record_path, record)
-    print(f"STARTED name={name} {summary} dir={display(run)} record={display(record_path)}")
-    print(f"次に実行する: {ENTRY} wait {name}（RUNNING が返る間は同じコマンドを呼び直す）")
+    print(f"STARTED name={started['name']} {started['summary']} dir={started['dir']} record={started['record']}")
+    print(f"次に実行する: {ENTRY} wait {started['name']}（RUNNING が返る間は同じコマンドを呼び直す）")
     return 0
 
 
-def find(name):
-    record_path, _, git_dir = places()
-    for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
+def locate(ticket_dir):
+    """Which ticket a call is about, decided the way `status` decides it."""
+    sys.dont_write_bytecode = True
+    import pdh_status
+    try:
+        return pdh_status.locate(ticket_dir)
+    except pdh_status.Failed as failed:
+        raise WorkerError(EX_CONFIG, failed.detail) from None
+
+
+def forward(located, arguments):
+    """Run the same call in the worktree that holds the started ticket, as `status` and `next` do."""
+    import pdh_status
+    try:
+        return pdh_status.elsewhere(located, "worker", arguments)
+    except pdh_status.Failed as failed:
+        raise WorkerError(EX_CONFIG, failed.detail) from None
+
+
+def find(name, located):
+    paths = records(located.work)
+    for path in paths:
         for worker in read_record(path)["workers"]:
-            if worker.get("name") == name:
-                return path, worker, git_dir
-    raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: {display(record_path)}）")
+            if isinstance(worker, dict) and worker.get("name") == name:
+                return path, worker, places(located.work)[2]
+    hint = ""
+    if located.work is None and located.candidates:
+        hint = ("。チケットで起こした worker は --ticket-dir <チケット> を付けて探す（候補: "
+                + ", ".join(candidate.split()[0] for candidate in located.candidates) + "）")
+    raise WorkerError(EX_NOINPUT, f"worker {name} の記録が無い（探した場所: "
+                                  + ", ".join(display(path) for path in paths) + "）" + hint)
+
+
+def run_directory(worker):
+    return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+
+
+CAUSES = (
+    (re.compile(r"failed to initialize in-process app-server client"),
+     "Codex の app-server を起こせない。PM を起こす側で、~/.codex への書き込みを許す（worktree の外へ書けない sandbox の中から codex を起こすと、ここで止まる）"),
+    (re.compile(r"Not logged in|Please run /login|authentication_failed|401 Unauthorized"),
+     "認証できていない。PM を起こす側で、worker の CLI がログインの情報（keychain、~/.claude、~/.codex）と通信に届くようにする"),
+    (re.compile(r"Operation not permitted"),
+     "書き込みか通信を断られた（Operation not permitted）。PM を起こす側の sandbox で、ネットワーク、~/.codex、元の checkout の .git への書き込みを許す"),
+)
+
+
+def cause_of(run):
+    """Why a worker ended with a failure, when its last output shows one of the known ways; else None."""
+    try:
+        shown = "".join(text(run / name)[-4000:] for name in ("stderr.txt", "stdout.txt"))
+    except OSError:
+        return None
+    return next((cause for pattern, cause in CAUSES if pattern.search(shown)), None)
+
+
+def observed(worker):
+    """Say where a recorded worker stands without waiting for it. Reads only; `status` uses this.
+
+    RECEIVED: `wait` has recorded how it ended, or has reported it LOST.
+    UNRECEIVED: it ended and no `wait` has recorded that yet.
+    RUNNING: its supervisor is alive.  LOST: it is gone without leaving an exit code.
+    UNKNOWN: the record or its output directory cannot be read, so `wait` could not settle it either.
+    """
+    try:
+        if worker.get("exit_code") is not None:
+            return "RECEIVED"
+        run = run_directory(worker)
+        if not run.is_dir():
+            return "RECEIVED" if worker.get("state") == "LOST" else "UNKNOWN"
+    except (AttributeError, KeyError, TypeError, OSError):
+        return "UNKNOWN"
+    # A worker reported LOST may have left its exit code after all (a wait inside a sandbox could not see it running).
+    if (run / "rc.txt").exists() or (run / "rc").exists():
+        return "UNRECEIVED"
+    if worker.get("state") == "LOST":
+        # Reported lost while its supervisor is still there: it is running, and a second one is not to be started.
+        return "RUNNING" if supervised(run) else "RECEIVED"
+    return "RUNNING" if supervised(run) else "LOST"
+
+
+def supervised(run):
+    """True unless the worker's supervisor is known to be gone.
+
+    A signal that is refused (EPERM) says the process is there: a sandbox refuses signals to the
+    processes of another session, and spawn-worker.sh reads that refusal as `alive=no`.
+    """
+    try:
+        os.kill(int((run / "pid.txt").read_text(encoding="utf-8").strip()), 0)
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def records(ticket=None):
+    """The record files a worker of one ticket can be in: the ticket's, then the private one.
+
+    Names are numbered per record file, so another ticket's record is never searched: its worker
+    of the same name is another worker. `ticket` is as for `places`.
+    """
+    record_path, _, git_dir = places(ticket)
+    return list(dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)))
 
 
 def text(path):
@@ -324,8 +524,12 @@ def claude_lines(run):
 
 
 def wait(args):
-    record_path, worker, git_dir = find(args.name)
-    run = Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+    located = locate(args.ticket_dir)
+    if located.elsewhere:
+        return forward(located, ["wait", args.name, "--seconds", str(args.seconds), "--lines", str(args.lines)])
+    record_path, worker, git_dir = find(args.name, located)
+    again = f"{ENTRY} wait {args.name}" + (f" --ticket-dir {located.work}" if args.ticket_dir else "")
+    run = run_directory(worker)
     if not run.is_dir():
         raise WorkerError(EX_NOINPUT, f"worker {args.name} の出力ディレクトリが無い: {worker['dir']}")
     waited = subprocess.run(["bash", str(SPAWN), "--wait", str(run), str(args.seconds)],
@@ -360,7 +564,7 @@ def wait(args):
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
         ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
-        with Locked(git_dir):
+        with Locked(git_dir, record_path):
             record = read_record(record_path)
             for entry in record["workers"]:
                 if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
@@ -368,20 +572,38 @@ def wait(args):
                     write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress
-        if "alive=no" in reported and not (run / "rc.txt").exists():
+        if "alive=no" in reported and not (run / "rc.txt").exists() and not supervised(run):
             # The supervisor is gone without leaving an exit code: it was killed outright or the machine restarted.
             state = "LOST"
             details.append(f"dir={display(run)}")
+            # Recorded so that `status` stops listing a worker whose loss the PM has been told about.
+            with Locked(git_dir, record_path):
+                record = read_record(record_path)
+                for entry in record["workers"]:
+                    if entry.get("name") == args.name and entry.get("state") != state:
+                        entry.update(state=state)
+                        write_record(record_path, record)
         else:
             state = "RESUMING" if (run / "resume.log").exists() else "RUNNING"
             details.append(f"waited={args.seconds}s")
     else:
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
     print(f"{state} {' '.join(details)}")
+    if state in ("FAILED", "EMPTY") and cause_of(run):
+        print(f"detail: {cause_of(run)}")
     if state in ("RUNNING", "RESUMING"):
-        print(f"まだ終わっていない。もう一度実行する: {ENTRY} wait {args.name}")
+        print(f"まだ終わっていない（終了コード 75 は失敗ではない）。同じコマンドをそのまま呼び直す: {again}")
+        print("終わると、この出力の1行目が DONE／FAILED などになり、結果の場所（result=）が出る。出力を捨てず、自分で待つ仕組みを作らない")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
+        if worker.get("role") == "implement" and worker.get("ticket"):
+            sys.dont_write_bytecode = True
+            import pdh
+            import pdh_status
+            notes = []
+            pdh_status.uncommitted_work(worker["ticket"], pdh.git("rev-parse", "HEAD").decode().strip(), notes)
+            for note in notes:
+                print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:
         print(line)
     tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []
@@ -405,6 +627,8 @@ def main(arguments):
     waiting.add_argument("name")
     waiting.add_argument("--seconds", type=int, default=150, help="終わるのを待つ秒数（既定 150）")
     waiting.add_argument("--lines", type=int, default=8, help="返す出力の行数（既定 8）")
+    waiting.add_argument("--ticket-dir", metavar="DIR",
+                         help="worker を起こしたチケット。既定は status と同じ決め方（current-ticket、無ければ1件だけの候補）")
     args = parser.parse_args(arguments)
     if args.command == "wait" and (args.seconds < 0 or args.lines < 0):
         parser.error("--seconds と --lines は 0 以上")
@@ -414,7 +638,7 @@ def main(arguments):
         print(f"pdh worker: {error}", file=sys.stderr)
         return error.code
     except OSError as error:
-        print(f"pdh worker: {error}", file=sys.stderr)
+        print(f"pdh worker: {refused_write(error) or error}", file=sys.stderr)
         return EX_UNAVAILABLE
 
 

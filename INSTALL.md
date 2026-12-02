@@ -26,7 +26,8 @@ git -C "$project" status --short
 | `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | [上流](https://github.com/masuidrive/ticket.sh)が公開しているものをそのまま置く。PDH は配布も改変もしない |
-| `.ticket-config.yaml`、`pdh-flow.md` | 製品ルートから使う入口。原本は配布元の `integration/` |
+| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
+| `.claude/settings.json`、`.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 | `.pdh-config.json` | 製品側で管理する設定（任意）。[worker の役割ごとの engine・model・effort](scripts/README.md#役割ごとの割り当てを変える) |
@@ -42,6 +43,72 @@ PDH の skill は `pdh` と `pdh-update` の2つである。インストーラ�
 製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
 
 配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意、独立検収の資料の送信（既定）、完了の承認で止まって Issue で人に聞く。
+
+## Stop hook
+
+インストーラーは `.claude/settings.json` と `.codex/hooks.json` の `hooks.Stop` に、`pdh/scripts/pdh-stop-hook.py` を呼ぶ項目を1つ足す。ファイルが無ければ作る。製品が入れている設定とほかの hook は残し、すでに項目があれば足さない。足すときは JSON 全体を元の字下げで書き直す。コメント入りなど JSON として読めないファイルには足せないので、導入を止めてパスを表示する。
+
+hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の3つの場合に終了を止めて `status` の出力を agent に渡す。
+
+- 次が agent の番である。同じ発言への返答で3回まで止める。
+- worker の終了待ちである。回数は数えず、待ち始めてから2時間まで止める。
+- 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）と、答え済みで agent にできることが無いとき（`asked: answered`。検収の key を人が用意しないと答えた場合）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
+
+このほかに、`pdh.py next` が返した `<report>`（ステップが変わったことの報告）が会話に無いまま返答を終えようとしたら、誰の番でも1回だけ止めて、その本文を渡す。上の回数とは別に数え、そのあとの停止でも上の3つの判定は働く。報告は `status` を実行した checkout（start 済みのチケットならその worktree）の記録から読む。
+
+次のどれかなら何もしない。
+
+- この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。記録が無いか読めないときは、実行したものとして扱う。
+- 最後の返答に閉じていない `<request>` があり、その番号がチケットの記録に開いている依頼としてある。`id` があり、`</request>` で閉じてあり、中身が空でないものだけを数える。バッククォートで囲んだコードの中のものは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットがその checkout に無いときは、返答の `<request>` だけで通す。
+- 調べるチケットが無いか、閉じていないチケットが2件以上あって1つに決められない。2件以上のときも、この会話が実行した PDH のコマンドにチケットの名前が1つだけあれば、そのチケットを調べる。
+- subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
+- 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
+- hook か `status` が失敗した、または 20 秒で終わらなかった。
+
+「同じ発言への返答」は、入力の `stop_hook_active` が真であるか、前に止めてから10分以内であることで判定する。
+
+エンジンごとの違いは次のとおり。
+
+- Claude Code は、フォルダを信頼した会話と `claude -p` で hook を実行する。
+- Codex CLI は、利用者が `/hooks` で内容を確かめて信頼するまで hook を実行しない。項目の中身が変わったときも、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。導入と更新のあとに `/hooks` を開いて確かめる。
+
+外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。Codex CLI では、信頼しないままにしても実行されない。
+
+## `CLAUDE.md` と `AGENTS.md`
+
+インストーラーは製品の `CLAUDE.md` と `AGENTS.md` に何も足さない。agent は `pdh` スキルの説明文を読んでスキルを呼ぶ。
+
+以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。この3つしか入っていなかった `CLAUDE.md` と `AGENTS.md` は、ファイルごと消す。
+
+- 製品のルートの `pdh-flow.md`
+- `CLAUDE.md` の取り込みの行（`@pdh-flow.md`）
+- `AGENTS.md` に埋め込んだ同じ文。`<!-- pdh-workflow -->` と `<!-- /pdh-workflow -->` の印で囲んである
+
+製品が書き換えていたものは消さずに残し、次のように表示する。
+
+- `pdh-flow.md` を書き換えていた場合、`retain	pdh-flow.md` を1度表示する。ファイルと取り込みの行は製品のものとして残り、以後のインストーラーは触らない。
+- 印の中の文を書き換えていた場合、更新のたびに `note	AGENTS.md: …` を表示する。PDH はこの部分を読まない。要らなければ印ごと消す。
+
+stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。
+
+## start の直後に表示する状態
+
+`.ticket-config.yaml` に `post_start_command` が無ければ、インストーラーは次の行を足す。
+
+```yaml
+post_start_command: "python3 pdh/scripts/pdh.py status || true"
+```
+
+`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `初回合意` が無いまま start すると、次のように出る。
+
+```text
+pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human next=ask-human
+missing: 初回合意の記録が無い（AC への人間の返事）
+```
+
+あとに `next:`・`asked:`・`needs:`・`note:` の行が続く。これは知らせるだけで、start は止めない。`ticket.sh` は worktree を作った後にこの行を実行し、失敗しても start を続ける。`|| true` を付けているのは、人間の番（終了コード 10）のときに `ticket.sh` が準備の失敗として警告しないようにするためである。既にある worktree に戻る start と、`--no-worktree`・`--no-post-start` を付けた start では実行されない。
+
+製品が `post_start_command` を書いている場合、インストーラーは書き換えず、更新のたびに `note	.ticket-config.yaml keeps the project's post_start_command; …` を表示する。状態を表示するには、製品の行の末尾に `; python3 pdh/scripts/pdh.py status || true` を足す。表示しないままにするには、`post_start_command: ""` と書く。空の値には note も出ない。
 
 ## 既知の移行手順
 

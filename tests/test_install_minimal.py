@@ -13,6 +13,11 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 FORMER_RELEASE = "cc95056cc1cd59958fbbcf1125e3c9d1eb21161e"
+# The last release that placed pdh-flow.md in the project and pointed CLAUDE.md and AGENTS.md at it.
+ENTRY_RELEASE = "3554f6a33b818ae41510bdbc9f772f2400936ab9"
+STATUS_AFTER_START = 'post_start_command: "python3 pdh/scripts/pdh.py status || true"'
+NOTE_AFTER_START = ("note\t.ticket-config.yaml keeps the project's post_start_command; to show the PDH step "
+                    "after ./ticket.sh start, append: ; python3 pdh/scripts/pdh.py status || true\n")
 CONFIG = """default_branch: "trunk"
 branch_prefix: "features/"
 repository: "product-remote"
@@ -113,11 +118,15 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(result.returncode, expect, result.stdout + result.stderr)
         return result
 
-    def install_former(self, *, real_agents=False):
+    def install_former(self, *, real_agents=False, revision=FORMER_RELEASE):
         former = self.work / "former-release"
         former.mkdir()
-        archive = subprocess.check_output(["git", "-C", str(ROOT), "archive", FORMER_RELEASE])
+        archive = subprocess.check_output(["git", "-C", str(ROOT), "archive", revision])
         subprocess.run(["tar", "-xf", "-"], cwd=former, input=archive, check=True)
+        if revision != FORMER_RELEASE:
+            # Later installers read their files from the release's own commit.
+            self.init_repo(former)
+            self.commit(former, "the former release")
         if real_agents:
             (self.project / ".agents/skills/pdh").mkdir(parents=True)
         subprocess.run([sys.executable, str(former / "install.py"), "--target", str(self.project)],
@@ -169,7 +178,128 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(os.access(self.project / "ticket.sh", os.X_OK))
         self.assertEqual((self.project / "tickets/README.md").read_text(), "Product-specific ticket notes.\n")
         self.assertEqual((self.project / "scripts/checks/product.sh").read_text(), "local check\n")
+        for name in (".claude/settings.json", ".codex/hooks.json"):
+            self.assertIn(f"create\t{name}", checked.stdout)
+            (handler,), = [group["hooks"] for group in json.loads((self.project / name).read_text())["hooks"]["Stop"]]
+            self.assertIn("pdh/scripts/pdh-stop-hook.py", handler["command"])
+        self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def test_fresh_install_leaves_the_projects_instructions_alone(self):
+        own = {"CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": "\nUse our test server.\n"}
+        for name, text in own.items():
+            self.write(self.project / name, text)
+        self.commit(self.project, "product instructions")
+        installed = self.install().stdout
+        for name, text in own.items():
+            self.assertNotIn(name, installed)
+            self.assertEqual((self.project / name).read_text(), text)
+        self.assertFalse((self.project / "pdh-flow.md").exists())
+        self.assertFalse((self.project / "pdh/integration/pdh-flow.md").exists())
+        self.assertNotIn("pdh-flow.md", (self.project / ".pdh-install.lock").read_text())
+        self.assertIn(STATUS_AFTER_START + "\n", (self.project / ".ticket-config.yaml").read_text())
+        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def test_update_takes_the_former_entry_out_and_keeps_the_projects_text(self):
+        own = {"CLAUDE.md": "Use our disposable test database.\n", "AGENTS.md": "Use our test server.\n"}
+        for name, text in own.items():
+            self.write(self.project / name, text)
+        self.commit(self.project, "product instructions")
+        self.install_former(revision=ENTRY_RELEASE)
+        self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n" + own["CLAUDE.md"])
+        self.assertTrue((self.project / "AGENTS.md").read_text().startswith("<!-- pdh-workflow -->\n"))
+        updated = self.install().stdout
+        for name, text in own.items():
+            self.assertIn(f"update\t{name}\n", updated)
+            self.assertEqual((self.project / name).read_text(), text)
+        self.assertIn("delete\tpdh-flow.md\n", updated)
+        self.assertFalse((self.project / "pdh-flow.md").exists())
+        self.assertNotIn("note\t", updated)
+        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def test_update_deletes_instruction_files_that_held_only_the_former_entry(self):
+        self.install_former(revision=ENTRY_RELEASE)
+        self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n")
+        updated = self.install().stdout
+        for name in ("CLAUDE.md", "AGENTS.md", "pdh-flow.md"):
+            self.assertIn(f"delete\t{name}\n", updated)
+            self.assertFalse((self.project / name).exists())
+        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def test_update_keeps_a_former_entry_the_project_rewrote(self):
+        self.write(self.project / "AGENTS.md", "Use our test server.\n")
+        self.commit(self.project, "product instructions")
+        self.install_former(revision=ENTRY_RELEASE)
+        entry = (self.project / "pdh-flow.md").read_text().replace("# 新しいチケットを開くとき", "# Our own heading")
+        self.write(self.project / "pdh-flow.md", entry)
+        agents = (self.project / "AGENTS.md").read_text().replace("# 新しいチケットを開くとき", "# Our own heading")
+        self.write(self.project / "AGENTS.md", agents)
+        self.commit(self.project, "rewrite the entry")
+        updated = self.install().stdout
+        self.assertIn("retain\tpdh-flow.md\n", updated)
+        note = ("note\tAGENTS.md: the block between the pdh-workflow markers differs from every "
+                "released text and stays; PDH no longer reads it\n")
+        self.assertIn(note, updated)
+        self.assertEqual((self.project / "pdh-flow.md").read_text(), entry)
+        self.assertEqual((self.project / "AGENTS.md").read_text(), agents)
+        # The import stays with the file it reads.
+        self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n")
+        self.assertEqual(self.install().stdout, "PDH already up to date\n" + note)
+
+    def test_start_before_the_agreement_says_that_the_person_has_not_answered(self):
+        self.install()
+        self.commit(self.project, "install")
+        name = "261201-093000-issue-7"
+        self.assertEqual(self.ticket("new", "issue-7", "--created-at", "261201-093000").returncode, 0)
+        ticket = self.project / "tickets" / name
+        criterion = "利用者が一覧で結果を見られる"
+        self.write(ticket / "scope.md", f"## 独立検収\n\n- {criterion}\n")
+        self.write(ticket / "progress.md", f"- AC確認 | {criterion} | 一覧の画面 | 表示できる\n"
+                                           "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+        self.commit(self.project, "propose the scope")
+        started = self.ticket("start", name)
+        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
+        self.assertIn(f"pdh-status: ticket={name} step=PDH-agree-scope waiting=human next=ask-human\n", started.stdout)
+        self.assertIn("初回合意の記録が無い", started.stdout)
+        self.assertLess(started.stdout.index("pdh-status:"), started.stdout.index("Active ticket paths:"))
+        # The status ends with 10 here. That is not shown as a failed start.
+        self.assertNotIn("post_start_command failed", started.stderr)
+
+    def test_post_start_command_of_the_project_is_never_rewritten(self):
+        for own, note in (('post_start_command: "npm ci"', NOTE_AFTER_START), ('post_start_command: ""', "")):
+            with self.subTest(own=own):
+                self.write(self.project / ".ticket-config.yaml", f'default_branch: "trunk"\n{own}\n')
+                self.commit(self.project, "product preparation")
+                self.assertTrue(self.install().stdout.endswith(note or "\n"))
+                configuration = (self.project / ".ticket-config.yaml").read_text()
+                self.assertIn(own + "\n", configuration)
+                self.assertNotIn("pdh.py status", configuration)
+                self.commit(self.project, "install")
+                self.assertEqual(self.install().stdout, "PDH already up to date\n" + note)
+
+    def test_stop_hook_joins_committed_engine_settings_and_waits_for_uncommitted_ones(self):
+        own = {"hooks": [{"type": "command", "command": "bash scripts/notify.sh"}]}
+        settings = self.project / ".claude/settings.json"
+        self.write(settings, json.dumps({"model": "sonnet", "hooks": {"Stop": [own]}}, indent=2) + "\n")
+        before = settings.read_text()
+        self.assertIn(".claude/settings.json: commit existing changes", self.install(expect=1).stderr)
+        self.assertEqual(settings.read_text(), before)
+        self.assertFalse((self.project / ".codex/hooks.json").exists())
+        self.commit(self.project, "product hook")
+        self.assertIn("update\t.claude/settings.json", self.install().stdout)
+        updated = json.loads(settings.read_text())
+        self.assertEqual(updated["model"], "sonnet")
+        self.assertEqual(updated["hooks"]["Stop"][0], own)
+        self.assertEqual(len(updated["hooks"]["Stop"]), 2)
+        self.commit(self.project, "install")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        # The registered command runs the installed hook from anywhere in the product.
+        command = updated["hooks"]["Stop"][1]["hooks"][0]["command"]
+        self.write(self.project / "pdh/scripts/pdh.py",
+                   "print('pdh-status: ticket=t step=PDH-implement waiting=agent')\n")
+        result = subprocess.run(command, shell=True, cwd=self.project / "tickets", capture_output=True, text=True,
+                                input='{"stop_hook_active": false}', env={**os.environ, "TMPDIR": str(self.work)})
+        self.assertEqual(json.loads(result.stdout)["decision"], "block", result.stderr)
 
     def test_worker_configuration_survives_install_and_update(self):
         config = '{"workers": {"implement": {"engine": "pm", "effort": "high"}}}\n'
@@ -264,7 +394,9 @@ worktree_copy_files:
         self.assertFalse((self.project / "scripts/check-pdh-ticket.sh").exists())
         self.assertFalse((self.project / ".pdh-lock").exists())
         self.assertIn("pdh-ticket-ready.sh", (self.project / ".ticket-config.yaml").read_text())
-        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+        # The project's own preparation stays as written, and the installer says how to add the status.
+        self.assertIn('post_start_command: "printf preparing"', (self.project / ".ticket-config.yaml").read_text())
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n" + NOTE_AFTER_START)
 
     def test_migration_with_installed_bot_keeps_records_and_one_configuration(self):
         name = self.legacy(bot=True)

@@ -17,7 +17,7 @@ uses_acceptance() {
     if git show "HEAD:$ticket/scope.md" 2>/dev/null | grep -qx '## 独立検収'; then
         return 0
     fi
-    agreed=$(git show "HEAD:$ticket/progress.md" 2>/dev/null | sed -n 's/^- 初回合意 | \([^ ]*\).*/\1/p')
+    agreed=$(awk -F '\t' -v ticket="$ticket" '$1 == ticket { print $2 }' <<< "$agreements")
     if [[ $agreed =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] && has_judge "$agreed"; then
         return 0
     fi
@@ -25,9 +25,16 @@ uses_acceptance() {
     [[ -n $created ]] && has_judge "$created"
 }
 
-status=0
+tickets=()
 while IFS= read -r -d '' file; do
-    ticket=${file%/ticket.md}
+    tickets+=("${file%/ticket.md}")
+done < <(git ls-files -z -- 'tickets/done/*/ticket.md')
+(( ${#tickets[@]} )) || exit 0
+# pdh.py reads the 初回合意 lines of every finished ticket in one run, as `<ticket>\t<commit>`,
+# so that this check and the gate cannot disagree on the form of the line.
+agreements=$(python3 -B pdh/scripts/pdh.py agreement "${tickets[@]}")
+status=0
+for ticket in "${tickets[@]}"; do
     [[ ${ticket##*/} != *-CANCELED-* ]] || continue
     uses_acceptance "$ticket" || continue
     for record in suite-pass decision.json; do
@@ -36,5 +43,5 @@ while IFS= read -r -d '' file; do
             status=1
         fi
     done
-done < <(git ls-files -z -- 'tickets/done/*/ticket.md')
+done
 exit "$status"

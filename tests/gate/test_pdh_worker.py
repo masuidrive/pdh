@@ -21,6 +21,7 @@ SESSION = "11111111-1111-1111-1111-111111111111"
 REQUEST = "一覧の並び順を直す。\n"
 CLAUDE = r"""#!/usr/bin/env bash
 printf '%s\0' "$@" > "$FAKE_DIR/claude.argv"
+printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/claude.worker"
 pwd > "$FAKE_DIR/claude.cwd"
 cat > "$FAKE_DIR/claude.stdin"
 case "${FAKE_MODE:-ok}" in
@@ -39,6 +40,7 @@ esac
 CODEX = r"""#!/usr/bin/env bash
 n=$(( $(cat "$FAKE_DIR/codex.count" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$FAKE_DIR/codex.count"
+printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/codex.worker"
 printf '%s\0' "$@" > "$FAKE_DIR/codex.argv.$n"
 pwd > "$FAKE_DIR/codex.cwd"
 cat > "$FAKE_DIR/codex.stdin.$n"
@@ -74,7 +76,7 @@ class WorkerTest(unittest.TestCase):
         self.fake = self.repo.parent / "fake"
         (self.repo / "pdh/scripts").mkdir(parents=True)
         (self.fake / "bin").mkdir(parents=True)
-        for name in ("pdh.py", "pdh_worker.py", "spawn-worker.sh"):
+        for name in ("pdh.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
             shutil.copyfile(SCRIPTS / name, self.repo / "pdh/scripts" / name)
         for name, body in (("claude", CLAUDE), ("codex", CODEX)):
             (self.fake / "bin" / name).write_text(body, encoding="utf-8")
@@ -84,6 +86,8 @@ class WorkerTest(unittest.TestCase):
         self.git("config", "user.email", "pdh@example.invalid")
         self.git("config", "commit.gpgsign", "false")
         self.write("request.md", REQUEST)
+        # These tests start workers outside the flow of a ticket; the order of the flow has its own test.
+        self.write(".pdh-config.json", '{"order_check": "warn"}\n')
         self.head = self.commit("Product")
         self.started = []
         self.addCleanup(self.stop_workers)
@@ -126,6 +130,13 @@ class WorkerTest(unittest.TestCase):
         workers = json.loads((self.repo / path).read_text(encoding="utf-8"))["workers"]
         return next(worker for worker in workers if worker["name"] == name)
 
+    def observed(self, name):
+        """What `pdh.py status` reads for this worker, asked in the product so that paths resolve there."""
+        code = ("import json, sys; sys.path.insert(0, 'pdh/scripts'); import pdh_worker; "
+                "print(pdh_worker.observed(json.loads(sys.argv[1])))")
+        return subprocess.run([sys.executable, "-B", "-c", code, json.dumps(self.record(name))], cwd=self.repo,
+                              capture_output=True, text=True, check=True).stdout.strip()
+
     def run_dir(self, name):
         for path in (".git/pdh-workers/workers.json", f"{TICKET}/workers.json"):
             if (self.repo / path).exists():
@@ -166,7 +177,7 @@ class WorkerTest(unittest.TestCase):
                 self.assertIn(f" pm_engine={pm} ", shown)
         efforts = {role: self.worker("start", role, "request.md", "--dry-run").stdout.split("effort=")[1].split()[0]
                    for role in ("implement", "review", "ac-read", "alternatives")}
-        self.assertEqual(efforts, {"implement": "medium", "review": "xhigh", "ac-read": "high", "alternatives": "medium"})
+        self.assertEqual(efforts, {"implement": "medium", "review": "high", "ac-read": "high", "alternatives": "medium"})
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
 
     def test_product_configuration_changes_engine_model_and_effort_per_role(self):
@@ -178,8 +189,8 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("--effort high --model opus", shown)
         # A role pinned to one engine starts without knowing the PM's engine.
         shown = self.worker("start", "review", "request.md", "--dry-run", pm=None).stdout
-        self.assertIn("engine=codex model=gpt-5.2-codex effort=xhigh pm_engine=- ", shown)
-        self.assertIn("""-c 'model_reasoning_effort="xhigh"' -m gpt-5.2-codex""", shown)
+        self.assertIn("engine=codex model=gpt-5.2-codex effort=high pm_engine=- ", shown)
+        self.assertIn("""-c 'model_reasoning_effort="high"' -m gpt-5.2-codex""", shown)
         self.assertIn("engine=codex", self.worker("start", "ac-read", "request.md", "--dry-run", pm="codex").stdout)
 
     def test_pm_engine_is_stated_before_it_is_read_from_the_environment(self):
@@ -215,6 +226,8 @@ class WorkerTest(unittest.TestCase):
             "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="medium"',
             "-o", str(run / "result.md"), "-"])
         self.assertEqual((self.fake / "codex.cwd").read_text().strip(), str(self.repo))
+        # The product's Stop hook reads this mark and lets the worker end.
+        self.assertEqual((self.fake / "codex.worker").read_text(), name)
         prompt = (self.fake / "codex.stdin.1").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
         self.assertIn("pdh/skills/pdh/references/implementation.md", prompt)
@@ -237,8 +250,9 @@ class WorkerTest(unittest.TestCase):
         name = self.start("review")
         self.finish(name)
         self.assertEqual(self.argv("claude.argv"), [
-            "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "xhigh"])
+            "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "high"])
         self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
+        self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
         self.assertIn("会話を引き継いでいない読み手", prompt)
@@ -273,23 +287,36 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("worker wait review-1", shown[1])
         self.assertEqual(shown[-1], "作業中の一言")
         self.assertEqual(self.record(running)["exit_code"], None)
+        self.assertEqual(self.observed(running), "RUNNING")
         os.kill(int((self.run_dir(running) / "pid.txt").read_text().strip()), signal.SIGTERM)
         self.finish(running)
+        self.assertEqual(self.observed(running), "UNRECEIVED")
         shown = self.worker("wait", running, "--seconds", "0", code=3).stdout.splitlines()
         self.assertEqual(shown[0], "KILLED name=review-1 rc=143 engine=claude signal=15 diag=.git/pdh-workers/review-1/diag.txt")
         self.assertIn("signal=TERM", (self.run_dir(running) / "diag.txt").read_text())
         self.assertEqual((self.record(running)["state"], self.record(running)["exit_code"]), ("KILLED", 143))
+        self.assertEqual(self.observed(running), "RECEIVED")
 
         lost = self.start("implement", mode="sleep")
         self.until(self.run_dir(lost) / "child-pid.txt")
         for file in ("pid.txt", "child-pid.txt"):
             os.kill(int((self.run_dir(lost) / file).read_text().strip()), signal.SIGKILL)
         deadline = time.monotonic() + 10
-        while self.worker("wait", lost, "--seconds", "0", code=None).returncode == 75:
+        while self.observed(lost) == "RUNNING":
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.1)
+        self.assertEqual(self.observed(lost), "LOST")
         shown = self.worker("wait", lost, "--seconds", "0", code=5).stdout.splitlines()
         self.assertEqual(shown[0], "LOST name=implement-1 engine=codex dir=.git/pdh-workers/implement-1")
+        # Once `wait` has told the PM, the loss is on record and `status` stops listing the worker.
+        self.assertEqual((self.record(lost)["state"], self.record(lost)["exit_code"]), ("LOST", None))
+        self.assertEqual(self.observed(lost), "RECEIVED")
+        # A record that says nothing of the end, whose output is gone: `wait` could not settle it either.
+        code = ("import json, sys; sys.path.insert(0, 'pdh/scripts'); import pdh_worker; "
+                "print(pdh_worker.observed({**json.loads(sys.argv[1]), 'exit_code': None, 'dir': 'absent'}))")
+        unknown = subprocess.run([sys.executable, "-B", "-c", code, json.dumps(self.record(running))], cwd=self.repo,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(unknown, "UNKNOWN")
 
     def test_codex_at_capacity_is_resumed_in_the_same_session(self):
         name = self.start("implement", mode="capacity", extra={"PDH_CODEX_RESUME_DELAY_SECONDS": "3"})
@@ -327,6 +354,55 @@ class WorkerTest(unittest.TestCase):
         other = self.start("review")
         self.finish(other)
         self.assertEqual(self.record(other, f"{TICKET}/workers.json")["dir"], ".git/pdh-workers/review-1")
+
+    def test_implementation_is_not_started_before_the_human_agreed(self):
+        (self.repo / ".pdh-config.json").unlink()
+        self.commit("Refuse starts that are out of order, as by default")
+        refused = self.worker("start", "implement", "request.md", code=77)
+        self.assertIn("順序を外した起動なので起こさない", refused.stderr)
+        self.assertIn("作業中のチケットを1つに決められない", refused.stderr)
+        self.assertFalse((self.repo / ".git/pdh-workers").exists())
+        # A reader has no precondition.
+        self.finish(self.start("review"))
+        self.write(f"{TICKET}/ticket.md", "# Sample\n")
+        self.write(f"{TICKET}/scope.md", "- 利用者が結果を確認できる\n")
+        self.write("tickets/.gitignore", "*/tmp/\n")
+        os.symlink(TICKET, self.repo / "current-ticket")
+        self.write(".gitignore", "/current-ticket\n")
+        agreed = self.commit("Agree on the scope")
+        for line, reason in (("", "人の返事つきの"), (f"- 初回合意 | {agreed}\n", "人の返事つきの"),
+                             (f"- 初回合意 | {agreed} | \n", "人の返事つきの")):
+            with self.subTest(line=line):
+                self.write(f"{TICKET}/progress.md", line)
+                self.commit("Record no answer")
+                refused = self.worker("start", "implement", "request.md", code=77)
+                self.assertIn(reason, refused.stderr)
+                self.assertFalse((self.repo / TICKET / "workers.json").exists())
+        # The product can choose to be told only.
+        self.write(".pdh-config.json", '{"order_check": "warn"}\n')
+        told = self.worker("start", "implement", "request.md")
+        self.started.append("implement-1")
+        self.assertIn("note: 順序を外した起動", told.stderr)
+        self.finish("implement-1")
+        (self.repo / ".pdh-config.json").unlink()
+        self.write(f"{TICKET}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n")
+        self.commit("Record the answer")
+        self.assertEqual(self.start("implement"), "implement-2")
+        self.write(".pdh-config.json", '{"order_check": "ask"}\n')
+        self.assertIn("order_check は refuse / warn", self.worker("start", "review", "request.md", code=78).stderr)
+
+    def test_second_worker_of_a_running_role_is_not_started(self):
+        running = self.start("review", mode="sleep")
+        self.until(self.run_dir(running) / "child-pid.txt")
+        again = self.worker("start", "review", "request.md", code=75)
+        self.assertIn("同じ役割（review）の worker review-1 が走っているので、もう1つは起こさない", again.stderr)
+        self.assertIn("worker wait review-1", again.stderr)
+        self.assertEqual(len(json.loads((self.repo / ".git/pdh-workers/workers.json").read_text())["workers"]), 1)
+        # Another role is another piece of work.
+        self.finish(self.start("ac-read"))
+        os.kill(int((self.run_dir(running) / "pid.txt").read_text().strip()), signal.SIGTERM)
+        self.finish(running)
+        self.assertEqual(self.start("review"), "review-2")
 
     def test_requests_that_cannot_be_carried_out_stop_with_distinct_codes(self):
         self.assertIn("役割 'qa' は無い", self.worker("start", "qa", "request.md", code=78).stderr)
