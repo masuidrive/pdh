@@ -1573,6 +1573,29 @@ class NextTest(Fixture):
         self.assertIn("needs: 調べた記録に欠けは無い。", output)
         self.assertNotIn("すべてある", output)
 
+    def test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers(self):
+        # The full suite runs once, at the end: when it fails there, the work goes back without getting stuck.
+        self.build("suite", "approval")
+        self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=write-record",
+                     PDH_FIXTURE_SUITE="1")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "全体試験で落ちた所を直す。\n")
+        self.advance(WORKER, "step=PDH-check-readiness did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", request)
+        prompt = self.receive("implement-1")
+        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず", prompt)
+        self.write("app.txt", "fixed\n")
+        fixed = self.commit("Fix what the suite found")
+        # The changed product is read again before the suite runs on it.
+        self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず", self.receive("review-1"))
+        self.evidence((), fixed)
+        self.commit("Record the observations of the fix")
+        commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
+        output = self.advance(AGENT, f"step=PDH-check-readiness did=ran-test waiting=agent next={commit}")
+        self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} で pdh.py test を実行し、exit 0 で終わった", output)
+
     def test_requests_that_cannot_be_carried_out_name_the_reason(self):
         self.build("review", "suite", "approval")
         for arguments, environment, first in (
