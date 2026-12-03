@@ -4,7 +4,7 @@
 # agent の申告に頼らず、runner が行うこと:
 #   1. 人の返事を待って止まった Issue / PR に awaiting-reply を付け、run が始まったら外す
 #   2. 最終レポートに返事のしかたが無ければ足す
-#   3. 人の確認が要る 3 か所（完了条件の合意・独立検収への送信・close）で、確認に出した版が
+#   3. 人の確認が要る 2 か所（完了条件の合意・close）で、確認に出した版が
 #      run の開始前に push 済みだったかを git の記録から数える（gate）
 #   4. 止まった理由を host の通知 step へ渡す
 #   5. 導入検査（ラベル・Actions の PR 作成許可）
@@ -16,7 +16,7 @@
 #   pdh-hooks.sh progress <issue>                        # 進捗コメント用の完了条件の一覧を stdout へ
 #   pdh-hooks.sh gate <start-sha> <head-sha> <push|final> <issue>   # 違反を 1 行ずつ出し、あれば exit 1
 #   pdh-hooks.sh setup [owner/repo]                      # 導入検査だけ。要追加があれば exit 1
-# 依存: bash / git / awk / grep / sed / jq / gh。GITHUB_REPOSITORY を使う（setup は引数でも可）。
+# 依存: bash / git / awk / grep / sed / gh。GITHUB_REPOSITORY を使う（setup は引数でも可）。
 set -uo pipefail
 
 # 既存 PR への指定仕事（PR_INSTRUCTION）は、チケットの進行もラベルも変えない。
@@ -126,7 +126,7 @@ owned_at() {  # $1=rev  $2=ticket 名  $3=issue
   return 1
 }
 gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=issue
-  local start="$1" head="$2" phase="$3" issue="$4" path name suite had candidate found=0
+  local start="$1" head="$2" issue="$4" path name suite found=0
   if ! git cat-file -e "$start^{commit}" 2>/dev/null || ! git cat-file -e "$head^{commit}" 2>/dev/null; then
     log "gate: 比べる版を読めない（start=${start} head=${head}）。数えない"
     return 0
@@ -146,7 +146,7 @@ gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=i
     found=1
   done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/progress.md')
 
-  # 2. close: done へ移した版の全体試験と判定が、run の開始前に push されていたか。
+  # 2. close: done へ移した版の全体試験が、run の開始前に push されていたか。
   #    pr-merge は人の Merge が承認なので、done への移動を承認の前に PR へ載せる。ここでは数えない。
   if [ "$(git show "$head:.ticket-config.yaml" 2>/dev/null | close_mode)" != pr-merge ]; then
     while IFS= read -r path; do
@@ -154,37 +154,18 @@ gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=i
       name="${BASH_REMATCH[1]}"
       [[ "$name" != *-CANCELED-* ]] || continue
       owned_at "$head" "$name" "$issue" || continue
-      # scope.md が無いのは旧方式のチケット。新方式の検収の記録を持たないので数えない。
+      # scope.md が無いのは旧方式のチケット。全体試験の記録を持たないので数えない。
       git cat-file -e "$head:tickets/done/$name/scope.md" 2>/dev/null || continue
       suite=$(git show "$head:tickets/done/$name/suite-pass" 2>/dev/null | head -n 1)
-      if git cat-file -e "$start:tickets/$name/decision.json" 2>/dev/null &&
-         [[ "$suite" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] &&
+      if [[ "$suite" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] &&
          git merge-base --is-ancestor "$suite" "$start" 2>/dev/null; then
         continue
       fi
-      printf '%s\n' "close: $name を done へ移していますが、全体試験に通った版と独立検収の判定は、この run より前に push されていません。人はその版への完了承認を求められていません。"
+      printf '%s\n' "close: $name を done へ移していますが、全体試験に通った版は、この run より前に push されていません。人はその版への完了承認を求められていません。"
       found=1
     done < <(git diff --no-renames --diff-filter=A --name-only "$start" "$head" -- 'tickets/done/*/ticket.md')
   fi
 
-  # 3. 独立検収への送信: 送った版が run の開始前に push されていたか。
-  #    送った資料は取り消せないので push は止めず、最終レポートで知らせる。
-  if [ "$phase" = final ] && [ "${CODING_BOT_PDH_DECISION_SEND:-ask}" != auto ]; then
-    while IFS= read -r path; do
-      [[ "$path" =~ ^tickets/(done/)?([^/]+)/decision\.json$ ]] || continue
-      name="${BASH_REMATCH[2]}"
-      [[ "$name" != *-CANCELED-* ]] || continue
-      owned_at "$head" "$name" "$issue" || continue
-      had=$(ticket_file_at "$start" "$name" decision.json | jq 'length' 2>/dev/null)
-      [[ "$had" =~ ^[0-9]+$ ]] || had=0
-      while IFS= read -r candidate; do
-        [ -n "$candidate" ] || continue
-        git merge-base --is-ancestor "$candidate" "$start" 2>/dev/null && continue
-        printf '%s\n' "独立検収への送信: $name の検収資料を、この run の中で作った版（${candidate:0:12}）で送っています。送る資料を人が確かめる前でした（CODING_BOT_PDH_DECISION_SEND が auto ではありません）。"
-        found=1
-      done < <(git show "$head:$path" 2>/dev/null | jq -r --argjson n "$had" '.[$n:][] | .candidate' 2>/dev/null)
-    done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/decision.json')
-  fi
   return "$found"
 }
 
@@ -289,7 +270,7 @@ if [ "$TICKET_STATE" = done ]; then
 elif [ "$TICKET_STATE" = active ]; then
   if ! grep -q '^- 初回合意 | ' "$TICKET_DIR/progress.md" 2>/dev/null; then
     kind=ticket_gate
-  elif [ "$(jq -r '.[-1].result.verdict' "$TICKET_DIR/decision.json" 2>/dev/null)" = present ]; then
+  elif [ -s "$TICKET_DIR/suite-pass" ]; then
     kind=close_gate
   else
     kind=blocked

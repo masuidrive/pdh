@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 人の確認が要る 3 か所（完了条件の合意・close・独立検収への送信）を、確認に出す前の版でしていないかを
+# 人の確認が要る 2 か所（完了条件の合意・close）を、確認に出す前の版でしていないかを
 # pdh-hooks.sh の gate が git の記録から数えること、push 前の hook と最終レポートに届くことを検査する。
 set -uo pipefail
 ROOT_DIR=${PDH_TEST_ROOT:?test-distributed-scripts.sh が作る導入先を指定する}
@@ -7,7 +7,7 @@ HOOKS="$ROOT_DIR/.github/coding-bot/pdh-hooks.sh"
 RUNNER="$ROOT_DIR/.github/coding-bot/run-action.sh"
 TMP_DIR=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP_DIR"' EXIT
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR PR_INSTRUCTION CODING_BOT_PDH_DECISION_SEND CODING_BOT_START_SHA
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR PR_INSTRUCTION CODING_BOT_START_SHA
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 export GIT_AUTHOR_NAME='検査用' GIT_AUTHOR_EMAIL='test@example.invalid'
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
@@ -37,14 +37,9 @@ put() { must mkdir -p "$(dirname "$repo/$1")"; printf '%s\n' "${@:2}" > "$repo/$
 # 完了条件を書いたチケット（合意は未記録）。$1=ticket のパス  $2=frontmatter の branch
 ticket() {
   put "$1/ticket.md" '---' "branch: ${2:-agent/issue-1}" '---' '[完了条件](scope.md)'
-  put "$1/scope.md" '## 独立検収' '- 保存した内容が開き直しても残る'
+  put "$1/scope.md" '- 保存した内容が開き直しても残る'
 }
 agree() { put "$1/progress.md" '- 初回合意 | 0123456789012345678901234567890123456789'; }
-receipt() {  # $1=ticket のパス  残り=判定に送った版
-  local rows="" candidate
-  for candidate in "${@:2}"; do rows="$rows${rows:+,}{\"candidate\":\"$candidate\",\"result\":{\"verdict\":\"present\"}}"; done
-  put "$1/decision.json" "[$rows]"
-}
 gate() {  # $1=label  $2=start  $3=phase  $4=期待する exit  $5=期待する違反の先頭の語（無ければ空）
   local output rc
   output=$(cd "$repo" && bash "$HOOKS" gate "$2" HEAD "$3" 1 2>/dev/null); rc=$?
@@ -62,7 +57,7 @@ new_repo merge; ticket "$T"; start=$(commit 'propose scope')
 agree "$T"; commit 'agreement after a human turn' >/dev/null
 gate '完了条件を push した次の run で合意を記録' "$start" push 0 ''
 
-new_repo merge; ticket "$T"; put "$T/scope.md" '## 独立検収'; start=$(commit 'ticket without criteria')
+new_repo merge; ticket "$T"; put "$T/scope.md" ''; start=$(commit 'ticket without criteria')
 ticket "$T"; agree "$T"; commit 'criteria and agreement in one run' >/dev/null
 gate '条件が空だったチケットに、条件と合意を同じ run で記録' "$start" push 1 '完了条件の合意'
 
@@ -75,27 +70,28 @@ ticket tickets/250101-000000-adopted agent/issue-1; agree tickets/250101-000000-
 gate '名指しで引き継いだチケットも frontmatter で数える' "$start" push 1 '完了条件の合意'
 
 # --- 2. close ---
-closing_repo() {  # $1=close の設定  $2=start に decision.json を置くか（yes|no）
+closing_repo() {  # $1=close の設定  $2=start に suite-pass を置くか（yes|no）
   new_repo "$1"; ticket "$T"; agree "$T"
   tested=$(commit 'candidate')
-  put "$T/suite-pass" "$tested"
-  [ "$2" = no ] || receipt "$T" "$tested"
+  [ "$2" = no ] || put "$T/suite-pass" "$tested"
   start=$(commit 'records before the run')
 }
 move_done() { must mkdir -p "$repo/tickets/done"; must git -C "$repo" mv "$T" "$D"; commit 'close' >/dev/null; }
 
 closing_repo merge yes; move_done
-gate '検収の記録を push した次の run で close' "$start" push 0 ''
+gate '全体試験の記録を push した次の run で close' "$start" push 0 ''
 
-closing_repo merge no; receipt "$T" "$tested"; move_done
-gate '判定を取った run で close' "$start" push 1 'close'
+closing_repo merge no
+printf 'work\n' > "$repo/product.txt"; made=$(commit 'made in this run')
+put "$T/suite-pass" "$made"; move_done
+gate 'この run で作った版で close' "$start" push 1 'close'
 
 closing_repo merge yes
 printf 'fix\n' > "$repo/product.txt"; fixed=$(commit 'fix after the approval request')
 put "$T/suite-pass" "$fixed"; move_done
 gate '承認を求めた後に直した版で close' "$start" push 1 'close'
 
-closing_repo pr-merge no; receipt "$T" "$tested"; move_done
+closing_repo pr-merge no; put "$T/suite-pass" "$tested"; move_done
 gate 'pr-merge は done への移動を承認の前に載せる' "$start" push 0 ''
 
 closing_repo merge no
@@ -105,24 +101,6 @@ gate 'cancel は数えない' "$start" push 0 ''
 new_repo merge; put "$T/ticket.md" '---' 'branch: agent/issue-1' '---' '# 旧方式'; start=$(commit 'legacy ticket')
 move_done
 gate '旧方式のチケット（scope.md 無し）は数えない' "$start" push 0 ''
-
-# --- 3. 独立検収への送信 ---
-new_repo merge; ticket "$T"; agree "$T"; start=$(commit 'candidate shown to a person')
-receipt "$T" "$start"; commit 'receipt' >/dev/null
-gate '人に見せた版を送った' "$start" final 0 ''
-
-new_repo merge; ticket "$T"; agree "$T"; start=$(commit 'before the run')
-printf 'work\n' > "$repo/product.txt"; made=$(commit 'made in this run')
-receipt "$T" "$made"; commit 'receipt' >/dev/null
-gate 'この run で作った版を送った' "$start" final 1 '独立検収への送信'
-gate '送信は push を止めない' "$start" push 0 ''
-equal 'auto では数えない' "$(cd "$repo" && CODING_BOT_PDH_DECISION_SEND=auto bash "$HOOKS" gate "$start" HEAD final 1 2>/dev/null; echo $?)" 0
-
-new_repo merge; ticket "$T"; agree "$T"; first=$(commit 'first candidate')
-receipt "$T" "$first"; start=$(commit 'first receipt, held')
-printf 'recheck\n' > "$repo/product.txt"; second=$(commit 'recheck made in this run')
-receipt "$T" "$first" "$second"; commit 'second receipt' >/dev/null
-gate '再確認の版もこの run で作って送った（前の行は数え直さない）' "$start" final 1 '独立検収への送信'
 
 # --- 最終レポートに届く ---
 must mkdir -p "$TMP_DIR/bin"

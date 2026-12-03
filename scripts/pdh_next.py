@@ -2,7 +2,7 @@
 
 `next` asks the same questions as `status`. When the record that is missing is one a machine can
 work towards, it starts that: a reader (through the worker entry, with the material built here from
-the records and the diff), the full suite, or the packet for the independent acceptance. Everywhere
+the records and the diff) or the full suite. Everywhere
 else it stops and says what the PM or the human has to supply.
 
 It says which record exists and at which commit something was run. It never says that a step is done.
@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import time
@@ -220,39 +219,6 @@ def run_suite(work, context, notes):
                    needs=f"{work}/suite-pass を commit し、{NEXT} をもう一度実行する")
 
 
-def build_packet(work, context, stopped):
-    """Make what the independent acceptance would be sent. Sending is left to whoever decides to send it."""
-    if not pdh_status.NO_JUDGMENT.search(stopped):
-        return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する。"
-                                                  "初回の hold は、対象の AC か反例に戻って新しい観察を残す")
-    receipt = f"{work}/decision.json"
-    if pdh.git("status", "--porcelain", "--", receipt):
-        return Outcome("agent", "needs-pm", f'git add {receipt} && git commit -m "Record the judgment"',
-                       needs=f"{receipt} が commit されていない。commit して {NEXT} をもう一度実行する")
-    result = subprocess.run([sys.executable, "-B", pdh.__file__, "decision", work, context["agreed"]], cwd=pdh.ROOT,
-                            check=False, capture_output=True, text=True,
-                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
-    signature = re.search(r"--send ([0-9a-f]{64})\b", result.stderr)
-    if result.returncode or not signature:
-        reason = tail(result.stderr, 1)
-        return Outcome("agent", "needs-pm", needs="検収の資料を作れなかった（"
-                       + (pdh_status.one_line(reason[0]).removeprefix("pdh: ") if reason else f"exit {result.returncode}")
-                       + f"）。直して commit し、{NEXT} をもう一度実行する")
-    packet = scratch(work) / "next-decision-packet.json"
-    packet.write_text(result.stdout, encoding="utf-8")
-    done = (f"commit {context['head']} の検収の資料を {pdh_worker.display(packet)} に作った"
-            f"（{len(result.stdout)} 文字、送信のハッシュ {signature[1]}）。送信はしていない")
-    if not os.environ.get("OPENAI_API_KEY"):
-        return Outcome("human", "needs-key", did="built-packet", done=done,
-                       needs="環境変数 OPENAI_API_KEY が無いので、判定を取りに行けない。人間（依頼者）に key を設定してもらう。"
-                             f"key が設定されたら {NEXT} をもう一度実行する")
-    return Outcome("agent", "needs-send", f"bash {pdh.SCRIPTS}/pdh-ticket-ready.sh decision --send {signature[1]}",
-                   did="built-packet",
-                   done=done,
-                   needs="資料を確かめ、外部（OpenAI の API）へ送ってよければ next= のコマンドで判定を取り、"
-                         f"decision.json を commit する。送信には環境変数 OPENAI_API_KEY が要る（今は設定されている）")
-
-
 def advance(args, located, unmet, context, notes):
     work, key, head = located.work, unmet.key, context.get("head")
     before_agreement = key in ("ac-records", "human-agreement") and not context.get("agreed")
@@ -337,9 +303,8 @@ def advance(args, located, unmet, context, notes):
     if key == "suite":
         return run_suite(work, context, notes)
 
-    if key in ("ready", "no-key"):
-        stopped = unmet.missing.partition("（")[2].rstrip("）")
-        return build_packet(work, context, stopped)
+    if key == "ready":
+        return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する")
 
     if key == "start":
         return Outcome("agent", "needs-start", unmet.action.split(" で ")[0], needs=unmet.action)

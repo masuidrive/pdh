@@ -28,7 +28,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 
 2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- 初回合意 | 完全SHA` のまま通る。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `初回合意` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
-4. 全体試験と検収の資料作りは `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは、チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
+4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは、チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
 この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [当時の手順](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) を使う。
 
@@ -74,15 +74,6 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 
 `tickets/ignore.md` を参照するのは [ticket-name.sh](checks/ticket-name.sh) だけ。各チケットの実機確認や製品の試験は、ここには登録しない。
 
-## 独立検収
-
-新しく起票したチケットには `ticket.sh new` が `scope.md` に見出し `## 独立検収` を用意する。新方式で合意したチケットは見出しが抜けても提出前に判定が必要。導入前に合意したチケットは当時の方式で扱う。ACの箇条書きはこれまで通り。全体試験の成功後、`suite-pass`、ACごとの観察、反例確認、チェックリストを commit する。人が evidence.md から結果を開けるように、見出し `## [独立検収の判定](decision.json)` を添えられる。`pdh.py next` は、下の 1 の資料をチケットの `tmp/next-decision-packet.json` に作り、2 の `--send` 付きのコマンドを返す。送信はしない。
-
-1. チケットの worktree で `bash pdh/scripts/pdh-ticket-ready.sh decision` を実行する。チケットと初回合意の SHA を自動で特定する。標準出力が送信する資料の全文、標準エラーが送信に指定する SHA-256。ローカルで確認する。新方式ではシナリオ対応表・実行結果・指定した試験ソースも渡す。共通の対象は Brief、scope、evidence、checklist、suite-pass、docs/known-limits.md（存在時）、当該 ticket tests と製品差分、該当コミットの件名・版。再合意時は元の約束と再合意行も含む。画像は送られない。画像で観察したことは evidence.md に書く。差分はどのファイルがどれだけ変わったかを検収者に示すために送る。1ファイルの差分が 20,000 文字を超えると、ビルドの生成物でも手で書いたものでも、そのファイルは先頭の 20,000 文字までを送る。切ったことと全体の追加・削除の行数は、そのファイルの差分の頭に書く。標準エラーにもファイル名を表示する。資料の全体が 100,000 文字を超えると大きい項目を表示し、300,000 文字を超えると送らずに止める。止まったら、表示された項目を見て、チケットを分けるか証拠の記録を短くする。資料は OpenAI の Responses API に送る。会話本文・識別情報・資格情報など送れない内容が含まれるときは送信を止め、機密を含まない証拠に整えるか人に戻す。
-2. 確認した同じコマンドに `--send <表示されたSHA-256>` を付ける。環境変数 `OPENAI_API_KEY` を用意する。Linux と macOS で同じ手順になる。モデルは `gpt-6.2-astra`、effort は `medium`。Claude Code と Codex CLI のログインを使う検収は廃止した。その方式で取った判定は `ready` で引き続き照合できるが、同じ合意で判定を取り直すには再合意が必要。利用枠不足や通信失敗は人に返す。判定には合意したACごとに番号を振り、モデルは候補から1つ選ぶ。スクリプトが番号とAC原文を対応付け、両方を `$WORK/decision.json` に残す。保留時も記録を commit する。同じ資料と指示に対する保存済みの判定は再利用する。通信失敗・不正な応答では新しい判定は記録されない。
-3. 保留なら、記録にあるACと指摘の操作を一度確かめる。ACに反すれば修正、ACが成立する制約なら影響・回避・再判断条件を known-limits に残す。該当ACまたは反例の観察を evidence.md に具体的に書き直し、変更を commit して再確認する。再確認でも保留ならそこで人に戻す。同じACのまま再開するよう人が明示した場合だけ、progress.md に `- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を記録・commit する。この回答はその保留に対してだけ有効で、再実行には新しい観察が必要。合意を変える場合は、維持案と変更案の得失を示して再承認を取る。
-4. `python3 pdh/scripts/pdh.py ready "$WORK" "$AGREED"` と通常の `./ticket.sh close` は通信せず、commit 済み判定の入力・結果を照合する。今回の版に対応する `present` があれば人に提出できる。人の完了承認は引き続き必要。ハッシュは版の照合に使う。APIの署名や人の承認を証明するものではない。
-
 ## 試験計画
 
 PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっている過去の失敗を読む。チケットの `checklist.md` を使い、利用者が行う操作に沿って試験を選ぶ。
@@ -115,9 +106,9 @@ PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっ�
 
 3. **不足を埋める。** 各ACの約束に対して結果が足りるかを見直し、未確認の場面だけ追加で試す。対応表をcommitして `python3 pdh/scripts/pdh_coverage.py bind "$WORK"` を実行すると、保存された試験結果を実施版付きで結び付ける。表の記入だけで同じ操作を再実行する必要はない。
 
-自動実行は初回から `collect` 経由で行う。以前に端末へ出したPASS表示だけを後から取り込むことはできない。収集中の一覧はそのworktreeのGit管理領域に置き、検収に使う行だけをチケットに保存する。ランナーがJUnitで成功・失敗の両方を報告した場合、成功したケースの観測を保持し、コマンドの失敗も返す。再実行して通ったケースは成功に数えない。Maven Surefire の `flakyFailure`・`rerunFailure` と、pytest（pytest-rerunfailures、flaky）が同じケースを2回書き出す形は `collect` が弾く。vitest と jest は再実行して通ったケースをJUnitに通常の成功として書くので、`collect` では見分けられない。vitest はコマンドに `--retry=0` を付ける（付けないと `collect` が断る）。テスト個別の `retry` 指定と `jest.retryTimes` はコマンドから無効にできないので、その指定があるテストを証拠にするときは指定を外して実行する。試験が別ファイルのアサーションを使うときは、そのファイルも `--source` で渡す。独立検収には対象のソースと実行引数を送るので、資格情報や会話本文が入っていないことをプレビューで確かめる。手動行にはその版で実際に観察した事実を書く。以前の実機観察は実施版とともにevidenceに残し、新しい版で未実施なら未確認とする。
+自動実行は初回から `collect` 経由で行う。以前に端末へ出したPASS表示だけを後から取り込むことはできない。収集中の一覧はそのworktreeのGit管理領域に置き、検収に使う行だけをチケットに保存する。ランナーがJUnitで成功・失敗の両方を報告した場合、成功したケースの観測を保持し、コマンドの失敗も返す。再実行して通ったケースは成功に数えない。Maven Surefire の `flakyFailure`・`rerunFailure` と、pytest（pytest-rerunfailures、flaky）が同じケースを2回書き出す形は `collect` が弾く。vitest と jest は再実行して通ったケースをJUnitに通常の成功として書くので、`collect` では見分けられない。vitest はコマンドに `--retry=0` を付ける（付けないと `collect` が断る）。テスト個別の `retry` 指定と `jest.retryTimes` はコマンドから無効にできないので、その指定があるテストを証拠にするときは指定を外して実行する。試験が別ファイルのアサーションを使うときは、そのファイルも `--source` で渡す。手動行にはその版で実際に観察した事実を書く。以前の実機観察は実施版とともにevidenceに残し、新しい版で未実施なら未確認とする。
 
-チケット直下の `coverage-results.json` をcommitする。`decision` と `ready` は全ACの対応、宣言した全行の結果、対象版を照合する。独立検収は約束と試験内容を読み比べ、成功した操作が約束の一部しか確かめていない場合も保留できる。全体試験は通常どおり最終候補で1回。常設試験とチケット試験に同じ場面を重ねる必要はない。
+チケット直下の `coverage-results.json` をcommitする。`ready` は全ACの対応、宣言した全行の結果、対象版を照合する。全体試験は通常どおり最終候補で1回。常設試験とチケット試験に同じ場面を重ねる必要はない。
 
 ## チケットの中身
 

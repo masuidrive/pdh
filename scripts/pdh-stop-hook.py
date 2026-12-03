@@ -95,7 +95,7 @@ def recorded_requests(event, output):
 REPORTED = re.compile(r"<report(?=\s)[^>]*>")
 FINISHED = re.compile(r'\bfinished="([^"]+)"')
 NUMBER = re.compile(r'\bn="([0-9]+)"')
-ASKED = re.compile(r"^asked: (open|answered|none)\b", re.M)  # what `status` says the record holds of the human's turn
+ASKED = re.compile(r"^asked: (open|none)\b", re.M)  # what `status` says the record holds of the human's turn
 MOVED = re.compile(r"^note: .*を start した worktree (.+?) で status を実行した", re.M)
 
 
@@ -352,6 +352,26 @@ def decide(event):
     code, output = status(cwd)
     if code == SEVERAL_TICKETS and names:
         code, output = chosen(output, names, cwd)
+    if code == SEVERAL_TICKETS and output.startswith("pdh-status:"):
+        # Neither `status` nor this session's commands choose a ticket: asked once in the session which one it works on,
+        # whatever the chain. A ticket named by a command from then on is examined by `chosen` at the next stop.
+        picked = path.with_name(path.name + ".picked") if path is not None else None
+        try:
+            if picked is None or picked.exists():
+                if picked is not None:
+                    picked.touch()  # kept while the session goes on, apart from the counter of the chain
+                forget(path)
+                return None
+            picked.write_text("")
+        except OSError:
+            forget(path)
+            return None
+        return hold("PDH: 閉じていないチケットが複数あり、この会話がどのチケットの作業をしているかを決められません。"
+                    f"`pdh.py status` の出力:\n\n{output}\n\n"
+                    "チケットの作業をしているなら、上の `next:` のとおりに作業中のチケットを指定して `pdh.py status` を実行し、"
+                    "どのチケットかを示してください（worktree= があるチケットは、その worktree で実行します）。"
+                    "次に返答を終えるときから、そのチケットを調べます。"
+                    "チケットの作業でなければ、このまま返答を終えてかまいません（この会話でこの確認をするのは1回だけです）。")
     if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
         forget(path)
         return None
@@ -366,9 +386,8 @@ def decide(event):
         return hold(report)
     told = ASKED.search(output)
     told = told[1] if told else None
-    if code == HUMAN_TURN and told in ("open", "answered"):
-        # The record says that the human is asked and has not answered, or has answered and nothing changed since:
-        # there is nothing more to put before stopping, and nothing to ask a second time.
+    if code == HUMAN_TURN and told == "open":
+        # The record says that the human is asked and has not answered: there is nothing more to put before stopping.
         forget(path)
         return None
     if asked:

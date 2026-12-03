@@ -1,4 +1,3 @@
-import json
 import os
 import re
 import shutil
@@ -48,8 +47,8 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "git", "config", "commit.gpgsign", "false")
         for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py",
                      "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py",
-                     "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_decision.py", "pdh/scripts/pdh_coverage.py",
-                     "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh-prose.txt",
+                     "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
+                     "pdh/scripts/pdh-prose.txt",
                      "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
             target = base / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -63,10 +62,6 @@ class TicketIntegrationTest(unittest.TestCase):
         self.write(base, ".git/info/exclude", ".post-start\n")
         self.write(base, "product-brief.md", "# Brief\n")
         self.write(base, "scripts/test-all.sh", "exit 0\n")
-        verdict = {"verdict": "present", "criterion": CRITERION,
-                   "reason": "結果が表示された", "next": "承認を依頼する"}
-        with (base / "pdh/scripts/pdh_judge_api.py").open("a", encoding="utf-8") as transport:
-            transport.write(f"\n\ndef judge(packet, criteria):\n    assert {CRITERION!r} in packet\n    return {verdict!r}\n")
         self.commit(base, "Set up isolated PDH")
         return base
 
@@ -83,11 +78,10 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertEqual((base / table).read_text(), header)
             self.assertIn("利用場面の試験計画", (base / WORK / "checklist.md").read_text())
             scope = base / WORK / "scope.md"
-            self.assertEqual(scope.read_text(), "## 独立検収\n")
-            self.commit(base, "Create ticket with independent acceptance")
+            self.assertEqual(scope.read_text(), "\n")
+            self.commit(base, "Create ticket")
             # A ticket that was only filed is nothing the conversation has to carry on with.
             self.assertEqual(self.status(base)[0], 12)
-            # The new default remains required even when the heading is removed.
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
             self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
                        "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
@@ -101,7 +95,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertIn(f"next: ./ticket.sh start {TICKET} ", shown)
             self.assertIn(f"reason=needs-start next=./ticket.sh start {TICKET}\n", self.status(base, "next")[1])
 
-            self.assertIn("feature worktree", self.run_command(
+            # The mode that asked the API for a judgment is gone; nothing is run for it.
+            self.assertIn("Use ticket.sh close.", self.run_command(
                 base, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", success=False))
             self.assertTrue((base / WORK / "ticket.md").is_file())
 
@@ -165,43 +160,27 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(worktree, "Record checklist and simulated human approval")
             misleading_env = dict(os.environ, TICKET_NAME="wrong-ticket", TICKET_DIR="wrong-directory",
                                   TICKET_FILE="wrong-file", TICKET_BRANCH="wrong-branch")
-            rejected = self.run_command(worktree, "./ticket.sh", "close", success=False,
-                                        env=misleading_env)
-            self.assertIn("decision.json", rejected)
-            self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
-
-            preview = self.run_command(worktree, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision")
-            packet, end = json.JSONDecoder().raw_decode(preview)
-            confirmation = preview[end:]
-            self.assertEqual(packet["initial_agreement"], agreed)
-            self.assertIn("responses / ", confirmation)
-            signature = re.search(r"--send ([a-f0-9]{64})", confirmation)[1]
-            self.assertFalse((worktree / WORK / "decision.json").exists())
-            sent = self.run_command(worktree, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision",
-                                    "--send", signature)
-            self.assertIn(f"present — {CRITERION}", sent)
-            receipt = json.loads((worktree / WORK / "decision.json").read_text())
-            self.assertEqual(receipt[0]["backend"], "responses")
-            self.commit(worktree, "Record independent acceptance")
             for place in (worktree, base):
                 code, shown = self.status(place)
                 self.assertEqual(code, 10, shown)
                 self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
-            closed = self.run_command(worktree, "./ticket.sh", "close")
+            closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
             self.assertIn("Evidence and full suite recorded", closed)
+            self.assertFalse((base / "tickets/done" / TICKET / "decision.json").exists())
             self.assertEqual(self.status(base)[0], 12)
             self.assertEqual(
                 self.run_command(base, "./pdh/scripts/test-ticket-local.sh", TICKET, "--", "archived"),
                 "archived\n",
             )
             # ticket.sh runs no pre_close_command for a close on the base branch, so a
-            # ticket closed there without acceptance is reported by the next check run.
+            # ticket closed there without the gate is reported by the next check run.
             done = Path("tickets/done") / TICKET
             self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
-            self.run_command(base, "git", "rm", "-q", str(done / "decision.json"))
-            self.commit(base, "Lose the acceptance record")
+            self.run_command(base, "git", "rm", "-q", str(done / "suite-pass"))
+            self.commit(base, "Lose the record of the suite")
             reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
-            self.assertIn(f"{done}: decision.json", reported)
+            self.assertIn(f"{done}: suite-pass", reported)
+            self.assertNotIn("decision.json", reported)
 
     def test_bot_branch_ticket_and_close_without_merge(self):
         # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,
@@ -222,7 +201,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, "bash", "pdh/checks/ticket-name.sh", str(work))
             self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
                              "--branch", "agent/issue-7")
-            self.write(bot, work / "scope.md", f"## 独立検収\n- {CRITERION}\n")
+            self.write(bot, work / "scope.md", f"- {CRITERION}\n")
             self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
                        "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(bot, "Propose the scope")
@@ -249,21 +228,66 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(bot, work / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
             self.commit(bot, "Record observations")
 
-            # The bot shows this hash to a person and sends in a later run: the same
-            # commit must give the same hash.
-            def preview():
-                output = self.run_command(bot, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision")
-                return re.search(r"--send ([a-f0-9]{64})", output)[1]
-            signature = preview()
-            self.assertEqual(preview(), signature)
-            self.run_command(bot, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", "--send", signature)
-            self.commit(bot, "Record independent acceptance")
             self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
             self.write(bot, work / "progress.md",
                        f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n- 完了承認 | PR の Merge で受ける | テスト用\n")
             self.commit(bot, "Record how the approval is taken")
             closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
             self.assertIn("Evidence and full suite recorded", closed)
-            self.assertTrue((bot / "tickets/done" / name / "decision.json").is_file())
+            self.assertTrue((bot / "tickets/done" / name / "suite-pass").is_file())
             self.assertFalse((bot / work).exists())
             self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
+
+    def test_ticket_stopped_before_the_removed_acceptance_closes_after_the_update(self):
+        # Agreed while PDH still asked an API for a judgment, and worked on up to that point:
+        # after the update that removes the judgment, ready and close go through without a decision.json.
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
+            base = self.make_base(temporary)
+            for former in ("pdh_judge_api.py", "pdh_decision.py"):
+                self.write(base, Path("pdh/scripts") / former, "# the former judge\n")
+            self.commit(base, "PDH as it was installed before the update")
+            self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
+            self.write(base, WORK / "scope.md", f"## 独立検収\n- {CRITERION}\n")
+            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            agreed = self.commit(base, "Record agreed scope")
+            self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
+            self.commit(base, "Record original agreement SHA")
+            self.run_command(base, "./ticket.sh", "start", TICKET)
+            worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
+
+            def record():
+                revision = self.run_command(worktree, "git", "rev-parse", "HEAD").strip()
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "test", str(WORK), agreed)
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
+                                 "一覧の表示", "一覧に結果の名前が表示された")
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
+                self.write(worktree, WORK / "evidence.md",
+                           f"- {CRITERION} | {revision} | 一覧に結果が表示された\n"
+                           f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
+                           f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+                self.commit(worktree, "Record observations")
+
+            self.write(worktree, WORK / "tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
+            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
+            self.write(worktree, "app.txt", "after\n")
+            self.commit(worktree, "Change the product")
+            record()
+            # Everything but the judgment was recorded. The update takes the judge away.
+            self.run_command(worktree, "git", "rm", "-q", "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh_decision.py")
+            self.commit(worktree, "Update PDH")
+            # The records taken under the former gate are taken again, as after any update of PDH.
+            record()
+            ready = self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "ready", str(WORK), agreed)
+            self.assertIn("Evidence and full suite recorded", ready)
+            code, shown = self.status(worktree)
+            self.assertEqual(code, 10, shown)
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
+            closed = self.run_command(worktree, "./ticket.sh", "close")
+            self.assertIn("Evidence and full suite recorded", closed)
+            done = base / "tickets/done" / TICKET
+            self.assertTrue((done / "suite-pass").is_file())
+            self.assertFalse((done / "decision.json").exists())
+            self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")

@@ -29,7 +29,7 @@
 
 PDH のリポジトリで動くときの分は、このディレクトリの直下に 2 つある。INSTALL がそれぞれ `.github/coding-bot/` へ配る。
 
-- `_pdh.md` — bot への補足。進め方は `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` にあり、ここには Actions で動くときに変わる点（人とのやり取りが Issue のコメントであること、止まって聞く所、再開に読むもの、独立検収の送信、close、権限）だけを書く。PDH の進め方をここに書き写さない。`.github/coding-bot/` の下には置かない（`tools/check-github-bot.sh` が検査する）。
+- `_pdh.md` — bot への補足。進め方は `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` にあり、ここには Actions で動くときに変わる点（人とのやり取りが Issue のコメントであること、止まって聞く所、再開に読むもの、close、権限）だけを書く。PDH の進め方をここに書き写さない。`.github/coding-bot/` の下には置かない（`tools/check-github-bot.sh` が検査する）。
 - `pdh-hooks.sh` — runner の hook。待ち印（`awaiting-reply`）、返事のしかたの補い、止まって聞く所の検査（gate）、導入検査を、agent の申告に頼らずに行う。
 
 ## 設計上の決め事（消さないこと）
@@ -38,7 +38,6 @@ PDH のリポジトリで動くときの分は、このディレクトリの直�
 - **`run-action.sh` は、agent の起動前に push 前の hook を置き、最終レポートの投稿直前に `$SCRIPT_DIR/pdh-hooks.sh final` を通す。**どちらも `pdh-hooks.sh` の gate を呼ぶ。gate は、人に見せた版が run の開始前に push されていたかを git の記録から数える。hook が無い環境では何もしない。`tools/check-github-bot.sh` がこの配線を守る。
 - **`run-action.sh` は engine を `PDH_STOP_HOOK=off` で起こし、PDH の Stop hook を働かせない。**hook は人の番で `<request>` を書かせるが、bot は Issue のコメントを `<request>` で囲まない（`_pdh.md`）。止まる所は `_pdh.md` と gate が持つ。`tools/check-github-bot.sh` がこの配線を守る。
 - **gate が数えるのは、人の番が 1 回あったことまでである。**run は人の 🤖 でしか始まらないので、「開始前に push 済み」が成り立てば、見せた版と操作の間に人のコメントがある。返事が承認だったかどうかは agent が読む。
-- **独立検収の資料は、既定では人に確かめてから送る（`CODING_BOT_PDH_DECISION_SEND`）。**`OPENAI_API_KEY` は agent の container に渡るので、送信そのものは止められない。`ask` を守ったかは gate が数え、守らなかった run は最終レポートに出る。
 - **branch への push は `CODING_BOT_GH_PAT`（fine-grained PAT）で行う。**`GITHUB_TOKEN` で押すと、その SHA の `pull_request` run が `action_required`（承認待ち）になり、人が «Approve and run» を押すまで走らない。run の最後の push がこれだと、**PR は «緑にできない» 状態で人に渡る。**
 
 - **coding-bot は compose を直接起動する。**prebuilt があればビルドせず、無ければ Dockerfile から作る。features に依存せず、テンプレートの Dockerfile が runner の共通ツールを入れる。

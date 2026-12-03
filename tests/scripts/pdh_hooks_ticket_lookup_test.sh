@@ -39,7 +39,7 @@ must chmod +x "$TMP_DIR/bin/gh" "$TMP_DIR/bin/git"
 export PATH="$TMP_DIR/bin:$PATH"
 export UNEXPECTED="$TMP_DIR/unexpected"
 
-# phase: scope=完了条件を見せて合意待ち / work=合意済みで作業中 / ready=独立検収が present
+# phase: scope=完了条件を見せて合意待ち / work=合意済みで作業中 / ready=全体試験の記録がある
 ticket() {
   local path=$1 branch=$2 phase=$3 marker=$4 issue=${5:-}
   must mkdir -p "$path"
@@ -47,11 +47,11 @@ ticket() {
   [ "$branch" = - ] || printf 'branch: %s\n' "$branch" >> "$path/ticket.md"
   [ -z "$issue" ] || printf 'issue: %s\n' "$issue" >> "$path/ticket.md"
   printf '%s\n' '---' '[完了条件](scope.md)' >> "$path/ticket.md"
-  printf '%s\n' '## 独立検収' "- $marker complete" "- $marker pending" > "$path/scope.md"
+  printf '%s\n' "- $marker complete" "- $marker pending" > "$path/scope.md"
   printf '%s\n' "- $marker complete | 0123456789012345678901234567890123456789 | 画面で確かめた" > "$path/evidence.md"
   printf '%s\n' '- 経緯' > "$path/progress.md"
   [ "$phase" = scope ] || printf '%s\n' '- 初回合意 | 0123456789012345678901234567890123456789' >> "$path/progress.md"
-  [ "$phase" != ready ] || printf '%s\n' '[{"result":{"verdict":"present"}}]' > "$path/decision.json"
+  [ "$phase" != ready ] || printf '%s\n' '0123456789012345678901234567890123456789' > "$path/suite-pass"
 }
 
 run_case() (

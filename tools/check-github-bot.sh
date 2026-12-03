@@ -30,12 +30,12 @@ done
 
 # --- bot の指示文が、PDH の進め方を pdh/ の文書に任せ、人に聞いて止まる所を持っているか ---
 # 守るのは 2 つ。(1) 進め方の原本は pdh/skills/pdh/SKILL.md と pdh/USAGE.md で、bot はそれを読んで従う。
-# (2) 完了条件の合意・独立検収への送信・完了の承認で、bot は自分で承認せず Issue で聞いて止まる。
+# (2) 完了条件の合意・完了の承認で、bot は自分で承認せず Issue で聞いて止まる。
 pdh=github-bot/_pdh.md
 if [ -f "$pdh" ]; then
   for required in 'pdh/skills/pdh/SKILL.md' 'pdh/USAGE.md' \
     '## 必ず止まって、Issue で聞く所' '完了条件の合意（PDH-agree-scope）' \
-    '独立検収の資料を送る前（PDH-check-readiness）' '完了の承認（PDH-close-ticket）' \
+    '完了の承認（PDH-close-ticket）' \
     '自分で承認したことにして先へ進まない'; do
     if ! grep -qF -- "$required" "$pdh"; then
       printf 'github-bot: _pdh.md に «%s» が無い\n' "$required" >&2
@@ -81,12 +81,6 @@ if [ -f "$ra" ]; then
     printf 'github-bot: run-action.sh が run の開始時の版を渡して push 前の gate を置いていない\n' >&2
     failed=1
   fi
-fi
-# 独立検収の送信の設定は、workflow が container へ渡す。渡らないと auto を選んでも ask のままになる。
-wf_main="github-bot/.github/workflows/coding-bot.yml"
-if [ -f "$wf_main" ] && [ "$(grep -c 'CODING_BOT_PDH_DECISION_SEND' "$wf_main")" -lt 2 ]; then
-  printf 'github-bot: coding-bot.yml が CODING_BOT_PDH_DECISION_SEND を env と -e の両方で渡していない\n' >&2
-  failed=1
 fi
 
 # --- 所有と «直す場所» が ROBOT.md に書かれているか ---

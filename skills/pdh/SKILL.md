@@ -5,7 +5,7 @@ description: Product Brief にある製品の利用場面を実装し、実際�
 
 # Brief の利用場面を完成させる
 
-PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読み手・全体試験・検収の資料も `next` が始める。
+PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読み手・全体試験も `next` が始める。
 
 - 作業の前と再開のときは `python3 pdh/scripts/pdh.py status`、ステップの作業を終えたら `python3 pdh/scripts/pdh.py next` を実行し、出力の1行目と `next:`・`needs:` に従う。記録の行の形と書く内容は、その行を書く番に `needs:` が返す。
 - 人間（依頼者）が AC に明示の返事をするまで、実装を始めない。
@@ -20,7 +20,7 @@ flowchart TD
     diff["PDH-review-change<br/>独立した読み手が差分を読む"]
     verify["PDH-verify-behavior<br/>候補版で各ACを確かめる"]
     review["PDH-review-counterexample<br/>独立した読み手が選んだ反例を試す"]
-    ready["PDH-check-readiness<br/>正式検収を経て提出可否を確かめる"]
+    ready["PDH-check-readiness<br/>全体試験を通して提出可否を確かめる"]
     close["PDH-close-ticket<br/>人の承認を記録して閉じる"]
 
     agree --> plan --> build --> diff --> verify --> review --> ready
@@ -28,8 +28,6 @@ flowchart TD
     build -->|約束を変える必要がある| agree
     verify -->|実装がACに違反| build
     review -->|反例で違反を確認| build
-    ready -.->|初回 hold| verify
-    verify -.->|再確認の証拠がそろった| ready
     end
     human["人間（依頼者）"]
     flow -.->|各ステップの結果を報告・必要な判断を質問| human
@@ -101,7 +99,7 @@ flowchart TD
 
 **成果物**　AC ごとの証拠（`evidence.md` の1条件1行と、`tests/coverage.tsv` の対応付け）と、根拠を書いた `checklist.md`。[実行結果の収集と対応付け](../../USAGE.md#シナリオと実行結果)
 
-**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻し、直した差分を `PDH-review-change` で読ませる。実機や予算の制約で確かめられない条件は、候補版・必要な操作・観察したい結果を人に渡す。正式検収からの再確認では、指摘と変更が影響する範囲を確かめ、新しい証拠を持って `PDH-check-readiness` に戻る。
+**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻し、直した差分を `PDH-review-change` で読ませる。実機や予算の制約で確かめられない条件は、候補版・必要な操作・観察したい結果を人に渡す。
 
 ## PDH-review-counterexample
 
@@ -115,11 +113,11 @@ flowchart TD
 
 ## PDH-check-readiness
 
-**目的**　候補版を人に完了として提示できるか、全体試験と独立した検収で判断する。
+**目的**　候補版を人に完了として提示できるか、全体試験と記録の照合で判断する。
 
-**作業**　worktree で `next` を実行し、出力に従って全体試験、独立検収の資料の確認、判定の取得と commit へ進む。検収者は実装の会話を引き継がない。[独立検収の操作手順](../../USAGE.md#独立検収)
+**作業**　worktree で `next` を実行し、出力に従って全体試験と `suite-pass` の commit へ進む。
 
-**成果物**　`suite-pass` は全体試験に通った版、`decision.json` は正式検収の判定と理由を示す。`ready` は記録が合意と候補版に対応しているかを確かめる。
+**成果物**　`suite-pass` は全体試験に通った版を示す。`ready` は記録が合意と候補版に対応しているかを確かめる。
 
 **次へ**　`ready` が通ったら `PDH-close-ticket` へ進む。
 
@@ -172,4 +170,4 @@ Q3=1 を受け取った。取得時刻の表示で進める。
 
 案を比べるとき、変更コストには、元に戻す難しさ（既存データの移行、外部が使う API・CLI の契約など）と、導入後も保守するコードや仕組みを数える。エージェントの実装・調査・検証にかかる時間はこの指標から除く。本人の作業・待ち時間、期限、追加の計算料金が選択を左右するときは別に示す。
 
-作業中は、選んだ場面、追加で見つけたこと、提出判断の変化、所要時間を `progress.md` に残す。手順の効果を調べるときは対象チケットと観察期間を決め、独立レビューで初めて見つけた不具合、close 後に利用者が初めて見つけた不具合、正式検収の回数をチケット単位で振り返る。利用実績が足りない項目は未観察と記す。中断するときは基点、最後に動いた場面、残る条件、再開時の一手を同じファイルに書く。
+作業中は、選んだ場面、追加で見つけたこと、提出判断の変化、所要時間を `progress.md` に残す。手順の効果を調べるときは対象チケットと観察期間を決め、独立レビューで初めて見つけた不具合、close 後に利用者が初めて見つけた不具合をチケット単位で振り返る。利用実績が足りない項目は未観察と記す。中断するときは基点、最後に動いた場面、残る条件、再開時の一手を同じファイルに書く。
