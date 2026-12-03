@@ -1245,7 +1245,8 @@ class NextTest(Fixture):
         output = self.advance(AGENT, "step=PDH-implement-change did=none waiting=agent reason=needs-request next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>")
         self.assertIn("needs: 実装は worker が行う。", output)
         self.assertIn("needs: 依頼ファイルに書くもの: 利用者が得る結果、担当範囲、"
-                      f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所", output)
+                      f"Brief（product-brief.md）と AC（{WORK}/scope.md）の場所。全体試験は最後の版で PDH が `pdh.py test` で"
+                      "1回回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く", output)
         # A product that wants the implementation on the PM's own engine says so in its configuration.
         request = f"{WORK}/tmp/request.md"
         self.write(request, "一覧の並び順を直す。\n")

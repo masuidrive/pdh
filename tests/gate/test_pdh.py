@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -6,6 +7,8 @@ import unittest
 from pathlib import Path
 
 
+# This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
+os.environ.pop("PDH_WORKER", None)
 ROOT = Path(__file__).resolve().parents[2]
 TICKET_NAME = "261125-120000-fix-login"
 WORK = f"work/{TICKET_NAME}"
@@ -194,6 +197,20 @@ class GateTest(unittest.TestCase):
         self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
         self.assertIn("web/tests/app.test.ts", self.gate("ready", success=False))
         self.assertEqual((self.repo / self.ticket / "suite-pass").read_text().strip(), suite_revision)
+
+    def test_worker_is_refused_the_full_suite_which_runs_once_at_the_end(self):
+        self.move_ticket()
+        self.write("scripts/test-all.sh", "#!/usr/bin/env bash\ntouch .git/suite-ran\n")
+        self.commit("Mark the suite runs")
+        result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "test", self.ticket, self.agreed],
+                                cwd=self.repo, capture_output=True, text=True, check=False,
+                                env={**os.environ, "PDH_WORKER": "implement-1"})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回す", result.stderr)
+        self.assertFalse((self.repo / ".git/suite-ran").exists())
+        self.assertFalse((self.repo / self.ticket / "suite-pass").exists())
+        self.run_suite()
+        self.assertTrue((self.repo / ".git/suite-ran").exists())
 
     def test_name_checker_checks_calendar_and_matches_exception_names_literally(self):
         self.write("tickets/ignore.md", "- m4-follow\n- issue-*\n")

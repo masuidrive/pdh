@@ -368,7 +368,8 @@ def forms(key, work, agreed=None):
                 "実装が依存する未確認の仮定（外部 API の応答の形、既存データの状態、同時実行など）は1仮定1行で書き、"
                 "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
     if key == "product":
-        return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所",
+        return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所。"
+                "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く",
                 f"依頼ファイルは `{work}/tmp/` の下に置く（Git の無視対象で、worker も読める。記録にはリポジトリからの相対パスが入る）",
                 SAME_ENGINE]
     if key in ("diff-review", "counterexample"):

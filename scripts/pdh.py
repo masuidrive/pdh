@@ -532,6 +532,10 @@ def main():
     parser.add_argument("work")
     parser.add_argument("agreed")
     args = parser.parse_args()
+    if args.command == "test" and os.environ.get("PDH_WORKER"):  # set by `pdh.py worker` for the CLI it starts
+        print("pdh: worker の中では全体試験を回さない。全体試験は最後の版で PDH が `pdh.py test` で1回回す。"
+              "変更に関わる試験に絞って回す", file=sys.stderr)
+        return 1
     try:
         run(args.command, args.work, args.agreed)
     except (GateError, OSError, ValueError, RuntimeError) as error:

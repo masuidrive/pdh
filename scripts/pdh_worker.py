@@ -46,11 +46,13 @@ ROLES = {
     "ac-read": {"engine": "pm", "effort": "high"},
     "alternatives": {"engine": "other", "effort": "medium"},
 }
+# The full suite is run once, on the last revision, by `pdh.py test`; a worker that runs it again only waits.
+SUITE = "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず、変更に関わる試験に絞って回します。"
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
-          "製品のファイルは変えません。")
+          "製品のファイルは変えません。" + SUITE)
 INSTRUCTIONS = {
     "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
-                  "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
+                  + SUITE + "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
