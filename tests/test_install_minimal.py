@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+# This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
+os.environ.pop("PDH_WORKER", None)
 ROOT = Path(__file__).resolve().parents[1]
 FORMER_RELEASE = "cc95056cc1cd59958fbbcf1125e3c9d1eb21161e"
 # The last release that placed pdh-flow.md in the project and pointed CLAUDE.md and AGENTS.md at it.

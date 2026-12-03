@@ -14,6 +14,8 @@ import unittest
 
 from migration import STOP_COMMAND
 
+# This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
+os.environ.pop("PDH_WORKER", None)
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "scripts/pdh-stop-hook.py"
 STATUS = "pdh-status: ticket=261201-090000-sample step=PDH-implement waiting={waiting}\nmissing: suite-pass\nnext: python3 pdh/scripts/pdh.py test"
