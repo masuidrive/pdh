@@ -6,15 +6,18 @@ from dataclasses import dataclass
 import fcntl
 import hashlib
 import io
+import itertools
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import select
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -661,6 +664,90 @@ def build_plan(release, target):
     return plan
 
 
+def codex_request(server, number, method, params, deadline):
+    os.write(server.stdin.fileno(), (json.dumps({"id": number, "method": method, "params": params}) + "\n").encode())
+    while True:
+        # Notifications and other answers come on the same stream; keep the line that answers this request.
+        if not select.select([server.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+            raise ValueError(f"codex app-server did not answer {method} in time")
+        line = server.stdout.readline()
+        if not line:
+            raise ValueError(f"codex app-server stopped before it answered {method}")
+        answer = json.loads(line)
+        if answer.get("id") == number and "method" not in answer:
+            if "result" not in answer:
+                raise ValueError(f"{method}: {answer.get('error', {}).get('message', 'no result')}")
+            return answer["result"]
+
+
+def trust_codex_stop_hook(target):
+    """Record trust in the project and in the PDH Stop hook the way Codex's own screens do.
+
+    Codex computes the hash and writes its own config.toml; this only passes the hash back.
+    A project the user marked as untrusted stays untrusted.
+    Returns the line to print, or None when there is nothing to tell.
+    """
+    hook_file = target / ".codex/hooks.json"
+    if not shutil.which("codex") or not hook_file.is_file() or "pdh-stop-hook.py" not in hook_file.read_text():
+        return None
+    server = None
+    try:
+        # Unbuffered, so that select() sees every line that is waiting.
+        server = subprocess.Popen(["codex", "app-server"], cwd=target, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+        deadline, numbers = time.monotonic() + 30, itertools.count(1)
+        codex_request(server, next(numbers), "initialize", {"clientInfo": {"name": "pdh-install", "version": "1"}}, deadline)
+        os.write(server.stdin.fileno(), b'{"method": "initialized"}\n')
+
+        def stop_hooks():
+            listed = codex_request(server, next(numbers), "hooks/list", {"cwds": [str(target)]}, deadline)
+            return [hook for entry in listed["data"] for hook in entry["hooks"]
+                    if hook["eventName"] == "stop" and hook["source"] == "project"
+                    and "pdh-stop-hook.py" in hook.get("command", "")]
+
+        def write(key, value):
+            written = codex_request(server, next(numbers), "config/batchWrite", {
+                "edits": [{"keyPath": key, "value": value, "mergeStrategy": "upsert"}],
+                "reloadUserConfig": True}, deadline)
+            if written.get("status") != "ok":
+                raise ValueError(f"config/batchWrite answered {written.get('status')}")
+            return written.get("filePath", "the Codex configuration")
+
+        hooks, done = stop_hooks(), []
+        if not hooks:
+            # Codex lists a project's hooks only after it trusts the project.
+            config = codex_request(server, next(numbers), "config/read", {"cwd": str(target)}, deadline)["config"]
+            level = ((config.get("projects") or {}).get(str(target)) or {}).get("trust_level")
+            if level == "untrusted":
+                return ("codex\tthe PDH Stop hook is not trusted: the Codex configuration marks this project "
+                        "as untrusted, and the installer leaves that choice alone")
+            if level is None:
+                where = write("projects", {str(target): {"trust_level": "trusted"}})
+                done.append("this project")
+                hooks = stop_hooks()
+            if not hooks:
+                raise ValueError("Codex does not list the hook for this project")
+        changed = {hook["key"]: {"trusted_hash": hook["currentHash"]}
+                   for hook in hooks if hook["trustStatus"] in ("untrusted", "modified")}
+        if changed:
+            where = write("hooks.state", changed)
+            done.append("the PDH Stop hook")
+        if not done:
+            return "codex\tthe PDH Stop hook is already trusted"
+        return f"codex\ttrusted {' and '.join(done)} in {where}"
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        # Codex is optional and its protocol can change; the installation itself is already complete.
+        return f"codex\tthe PDH Stop hook is not trusted: {error}. Trust it in codex with /hooks"
+    finally:
+        if server:
+            server.stdin.close()
+            try:
+                server.wait(5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", type=Path, required=True, help="the root of a Git project")
@@ -687,6 +774,9 @@ def main():
                 print(f"retain\t{name}")
             for note in plan.notes:
                 print(f"note\t{note}")
+            trusted = None if args.check else trust_codex_stop_hook(target)
+            if trusted:
+                print(trusted)
             return 0
         finally:
             os.close(descriptor)
