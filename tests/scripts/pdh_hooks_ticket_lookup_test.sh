@@ -29,9 +29,13 @@ case "$1 $2" in
   *) echo "Unexpected gh: $*" >> "$UNEXPECTED"; exit 1 ;;
 esac
 MOCK
-# final は記録を読むだけで、git を呼ばない（gate は CODING_BOT_START_SHA があるときだけ動く）。呼ばれたら失敗する。
+# final が git で読むのは、suite-pass の版が今の版かどうかだけ（gate は CODING_BOT_START_SHA があるときだけ動く）。
+# 読むだけの merge-base と diff は本物へ渡し、ほかは失敗にする。
+REAL_GIT=$(command -v git) || exit 1
+export REAL_GIT
 cat > "$TMP_DIR/bin/git" <<'MOCK'
 #!/usr/bin/env bash
+case "$1" in merge-base|diff) exec "$REAL_GIT" "$@" ;; esac
 echo "Unexpected git: $*" >> "$UNEXPECTED"
 exit 1
 MOCK
@@ -54,6 +58,31 @@ ticket() {
   [ "$phase" != ready ] || printf '%s\n' '0123456789012345678901234567890123456789' > "$path/suite-pass"
 }
 
+# suite-pass の版と、そのあとの commit を作る。how: fresh=記録だけ足す / product=試験のあとに製品を直す /
+# reopened=done から戻す / unrelated=HEAD の祖先でない版を書く
+suite_history() {
+  local dir=$1 how=$2 done_dir sha
+  local -a g=("$REAL_GIT" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false)
+  done_dir="tickets/done/${dir##*/}"
+  "${g[@]}" init -q . && printf 'v1\n' > product.txt || return 1
+  if [ "$how" = reopened ]; then
+    # close した版で試験を通し、そのあと reopen で作業中に戻した。製品は変えていない。
+    mkdir -p tickets/done && mv "$dir" "$done_dir" && "${g[@]}" add -A && "${g[@]}" commit -qm closed || return 1
+    "${g[@]}" rev-parse HEAD > "$done_dir/suite-pass"
+    "${g[@]}" add -A && "${g[@]}" commit -qm suite || return 1
+    mv "$done_dir" "$dir" && "${g[@]}" add -A && "${g[@]}" commit -qm reopen
+    return
+  fi
+  "${g[@]}" add -A && "${g[@]}" commit -qm product || return 1
+  sha=$("${g[@]}" rev-parse HEAD)
+  # HEAD の祖先でない版。
+  [ "$how" != unrelated ] || sha=$("${g[@]}" commit-tree "$("${g[@]}" write-tree)" -m other) || return 1
+  printf '%s\n' "$sha" > "$dir/suite-pass"
+  printf '%s\n' '- 全体試験' >> "$dir/progress.md"
+  "${g[@]}" add -A && "${g[@]}" commit -qm records || return 1
+  [ "$how" != product ] || { printf 'v2\n' > product.txt && "${g[@]}" commit -qam 'half fix'; }
+}
+
 run_case() (
   # 各ケースは独立した cwd・通知ファイルを使う。親へは集計だけ返す。
   local scenario=$1 selected=$2 state=$3 phase=$4 duplicate=${5:-no}
@@ -66,7 +95,11 @@ run_case() (
     named) ticket tickets/a-issue-1 unrelated work selected ;;
     adopted) ticket tickets/a-adopted agent/issue-1 work selected ;;
     gate) ticket tickets/a-adopted agent/issue-1 scope selected ;;
-    ready-active) ticket tickets/a-adopted agent/issue-1 ready selected ;;
+    ready-active) ticket tickets/a-adopted agent/issue-1 ready selected; must suite_history tickets/a-adopted fresh ;;
+    ready-stale) ticket tickets/a-adopted agent/issue-1 ready selected; must suite_history tickets/a-adopted product ;;
+    ready-reopened) ticket tickets/a-adopted agent/issue-1 ready selected; must suite_history tickets/a-adopted reopened ;;
+    ready-unrelated) ticket tickets/a-adopted agent/issue-1 ready selected; must suite_history tickets/a-adopted unrelated ;;
+    ready-uncommitted) ticket tickets/a-adopted agent/issue-1 ready selected ;;
     done-named) ticket tickets/done/a-issue-1 unrelated ready selected ;;
     done-adopted) ticket tickets/done/a-adopted agent/issue-1 ready selected ;;
     quoted) ticket tickets/a-adopted '"agent/issue-1" # adopted' work selected ;;
@@ -144,6 +177,8 @@ run_case() (
           active/scope) expected_kind=ticket_gate ;;
           # done へ移す前の Merge では Issue が閉じないので、Merge は案内しない。
           active/ready) expected_kind=close_gate ;;
+          # suite-pass が今の版を指さない（試験のあとに製品を直した、reopen した、版を読めない）。
+          active/stale) expected_kind=blocked ;;
           *) expected_kind=blocked ;;
         esac ;;
     esac
@@ -184,6 +219,10 @@ named tickets/a-issue-1 active work no
 adopted tickets/a-adopted active work no
 gate tickets/a-adopted active scope no
 ready-active tickets/a-adopted active ready no
+ready-stale tickets/a-adopted active stale no
+ready-reopened tickets/a-adopted active stale no
+ready-unrelated tickets/a-adopted active stale no
+ready-uncommitted tickets/a-adopted active stale no
 done-named tickets/done/a-issue-1 done ready no
 done-adopted tickets/done/a-adopted done ready no
 quoted tickets/a-adopted active work no

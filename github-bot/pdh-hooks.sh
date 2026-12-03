@@ -169,6 +169,17 @@ gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=i
   return "$found"
 }
 
+# suite-pass が今の版を指すか。reopen は前の回の suite-pass を残すので、ファイルがあるだけでは決めない。
+# 記録した版が HEAD の祖先で、そこから HEAD までの変更がこの ticket のディレクトリの中だけのときに限る。
+# reopen で done から戻した版は、done 側の削除が残るので当たらない（全体試験をやり直すまで blocked）。
+suite_pass_current() {
+  local sha
+  sha=$(head -n 1 "$TICKET_DIR/suite-pass" 2>/dev/null)
+  [[ "$sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || return 1
+  git merge-base --is-ancestor "$sha" HEAD 2>/dev/null || return 1
+  git diff --quiet --no-renames "$sha" HEAD -- . ":(exclude)$TICKET_DIR" 2>/dev/null
+}
+
 setup_check() {
   # 出力: 要追加の行（無ければ空）。exit code は呼び手が判断する。
   local repo="$1" have perm
@@ -270,7 +281,7 @@ if [ "$TICKET_STATE" = done ]; then
 elif [ "$TICKET_STATE" = active ]; then
   if ! grep -q '^- 初回合意 | ' "$TICKET_DIR/progress.md" 2>/dev/null; then
     kind=ticket_gate
-  elif [ -s "$TICKET_DIR/suite-pass" ]; then
+  elif suite_pass_current; then
     kind=close_gate
   else
     kind=blocked
