@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import fcntl
 import hashlib
 import io
+import itertools
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -678,9 +679,10 @@ def codex_request(server, number, method, params, deadline):
 
 
 def trust_codex_stop_hook(target):
-    """Record the user's trust in the PDH Stop hook the way Codex's own /hooks screen does.
+    """Record trust in the project and in the PDH Stop hook the way Codex's own screens do.
 
     Codex computes the hash and writes its own config.toml; this only passes the hash back.
+    A project the user marked as untrusted stays untrusted.
     Returns the line to print, or None when there is nothing to tell.
     """
     hook_file = target / ".codex/hooks.json"
@@ -691,26 +693,46 @@ def trust_codex_stop_hook(target):
         # Unbuffered, so that select() sees every line that is waiting.
         server = subprocess.Popen(["codex", "app-server"], cwd=target, stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
-        deadline = time.monotonic() + 30
-        codex_request(server, 1, "initialize", {"clientInfo": {"name": "pdh-install", "version": "1"}}, deadline)
+        deadline, numbers = time.monotonic() + 30, itertools.count(1)
+        codex_request(server, next(numbers), "initialize", {"clientInfo": {"name": "pdh-install", "version": "1"}}, deadline)
         os.write(server.stdin.fileno(), b'{"method": "initialized"}\n')
-        listed = codex_request(server, 2, "hooks/list", {"cwds": [str(target)]}, deadline)
-        hooks = [hook for entry in listed["data"] for hook in entry["hooks"]
-                 if hook["eventName"] == "stop" and hook["source"] == "project"
-                 and "pdh-stop-hook.py" in hook.get("command", "")]
+
+        def stop_hooks():
+            listed = codex_request(server, next(numbers), "hooks/list", {"cwds": [str(target)]}, deadline)
+            return [hook for entry in listed["data"] for hook in entry["hooks"]
+                    if hook["eventName"] == "stop" and hook["source"] == "project"
+                    and "pdh-stop-hook.py" in hook.get("command", "")]
+
+        def write(key, value):
+            written = codex_request(server, next(numbers), "config/batchWrite", {
+                "edits": [{"keyPath": key, "value": value, "mergeStrategy": "upsert"}],
+                "reloadUserConfig": True}, deadline)
+            if written.get("status") != "ok":
+                raise ValueError(f"config/batchWrite answered {written.get('status')}")
+            return written.get("filePath", "the Codex configuration")
+
+        hooks, done = stop_hooks(), []
         if not hooks:
-            return ("codex\tthe PDH Stop hook is not trusted: Codex reads a project's hooks only after it trusts "
-                    "the project. Start codex in this project once, trust it, and run the installer again")
+            # Codex lists a project's hooks only after it trusts the project.
+            config = codex_request(server, next(numbers), "config/read", {"cwd": str(target)}, deadline)["config"]
+            level = ((config.get("projects") or {}).get(str(target)) or {}).get("trust_level")
+            if level == "untrusted":
+                return ("codex\tthe PDH Stop hook is not trusted: the Codex configuration marks this project "
+                        "as untrusted, and the installer leaves that choice alone")
+            if level is None:
+                where = write("projects", {str(target): {"trust_level": "trusted"}})
+                done.append("this project")
+                hooks = stop_hooks()
+            if not hooks:
+                raise ValueError("Codex does not list the hook for this project")
         changed = {hook["key"]: {"trusted_hash": hook["currentHash"]}
                    for hook in hooks if hook["trustStatus"] in ("untrusted", "modified")}
-        if not changed:
+        if changed:
+            where = write("hooks.state", changed)
+            done.append("the PDH Stop hook")
+        if not done:
             return "codex\tthe PDH Stop hook is already trusted"
-        written = codex_request(server, 3, "config/batchWrite", {
-            "edits": [{"keyPath": "hooks.state", "value": changed, "mergeStrategy": "upsert"}],
-            "reloadUserConfig": True}, deadline)
-        if written.get("status") != "ok":
-            raise ValueError(f"config/batchWrite answered {written.get('status')}")
-        return f"codex\ttrusted the PDH Stop hook in {written.get('filePath', 'the Codex configuration')}"
+        return f"codex\ttrusted {' and '.join(done)} in {where}"
     except (OSError, ValueError, KeyError, TypeError) as error:
         # Codex is optional and its protocol can change; the installation itself is already complete.
         return f"codex\tthe PDH Stop hook is not trusted: {error}. Trust it in codex with /hooks"
