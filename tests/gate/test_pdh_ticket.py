@@ -180,6 +180,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(base, "Lose the record of the suite")
             reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
             self.assertIn(f"{done}: suite-pass", reported)
+            self.assertNotIn("decision.json", reported)
 
     def test_bot_branch_ticket_and_close_without_merge(self):
         # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,
