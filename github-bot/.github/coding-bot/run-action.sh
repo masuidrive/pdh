@@ -24,7 +24,7 @@ exclude_runner_markers() {
   exclude_file=$(git rev-parse --git-path info/exclude) || return 1
   mkdir -p "$(dirname "$exclude_file")" || return 1
   touch "$exclude_file" || return 1
-  for marker in /.coding-bot-task-progress /.coding-bot-reported /.coding-bot-notify /.coding-bot-decision-preview; do
+  for marker in /.coding-bot-task-progress /.coding-bot-reported /.coding-bot-notify; do
     grep -qxF "$marker" "$exclude_file" || printf '%s\n' "$marker" >> "$exclude_file" || return 1
   done
 }
@@ -871,10 +871,6 @@ ENVIRONMENT_SECTION=""
   [ -n "$_keys" ] || _keys=" （1 つも無い）"
   _pat="無し（PR の CI が承認待ちで止まる）"
   [ -n "${CODING_BOT_GH_PAT:-}" ] && _pat="有り"
-  # 独立検収（pdh-ticket-ready.sh decision）は OPENAI_API_KEY で OpenAI に資料を送る。
-  if [ -z "${OPENAI_API_KEY:-}" ]; then _decision="送れない（OPENAI_API_KEY が無い）"
-  elif [ "${CODING_BOT_PDH_DECISION_SEND:-ask}" = auto ]; then _decision="auto（資料を自分で確かめて送る）"
-  else _decision="ask（送る前に Issue で人に確かめる）"; fi
   ENVIRONMENT_SECTION="
 <environment>
 この run で使えるもの（走り出す前に調べた値である。⚠ **これを前提に計画を立てること。**
@@ -886,7 +882,6 @@ Incomplete のテンプレで category `blocker` として、何が無くて何�
 - ブラウザ: $_browser
 - provider の鍵:$_keys
 - CODING_BOT_GH_PAT: $_pat
-- 独立検収の送信: $_decision
 - codex: $CODEX_AUTH_STATUS
 </environment>"
 } 2>/dev/null || true

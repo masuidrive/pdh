@@ -86,7 +86,7 @@ Task N+2: "Write final report (POST-PROCESSING)"
 The final report is a *view* of the ticket records, not a place where state
 is created. A claim that a completion criterion was confirmed must already
 exist as a committed line in the ticket's `evidence.md` (and `checklist.md`,
-`suite-pass`, `decision.json` for what they record — see `pdh/USAGE.md`).
+`suite-pass` for what they record — see `pdh/USAGE.md`).
 Add this task BEFORE Task N+1 "Write PR metadata":
 
 ```

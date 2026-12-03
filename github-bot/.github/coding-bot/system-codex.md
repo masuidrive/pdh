@@ -77,7 +77,7 @@ Start with this plan and adapt the middle to the user's request:
 The final report is a *view* of the ticket records, never a place where state
 is created. A claim that a completion criterion was confirmed must already
 exist as a **committed** line in the ticket's `evidence.md` (and `checklist.md`,
-`suite-pass`, `decision.json` for what they record — see `pdh/USAGE.md`).
+`suite-pass` for what they record — see `pdh/USAGE.md`).
 
 Insert this step **before** "Write final report":
 

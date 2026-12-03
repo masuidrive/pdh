@@ -37,13 +37,13 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 終了コード | 意味 |
 | --- | --- |
 | 0 | agent の番 |
-| 10 | 人間の番。初回合意の人の返事が無い、判定が無く環境変数 `OPENAI_API_KEY` も無い、再確認でも検収が保留、完了の承認の記録が無い、人間宛ての依頼が開いている、同じ役割の worker が続けて 2 回 0 以外で終わった、修正の差分を 2 回読ませたあとも今の製品を読んだ記録が無い、のどれか |
+| 10 | 人間の番。初回合意の人の返事が無い、完了の承認の記録が無い、人間宛ての依頼が開いている、同じ役割の worker が続けて 2 回 0 以外で終わった、修正の差分を 2 回読ませたあとも今の製品を読んだ記録が無い、のどれか |
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
 | 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（`test` か `ready` が実行中）、`git`（git が失敗した）、`internal`（そのほか） |
 
-調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass`・`decision.json` は作業ツリーのファイルを読むので、commit していない行も数えます。ただし `scope.md` は、commit した内容に AC の行が1つも無ければ、AC が無いものとして扱います。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
+調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass` は作業ツリーのファイルを読むので、commit していない行も数えます。ただし `scope.md` は、commit した内容に AC の行が1つも無ければ、AC が無いものとして扱います。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
 
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `AC確認` と `AC通読` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
 | `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
-| 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。`test`・`ready`・`decision` は今までどおり数えるので、pdh を更新すると、前の版で取った記録（差分レビューの行、証拠、`suite-pass`、検収の判定）は取り直しになる | `PDH-implement-change` | agent |
+| 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。`test`・`ready` は今までどおり数えるので、pdh を更新すると、前の版で取った記録（差分レビューの行、証拠、`suite-pass`）は取り直しになる | `PDH-implement-change` | agent |
 | `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
 | `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
-| `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent。`decision.json` の最後が再確認での `hold` で、`独立検収再開` の記録が無ければ人間 |
+| `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |
 | `progress.md` に `- 完了承認 \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す）。GitHub の bot が `pr-merge` で書く `PR の Merge で受ける` だけは、版を照合せずに通し、`note:` に書く |
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
@@ -100,8 +100,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
 | `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | `suite-pass` | `pdh.py test` を実行する。通れば `suite-pass` を commit するコマンドを返す | `ran-test`（失敗は `reason=test-failed`） |
-| `ready` が通る記録（判定が無い） | 検収の資料を作り、チケットの `tmp/next-decision-packet.json` に置く。送信はせず、`--send` 付きのコマンドを返す。`OPENAI_API_KEY` が無いときは、人の番（10）として key を求める | `built-packet`、`needs-send`（key が無ければ `needs-key`） |
-| `ready` が通る記録（そのほか） | 止まる。再確認でも保留なら人間の番 | `none`、`needs-pm` / `needs-human` |
+| `ready` が通る記録 | 止まる | `none`、`needs-pm` |
 | 完了の承認 | 止まる | `none`、`needs-human` |
 | なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |
 
@@ -114,24 +113,21 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 出力の1行目は次の形です。調べるチケットを決められないとき（終了コード 12・13）は `did=` も `next=` も付かず、`status` と同じ1行目と `missing:`・`next:` の行を、先頭を `pdh-next:` に替えて返します。
 
 ```text
-pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|built-packet|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|ask-human|write-record>
+pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none> waiting=<agent|human|worker> [reason=<理由>] next=<次に実行するコマンド|ask-human|write-record>
 ```
 
 2行目以降は、`did: 今回実行したことと対象の commit`、`missing: 欠けている記録`、`needs: PM か人間に要るもの`（2行目からは `status` と同じ、記録の行の形と書く内容。worker を待つあいだは出さない）、`report: …`（記録から求めたステップが前の実行から変わったときだけ。`<report finished="…" next="…" n="通し番号">` から `</report>` までの数行で、1行目のすぐ後に出る。Stop hook は `n` で照合するので、同じステップを2度離れても別の報告になる。`n` はチケットで通しで、`./ticket.sh start` の前に元の checkout で数えた分を、worktree が引き継ぐ。hook は、元の checkout と worktree の両方の保留を求める。先頭の `report: ` を除いてそのまま会話に出す）、`note: …` です。終了コードは `status` と同じ区分で、worker を起こしたときは 11 です。実行できなかったときは 2 で終わり、1行目が `error=<理由>` で終わります。理由は `status` のものに加えて、`no-request`（`--request` か `--alternatives` のファイルが読めないか空）、`sandbox`（書き込みを断られた。`detail:` が場所を返す）、`from-worker`（worker の中から worker を起こそうとした。環境変数 `PDH_WORKER` がある）、`no-cli`（engine の CLI が無い）、`launch-failed`（CLI はあるが起こせなかった）、`config`（設定か PM の engine が決まらない）、`out-of-order`（順序を外した起動を入口が断った）です。
 
-`next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` と、検収の資料の外部への送信は、`next` からは始めません。
+`next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` は、`next` からは始めません。
 
-## 検収してチケットを閉じる
+## チケットを閉じる
 
-`bash pdh/scripts/pdh-ticket-ready.sh decision` を実行すると、実装時の会話を引き継がずに判定するための資料を確認できます。人が対象の版を承認して `./ticket.sh close` を実行すると、PDH はチケットを閉じる前にその版の記録を確認します。[コマンドの使い方](../USAGE.md)
+人が対象の版を承認して `./ticket.sh close` を実行すると、PDH はチケットを閉じる前にその版の記録を確認します。[コマンドの使い方](../USAGE.md)
 
 | PDH が呼ぶファイル | 役割 |
 | --- | --- |
-| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `decision` のときは人が直接実行し、`close` のときは `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`初回合意` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
-| [pdh.py](pdh.py) | `decision` は下の `pdh_decision.py` を呼びます。`ready` は合意した条件、テスト結果、手動で確かめた記録、必要な判定が提出する版に対応しているかを確認します。 |
-| [pdh_decision.py](pdh_decision.py) | 合意した条件、コードの変更内容、テストや観察の記録をまとめます。検収を依頼すると、返ってきた判定を `decision.json` に保存します。`ready` のときは保存済みの判定を照合します。 |
-
-[pdh_judge_api.py](pdh_judge_api.py) は検収を OpenAI Responses API に依頼します。判定の指示と回答形式もここにあります。
+| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `close` のときに `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`初回合意` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
+| [pdh.py](pdh.py) | `ready` は合意した条件、テスト結果、手動で確かめた記録が提出する版に対応しているかを確認します。 |
 
 ## 人への依頼と返事を残す
 
@@ -148,12 +144,12 @@ python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 - `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、今の番に `evidence.md` へ書く行の雛形を出します。証拠を書く番は、まだ行の無い AC ごとに `- AC の原文 | 今の commit | （観察を書く: …）` の1行。差分レビューと反例確認の番は、判定の1行（`- （判定を書く: 候補） | 今の commit | … | … | （処置を書く。許容なら「影響 / 回避 / 再判断条件」の3つ）`。節がまだ無ければ見出しつき）で、貼る場所と「節の中はこの1行だけにする」を標準エラーに出します。それぞれの番の `needs:` が案内します。（…を書く）の欄が残っている行は、`status` が記録に数えません（`ready` は、判定の欄のほかは中身を見ていません）。
 - `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
 - 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は `test`・`ready` が製品の変更として扱わず、判定のあとに変わっても `decision.json` は使えます。
-- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、key が無い検収、検収が2回続けて保留、完了承認）は、`needs:` が `request open` で番号を取ることと、最後に閉じた依頼（答え済みのこと）を返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
-- 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）・`asked: answered Q4`・`asked: none` のどれかを出します。Stop hook は、`open` と `answered` では止めません。`none` なら1回止めて `request open` を求めます。
-- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`no-key`・`held-twice`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は次のように返します。返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・検収の再開・worker を起こせる環境）は **agent の番**で、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。agent にできることが無い場合（検収の key が無い）だけ、`asked: answered` のまま人の番です。`next` も同じ判定をします。
+- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、完了承認）は、`needs:` が `request open` で番号を取ることを返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
+- 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）か `asked: none` を出します。Stop hook は、`open` では止めません。`none` なら1回止めて `request open` を求めます。
+- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は、返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・worker を起こせる環境）を **agent の番**として返し、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。`next` も同じ判定をします。
 - `open` と `close` は、番号を取って書いて commit するまでを、チケットの lock（worker の記録と同じ `tmp/pdh-workers.lock`）の中で行います。同時に実行しても番号は重なりません。
 - Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request open` を求めます。調べるチケットがその checkout に無いとき（チケットを作る前の質問など）は、今までどおり返答の `<request>` だけで通します。
-- 返事を書くのは agent なので、記録は人が答えた証明にはなりません。`test`・`ready`・`decision` は、開いている依頼があっても止めません。
+- 返事を書くのは agent なので、記録は人が答えた証明にはなりません。`test`・`ready` は、開いている依頼があっても止めません。
 
 ## worker を起こす
 
@@ -269,7 +265,7 @@ coding-bot は、選んだ engine が claude のとき Codex のログインも�
 
 Codex CLI の sandbox の中から起こした worker は、同じ sandbox の中で動きます。下の「実測」は 2026-12-02 に手元（macOS、codex-cli 0.166.0）で、実走の担当が確かめたものです。
 
-次の形で、実装の worker（claude）と読み手3回が動き、検収の番（`OPENAI_API_KEY` が無く、人の番）まで着きました（実測、1回）。
+次の形で、実装の worker（claude）と読み手3回が動き、全体試験の記録まで着きました（実測、1回）。
 
 ```bash
 TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c sandbox_workspace_write.network_access=true - < 依頼.md
@@ -289,7 +285,7 @@ TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c san
 - `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。合意のあとに `pdh/` を更新しても実装を飛ばさないことは、実走で確かめてあります（1回）。`test`・`ready` は今までどおり数えます。
 - 今のステップが起こす役割（合意の前は `ac-read`、実装は `implement`、差分レビューと反例は `review`）の worker が続けて 2 回、0 以外で終わると、`status` は人の番（10）を返し、原因を `missing:` に、`pdh.py request open` を `needs:` に返します。1 回目は既定の engine、2 回目は設定を1つ変えた試し、と数えて 2 回にしました。出力のディレクトリ（`tmp/workers/<名前>/rc.txt`）も数えるので、`workers.json` の記録が消えていても人の番になり、記録の無い worker は `note:` に挙げます。
 
-未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、検収より先。
+未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、全体試験より先。
 
 ### root で動かさない
 
@@ -308,7 +304,7 @@ hook が働くと、agent の番か worker の終了待ちのまま PM が run �
 
 ### 人の番
 
-返事をする人がその場にいないので、`status` が 10（人間の番）を返したら、聞くことを人に届けて run を終え、返事を受けてから次の run で続けます。agent の判断は合意にも承認にもなりません。coding-bot は完了条件の合意、独立検収の資料の送信（既定）、完了の承認で Issue に聞いて止まり、人が 🤖 を付けたコメントで返すと次の run が続けます。決まりは [`_pdh.md`](../github-bot/_pdh.md) にあります。bot を使わない CI には、この受け渡しの用意はありません。
+返事をする人がその場にいないので、`status` が 10（人間の番）を返したら、聞くことを人に届けて run を終え、返事を受けてから次の run で続けます。agent の判断は合意にも承認にもなりません。coding-bot は完了条件の合意と完了の承認で Issue に聞いて止まり、人が 🤖 を付けたコメントで返すと次の run が続けます。決まりは [`_pdh.md`](../github-bot/_pdh.md) にあります。bot を使わない CI には、この受け渡しの用意はありません。
 
 ### worker を待つ
 

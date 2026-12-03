@@ -476,10 +476,12 @@ def former_assets(assets):
 
 # Earlier releases placed this entry in the project root and pointed CLAUDE.md and AGENTS.md at it.
 FORMER_ENTRY = "pdh-flow.md"
+# The acceptance by API that earlier releases placed under scripts/; the distribution no longer has it.
+FORMER_JUDGE = ("scripts/pdh_decision.py", "scripts/pdh_judge_api.py")
 
 
 def retire_former_assets(plan, assets, installed):
-    obsolete = set(former_assets(assets)) | {FORMER_ENTRY} | {name for name in installed if name.startswith("pdh/") and name not in assets}
+    obsolete = set(former_assets(assets)) | {FORMER_ENTRY, *FORMER_JUDGE} | {name for name in installed if name.startswith("pdh/") and name not in assets}
     for former in sorted(obsolete & installed.keys()):
         installed_version = installed.pop(former)
         try:

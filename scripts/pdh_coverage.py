@@ -17,7 +17,6 @@ import pdh
 TABLE = "tests/coverage.tsv"
 RESULTS = "coverage-results.json"
 HEADER = ["ac", "scenario", "kind", "test"]
-PRIVATE_EXTENSIONS = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".env", ".token"}
 
 
 def committed(git, revision, path):
@@ -26,21 +25,11 @@ def committed(git, revision, path):
     return git("show", f"{revision}:{path}")
 
 
-def read_source(git, revision, path, work):
+def read_source(git, revision, path):
     if not isinstance(path, str):
         raise ValueError("expected a source filename")
-    name = pdh.repo_path(path)
-    if (name.suffix.lower() in PRIVATE_EXTENSIONS or any(p.startswith(".") for p in name.parts)
-            or any(p.lower().split(".")[0] in {"credentials", "secrets", "tokens", "id_rsa", "id_ed25519"}
-                   for p in name.parts)
-            or (name.parts[0] in {"work", "tickets"} and not path.startswith(f"{work}/tests/"))):
-        raise ValueError(f"{path}: expected a shareable test source file")
-    data = committed(git, revision, path)
-    if len(data) > 48_000 or b"\0" in data:
-        raise ValueError(f"{path}: expected UTF-8 source of at most 48000 bytes")
-    if b"PRIVATE KEY-----" in data:
-        raise ValueError(f"{path}: private keys cannot be included in a review")
-    return data.decode("utf-8")
+    pdh.repo_path(path)
+    return committed(git, revision, path).decode("utf-8")
 
 
 def mappings(work, head, missing=None):
@@ -153,8 +142,8 @@ def verify(work, agreed, head):
                     or r["observation"] != f"JUnit pass: {test}"):
                 raise ValueError(f"{test}: expected normalized JUnit observation")
             for source in r["sources"]:
-                measured = read_source(pdh.git, r["sha"], source, work)
-                if measured != read_source(pdh.git, head, source, work):
+                measured = read_source(pdh.git, r["sha"], source)
+                if measured != read_source(pdh.git, head, source):
                     raise ValueError(f"{test}: {source} differs from the observed revision")
 
 
@@ -183,7 +172,7 @@ def collect(args, runner, head, observed, recorded, persist):
             and ("--retry", "0") not in zip(runner, runner[1:])):
         raise ValueError("vitest does not report retried tests in JUnit: add --retry=0 to the runner command")
     for source in args.source:
-        read_source(pdh.git, head, source, args.work)
+        read_source(pdh.git, head, source)
     # Identical invocations replace their previous batch. Filtered commands replace only
     # the cases actually reported, even if they share helpers.
     def invalidate(name):
@@ -270,7 +259,7 @@ def capture(args, runner):
         try:
             if not row or row.get("invalid") or row["mode"] != groups[name][0][2]:
                 raise ValueError("no passing execution or matching observation")
-            # verify additionally checks the agreement at decision/ready time.
+            # verify additionally checks the agreement at ready time.
             pdh.check_revision(row["sha"], head, allowed, row["sha"], coverage_work=work)
         except (ValueError, pdh.GateError) as error:
             recorded.pop(name, None)

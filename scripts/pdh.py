@@ -28,6 +28,7 @@ CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
 BRIEF = "product-brief.md"
 TICKET_NAME_EXCEPTIONS = "tickets/ignore.md"
+# decision.json is the record of a check that PDH no longer runs; the tickets that have one keep it.
 RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md", "decision.json", "coverage-results.json",
            "workers.json", "requests.md")
 
@@ -285,9 +286,7 @@ def coverage_required(work, agreed, head):
 
 
 def run_ticket_checks(work, agreed, head, command):
-    environment = {**os.environ, "PDH_PHASE": "ready" if command == "decision" else command}
-    if command == "decision":
-        environment.pop("OPENAI_API_KEY", None)
+    environment = {**os.environ, "PDH_PHASE": command}
     checks_dir = Path(CHECKS)
     files = git("ls-tree", "-r", "--name-only", "-z", head, "--", str(checks_dir))
     coverage = command != "test" and coverage_required(work, agreed, head)
@@ -301,9 +300,7 @@ def run_ticket_checks(work, agreed, head, command):
             continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
-        result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False,
-                                stdout=sys.stderr if command == "decision" else None,
-                                env=environment)
+        result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False, env=environment)
         if result.returncode != 0:
             raise GateError(f"{path}: check failed (exit {result.returncode})")
     return coverage
@@ -452,7 +449,7 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
         check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name])
 
 
-def run(command, work, agreed, send=None):
+def run(command, work, agreed):
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
@@ -500,27 +497,6 @@ def run(command, work, agreed, send=None):
                 raise GateError(f"{work}/evidence.md: {unread}")
             if check_tree(work, agreed)[0] != head:
                 raise GateError("HEAD changed during readiness validation")
-            named_ticket = ticket_tests_prefix(work) is not None
-            # The judge files mark an agreement made after independent acceptance became standard.
-            standard_review = named_ticket and tracked_at(
-                agreed, f"{SCRIPTS}/pdh_judge_api.py", f"{SCRIPTS}/pdh_judge_codex.py",
-                "scripts/pdh_judge_codex.py")
-            selected_review = "## 独立検収" in (directory / "scope.md").read_text(encoding="utf-8").splitlines()
-            if command == "decision" and not (standard_review or selected_review):
-                raise GateError("以前のチケットで独立検収を使うには scope.md の再合意が必要です")
-            if standard_review or selected_review:
-                sys.dont_write_bytecode = True
-                import pdh_decision
-
-                def stable():
-                    if check_tree(work, agreed)[0] != head:
-                        raise GateError("HEAD changed during independent review")
-
-                pdh_decision.review(command, ROOT, work, agreed, agreement, head, scope,
-                                    send, git, changed_paths, stable, coverage=coverage)
-                if command == "decision":
-                    return
-                stable()
             print(f"Evidence and full suite recorded for {head} under agreement {agreement}.")
     finally:
         os.close(lock)
@@ -552,16 +528,12 @@ def main():
         sys.dont_write_bytecode = True
         return committed_agreements(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("test", "decision", "ready"))
+    parser.add_argument("command", choices=("test", "ready"))
     parser.add_argument("work")
     parser.add_argument("agreed")
-    parser.add_argument("--send", metavar="SHA256", help="send the previewed decision packet")
-    parser.add_argument("--backend", choices=("responses",), help="accepted for older instructions; the API is the only transport")
     args = parser.parse_args()
-    if (args.send is not None or args.backend) and args.command != "decision":
-        parser.error("--send and --backend are valid only for decision")
     try:
-        run(args.command, args.work, args.agreed, args.send)
+        run(args.command, args.work, args.agreed)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         print(f"pdh: {error}", file=sys.stderr)
         return 1

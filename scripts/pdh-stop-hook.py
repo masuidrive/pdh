@@ -95,7 +95,7 @@ def recorded_requests(event, output):
 REPORTED = re.compile(r"<report(?=\s)[^>]*>")
 FINISHED = re.compile(r'\bfinished="([^"]+)"')
 NUMBER = re.compile(r'\bn="([0-9]+)"')
-ASKED = re.compile(r"^asked: (open|answered|none)\b", re.M)  # what `status` says the record holds of the human's turn
+ASKED = re.compile(r"^asked: (open|none)\b", re.M)  # what `status` says the record holds of the human's turn
 MOVED = re.compile(r"^note: .*を start した worktree (.+?) で status を実行した", re.M)
 
 
@@ -366,9 +366,8 @@ def decide(event):
         return hold(report)
     told = ASKED.search(output)
     told = told[1] if told else None
-    if code == HUMAN_TURN and told in ("open", "answered"):
-        # The record says that the human is asked and has not answered, or has answered and nothing changed since:
-        # there is nothing more to put before stopping, and nothing to ask a second time.
+    if code == HUMAN_TURN and told == "open":
+        # The record says that the human is asked and has not answered: there is nothing more to put before stopping.
         forget(path)
         return None
     if asked:

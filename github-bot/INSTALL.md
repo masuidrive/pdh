@@ -11,12 +11,11 @@ bot は次の所で自分では承認せず、Issue に書いて止まる。人�
 | 止まる所 | 人がすること |
 |---|---|
 | 完了条件の合意 | bot が出した完了条件を読み、合意するか直しを頼む |
-| 独立検収の資料を OpenAI へ送る前（既定） | 送る資料を確かめ、送ってよいか返す。事前に任せる設定もある（下の「独立検収」） |
 | 完了の承認 | `merge` と `pr` は Issue で承認する。`pr-merge` は PR を Merge する |
 
-このほか、完了条件を変えたいとき、実機や本人の操作でしか確かめられない条件が残るとき、独立検収が再確認でも保留のとき、依頼の中身が足りないときにも聞く。この段落の停止は bot への指示文だけで決まり、runner は数えない。
+このほか、完了条件を変えたいとき、実機や本人の操作でしか確かめられない条件が残るとき、依頼の中身が足りないときにも聞く。この段落の停止は bot への指示文だけで決まり、runner は数えない。
 
-runner は、合意の記録と close について、人に見せた版がその run の開始前に push されていたかを git の記録から数え、当たる push を断る。独立検収への送信は同じ数え方で最終レポートに出す。数えるのは人の番が 1 回あったことまでで、返事が承認だったかどうかは bot が読む。
+runner は、合意の記録と close について、人に見せた版がその run の開始前に push されていたかを git の記録から数え、当たる push を断る。数えるのは人の番が 1 回あったことまでで、返事が承認だったかどうかは bot が読む。
 
 ## 前提
 
@@ -57,7 +56,7 @@ cp pdh/github-bot/_pdh.md pdh/github-bot/pdh-hooks.sh .github/coding-bot/
 |---|---|---|
 | `claude` または `codex` | engine（`CODING_BOT_ENGINE` で選ぶ） | run が起動直後に失敗する |
 | `gh` | `run-action.sh` と `pdh-hooks.sh`（コメント・ラベル・PR・CI） | 同上 |
-| `jq` | `run-action.sh`（トリガーの解析・API 応答）と `pdh-hooks.sh`（`decision.json` の読み取り） | 同上 |
+| `jq` | `run-action.sh`（トリガーの解析・API 応答） | 同上 |
 | `git` | branch・merge・push・差分 | 同上 |
 | `python3` | 最終レポートのリンク書き換え | ⚠ **黙って飛ばす。**`command -v python3` で分岐しているのでエラーは出ず、**レポートのファイル名がただの文字列になる**だけ |
 | **repo のテスト道具** | bot は scoped test を自分で回す | ⚠ **実装はできるのにテストが回らない run** になる。上流の既定 image は Node/TypeScript だけなので、Python・DB・ブラウザが要る repo は自分で足す |
@@ -80,13 +79,13 @@ docker compose -p coding-bot -f .devcontainer/docker-compose.yml exec -T -u node
 
 ## 2. リポジトリ変数・secret を設定する
 
-engine を選び、その認証を入れる。PDH の worker が使うもう一方の engine の扱いは [人のいない環境で動かす](../scripts/README.md#人のいない環境で動かすcicoding-bot) にある。**基本はサブスク（購読ログイン）で運用する** — Claude は `CODING_BOT_CLAUDE_OAUTH_TOKEN`、Codex は `CODING_BOT_CODEX_AUTH_JSON`。engine の認証に API key 課金は使わない。`CODING_BOT_OPENAI_API_KEY` は、PDH の独立検収と、製品の試験が OpenAI を呼ぶために使う（下の「独立検収」）。
+engine を選び、その認証を入れる。PDH の worker が使うもう一方の engine の扱いは [人のいない環境で動かす](../scripts/README.md#人のいない環境で動かすcicoding-bot) にある。**基本はサブスク（購読ログイン）で運用する** — Claude は `CODING_BOT_CLAUDE_OAUTH_TOKEN`、Codex は `CODING_BOT_CODEX_AUTH_JSON`。engine の認証に API key 課金は使わない。`CODING_BOT_OPENAI_API_KEY` は、製品の試験が OpenAI を呼ぶために使う。
 
 ```bash
 # engine を選ぶ（claude か codex。未設定だと workflow は fail-fast する）
 gh variable set CODING_BOT_ENGINE --body 'claude'     # or 'codex'
 
-# 1 run の上限（秒）。既定 5400（90 分）。実装から全体試験（scripts/test-all.sh）、独立検収、PR までを
+# 1 run の上限（秒）。既定 5400（90 分）。実装から全体試験（scripts/test-all.sh）、PR までを
 # 1 回の run で通すと超えることがあり、超えた run は途中で止められる。長めに取るなら設定する
 gh variable set CODING_BOT_TIMEOUT --body '10800'
 ```
@@ -97,7 +96,6 @@ gh variable set CODING_BOT_TIMEOUT --body '10800'
 |---|---|---|
 | `CODING_BOT_ENGINE` | なし（必須） | `claude` / `codex` |
 | `CODING_BOT_TIMEOUT` | `5400` 秒 | 1 run の上限。既存の変数を継続使用 |
-| `CODING_BOT_PDH_DECISION_SEND` | `ask` | 独立検収の資料を OpenAI へ送る前に人へ確かめるか。`ask` は確かめる、`auto` は bot に任せる（下の「独立検収」） |
 | `CODING_BOT_RUNNER` | `ubuntu-latest` | coding-bot の runner |
 | `CODING_BOT_COMPOSE_PROJECT` | `coding-bot` | compose project 名 |
 | `CODING_BOT_COMPOSE_FILE` | `.devcontainer/docker-compose.yml` | 主 compose ファイル |
@@ -137,7 +135,7 @@ engine 別の認証 secret:
   ⚠ 手元の `codex` や別用途の secret と同じログインを共有しない。片方が refresh した時点でもう片方の refresh token が失効する（`refresh token was already used`）。
   ⚠ **run は token を更新しない。**run には refresh token を抜いた写し（`auth_mode: "chatgptAuthTokens"`）だけを渡す。token の更新と secret への書き戻しは、毎日動く `coding-bot-codex-auth.yml` だけが行う（同時に動く run が refresh token を取り合わないため）。この workflow を default branch に置き、**置いたらすぐ `gh workflow run coding-bot-codex-auth.yml` で 1 回起こす**（この版を取り込んだ時点から run は書き戻しをやめるので、最初の更新を待たずに通しておく。secret の `last_refresh` が 3 日を超えると `codex-auth` の Issue、8 日を超えると run は codex を使わない）。
   認証が切れる・更新に失敗すると、ラベル `codex-auth` の Issue 1 つと、止まった run の Issue / PR に再ログインの手順が出る。
-  codex は API key 課金では動かさない。container の `/etc/codex/requirements.toml` に `allowed_login_methods = ["chatgpt"]` を置く（`codex-requirements.sh`）。`CODING_BOT_OPENAI_API_KEY` は codex の認証には使われない（独立検収と、製品の試験が OpenAI を呼ぶための key として渡る）。
+  codex は API key 課金では動かさない。container の `/etc/codex/requirements.toml` に `allowed_login_methods = ["chatgpt"]` を置く（`codex-requirements.sh`）。`CODING_BOT_OPENAI_API_KEY` は codex の認証には使われない（製品の試験が OpenAI を呼ぶための key として渡る）。
 - **codex（Sign in with ChatGPT = SIWC）**: `CODING_BOT_CODEX_SIWC_JSON`。ChatGPT の利用枠を他のアプリで使う OpenAI のログインで、ChatGPT の設定画面（Usage → App limits）で bot だけの週の上限を決められる。secret があれば SIWC を使う（両方あるときは変数 `CODING_BOT_CODEX_AUTH_MODE` = `siwc` / `codex-login` で選ぶ）。**ブラウザと GitHub の画面だけで作れる**（手元で CLI を動かさない）:
   1. Actions の画面で workflow «SIWC のログインを作る»（`coding-bot-codex-siwc-login.yml`）を、入力なしで default branch から起動する。復号鍵 `CODING_BOT_CODEX_SIWC_KEY` が無ければ、この run が作って保存する
   2. その run の summary に出る ChatGPT の承認画面の URL を開き、bot に使うアカウントで承認する
@@ -150,25 +148,6 @@ engine 別の認証 secret:
   - CLI を使える人は、手元で `python3 .github/coding-bot/siwc-login.py --repo OWNER/REPO --secret CODING_BOT_CODEX_SIWC_JSON` でも作れる（同じ登録を使う。新しい登録の戻り先は `http://127.0.0.1:1456/callback`。届かなければアドレス欄の URL を端末に貼る）
 - **両方の方式に共通**: `CODING_BOT_GH_PAT` に **Secrets と Variables の Read and write** が要る（書き戻しと access token の配布）。workflow の起動は job の `GITHUB_TOKEN`（`actions: write`）で行う。
 - **別の workflow の codex login も毎日更新させる（任意）**: 変数 `CODING_BOT_CODEX_EXTRA_LOGIN_SECRET` に、その secret の名前を 1 つ入れる。その workflow の側は、refresh token を抜いた写しで codex を動かし、自分では書き戻さない
-
-### 独立検収（OpenAI への送信）
-
-PDH は、チケットを閉じる前に `bash pdh/scripts/pdh-ticket-ready.sh decision` で独立検収の判定を取る。この判定は OpenAI の Responses API だけで取り、`OPENAI_API_KEY` が要る。送る資料は、commit 済みの Brief・完了条件・証拠・試験のソース・製品の差分である（`pdh/USAGE.md`「独立検収」）。
-
-```bash
-gh secret set CODING_BOT_OPENAI_API_KEY              # workflow が OPENAI_API_KEY として container へ渡す
-gh variable set CODING_BOT_PDH_DECISION_SEND --body 'auto'   # 任意。未設定は ask
-```
-
-| `CODING_BOT_PDH_DECISION_SEND` | bot の動き |
-|---|---|
-| `ask`（未設定のとき） | 送る前に止まる。資料の種類・文字数・SHA-256 を Issue に書き、資料の全文をその run の Actions の画面の Summary に出す。人が「送る」と返すと、次の run が同じ SHA-256 の資料だけを送る。再確認で送り直す前にも聞く |
-| `auto` | bot が資料を読み、資格情報・識別情報・会話の本文が入っていないことを確かめて送る。送った SHA-256 と文字数を最終レポートに書く |
-
-- `auto` は、このリポジトリの検収の資料を OpenAI へ送ることを、管理者があらかじめ認める設定である。bot の確認は読み落としうる。送る前に人が読むことを保ちたいリポジトリは `ask` のままにする。
-- secret が無いと bot は独立検収を実行できない。全体試験の記録まで push して止まり、人が手元で `decision` を実行して `decision.json` を push するのを待つ。
-- この key は bot の container に環境変数として渡る。agent は値を読める位置にいる。key には、検収と試験に要る権限と上限だけを持たせる。
-- runner は、`ask` のときに「その run の中で作った版を送っていないか」を数え、当たれば最終レポートに書く。送った資料は取り消せないので、止めるのではなく知らせる。
 
 project 固有の env が要るテストがあるなら、まとめて 1 つの secret に:
 ```bash
@@ -257,10 +236,9 @@ stage 版の bot（`pdh-pm` などの skill、note の `## Checklist`、stage �
    ```
 
 4. `.ticket-config.yaml` の `github_bot:` から `enabled`、`create_issue`、`findings_issue_repos` を消す（読むものが無くなった）。`close` と `pr_link` はそのまま使える。`pre_close_command` が `bash pdh/scripts/pdh-ticket-ready.sh` になっていることを確かめる。
-5. 独立検収の扱いを決め、secret `CODING_BOT_OPENAI_API_KEY` と変数 `CODING_BOT_PDH_DECISION_SEND` を設定する（上の「独立検収」）。既にこの secret を製品の試験のために置いているプロジェクトでも、変数が未設定なら bot は送る前に聞く。
-6. `PDH-` で始まる stage ラベルは使わなくなった。Issue に残っているものは、`pr-merge` では Issue を閉じるときに外れる。ラベル自体は `gh label delete` で消してよい。`awaiting-reply` は引き続き使う。
-7. 通知（`CODING_BOT_NOTIFY_URL`）を使っている場合、`stage` はいつも `null` になり、`kind` の決まり方が変わる（下の「任意: 止まったことを外へ知らせる」）。受け口が `stage` を読んでいれば直す。
-8. 試験用の Issue を 1 つ立て、完了条件の合意で止まること、承認のあとに進むこと、独立検収の扱いが設定どおりであること、完了の承認で止まることを確かめる。
+5. `PDH-` で始まる stage ラベルは使わなくなった。Issue に残っているものは、`pr-merge` では Issue を閉じるときに外れる。ラベル自体は `gh label delete` で消してよい。`awaiting-reply` は引き続き使う。
+6. 通知（`CODING_BOT_NOTIFY_URL`）を使っている場合、`stage` はいつも `null` になり、`kind` の決まり方が変わる（下の「任意: 止まったことを外へ知らせる」）。受け口が `stage` を読んでいれば直す。
+7. 試験用の Issue を 1 つ立て、完了条件の合意で止まること、承認のあとに進むこと、完了の承認で止まることを確かめる。
 
 ## 任意: devcontainer を毎 run 焼かない（事前ビルド）
 
@@ -335,8 +313,8 @@ X-Devbot-Signature: v1=<hex(HMAC-SHA256(CODING_BOT_NOTIFY_SECRET, "v1:<timestamp
 |---|---|
 | `question` | チケットが無いまま run が終わった（依頼の中身を聞いている）。閉じたチケットへの再依頼もこれになる |
 | `ticket_gate` | チケットはあるが、`progress.md` に `初回合意` がまだ無い（完了条件の合意を待っている） |
-| `close_gate` | 独立検収の最後の判定が `present` である、または done へ移したチケットの PR が開いている（完了の承認を待っている） |
-| `blocked` | 上のどれでもなく、合意済みのチケットの途中で止まった（質問、独立検収の送信の確認、保留、時間切れなど） |
+| `close_gate` | 全体試験に通った記録（`suite-pass`）がある、または done へ移したチケットの PR が開いている（完了の承認を待っている） |
+| `blocked` | 上のどれでもなく、合意済みのチケットの途中で止まった（質問、時間切れなど） |
 | `failed` | engine が失敗した・run が最終レポートを残さずに終わった |
 
 Issue が開いたまま run が終わると送る。Issue を閉じた run では送らない。`comment_id` は止まった理由を書いたコメント、`pr` は bot の PR で、無ければ `null`。`stage` は旧方式との互換のために残した欄で、いつも `null` である。
@@ -459,7 +437,7 @@ jobs:
 
 **守るのは «bot が回す CI が、既存 CI と二重にならないこと» である。**
 
-bot は検収のために製品の `scripts/test-all.sh` を run の中で 1 回実行する。PR の CI はそれとは別に、リポジトリの既存の workflow が走らせる。bot は自分の push の CI が終わるのを待たない。
+bot は製品の `scripts/test-all.sh` を run の中で 1 回実行する。PR の CI はそれとは別に、リポジトリの既存の workflow が走らせる。bot は自分の push の CI が終わるのを待たない。
 そのため、**既存 CI の trigger 次第で同じ commit の CI が 2 回走る。**
 
 ```yaml

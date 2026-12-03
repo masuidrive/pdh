@@ -360,8 +360,6 @@ breaks if it is guessed wrong.]
   > 2. B 案: <結果・代償>
   > 3. 取りやめ: <中止する作業と残る影響>
 - For **blocker**: state the choice as fix / deferred / cancel with context for each.
-- For **hold** (the independent acceptance held again on the recheck): hand back
-  the unresolved criterion and its evidence, as `pdh/USAGE.md` 「独立検収」 says.
 - For **time**: propose `🤖 続行` to pick up where you left off, plus
   any prep the user can do (env var, secret, larger budget) to reduce
   the next-run risk.
@@ -383,10 +381,9 @@ bottom of the report. A numbered choice with the reply line 2000
 characters away makes the user scroll back to answer.
 
 ### Termination reason
-**Category**: time | decision | blocker | hold | spawn-failure
+**Category**: time | decision | blocker | spawn-failure
 **Detail**: [1–3 lines: what triggered the stop, with concrete numbers
-where applicable — e.g. "DEADLINE_UNIX まで 6 分、test-all 想定 20 分", or
-"独立検収が再確認でも保留（完了条件 C2）", or "API 仕様が完了条件 C2 と矛盾"]
+where applicable — e.g. "DEADLINE_UNIX まで 6 分、test-all 想定 20 分", or "API 仕様が完了条件 C2 と矛盾"]
 
 ### What was done (committed)
 - [commit hash short] [type(scope): subject]

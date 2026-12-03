@@ -33,9 +33,6 @@ APPROVAL_BY_MERGE = "PR の Merge で受ける"
 SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと、'
                "PM と同じ engine で実装の worker を起こせる")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
-NO_JUDGMENT = re.compile(r"decision\.json を生成して commit")  # how ready says that no judgment covers this revision
-NO_KEY_CHOICES = ("人に示す選択肢は2つ: key を設定してもらう、チケットを作業中のまま置く。検収を通さずに merge・close する案は示さない。"
-                  "pdh の外でなら merge・close できる、という言い方も書かない")
 READERS = {"AC通読": ("ac-read",), "差分レビュー": ("diff-full", "diff-fix"), "反例確認": ("counterexample",)}
 
 
@@ -162,12 +159,6 @@ def course(work, context):
                     held.append(f"`{name}` の行（判定 {fields[0]}）")
             held += [f"AC の証拠 {len(criteria)} 行"] if criteria else []
             held += ["suite-pass"] if (pdh.ROOT / work / "suite-pass").is_file() else []
-            try:
-                import pdh_decision
-                rows = pdh_decision.load_rows(pdh.ROOT / work / "decision.json")
-                held += [f"検収の判定 {rows[-1]['result']['verdict']}（{len(rows)} 回）"] if rows else []
-            except (ImportError, OSError, ValueError, KeyError, TypeError):
-                pass
             kinds = ("implement", "diff-full", "diff-fix", "counterexample")
         workers = recorded(work, kinds)
     except Exception:  # the course is an addition; it must never stop the answer
@@ -296,15 +287,12 @@ def requests(work):
         return []
 
 
-# What the agent does with an answer, by what the records were waiting for. Where the answer leaves nothing for the
-# agent to do (no key for the judgment, and the human will not set one), the turn stays the human's.
+# What the agent does with an answer, by what the records were waiting for.
 REFLECT = {
     "human-agreement": (f"合意なら `{INITIAL}` を progress.md に記録して commit する。"
                         "変更の求めなら、scope.md と `AC確認` の行を直して commit し、もう一度聞く"),
     "approval": (f"承認なら `{APPROVAL}` を progress.md に記録して commit し、./ticket.sh close を実行する。"
                  "差し戻しなら、理由に対応するステップへ戻る"),
-    "held-twice": ("同じ AC のまま再開するとの返事なら `- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を"
-                   "progress.md に記録して commit する。そうでなければ、返事のとおりに AC か実装へ戻る"),
     "stuck": f"worker を起こせる環境になったとの返事なら {NEXT} を実行する。そうでなければ、返事のとおりに進める",
 }
 
@@ -313,9 +301,9 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     """Put the recorded requests into the answer: an open one to the human is the human's turn.
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
-    Stop hook goes by on the human's turn: `open Qn` while the human has not answered, `answered Qn` when the
-    request for this turn was closed, nothing else has changed since, and the answer leaves the agent nothing
-    to do; `none` otherwise. An answer that leaves the agent something to record makes it the agent's turn.
+    Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
+    When the request for this turn was closed and nothing else has changed since, the answer leaves the agent
+    something to record, which makes it the agent's turn.
     """
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
@@ -329,15 +317,11 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
         told = "open " + "・".join(entry["id"] for entry in waiting_for)
-    elif was_human and key and last and last.get("reason") == key and settled(work, last, context):
+    elif was_human and key in REFLECT and last and last.get("reason") == key and settled(work, last, context):
         first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
-        if key in REFLECT:
-            waiting = "agent"
-            missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"
-            action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
-        else:
-            told = f"answered {last['id']}"
-            needs = needs + [f"答え済みの依頼: {last['id']} {last['subject']} → {first}。同じことは聞き直さず、待っているものを1行書く"]
+        waiting = "agent"
+        missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"
+        action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
     elif was_human:
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                          "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
@@ -417,9 +401,6 @@ def forms(key, work, agreed=None):
         return ["`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  根拠: …` に観察結果か対象外の理由を書く。"
                 "確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す",
                 ] + coverage_forms(work)[1:]
-    if key == "no-key":
-        return [f"検収の資料は {NEXT} が作る（送信はしない）。key が設定されたら、同じコマンドが `--send` のコマンドを返す",
-                NO_KEY_CHOICES]
     if key == "counterexample":
         return template + ["判定は `問題なし`・`許容`・`要修正`・`約束変更`・`未確認` のどれか。SHA は試した版の完全な commit SHA。"
                 "`問題なし` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
@@ -750,23 +731,6 @@ def run_ready(work, agreed):
     return one_line(output[-1]).removeprefix("pdh: ") if output else f"ready が exit {result.returncode} で止まった"
 
 
-def held_twice(work, agreement, progress):
-    """True when the recheck was also held and no human has asked to restart it."""
-    path = pdh.ROOT / work / "decision.json"
-    try:
-        import pdh_decision
-        rows = pdh_decision.load_rows(path)
-    except (ImportError, OSError, ValueError):
-        return False
-    if not rows:
-        return False
-    last = rows[-1]
-    if last["result"]["verdict"] != "hold" or not last["followup"] or last["agreement"] != agreement:
-        return False
-    return not any(len(fields) >= 3 and fields[1] == last["receipt_sha256"] and all(fields[2:])
-                   for fields in labelled(progress, "独立検収再開"))
-
-
 def recorded(work, kinds, *, state="DONE"):
     """Workers that `next` started for this ticket and these kinds, in the order they were started."""
     import pdh_worker
@@ -814,7 +778,7 @@ def move(unmet, agreed=None):
     """The first line's `next=`: the command to run next, or a fixed word when it is not one command."""
     if unmet.waiting == "human":
         return "ask-human"
-    if unmet.key in ("diff-review", "counterexample", "suite", "ready") or (unmet.key == "ac-records" and not agreed):
+    if unmet.key in ("diff-review", "counterexample", "suite") or (unmet.key == "ac-records" and not agreed):
         return NEXT
     if unmet.key == "product":
         return f"{NEXT} --request <依頼ファイル>"
@@ -883,8 +847,8 @@ def inspect(work, notes, context=None):
     dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
     if dirty:
         notes.append("commit されていない変更がある: " + ", ".join(sorted(dirty))
-                     + "。progress.md は commit した内容を読み、scope.md・checklist.md・evidence.md・suite-pass・"
-                       "decision.json は作業ツリーのファイルを読んでいる")
+                     + "。progress.md は commit した内容を読み、scope.md・checklist.md・evidence.md・suite-pass は"
+                       "作業ツリーのファイルを読んでいる")
     progress = progress_lines(work, head)
     context.update(head=head, progress=progress)
 
@@ -1089,18 +1053,8 @@ def inspect(work, notes, context=None):
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
     stopped = run_ready(work, agreed)
     if stopped:
-        if held_twice(work, agreement, progress):
-            raise Unmet(step, "human", f"再確認でも保留になった検収（{stopped}）",
-                        "未解決の AC と証拠を人間（依頼者）に戻す。同じ AC のまま再開すると人が明示したら "
-                        "`- 独立検収再開 | 直前のreceipt_sha256 | 人の回答と再開理由` を progress.md に記録する",
-                        "held-twice")
-        if NO_JUDGMENT.search(stopped) and not os.environ.get("OPENAI_API_KEY"):
-            # Nothing the agent can do gets a judgment without the key, so this is not the agent's turn.
-            raise Unmet(step, "human", f"正式検収の判定（{stopped}）。環境変数 OPENAI_API_KEY が無く、判定を取りに行けない",
-                        "人間（依頼者）に OPENAI_API_KEY を設定してもらう。用意しないと答えたら、チケットは作業中のまま置く", "no-key")
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
-                    f"上の理由を担当するステップに戻って直す。判定が無ければ {NEXT} で検収の資料を作り、"
-                    f"表示された `--send` のコマンドで判定を取って commit する", "ready")
+                    "上の理由を担当するステップに戻って直す", "ready")
 
     # PDH-close-ticket
     step = "PDH-close-ticket"

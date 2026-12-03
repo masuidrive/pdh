@@ -284,11 +284,8 @@ class StopHookTest(unittest.TestCase):
             output = STATUS.format(waiting="human") + f"\nasked: {asked}\n"
             return self.stop(code=10, waiting="human", env={"FAKE_OUTPUT": output}, **event)
 
-        # Asked and waiting, or answered with nothing changed since: there is nothing more to ask, so the stop is let through.
+        # Asked and waiting: there is nothing more to ask, so the stop is let through.
         self.assertIsNone(human("open Q5"))
-        self.assertIsNone(human("answered Q4", session_id="session-b"))
-        # Not even when the reply shows the answered request once more is a new number asked for.
-        self.assertIsNone(human("answered Q4", session_id="session-c", last_assistant_message=REQUEST))
         # Nobody was asked: held once, to have the question recorded and put.
         self.assertIn(ASK, human("none", session_id="session-d"))
         self.assertIsNone(human("none", session_id="session-d", stop_hook_active=True))

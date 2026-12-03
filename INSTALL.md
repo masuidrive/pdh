@@ -42,7 +42,7 @@ PDH の skill は `pdh` と `pdh-update` の2つである。インストーラ�
 
 製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
 
-配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意、独立検収の資料の送信（既定）、完了の承認で止まって Issue で人に聞く。
+配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意と完了の承認で止まって Issue で人に聞く。
 
 ## Stop hook
 
@@ -52,7 +52,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 
 - 次が agent の番である。同じ発言への返答で3回まで止める。
 - worker の終了待ちである。回数は数えず、待ち始めてから2時間まで止める。
-- 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）と、答え済みで agent にできることが無いとき（`asked: answered`。検収の key を人が用意しないと答えた場合）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
+- 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
 
 このほかに、`pdh.py next` が返した `<report>`（ステップが変わったことの報告）が会話に無いまま返答を終えようとしたら、誰の番でも1回だけ止めて、その本文を渡す。上の回数とは別に数え、そのあとの停止でも上の3つの判定は働く。報告は `status` を実行した checkout（start 済みのチケットならその worktree）の記録から読む。
 
@@ -114,7 +114,7 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 
 新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot は stage 版の skill を前提にしていて、更新後の PDH では動かない。PDH の更新と同じ作業で bot も更新する。[stage 版の bot から更新する手順](github-bot/INSTALL.md#旧方式stage-版の-bot-から更新する)
 
-PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに上流の `main` から `ticket.sh` を取得して置き換える。取得できないときは、製品にある上流の `ticket.sh` をそのまま使う。無いか、以前の PDH が改変したものなら、導入を止めて取得のコマンドを表示する。`ticket.sh selfupdate` で先に更新してもよい。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、検収を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。独立検収を送信する前に `bash pdh/scripts/pdh-ticket-ready.sh decision` のプレビューを読み、外部へ送ってよい資料か確認する。最終的なcloseは対象の版への人の承認を得てから実行する。
+PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに上流の `main` から `ticket.sh` を取得して置き換える。取得できないときは、製品にある上流の `ticket.sh` をそのまま使う。無いか、以前の PDH が改変したものなら、導入を止めて取得のコマンドを表示する。`ticket.sh selfupdate` で先に更新してもよい。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、`ready` を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
 
 更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 

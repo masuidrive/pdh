@@ -253,7 +253,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(self.ticket("new", "issue-7", "--created-at", "261201-093000").returncode, 0)
         ticket = self.project / "tickets" / name
         criterion = "利用者が一覧で結果を見られる"
-        self.write(ticket / "scope.md", f"## 独立検収\n\n- {criterion}\n")
+        self.write(ticket / "scope.md", f"- {criterion}\n")
         self.write(ticket / "progress.md", f"- AC確認 | {criterion} | 一覧の画面 | 表示できる\n"
                                            "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
         self.commit(self.project, "propose the scope")
@@ -333,7 +333,7 @@ class InstallerTest(unittest.TestCase):
         new = self.release / "skills/pdh/SKILL.md"
         new.write_text(new.read_text() + "\nA second release.\n")
         config = self.release / "integration/.ticket-config.yaml"
-        config.write_text(config.read_text().replace("## 独立検収", "## 独立検収\n      New shared template line"))
+        config.write_text(config.read_text().replace("## 利用場面の試験計画", "## 利用場面の試験計画\n      New shared template line"))
         self.commit(self.release, "update the distribution")
         checked = self.install("--check").stdout
         self.assertIn("update\tpdh/skills/pdh/SKILL.md", checked)
@@ -414,7 +414,7 @@ worktree_copy_files:
         self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
         bot = self.project / "tickets/261126-093000-issue-12"
         self.assertNotIn("pdh_workflow", (bot / "ticket.md").read_text())
-        self.assertIn("## 独立検収", (bot / "scope.md").read_text())
+        self.assertTrue((bot / "scope.md").is_file())
 
     def test_stage_distribution_is_deleted_and_project_files_stay(self):
         stage = "stage skill\n"
@@ -501,7 +501,7 @@ worktree_copy_files:
         new = self.ticket("new", "issue-42", "--created-at", "261126-093000")
         self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
         ticket = self.project / "tickets/261126-093000-issue-42"
-        self.assertIn("## 独立検収", (ticket / "scope.md").read_text())
+        self.assertTrue((ticket / "scope.md").is_file())
         self.commit(self.project, "create with shared workflow")
         started = self.ticket("start", ticket.name, "--no-worktree", "--no-post-start")
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)

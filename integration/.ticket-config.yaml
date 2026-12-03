@@ -9,8 +9,7 @@ pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"
 post_start_command: "python3 pdh/scripts/pdh.py status || true"
 ticket_files:
   - path: scope.md
-    content: |
-      ## 独立検収
+    content: ""
   - path: tests/coverage.tsv
     content: |
       ac	scenario	kind	test
