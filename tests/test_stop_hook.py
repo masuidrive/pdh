@@ -168,8 +168,32 @@ class StopHookTest(unittest.TestCase):
 
     def test_no_ticket_stops(self):
         self.assertIsNone(self.stop(code=12, waiting="none"))
-        self.assertIsNone(self.stop(code=13, waiting="none"))
-        self.assertEqual(self.asked(), ["status", "status"])
+        self.assertEqual(self.asked(), ["status"])
+
+    def test_several_tickets_without_one_named_are_asked_about_once_in_a_chain(self):
+        mine, other = "261201-090000-sample", "261201-090001-other"
+        several = {"FAKE_OUTPUT": SEVERAL + f"candidate: tickets/{mine}\ncandidate: tickets/{other}\n"}
+        ran = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"))
+        reason = self.stop(code=13, env=several, transcript_path=ran)
+        self.assertIn("決められません", reason)
+        self.assertIn(f"candidate: tickets/{mine}", reason)
+        self.assertIn(f"candidate: tickets/{other}", reason)
+        self.assertIn("status --ticket-dir", reason)  # the `next:` of the status
+        self.assertIn("その worktree で実行します", reason)
+        self.assertIn("このまま返答を終えてかまいません", reason)
+        # The second stop of the same chain is let through, and the chain ends with it.
+        self.assertIsNone(self.stop(code=13, env=several, transcript_path=ran, stop_hook_active=True))
+        self.assertFalse(self.counter().exists())
+        # Without a transcript the session is taken to have run a command, as everywhere else.
+        self.assertIn("決められません", self.stop(code=13, env=several, session_id="session-b"))
+        # A malformed status output is not a reason to hold.
+        self.assertIsNone(self.stop(code=13, env={"FAKE_OUTPUT": "something else\n"}, session_id="session-c", transcript_path=ran))
+        self.assertEqual(self.asked(), ["status"] * 4)
+        # A conversation that ran no PDH command is not held, and status is not asked.
+        self.calls.write_text("")
+        elsewhere = self.transcript(self.claude("ls tickets"), self.said("user", "pdh.py について教えて"), name="elsewhere.jsonl")
+        self.assertIsNone(self.stop(code=13, env=several, session_id="session-d", transcript_path=elsewhere))
+        self.assertEqual(self.asked(), [])
 
     def test_human_turn_is_held_once_until_the_reply_asks_the_human(self):
         reason = self.stop(code=10, waiting="human")
@@ -276,8 +300,21 @@ class StopHookTest(unittest.TestCase):
         neither = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"), self.claude(f"cat tickets/{mine}/scope.md"),
                                   name="neither.jsonl")
         for number, path in enumerate((both, neither, None)):
+            # Asked once which ticket it works on; the stop after that is let through.
+            reason = self.stop(code=13, env=started, session_id=f"session-n{number}", transcript_path=path)
+            self.assertIn("決められません", reason, path)
+            self.assertIn(f"candidate: tickets/{mine}", reason)
             self.assertIsNone(self.stop(code=13, env=started, session_id=f"session-n{number}", transcript_path=path), path)
-        self.assertEqual(self.asked(), ["status"] * 3)
+        self.assertEqual(self.asked(), ["status"] * 6)
+        # Once the session names the ticket, the next stop of the same chain examines it.
+        self.calls.write_text("")
+        self.assertIn("決められません", self.stop(code=13, env=started, session_id="session-p", transcript_path=neither))
+        named = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"),
+                                self.claude(f"python3 pdh/scripts/pdh.py status --ticket-dir tickets/{mine}"), name="named.jsonl")
+        reason = self.stop(code=13, env=started, session_id="session-p", transcript_path=named, stop_hook_active=True)
+        self.assertIn(STATUS.format(waiting="agent"), reason)
+        self.assertIn("1/3", reason)
+        self.assertEqual(self.asked(), ["status", "status", "worktree status"])
 
     def test_human_turn_goes_by_what_the_record_says_was_asked(self):
         def human(asked, **event):

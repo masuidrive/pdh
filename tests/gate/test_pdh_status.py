@@ -682,7 +682,10 @@ class StatusTest(Fixture):
         self.assertEqual((returncode, lines[0]),
                          (SEVERAL, "pdh-status: ticket=none step=none waiting=none candidates=2"), output)
         self.assertEqual(lines[3:], [f"candidate: {WORK} worktree={place}", f"candidate: tickets/{other} worktree={second}"])
-        self.assertIsNone(self.stop())
+        # Asked once which one it works on, with the candidates and their worktrees.
+        reason = self.stop()
+        self.assertIn(f"candidate: {WORK} worktree={place}", reason)
+        self.assertIn("その worktree で実行", reason)
 
     def worker(self, name, record="{work}/workers.json", **files):
         """Leave what `pdh.py worker start` leaves, and the files the worker's supervisor writes."""
@@ -808,7 +811,7 @@ class StatusTest(Fixture):
         self.build("checklist", "product", link=False)
         self.assertIn(f"pdh-status: ticket={NAME} step=PDH-plan-tests waiting=agent next=", self.stop())
 
-    def test_stop_hook_lets_the_agent_stop_without_one_ticket_to_work_on(self):
+    def test_stop_hook_asks_once_without_one_ticket_to_work_on(self):
         self.build(link=False, plain=True)
         self.assertIsNone(self.stop())
         self.ticket()
@@ -816,7 +819,11 @@ class StatusTest(Fixture):
         self.ticket(other)
         self.write(f"{other}/scope.md", "- 別の条件\n")
         self.assertEqual(self.status()[0], SEVERAL)
-        self.assertIsNone(self.stop())
+        # Neither status nor the conversation chooses: asked once which ticket it works on, then let through.
+        reason = self.stop()
+        self.assertIn("決められません", reason)
+        self.assertIn(f"candidate: {other}", reason)
+        self.assertIsNone(self.stop(stop_hook_active=True))
 
     def test_no_active_ticket(self):
         self.build(link=False, plain=True)
