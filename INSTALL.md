@@ -70,9 +70,12 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 エンジンごとの違いは次のとおり。
 
 - Claude Code は、フォルダを信頼した会話と `claude -p` で hook を実行する。
-- Codex CLI は、利用者が `/hooks` で内容を確かめて信頼するまで hook を実行しない。項目の中身が変わったときも、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。導入と更新のあとに `/hooks` を開いて確かめる。
+- Codex CLI は、信頼した project の、信頼した hook だけを実行する。hook の信頼は `~/.codex/config.toml` に `.codex/hooks.json` のパスごとに記録され、項目の中身が変わると、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。
+  - インストーラーは、`codex` が PATH にあれば、導入と更新のたびに PDH の Stop hook だけを信頼する。`codex app-server` に hook の一覧を問い合わせ、Codex が返した hash を Codex 自身に書かせる（`/hooks` の画面と同じ経路）。製品のほかの hook は信頼しない。結果は `codex	…` の1行で表示する。`codex` が無ければ何も表示しない。信頼できなくても導入は終える。
+  - project の信頼は、インストーラーは書かない。Codex がその project を信頼していないと hook の一覧に出ないので、インストーラーは `codex	the PDH Stop hook is not trusted: …` を表示する。`codex` をその project で1回起こして信頼してから、インストーラーをもう一度実行する。
+  - チケットの worktree で別に信頼する必要は無い。Codex は worktree でも元の checkout の `.codex/hooks.json` を読む（codex-cli 0.166.0 で確認）。
 
-外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。Codex CLI では、信頼しないままにしても実行されない。
+外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。
 
 ## `CLAUDE.md` と `AGENTS.md`
 
