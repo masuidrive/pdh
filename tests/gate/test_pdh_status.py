@@ -1452,6 +1452,33 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertIn("step=PDH-close-ticket ", self.status()[1][0])
 
+    def test_reading_of_a_fix_is_given_the_earlier_findings_and_says_when_one_cannot_be_read(self):
+        self.build("review", "suite", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait review-"
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
+        self.assertNotIn("## 前の読み手の結果", self.receive("review-1"))
+        head = self.git("rev-parse", "HEAD")
+        self.write(f"{WORK}/evidence.md", f"\n## 差分レビュー\n- 要修正 | {head} | 合意からの差分全体 | 並び順が逆 | 直す\n", append=True)
+        self.write("app.txt", "fixed\n")
+        self.commit("Fix what the reader found")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2")
+        prompt = self.receive("review-2")
+        # The reader of the fix checks each earlier finding first, and is given them with the PM's line.
+        self.assertIn("前の読み手の指摘を1件ずつ", prompt)
+        earlier = prompt[prompt.index("## 前の読み手の結果"):prompt.index("## 差分（")]
+        self.assertIn(f"### review-1（diff-full、commit {head}）\n\nclaude の結果\n", earlier)
+        self.assertIn(f"`- 要修正 | {head} | 合意からの差分全体 | 並び順が逆 | 直す`", earlier)
+        # A result that is gone is said, in the material and to the PM, and not passed over.
+        (self.repo / self.workers()[1]["dir"] / "result.md").unlink()
+        self.write("app.txt", "fixed again\n")
+        self.commit("Fix once more")
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
+        lost = f"review-2 の結果 {self.workers()[1]['dir']}/result.md を読めなかった"
+        self.assertIn(f"note: {lost}", output)
+        prompt = self.receive("review-3")
+        self.assertIn("claude の結果", prompt)
+        self.assertIn(lost, prompt)
+
     def test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide(self):
         self.build("review", "suite", "approval")
         wait = "python3 pdh/scripts/pdh.py worker wait review-"

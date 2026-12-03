@@ -96,7 +96,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | 作業用の worktree（合意のあと `start` されていない） | 止まる。`./ticket.sh start <名前>` を返す | `none`、`needs-start` |
 | `checklist.md` の試す操作 | 止まる | `none`、`needs-pm` |
 | 製品の差分 | `--request` があれば実装の worker（`implement`）を起こす。無ければ依頼ファイルを求め、書く項目を `needs:` で返す | `started-worker` / `none`、`needs-request` |
-| `差分レビュー` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| `差分レビュー` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。修正の差分には、前の読み手の結果と `差分レビュー` の行を添える（読めない結果は、その旨を資料と `note:` に出す）。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
 | `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | `suite-pass` | `pdh.py test` を実行する。通れば `suite-pass` を commit するコマンドを返す | `ran-test`（失敗は `reason=test-failed`） |

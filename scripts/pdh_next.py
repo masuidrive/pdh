@@ -52,8 +52,10 @@ ASKS = {
         "指摘ごとに、ファイルと行、起きる場面、利用者への影響を書いてください。指摘が無ければ、読んだ範囲と、無いと判断した理由を書きます。\n\n"
         "実装者の説明は、この資料に入れていません。"),
     "diff-fix": (
-        "前に差分の全体を読んだ読み手の指摘を受けて、実装が直されました。下の Product Brief、今回の完了条件（AC）、既知の制約と、"
-        "前に読まれた版から今の版までの修正の差分だけを読み、次の4つを探してください。このリポジトリは読んで構いません。\n\n"
+        "前に差分を読んだ読み手の指摘を受けて、実装が直されました。下の Product Brief、今回の完了条件（AC）、既知の制約、"
+        "前の読み手の結果と、前に読まれた版から今の版までの修正の差分を読んでください。このリポジトリは読んで構いません。\n\n"
+        "まず、前の読み手の指摘を1件ずつ、修正の差分で直ったか（直った／直っていない／判断できない）を根拠のファイルと行と一緒に書きます。"
+        "次に、修正の差分が新しく持ち込んだ次の4つを探します。差分の全体を探し直すことはしません。\n\n"
         "1. AC に対応する実装が欠けた箇所。\n2. 失敗を成功として通してしまう分岐。\n"
         "3. 差分が壊す既存の使い方。\n4. 差分に入った、今回の AC と関係のない変更。\n\n"
         "指摘ごとに、ファイルと行、起きる場面、利用者への影響を書いてください。指摘が無ければ、読んだ範囲と、無いと判断した理由を書きます。\n\n"
@@ -106,7 +108,33 @@ def diff_section(work, base, head):
     return heading + f"変わったファイル:\n\n{listing}\n```diff\n{text}```\n"
 
 
-def material(kind, work, head, base=None, request=None):
+def earlier_readings(work, notes):
+    """What the readers of the diff returned before, and the PM's review line: what a reading of a fix checks first.
+
+    A result that cannot be read is said in the material and in the notes, never left out without a word.
+    """
+    parts = []
+    for worker in recorded(work, ("diff-full", "diff-fix")):
+        try:
+            answer = (pdh_worker.run_directory(worker) / "result.md").read_text(encoding="utf-8").strip()
+            reason = "空"
+        except (OSError, ValueError) as error:
+            answer, reason = "", pdh_status.one_line(error)
+        if not answer:
+            answer = f"{worker['name']} の結果 {result_of(worker)} を読めなかった（{reason}）。この読み手の指摘は渡せていない。"
+            notes.append(answer)
+        parts.append(f"### {worker['name']}（{worker['kind']}、commit {worker['commit']}）\n\n{answer}\n")
+    try:
+        review = pdh_status.evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("差分レビュー")
+    except pdh.GateError as error:
+        review = None
+        notes.append(f"evidence.md の `差分レビュー` の行を読めなかった: {pdh_status.one_line(error)}")
+    line = (f"`- {review[0][0]}`（{pdh.SECTIONS['差分レビュー']}）" if review else "まだ無い")
+    return ("## 前の読み手の結果\n\n" + "\n".join(parts)
+            + f"\nPM が evidence.md に書いた `差分レビュー` の行: {line}\n")
+
+
+def material(kind, work, head, base=None, request=None, earlier=None):
     """Everything a reader is given, built from the records. The PM writes none of it."""
     scope = read(f"{work}/scope.md") or ""
     criteria = "".join(f"{line}\n" for line in scope.splitlines() if line.startswith("- "))
@@ -119,6 +147,8 @@ def material(kind, work, head, base=None, request=None):
         limits = known_limits()
         parts.append("## 既知の制約\n\n" + ("".join(f"### {name}\n\n{text.rstrip()}\n\n" for name, text in limits)
                                          if limits else "記録された制約は無い。\n"))
+        if earlier:
+            parts.append(earlier)
         parts.append(diff_section(work, base, head))
         if kind == "counterexample":
             parts.append(f"## チケットの試験\n\n今回のチケットの試験は `{work}/tests/` にある。\n")
@@ -282,7 +312,8 @@ def advance(args, located, unmet, context, notes):
                                    needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
                 more = {"allowed_by": limit["by"]}
             notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
-            return start_worker("diff-fix", located, material("diff-fix", work, head, base), "next:diff-fix", base, more)
+            return start_worker("diff-fix", located, material("diff-fix", work, head, base, earlier=earlier_readings(work, notes)),
+                                "next:diff-fix", base, more)
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
                     f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## 差分レビュー` に "
