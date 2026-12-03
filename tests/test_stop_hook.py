@@ -170,7 +170,7 @@ class StopHookTest(unittest.TestCase):
         self.assertIsNone(self.stop(code=12, waiting="none"))
         self.assertEqual(self.asked(), ["status"])
 
-    def test_several_tickets_without_one_named_are_asked_about_once_in_a_chain(self):
+    def test_several_tickets_without_one_named_are_asked_about_once_in_a_session(self):
         mine, other = "261201-090000-sample", "261201-090001-other"
         several = {"FAKE_OUTPUT": SEVERAL + f"candidate: tickets/{mine}\ncandidate: tickets/{other}\n"}
         ran = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"))
@@ -184,11 +184,16 @@ class StopHookTest(unittest.TestCase):
         # The second stop of the same chain is let through, and the chain ends with it.
         self.assertIsNone(self.stop(code=13, env=several, transcript_path=ran, stop_hook_active=True))
         self.assertFalse(self.counter().exists())
+        # A later reply of the same session starts a new chain, and is still not asked again.
+        self.assertIsNone(self.stop(code=13, env=several, transcript_path=ran))
+        self.assertIsNone(self.stop(code=13, env=several, transcript_path=ran))
+        # A session that cannot keep the mark is not asked at all, so as not to be asked at every stop.
+        self.assertIsNone(self.stop(code=13, env=several, transcript_path=ran, without=("session_id",)))
         # Without a transcript the session is taken to have run a command, as everywhere else.
         self.assertIn("決められません", self.stop(code=13, env=several, session_id="session-b"))
         # A malformed status output is not a reason to hold.
         self.assertIsNone(self.stop(code=13, env={"FAKE_OUTPUT": "something else\n"}, session_id="session-c", transcript_path=ran))
-        self.assertEqual(self.asked(), ["status"] * 4)
+        self.assertEqual(self.asked(), ["status"] * 7)
         # A conversation that ran no PDH command is not held, and status is not asked.
         self.calls.write_text("")
         elsewhere = self.transcript(self.claude("ls tickets"), self.said("user", "pdh.py について教えて"), name="elsewhere.jsonl")

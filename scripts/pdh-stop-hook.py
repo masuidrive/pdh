@@ -353,18 +353,25 @@ def decide(event):
     if code == SEVERAL_TICKETS and names:
         code, output = chosen(output, names, cwd)
     if code == SEVERAL_TICKETS and output.startswith("pdh-status:"):
-        # Neither `status` nor this session's commands choose a ticket: asked once in the chain which one it works on.
-        # A ticket named by a command from then on is examined by `chosen` at the next stop.
-        if state.get("picking"):
+        # Neither `status` nor this session's commands choose a ticket: asked once in the session which one it works on,
+        # whatever the chain. A ticket named by a command from then on is examined by `chosen` at the next stop.
+        picked = path.with_name(path.name + ".picked") if path is not None else None
+        try:
+            if picked is None or picked.exists():
+                if picked is not None:
+                    picked.touch()  # kept while the session goes on, apart from the counter of the chain
+                forget(path)
+                return None
+            picked.write_text("")
+        except OSError:
             forget(path)
             return None
-        state["picking"] = True
         return hold("PDH: 閉じていないチケットが複数あり、この会話がどのチケットの作業をしているかを決められません。"
                     f"`pdh.py status` の出力:\n\n{output}\n\n"
                     "チケットの作業をしているなら、上の `next:` のとおりに作業中のチケットを指定して `pdh.py status` を実行し、"
                     "どのチケットかを示してください（worktree= があるチケットは、その worktree で実行します）。"
                     "次に返答を終えるときから、そのチケットを調べます。"
-                    "チケットの作業でなければ、このまま返答を終えてかまいません（この確認は1回だけです）。")
+                    "チケットの作業でなければ、このまま返答を終えてかまいません（この会話でこの確認をするのは1回だけです）。")
     if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
         forget(path)
         return None
