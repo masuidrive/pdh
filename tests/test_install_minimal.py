@@ -150,17 +150,19 @@ class InstallerTest(unittest.TestCase):
             kept.append(directory)
         return os.pathsep.join(kept)
 
-    def install(self, *flags, expect=0, codex=None):
+    def install(self, *flags, expect=0, codex=None, env=None):
+        """Run the release's installer; a value of None in env takes that variable away."""
         path = self.path_without_codex()
         if codex is not None:
             # A stand-in for `codex app-server`: it answers from the script and records what it was asked.
             self.write(self.work / "codex-bin/codex", f"#!{sys.executable}\n{FAKE_CODEX}", 0o755)
             path = f"{self.work / 'codex-bin'}{os.pathsep}{path}"
+        environment = {**os.environ, "PATH": path, "FAKE_CODEX": json.dumps(codex),
+                       "FAKE_CODEX_LOG": str(self.work / "codex.log"), **(env or {})}
         result = subprocess.run(
             [sys.executable, str(self.release / "install.py"), "--target", str(self.project), *flags],
             cwd=self.work, capture_output=True, text=True,
-            env={**os.environ, "PATH": path, "FAKE_CODEX": json.dumps(codex),
-                 "FAKE_CODEX_LOG": str(self.work / "codex.log")},
+            env={key: value for key, value in environment.items() if value is not None},
         )
         self.assertEqual(result.returncode, expect, result.stdout + result.stderr)
         return result
@@ -633,26 +635,45 @@ worktree_copy_files:
         self.assertEqual((self.project / ".claude/skills/pdh-pm/draft.md").read_text(), "not in Git\n")
         self.assertFalse((self.project / "pdh").exists())
 
-    def test_ticket_script_always_comes_from_upstream(self):
-        upstream = Path(os.environ["PDH_TICKET_SH"]).read_bytes()
-        # A copy patched by an earlier PDH release is replaced by the published script.
+    def test_ticket_script_is_the_copy_the_release_ships(self):
+        # The release's own copy, told apart from whatever upstream publishes today.
+        shipped = (self.release / "integration/ticket.sh").read_bytes() + b"# the copy of this release\n"
+        (self.release / "integration/ticket.sh").write_bytes(shipped)
+        self.commit(self.release, "a release with its own ticket.sh")
+        # The installer is not to fetch anything: every request through a proxy fails.
+        offline = {"PDH_TICKET_SH": None, "NO_PROXY": None, "no_proxy": None,
+                   **{name: "http://127.0.0.1:9" for name in ("https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY")}}
+        # A copy patched by an earlier PDH release is replaced by the shipped script.
         self.write(self.project / "ticket.sh", "#!/bin/bash\ncmd_decision() {\n  :\n}\n", 0o755)
         self.commit(self.project, "ticket.sh from an earlier PDH release")
-        self.install()
-        self.assertEqual((self.project / "ticket.sh").read_bytes(), upstream)
+        self.install(env=offline)
+        self.assertEqual((self.project / "ticket.sh").read_bytes(), shipped)
+        self.assertTrue(os.access(self.project / "ticket.sh", os.X_OK))
+        self.assertEqual((self.project / "pdh/integration/ticket.sh").read_bytes(), shipped)
         self.assertNotIn("ticket.sh", json.loads((self.project / ".pdh-install.lock").read_text())["files"])
-        self.assertFalse((self.project / "pdh/integration/ticket.sh").exists())
         self.commit(self.project, "installed")
-        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
-        # Without a reachable source, a project that has no upstream copy cannot be installed.
-        (self.project / "ticket.sh").unlink()
-        self.commit(self.project, "ticket.sh removed")
-        missing = dict(os.environ, PDH_TICKET_SH=str(self.work / "unreachable"))
-        result = subprocess.run(
-            [sys.executable, str(self.release / "install.py"), "--target", str(self.project), "--check"],
-            cwd=self.work, capture_output=True, text=True, env=missing)
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("Install it first", result.stderr)
+        self.assertEqual(self.install("--check", env=offline).stdout, "PDH already up to date\n")
+        # One the project took from upstream itself (a later one, say) goes back to the copy PDH was tested with.
+        self.write(self.project / "ticket.sh", shipped.decode() + "# a later upstream line\n", 0o755)
+        self.commit(self.project, "ticket.sh selfupdate")
+        self.assertIn("update\tticket.sh\n", self.install("--check", env=offline).stdout)
+        self.install(env=offline)
+        self.assertEqual((self.project / "ticket.sh").read_bytes(), shipped)
+
+    def test_ticket_script_named_in_pdh_ticket_sh_is_installed_instead(self):
+        own = self.work / "own-ticket.sh"
+        own.write_bytes((self.release / "integration/ticket.sh").read_bytes() + b"# a local build\n")
+        self.install(env={"PDH_TICKET_SH": str(own)})
+        self.assertEqual((self.project / "ticket.sh").read_bytes(), own.read_bytes())
+        self.commit(self.project, "installed")
+        self.assertEqual(self.install("--check", env={"PDH_TICKET_SH": str(own)}).stdout, "PDH already up to date\n")
+        # A name that does not lead to a ticket.sh stops the installer before it writes anything.
+        notes = self.work / "notes.md"
+        notes.write_text("# not a script\n")
+        for wrong in (self.work / "unreachable", notes):
+            stopped = self.install(env={"PDH_TICKET_SH": str(wrong)}, expect=1)
+            self.assertIn("PDH_TICKET_SH", stopped.stderr)
+            self.assertEqual((self.project / "ticket.sh").read_bytes(), own.read_bytes())
 
     def test_new_close_stays_on_shared_gate_with_missing_scope(self):
         self.legacy(bot=True)

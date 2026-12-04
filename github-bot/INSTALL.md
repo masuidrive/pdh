@@ -21,7 +21,7 @@ runner は、合意の記録と close について、人に見せた版がその
 
 - PDH が導入済みである（`pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` がある）。導入は [INSTALL.md](../INSTALL.md) を参照する。
 - `gh` CLI が使えて、対象が GitHub のリポジトリである。
-- `ticket.sh` は上流の最新を使う（`new --branch`、`close --no-merge`、`reopen` を使う）。PDH のインストーラーが置いたものでよい。
+- `ticket.sh` は PDH のインストーラーが置いたもの（PDH のテストを通した上流の版）を使う。bot は `new --branch`、`close --no-merge`、`reopen` を使う。
 - root に `product-brief.md` と `tickets/` がある。bot はこの 2 つで PDH のリポジトリだと判定する。
 - 製品の全体試験 `scripts/test-all.sh` が、bot の devcontainer の中で動く。
 
