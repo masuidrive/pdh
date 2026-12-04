@@ -52,7 +52,11 @@ READER = ("あなたは、依頼者の会話を引き継いでいない読み手
           "製品のファイルは変えません。" + SUITE)
 INSTRUCTIONS = {
     "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
-                  + SUITE + "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
+                  + SUITE + "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"
+                  "次のどれかが要ると分かったら、その部分は作らずに止め、結果の1行目を `止めた: <理由>` にします（関係しない作業は続けます）: "
+                  "AC・範囲・合意した判断の変更、DB や他者が使う契約（API・CLI・ファイルの形式）の変更、"
+                  "新しく公開する入口（endpoint・CLI のサブコマンド）や権限の変更、credential が無くて1経路も確かめられない、"
+                  "既存の試験が落ちて直し方が立たない。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
@@ -604,6 +608,7 @@ def wait(args):
             import pdh_status
             notes = []
             pdh_status.uncommitted_work(worker["ticket"], pdh.git("rev-parse", "HEAD").decode().strip(), notes)
+            pdh_status.stopped_work(worker["ticket"], notes)
             for note in notes:
                 print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:

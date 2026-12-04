@@ -1351,6 +1351,29 @@ class NextTest(Fixture):
         self.assertEqual(lines[1], "detail: 認証できていない。PM を起こす側で、worker の CLI がログインの情報"
                                    "（keychain、~/.claude、~/.codex）と通信に届くようにする", waited.stdout)
 
+    def test_implementer_that_stops_part_of_the_work_is_told_to_the_pm(self):
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        stopped = "止めた: 並び順を保つには DB に列を足す必要がある"
+        environment = self.environment(FAKE_RESULT=f"{stopped}\n並び順の表示は直した。")
+        self.advance(WORKER, "step=PDH-implement-change did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", request,
+                     FAKE_RESULT=environment["FAKE_RESULT"])
+        run = self.ended("implement-1")
+        # The implementer is told when to stop and how to say so.
+        self.assertIn("結果の1行目を `止めた: <理由>` にします", (run / "prompt.md").read_text(encoding="utf-8"))
+        self.assertIn("DB や他者が使う契約", (run / "prompt.md").read_text(encoding="utf-8"))
+        note = f"note: 実装の worker implement-1 は作業の一部を止めて返した（{stopped}）。"
+        waited = self.pdh("worker", "wait", "implement-1", "--seconds", "0", env=environment)
+        self.assertIn(note, waited.stdout)
+        self.write("app.txt", "sorted\n")
+        self.commit("Commit what the implementer changed")
+        self.assertIn(note, self.status()[2])
+        # A result that does not begin so is not told.
+        (run / "result.md").write_text(f"並び順の表示は直した。\n{stopped}\n", encoding="utf-8")
+        self.assertNotIn("止めて返した", self.status()[2])
+
     def test_worker_does_not_start_a_worker(self):
         self.build("product")
         request = f"{WORK}/tmp/request.md"

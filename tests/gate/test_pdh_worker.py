@@ -50,7 +50,7 @@ out=""; previous=""
 for arg in "$@"; do [ "$previous" = -o ] && out="$arg"; previous="$arg"; done
 printf '%s\n' "session id: 11111111-1111-1111-1111-111111111111" codex "調べている途中の行" >&2
 case "${FAKE_MODE:-ok}" in
-  ok) printf 'codex の結果\n' > "$out" ;;
+  ok) printf '%s\n' "${FAKE_RESULT:-codex の結果}" > "$out" ;;
   empty) ;;
   fail) echo 'ERROR: unexpected status 401 Unauthorized' >&2; exit 1 ;;
   capacity)

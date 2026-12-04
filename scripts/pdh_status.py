@@ -813,6 +813,29 @@ def uncommitted_work(work, head, notes):
                      + "。worker の結果を読み、内容を確かめて commit する")
 
 
+STOPPED = re.compile(r"[\s#>*_`-]*止めた")  # how an implementer's result begins when it stopped part of the work
+
+
+def stopped_work(work, notes):
+    """Say when the last worker received for the ticket is an implementer whose result begins with 止めた.
+
+    Nothing is held: the PM decides whether the stop changes the AC, needs the human, or a new request.
+    """
+    try:
+        import pdh_worker
+        workers = recorded(work, ("implement", "diff-full", "diff-fix", "counterexample"))
+        if not workers or workers[-1].get("kind") != "implement":
+            return
+        result = pdh_worker.run_directory(workers[-1]) / "result.md"
+        first = next((line.strip() for line in result.read_text(encoding="utf-8").splitlines() if line.strip()), "")
+    except Exception:  # a note must never stop the answer
+        return
+    if STOPPED.match(first):
+        notes.append(f"実装の worker {workers[-1].get('name')} は作業の一部を止めて返した（{first[:200]}）。"
+                     f"結果 {pdh_worker.display(result)} を読み、AC・範囲を変えるなら PDH-agree-scope、"
+                     "人の判断が要るなら人に聞く。続けるなら依頼を書き直して実装を起こす")
+
+
 def implementer_note(work, notes):
     """Say when the product changed after the agreement and no implementing worker was received as DONE.
 
@@ -921,6 +944,7 @@ def inspect(work, notes, context=None):
         allowed = pdh.exclusions(work, head)
         product = pdh.product_paths(pdh.changed_paths(agreed, head) - allowed)
         uncommitted_work(work, head, notes)
+        stopped_work(work, notes)
         coverage = work if pdh.coverage_required(work, agreed, head) else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
         criteria, sections = evidence_entries(directory / "evidence.md")
