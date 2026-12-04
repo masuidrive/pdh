@@ -200,7 +200,8 @@ def moment(text):
 def reread_limit(work, head, allowed):
     """None while `next` may start a reading of a fix on its own. Otherwise what stands in the way:
     {"names": the readings of a fix that were received, "last": the last reading of the diff, "by": the id of
-    the human's answer that allows one more, or None}.
+    the human's answer that allows one more, or None}. That answer is to a request opened while this limit
+    was the step's (`reread-limit`); an answer to another question does not allow a reading.
 
     Counted are readings received as DONE. The output a reading left counts as well as its record
     (the same material as for workers that keep failing), so a record that was rewritten does not reset the count.
@@ -226,8 +227,10 @@ def reread_limit(work, head, allowed):
             return None  # the present product was read; nothing more is to be started
         since = max((when for when in fixes.values() if when is not None), default=0)
         used = {worker.get("allowed_by") for worker in readings}
+        # Only an answer to the question asked at this limit: `request open` records the step's key, the PM does not.
         answer = next((entry["id"] for entry in requests(work)
                        if entry["state"] == "closed" and entry["to"] == "human" and entry["id"] not in used
+                       and entry.get("reason") == "reread-limit"
                        and (moment(entry["opened"]) or 0) >= int(since)), None)
         return {"names": sorted(fixes, key=lambda name: (len(name), name)), "last": last, "by": answer}
     except Exception:  # an addition to the answer; it must never stop it
