@@ -25,8 +25,18 @@ CLAUDE = r"""#!/usr/bin/env bash
 printf '%s\0' "$@" > "$FAKE_DIR/claude.argv"
 printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/claude.worker"
 pwd > "$FAKE_DIR/claude.cwd"
+git rev-parse HEAD > "$FAKE_DIR/claude.head" 2>/dev/null
+printf '%s' "${CODEX_HOME:-}" > "$FAKE_DIR/claude.codex_home"
 cat > "$FAKE_DIR/claude.stdin"
 case "${FAKE_MODE:-ok}" in
+  write)
+    # A reader that writes where it should not: into its checkout and into the user's settings.
+    echo changed > request.md; echo new > scratch.txt
+    printf '\n[hooks]\nstate = 1\n' >> "$FAKE_WATCHED"
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"書いた"}' ;;
+  trust)
+    printf '\n[projects."/elsewhere"]\ntrust_level = "trusted"\n' >> "$FAKE_WATCHED"
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"読んだ"}' ;;
   ok)
     printf '%s\n' '{"type":"system","subtype":"init"}' \
       '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}' \
@@ -45,6 +55,7 @@ echo "$n" > "$FAKE_DIR/codex.count"
 printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/codex.worker"
 printf '%s\0' "$@" > "$FAKE_DIR/codex.argv.$n"
 pwd > "$FAKE_DIR/codex.cwd"
+git rev-parse HEAD > "$FAKE_DIR/codex.head" 2>/dev/null
 cat > "$FAKE_DIR/codex.stdin.$n"
 out=""; previous=""
 for arg in "$@"; do [ "$previous" = -o ] && out="$arg"; previous="$arg"; done
@@ -253,7 +264,12 @@ class WorkerTest(unittest.TestCase):
         self.finish(name)
         self.assertEqual(self.argv("claude.argv"), [
             "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "high"])
-        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
+        # A reader works in a checkout of the commit made for it, and its commands get a CODEX_HOME of their own.
+        run = self.repo / ".git/pdh-workers/review-1"
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(run / "tree"))
+        self.assertEqual((self.fake / "claude.head").read_text().strip(), self.head)
+        self.assertEqual((self.fake / "claude.codex_home").read_text(), str(run / "codex-home"))
+        self.assertEqual(self.record(name)["tree"], ".git/pdh-workers/review-1/tree")
         self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
@@ -261,7 +277,38 @@ class WorkerTest(unittest.TestCase):
         done = self.worker("wait", name, "--seconds", "0").stdout.splitlines()
         self.assertEqual(done[0], "DONE name=review-1 rc=0 engine=claude result=.git/pdh-workers/review-1/result.md")
         self.assertEqual((self.repo / ".git/pdh-workers/review-1/result.md").read_text(encoding="utf-8"), "claude の結果\n")
+        self.assertFalse(any(line.startswith("note: ") for line in done), done)
+        # Its checkout is gone once it has ended.
+        self.assertFalse((run / "tree").exists())
+        self.assertEqual(self.git("worktree", "list", "--porcelain").count("worktree "), 1)
         self.assertEqual(self.start("review"), "review-2")
+
+    def test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told(self):
+        home = Path(tempfile.mkdtemp(dir=self.repo.parent))
+        (home / "config.toml").write_text('model = "x"\n', encoding="utf-8")
+        extra = {"CODEX_HOME": str(home), "FAKE_WATCHED": str(home / "config.toml")}
+        # Codex adds a trusted project on its own: that alone is not told.
+        name = self.start("review", mode="trust", extra=extra)
+        self.finish(name)
+        done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
+        self.assertNotIn("note: ", done)
+        name = self.start("review", mode="write", extra=extra)
+        self.finish(name)
+        done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
+        self.assertIn(f"note: 読み手は、読むために作った checkout（.git/pdh-workers/{name}/tree）を変えた: request.md、scratch.txt。", done)
+        self.assertIn(f"note: 利用者の設定 {home / 'config.toml'} が、読み手を起こしたときから変わった", done)
+        self.assertFalse((self.run_dir(name) / "tree").exists())
+        # The PM's checkout is not the reader's.
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        # A Codex reader keeps the user's CODEX_HOME to log in, and gives its commands their own; an implementer does not.
+        name = self.start("review", pm="codex")
+        self.finish(name)
+        run = self.run_dir(name)
+        self.assertEqual(self.argv("codex.argv.1"), [
+            "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="high"',
+            "-c", f'shell_environment_policy.set.CODEX_HOME="{run / "codex-home"}"', "-o", str(run / "result.md"), "-"])
+        self.assertEqual(((self.fake / "codex.cwd").read_text().strip(), (self.fake / "codex.head").read_text().strip()),
+                         (str(run / "tree"), self.head))
 
     def test_wait_names_how_the_worker_ended_and_shows_its_last_lines(self):
         for role, mode, state, code, expected in (

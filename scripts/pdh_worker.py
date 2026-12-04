@@ -18,6 +18,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tomllib
 
 
 class WorkerError(Exception):
@@ -49,7 +50,7 @@ ROLES = {
 # The full suite is run once, on the last revision, by `pdh.py test`; a worker that runs it again only waits.
 SUITE = "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず、変更に関わる試験に絞って回します。"
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
-          "製品のファイルは変えません。" + SUITE)
+          "製品のファイルと利用者の設定（~/.claude・~/.codex）は変えません。" + SUITE)
 INSTRUCTIONS = {
     "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
                   + SUITE + "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"
@@ -149,7 +150,10 @@ def decide(role, config, explicit, environ):
 
 
 def command(decision, run):
-    """Both CLIs read the prompt from stdin and run without their sandbox."""
+    """Both CLIs read the prompt from stdin and run without their sandbox.
+
+    A reader's commands get a CODEX_HOME of their own (see `reader_env`); Codex itself keeps the user's, where it logs in.
+    """
     model = decision["model"]
     if decision["engine"] == "claude":
         # The event stream lets `wait` show progress; its last event carries the result.
@@ -160,7 +164,64 @@ def command(decision, run):
     return ["codex", "exec", "--dangerously-bypass-approvals-and-sandbox",
             "-c", f'model_reasoning_effort="{decision["effort"]}"',
             *(["-m", model] if model else []),
+            *(["-c", f"shell_environment_policy.set.CODEX_HOME={json.dumps(str(run / 'codex-home'))}"]
+              if decision["role"] != "implement" else []),
             "-o", str(run / "result.md"), "-"]
+
+
+# What a reader is kept from changing, and checked after it: the users' settings. Codex adds a trusted project
+# to its config.toml on its own on every first run in a checkout, so the `projects` table is not compared.
+def watched_settings():
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return [claude / "settings.json", codex / "config.toml"]
+
+
+def settings_digest(path):
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return "unreadable"
+    if path.suffix == ".toml":
+        try:
+            parsed = tomllib.loads(data.decode("utf-8"))
+            parsed.pop("projects", None)
+            data = json.dumps(parsed, sort_keys=True, default=str).encode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            pass
+    return hashlib.sha256(data).hexdigest()
+
+
+def reader_tree(run, commit):
+    """A detached checkout of the commit to be read, inside the run's directory: a reader works there, not in the
+    PM's checkout, and its commands see a CODEX_HOME of their own."""
+    tree = run / "tree"
+    git("worktree", "add", "--quiet", "--detach", str(tree), commit)
+    (run / "codex-home").mkdir()
+    return tree
+
+
+def retire_tree(worker, notes):
+    """Remove a reader's checkout once it has ended, saying what it changed there and in the users' settings."""
+    tree = Path(worker["tree"]) if os.path.isabs(worker["tree"]) else ROOT / worker["tree"]
+    if not tree.is_dir():
+        return
+    changed = subprocess.run(["git", "-C", str(tree), "status", "--porcelain"], capture_output=True, text=True, check=False)
+    head = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    files = [line[3:] for line in changed.stdout.splitlines()]
+    if files or head.stdout.strip() != worker.get("commit"):
+        notes.append(f"読み手は、読むために作った checkout（{worker['tree']}）を変えた"
+                     + (f"（HEAD {head.stdout.strip()[:12]}）" if head.stdout.strip() != worker.get("commit") else "")
+                     + (": " + "、".join(files[:8]) + ("…" if len(files) > 8 else "") if files else "")
+                     + "。その checkout は消した。チケットの作業ツリーには触れていない")
+    for path, digest in (worker.get("watched") or {}).items():
+        if settings_digest(Path(path)) != digest:
+            notes.append(f"利用者の設定 {path} が、読み手を起こしたときから変わった（Codex が足す project の信頼の行は数えない）。"
+                         "読み手か、同じ時間に動いたほかの CLI が書いた。内容を確かめる")
+    if git("worktree", "remove", "--force", str(tree), check=False) is None:
+        notes.append(f"読み手の checkout を消せなかった。git worktree remove --force {tree} で消す")
 
 
 def active_ticket():
@@ -350,17 +411,29 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
         prompt = run / "prompt.md"
         prompt.write_bytes(f"{INSTRUCTIONS[role]}\n{CLOSING}\n\n".encode() + body)
         # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
+        environment, place, reading = {**os.environ, WORKER_MARK: name}, ROOT, {}
+        if role != "implement":
+            try:
+                place = reader_tree(run, commit)
+            except (WorkerError, OSError) as error:
+                shutil.rmtree(run, ignore_errors=True)
+                raise WorkerError(EX_UNAVAILABLE, f"読み手の checkout を作れなかった: {error}") from None
+            if decision["engine"] == "claude":
+                environment["CODEX_HOME"] = str(run / "codex-home")  # Claude does not read it; the commands it runs do
+            reading = {"tree": display(place), "watched": {str(path): settings_digest(path) for path in watched_settings()}}
         launched = subprocess.run(
             ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
-            cwd=ROOT, capture_output=True, text=True, check=False, env={**os.environ, WORKER_MARK: name})
+            cwd=place, capture_output=True, text=True, check=False, env=environment)
         if launched.returncode:
+            if reading:
+                git("worktree", "remove", "--force", str(place), check=False)
             raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
         record["workers"].append({
             "name": name, "role": role, "engine": decision["engine"], "model": decision["model"],
             "effort": decision["effort"], "pm_engine": decision["pm_engine"], "commit": commit,
             "request": request, "request_sha256": hashlib.sha256(body).hexdigest(),
             "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
-            "dir": display(run), "pdh_release": release(), **(extra or {}),
+            "dir": display(run), "pdh_release": release(), **reading, **(extra or {}),
         })
         write_record(record_path, record)
     started.update(name=name, dir=display(run), record=display(record_path))
@@ -594,6 +667,9 @@ def wait(args):
             details.append(f"waited={args.seconds}s")
     else:
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
+    retired = []
+    if worker.get("tree") and state not in ("RUNNING", "RESUMING"):
+        retire_tree(worker, retired)
     print(f"{state} {' '.join(details)}")
     if state in ("FAILED", "EMPTY") and cause_of(run):
         print(f"detail: {cause_of(run)}")
@@ -611,6 +687,8 @@ def wait(args):
             pdh_status.stopped_work(worker["ticket"], notes)
             for note in notes:
                 print(f"note: {note}")
+    for note in retired:
+        print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:
         print(line)
     tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []

@@ -1706,7 +1706,8 @@ class NextTest(Fixture):
         while not (place / record[1]["dir"] / "rc.txt").exists():
             self.assertLess(time.monotonic(), deadline, "the worker did not end")
             time.sleep(0.05)
-        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(place))
+        # A reader works in a checkout of the commit made for it under the ticket's tmp/, not in the PM's.
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(place / record[1]["dir"] / "tree"))
         self.assertFalse((self.repo / WORK / "workers.json").exists())
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
 
