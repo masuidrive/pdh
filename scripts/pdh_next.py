@@ -69,6 +69,8 @@ ASKS = {
         "試してよい環境は、このリポジトリの作業ツリーと、その中で起動できるものです。外部のサービスと本番のデータには触れません。\n\n"
         "実装者の合否の判断、試験の結果、依頼者が閉じるかどうかの判断は、この資料に入れていません。"),
 }
+# The steps after the implementation where `next` starts a reader or the suite: not on an implementation that stopped.
+READING = ("diff-review", "reread-limit", "reread-allowed", "counterexample", "suite")
 TITLES = {"ac-read": "合意の前に AC を読む", "alternatives": "別の進め方を返す", "diff-full": "差分の全体を読む",
           "diff-fix": "修正の差分を読む", "counterexample": "反例を1つ選ぶ"}
 
@@ -292,6 +294,12 @@ def advance(args, located, unmet, context, notes):
         return Outcome("agent", "needs-request",
                        f"{NEXT} --request <依頼ファイル>",
                        needs=f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する")
+
+    stopped = pdh_status.stopped_implementation(work) if key in READING else None
+    if stopped:
+        return Outcome("agent", "implement-stopped", f"{NEXT} --request <依頼ファイル>",
+                       needs=f"実装の worker {stopped[0].get('name')} が止めた（{stopped[1]}。結果は {stopped[2]}）。"
+                             f"止めた理由を解消する。依頼を出し直す（{NEXT} --request <依頼ファイル>）か、AC を変えるなら人に聞く")
 
     if key in ("diff-review", "reread-limit", "reread-allowed"):
         readings = recorded(work, ("diff-full", "diff-fix"))

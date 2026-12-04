@@ -99,6 +99,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | `差分レビュー` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。修正の差分には、前の読み手の結果と `差分レビュー` の行を添える（読めない結果は、その旨を資料と `note:` に出す）。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
 | `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| （最後に受け取った実装の worker の結果が `stop:` で始まるとき） | 読み手も全体試験も始めずに止まる。止めた理由を解消し、依頼を出し直す（`--request`）か、AC を変えるなら人に聞くことを返す | `none`、`implement-stopped` |
 | `suite-pass` | `pdh.py test` を実行する。通れば `suite-pass` を commit するコマンドを返す | `ran-test`（失敗は `reason=test-failed`） |
 | `ready` が通る記録 | 止まる | `none`、`needs-pm` |
 | 完了の承認 | 止まる | `none`、`needs-human` |
@@ -175,7 +176,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 
 | `wait` の1行目 | 意味 | 終了コード |
 | --- | --- | --- |
-| `DONE` | CLI が 0 で終わり、結果が空でない。実装の worker の結果が `止めた:` で始まるとき（AC・契約・公開する入口や権限の変更が要る、credential が無いなど、役割の文が挙げる場面）は、`note:` で知らせる。`status`・`next` も、そのあとに読み手を受け取るまで同じ `note:` を出す | 0 |
+| `DONE` | CLI が 0 で終わり、結果が空でない。実装の worker の結果が `stop:` で始まるとき（AC・契約・公開する入口や権限の変更が要る、credential が無いなど、役割の文が挙げる場面）は、`note:` で知らせる。`status` も、そのあとに読み手を受け取るまで同じ `note:` を出し、`next` は読み手も全体試験も始めずに止まる（`reason=implement-stopped`） | 0 |
 | `FAILED` | CLI が 0 以外で終わった。出力の末尾から、認証できていない・Codex の app-server を起こせない・`Operation not permitted` を見分けられたときは、2行目の `detail:` に原因と、PM を起こす側で許すことを返す | 1 |
 | `KILLED` | signal で止められた。送り主の親子関係は `diag.txt` にある | 3 |
 | `EMPTY` | CLI は 0 で終わったが、結果が空 | 4 |

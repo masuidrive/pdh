@@ -813,27 +813,31 @@ def uncommitted_work(work, head, notes):
                      + "。worker の結果を読み、内容を確かめて commit する")
 
 
-STOPPED = re.compile(r"[\s#>*_`-]*止めた")  # how an implementer's result begins when it stopped part of the work
+STOPPED = re.compile(r"[\s#>*_`]*stop:")  # how an implementer's result begins when it stopped part of the work
+
+
+def stopped_implementation(work):
+    """(worker, first line, result path) when the last worker received for the ticket is an implementer whose
+    result begins with `stop:`, else None. `next` starts no reader on it."""
+    import pdh_worker
+    try:
+        workers = recorded(work, ("implement", "diff-full", "diff-fix", "counterexample"))
+        if not workers or workers[-1].get("kind") != "implement":
+            return None
+        result = pdh_worker.run_directory(workers[-1]) / "result.md"
+        first = next((line.strip() for line in result.read_text(encoding="utf-8").splitlines() if line.strip()), "")
+    except Exception:  # what cannot be read is not a stop
+        return None
+    return (workers[-1], first[:200], pdh_worker.display(result)) if STOPPED.match(first) else None
 
 
 def stopped_work(work, notes):
-    """Say when the last worker received for the ticket is an implementer whose result begins with 止めた.
-
-    Nothing is held: the PM decides whether the stop changes the AC, needs the human, or a new request.
-    """
-    try:
-        import pdh_worker
-        workers = recorded(work, ("implement", "diff-full", "diff-fix", "counterexample"))
-        if not workers or workers[-1].get("kind") != "implement":
-            return
-        result = pdh_worker.run_directory(workers[-1]) / "result.md"
-        first = next((line.strip() for line in result.read_text(encoding="utf-8").splitlines() if line.strip()), "")
-    except Exception:  # a note must never stop the answer
-        return
-    if STOPPED.match(first):
-        notes.append(f"実装の worker {workers[-1].get('name')} は作業の一部を止めて返した（{first[:200]}）。"
-                     f"結果 {pdh_worker.display(result)} を読み、AC・範囲を変えるなら PDH-agree-scope、"
-                     "人の判断が要るなら人に聞く。続けるなら依頼を書き直して実装を起こす")
+    """Say when the last implementer stopped part of the work (see `stopped_implementation`)."""
+    stopped = stopped_implementation(work)
+    if stopped:
+        worker, first, result = stopped
+        notes.append(f"実装の worker {worker.get('name')} は作業の一部を止めて返した（{first}）。結果 {result} を読み、"
+                     "止めた理由を解消する。依頼を出し直すか、AC を変えるなら人に聞く")
 
 
 def implementer_note(work, notes):
