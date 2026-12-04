@@ -28,6 +28,7 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - `migration.py` に、stage 版から移す処理が残っている / 入口の処理が長いまま / 無し / stage 版の導入先が無くなったら削る / `migration.py` / 見張り: `tests/test_entry_migration.py`
 - 4欄の古い形式の `re-agreement` は、行を書いた commit の gate で見分ける（git blame）。`pdh.py relabel` で書き換えた行は、書き換えた commit を指すので古い形式と見なされない / 古い形式の再合意を持つ作業中のチケットは、relabel のあと ready で止まる / 再合意を今の形式で記録し直す / 該当するチケットが報告されたら、見分け方を行の内容に移す / `scripts/pdh.py` の `revised_agreement` / 見張り: `tests/gate/test_pdh.py` の `test_relabelled_legacy_reagreement_is_no_longer_told_from_the_obsolete_format`
 - bot の gate（`github-bot/pdh-hooks.sh`）は、run を始めたときの版の `progress.md` を `- first-agreement | ` で探す / run の途中で PDH を更新すると、始めたときの古い印 `初回合意` を見落とす。始めたときに `scope.md` に完了条件が無かった場合だけ、合意をこの run で記録したと誤って止める / run の途中で PDH を更新しない / 誤って止まった例が報告されたら、始めたときの版も relabel の表で読む / `github-bot/pdh-hooks.sh` の `gate_check` / 見張り: 試験なし
+- `pdh-update` は、製品の `ticket.sh` を配布元の写し（`integration/ticket.sh`）で置き換える。製品が `ticket.sh selfupdate` で入れた新しい版も、commit 済みなら写しの版に戻る / 上流で直った不具合や足された機能は、配布元が写しを取り替えるまで製品に届かない / 新しい版が要る製品は、`PDH_TICKET_SH` にその `ticket.sh` を渡してインストーラーを実行する。配布元は `tools/update-ticket-sh.sh` で写しを取り替え、全体試験を通す / 写しの版に戻って困った製品が報告されたら、置き換える前に知らせる形を検討する / `install.py` の `shipped_ticket` / 見張り: `tests/test_install_minimal.py` の `test_ticket_script_is_the_copy_the_release_ships`
 
 ## 確かめていないこと
 

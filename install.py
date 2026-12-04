@@ -18,8 +18,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
 
 # Checking a project must also leave the release checkout unchanged when importing
 # the side-effect-free migration planner.
@@ -31,8 +29,8 @@ OLD_CLOSE = "bash scripts/check-pdh-ticket.sh"
 FORMER_CLOSE = "bash scripts/pdh-ticket-ready.sh"
 NEW_CLOSE = "bash pdh/scripts/pdh-ticket-ready.sh"
 UPSTREAM = "https://github.com/masuidrive/pdh/blob/"
-# ticket.sh is not part of this distribution: every project runs the upstream script as published.
-TICKET_SH = "https://raw.githubusercontent.com/masuidrive/ticket.sh/main/ticket.sh"
+# The upstream ticket.sh of the commit recorded in integration/ticket.sh.upstream, unchanged; the release's tests ran on it.
+TICKET_SH = "integration/ticket.sh"
 KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]|$)")
 CONFIG_KEYS = (
     "default_content", "note_content", "ticket_files", "require_checklist_groups",
@@ -165,25 +163,18 @@ def avoid_generated_files(target, plan, config, config_path):
     plan.add(".gitignore", File(data, current.mode if current else 0o644), current)
 
 
-def upstream_ticket(target):
-    """Return the published ticket.sh, or the project's own copy when it cannot be fetched."""
-    current = read_file(target, "ticket.sh")
-    source = os.environ.get("PDH_TICKET_SH")
+def shipped_ticket(source):
+    """Return the ticket.sh to install: the file PDH_TICKET_SH names, or else the copy this release ships."""
+    given = os.environ.get("PDH_TICKET_SH")
+    if not given:
+        return File(source[TICKET_SH].data, 0o755)
     try:
-        if source:
-            data = Path(source).read_bytes()
-        else:
-            with urllib.request.urlopen(TICKET_SH, timeout=30) as response:
-                data = response.read()
-    except (OSError, urllib.error.URLError) as error:
-        if current is None or b"\ncmd_decision() {" in current.data:
-            raise ValueError(
-                f"ticket.sh: could not fetch the upstream script ({error}). Install it first: "
-                f"curl -fsSL {TICKET_SH} -o ticket.sh && chmod +x ticket.sh") from error
-        return current, current
+        data = Path(given).read_bytes()
+    except OSError as error:
+        raise ValueError(f"ticket.sh: cannot read the file PDH_TICKET_SH names ({error})") from error
     if not data.startswith(b"#!") or b"\ncmd_close() {" not in data:
-        raise ValueError("ticket.sh: the fetched file is not the upstream ticket.sh")
-    return File(data, 0o755), current
+        raise ValueError(f"ticket.sh: PDH_TICKET_SH does not name the upstream ticket.sh: {given}")
+    return File(data, 0o755)
 
 
 def parse_config(data, location):
@@ -360,8 +351,8 @@ def release_files(release):
     files = {name: File(object_ids[oid], 0 if mode == b"120000" else
                         0o755 if mode == b"100755" else 0o644, mode == b"120000")
              for name, (mode, oid) in entries.items()}
-    for required in ("integration/.ticket-config.yaml", "scripts/pdh-ticket-ready.sh", "skills/pdh/SKILL.md", "skills/pdh-update/SKILL.md",
-                     "README.md", "USAGE.md"):
+    for required in ("integration/.ticket-config.yaml", TICKET_SH, "scripts/pdh-ticket-ready.sh", "skills/pdh/SKILL.md",
+                     "skills/pdh-update/SKILL.md", "README.md", "USAGE.md"):
         if required not in files:
             raise ValueError(f"Missing release file {required}")
         if files[required].link:
@@ -604,7 +595,8 @@ def build_plan(release, target):
         plan.notes.append(f"{config_name} keeps the project's post_start_command; to show the PDH step after "
                           f"./ticket.sh start, append: ; {scalar(template_config['post_start_command'][2])}")
     files["current_ticket"] = File(b"current-ticket", 0, True)
-    ticket, current_ticket = upstream_ticket(target)
+    # A committed ticket.sh that differs (older, later, or patched) goes back to the one this release was tested with.
+    ticket, current_ticket = shipped_ticket(source), read_file(target, "ticket.sh")
     if ticket != current_ticket and current_ticket is not None and git_modified(target, "ticket.sh"):
         raise ValueError("ticket.sh: commit existing changes before installing")
     plan.add("ticket.sh", ticket, current_ticket)

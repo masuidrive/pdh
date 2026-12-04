@@ -2,7 +2,8 @@
 # Run the release's shared workflow, installer, and installed GitHub bot contracts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# PDH does not ship ticket.sh; every test uses the script as published upstream.
+# Every test runs the ticket.sh that PDH ships (integration/ticket.sh), the one the installer puts in products,
+# unless PDH_TICKET_SH already names another file.
 PDH_TICKET_SH=$(bash tools/ticket-sh.sh)
 export PDH_TICKET_SH
 # Readers and implementers run this suite inside a worker, which carries PDH_WORKER; run it so here too,
