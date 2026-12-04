@@ -356,7 +356,7 @@ for plan in failure capacity,failure; do
     eq '--wait' 'DONE rc=42' "$wait_output"
   else
     eq '起動回数' 2 "$(cat "$trace/count")"
-    diagnostic='再開の 1 回目が混雑以外で終わった（rc=42）。`stderr.1.txt` を見る'
+    diagnostic='resume-failed round=1 rc=42: 再開の 1 回目が混雑以外で終わった。`stderr.1.txt` を見る'
     contains "$out/resume.log" "$diagnostic"
     eq '--wait' "DONE rc=42 resumes=1"$'\n'"$diagnostic" "$wait_output"
   fi
@@ -498,7 +498,7 @@ launch capacity,json-last-failure "$SCRIPT" "$out" -- codex exec --json 'Selecte
 done_worker
 eq '起動回数' 2 "$(cat "$trace/count")"
 eq rc 42 "$(cat "$out/rc.txt")"
-contains "$out/resume.log" '再開の 1 回目が混雑以外で終わった'
+contains "$out/resume.log" 'resume-failed round=1 '
 report_case
 
 for worker_kind in exec review; do
@@ -627,7 +627,7 @@ for worker_kind in exec review; do
   done_worker
   eq '起動回数' 2 "$(cat "$trace/count")"
   eq rc 42 "$(cat "$out/rc.txt")"
-  diagnostic='再開の 1 回目が混雑以外で終わった（rc=42）。`stderr.1.txt` を見る'
+  diagnostic='resume-failed round=1 rc=42: 再開の 1 回目が混雑以外で終わった。`stderr.1.txt` を見る'
   contains "$out/resume.log" "$diagnostic"
   eq '--wait 診断全文' "DONE rc=42 resumes=1"$'\n'"$diagnostic" "$wait_output"
   same "$out/stderr.1.txt" "$out/stderr.txt"

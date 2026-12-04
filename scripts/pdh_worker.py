@@ -22,9 +22,10 @@ import tomllib
 
 
 class WorkerError(Exception):
-    def __init__(self, code, message):
+    def __init__(self, code, message, *, missing_cli=False):
         super().__init__(message)
         self.code = code
+        self.missing_cli = missing_cli  # the engine's CLI is not on PATH: nothing was started
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -335,7 +336,7 @@ def out_of_order(role, ticket):
                 return f"{located.work} は worktree {located.elsewhere} で start されている。実装はその worktree で起こす"
             ticket = located.work
         if ticket is None:
-            return "作業中のチケットを1つに決められない。実装は、人の返事つきの `初回合意` があるチケットで起こす"
+            return "作業中のチケットを1つに決められない。実装は、人の返事つきの `first-agreement` があるチケットで起こす"
         head = pdh.git("rev-parse", "HEAD").decode().strip()
         state, _ = pdh_status.initial_agreement(ticket, head, pdh_status.progress_lines(ticket, head))
     except (pdh.GateError, pdh_status.Failed, OSError, ValueError) as error:
@@ -383,7 +384,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
     if shutil.which(decision["engine"]) is None:
         raise WorkerError(EX_UNAVAILABLE, (
             f"{decision['engine']} の CLI が PATH に無い。CLI を入れるか、{CONFIG} の "
-            f"workers.{role}.engine で別の engine を指定する"))
+            f"workers.{role}.engine で別の engine を指定する"), missing_cli=True)
     reason = out_of_order(role, ticket)
     if reason and config.get("order_check", ORDER_CHECKS[0]) == "refuse":
         raise WorkerError(EX_NOPERM, f"順序を外した起動なので起こさない: {reason}。"

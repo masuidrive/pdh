@@ -3,8 +3,8 @@
 #
 # 起票 → 完了条件の合意で停止 → 承認 → 実装〜全体試験 → 完了の承認で停止
 # → 承認（pr-merge は Merge）→ Issue を閉じる、の順に人の役を演じ、各 run の後に次を確かめる:
-#   - 合意の前: scope.md に完了条件がある / progress.md に「初回合意」が無い / Issue に待ち印 / 返事の例がある
-#   - 完了の承認の前: 「初回合意」と suite-pass がある / Issue は開いたまま / 待ち印
+#   - 合意の前: scope.md に完了条件がある / progress.md に`first-agreement`が無い / Issue に待ち印 / 返事の例がある
+#   - 完了の承認の前: `first-agreement`と suite-pass がある / Issue は開いたまま / 待ち印
 #   - 承認のあと（既定 merge）: PR を作らず Issue が CLOSED、main に tickets/done/<名前>/suite-pass
 #   - SMOKE_CLOSE=pr: PR が Refs #N と done への移動を含む → merge → 🤖 → Issue CLOSED
 #   - SMOKE_CLOSE=pr-merge: PR が done への移動を含み待ち印は PR だけ → 閉じると Issue へ戻る → 開き直して merge → Issue CLOSED
@@ -51,13 +51,13 @@ echo "-- run 1: 起票 → 完了条件の合意で停止"; wait_run "$T" || ng 
 D=$(gh api "repos/$R/git/trees/$B?recursive=1" -q '.tree[].path' | grep -E "^tickets/[^/]+-issue-$N/ticket.md$" | sed 's#/ticket.md##' | head -1)
 [ -n "$D" ] && ok "ticket dir $D" || ng "ticket dir が無い"
 file_on "$B" "$D/scope.md" | grep -q '^- [^[:space:]]' && ok "scope.md に完了条件" || ng "scope.md に完了条件が無い"
-file_on "$B" "$D/progress.md" | grep -q '^- 初回合意 | ' && ng "人が見る前に「初回合意」を記録している" || ok "「初回合意」は未記録"
+file_on "$B" "$D/progress.md" | grep -q '^- first-agreement | ' && ng "人が見る前に`first-agreement`を記録している" || ok "`first-agreement`は未記録"
 awaiting_on_issue && ok "Issue に待ち印" || ng "Issue に待ち印が無い: $(labels)"
 last_comment | grep -q '`🤖' && ok "返事の例" || ng "返事の例が無い"
 
 echo "-- run 2: 承認 → 実装 → 全体試験"; T=$(now); gh issue comment "$N" --repo "$R" --body "🤖 承認" >/dev/null
 wait_run "$T" || ng "run 2 が失敗"
-file_on "$B" "$D/progress.md" | grep -q '^- 初回合意 | ' && ok "「初回合意」を記録" || ng "「初回合意」が無い"
+file_on "$B" "$D/progress.md" | grep -q '^- first-agreement | ' && ok "`first-agreement`を記録" || ng "`first-agreement`が無い"
 if [ "${SMOKE_CLOSE:-merge}" = "pr-merge" ]; then
   # pr-merge: ready が通った run の中で PR を作り、done への移動を PR に載せる。Merge が完了の承認である。
   PR=$(gh pr list --repo "$R" --head "$B" --state open --json number -q '.[0].number')

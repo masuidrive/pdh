@@ -39,7 +39,7 @@ ticket() {
   put "$1/ticket.md" '---' "branch: ${2:-agent/issue-1}" '---' '[完了条件](scope.md)'
   put "$1/scope.md" '- 保存した内容が開き直しても残る'
 }
-agree() { put "$1/progress.md" '- 初回合意 | 0123456789012345678901234567890123456789'; }
+agree() { put "$1/progress.md" '- first-agreement | 0123456789012345678901234567890123456789'; }
 gate() {  # $1=label  $2=start  $3=phase  $4=期待する exit  $5=期待する違反の先頭の語（無ければ空）
   local output rc
   output=$(cd "$repo" && bash "$HOOKS" gate "$2" HEAD "$3" 1 2>/dev/null); rc=$?

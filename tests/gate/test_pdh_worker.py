@@ -89,7 +89,7 @@ class WorkerTest(unittest.TestCase):
         self.fake = self.repo.parent / "fake"
         (self.repo / "pdh/scripts").mkdir(parents=True)
         (self.fake / "bin").mkdir(parents=True)
-        for name in ("pdh.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
+        for name in ("pdh.py", "pdh_relabel.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
             shutil.copyfile(SCRIPTS / name, self.repo / "pdh/scripts" / name)
         for name, body in (("claude", CLAUDE), ("codex", CODEX)):
             (self.fake / "bin" / name).write_text(body, encoding="utf-8")
@@ -419,8 +419,8 @@ class WorkerTest(unittest.TestCase):
         os.symlink(TICKET, self.repo / "current-ticket")
         self.write(".gitignore", "/current-ticket\n")
         agreed = self.commit("Agree on the scope")
-        for line, reason in (("", "人の返事つきの"), (f"- 初回合意 | {agreed}\n", "人の返事つきの"),
-                             (f"- 初回合意 | {agreed} | \n", "人の返事つきの")):
+        for line, reason in (("", "人の返事つきの"), (f"- first-agreement | {agreed}\n", "人の返事つきの"),
+                             (f"- first-agreement | {agreed} | \n", "人の返事つきの")):
             with self.subTest(line=line):
                 self.write(f"{TICKET}/progress.md", line)
                 self.commit("Record no answer")
@@ -434,7 +434,7 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("note: 順序を外した起動", told.stderr)
         self.finish("implement-1")
         (self.repo / ".pdh-config.json").unlink()
-        self.write(f"{TICKET}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n")
+        self.write(f"{TICKET}/progress.md", f"- first-agreement | {agreed} | Q1=1 この AC で進める\n")
         self.commit("Record the answer")
         self.assertEqual(self.start("implement"), "implement-2")
         self.write(".pdh-config.json", '{"order_check": "ask"}\n')

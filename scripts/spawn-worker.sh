@@ -73,7 +73,7 @@ if [ "${1:-}" = "--wait" ]; then
     if [ -f "$rc_file" ]; then
       echo "DONE rc=$(cat "$rc_file")$(resume_status)"
       if [ -f "$out/resume.log" ]; then
-        awk '/^再開の [0-9]+ 回目が混雑以外で終わった/ {print}' "$out/resume.log"
+        awk '/^resume-failed / {print}' "$out/resume.log"
       fi
       exit 0
     fi
@@ -434,8 +434,8 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
         printf 'round=%s started_at=%s wait=%ss rc=%s action=%s\n' "$resume_round" \
           "$started_at" "$resume_delay" "$rc" "$retry_action" >> "$out/resume.log"
         if [ "$rc" -ne 0 ] && ! is_capacity; then
-          printf '再開の %s 回目が混雑以外で終わった（rc=%s）。`stderr.%s.txt` を見る\n' \
-            "$resume_round" "$rc" "$resume_round" >> "$out/resume.log"
+          printf 'resume-failed round=%s rc=%s: 再開の %s 回目が混雑以外で終わった。`stderr.%s.txt` を見る\n' \
+            "$resume_round" "$rc" "$resume_round" "$resume_round" >> "$out/resume.log"
         fi
         resume_delay=$((resume_delay * 2))
       done

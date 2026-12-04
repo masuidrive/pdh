@@ -22,7 +22,12 @@ REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変�
 FIRST_AGREEMENT_FORMAT = ("完全SHA", "人の明示回答")
 AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
 AC_READING_FORMAT = ("読み手が答えた、誰が何をできるようになるか", "読み手の指摘", "処置")
-SECTIONS = {"反例確認": "判定 | SHA | 操作 | 観察結果 | 処置", "差分レビュー": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
+SECTIONS = {"counterexample": "判定 | SHA | 操作 | 観察結果 | 処置", "diff-review": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
+# The verdicts of those lines: the ones that pass, and the ones that send the work back.
+PASSING = ("ok", "accepted")
+RETURNING = ("needs-fix", "rescope", "unverified")
+# What an `accepted` verdict names, in this order, as `impact: … / workaround: … / revisit: …`.
+ALLOWED = ("impact", "workaround", "revisit")
 SCRIPTS = "pdh/scripts"
 CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
@@ -157,7 +162,7 @@ def revised_agreement(work, agreed, head):
         return agreed
     revision = agreed
     for number, line in enumerate(git("show", f"{head}:{progress}").decode("utf-8").splitlines(), 1):
-        if not re.match(r"^-\s+再合意(?:\s*\||\s*$)", line):
+        if not re.match(r"^-\s+re-agreement(?:\s*\||\s*$)", line):
             continue
         fields = [field.strip() for field in line.split(" | ")]
         legacy = False
@@ -168,9 +173,9 @@ def revised_agreement(work, agreed, head):
             if gate_path:
                 previous_gate = git("show", f"{approval_commit}:{gate_path}")
                 legacy = b"\nREAGREEMENT_FORMAT = " not in previous_gate
-        if ((len(fields) != 3 + len(REAGREEMENT_FORMAT) and not legacy) or not all(fields) or fields[0] != "- 再合意"
+        if ((len(fields) != 3 + len(REAGREEMENT_FORMAT) and not legacy) or not all(fields) or fields[0] != "- re-agreement"
                 or fields[1] != agreed or fields[2] == revision):
-            raise GateError(f"{progress}:{number}: expected 再合意 | {agreed} | revised SHA | "
+            raise GateError(f"{progress}:{number}: expected re-agreement | {agreed} | revised SHA | "
                             + " | ".join(REAGREEMENT_FORMAT))
         ancestor(fields[2], head)
         ancestor(revision, fields[2])
@@ -188,7 +193,13 @@ def progress_records(work, revision, label, names):
     progress = f"{work}/progress.md"
     if not git("ls-tree", "--name-only", revision, "--", progress):
         return
-    for number, line in enumerate(git("show", f"{revision}:{progress}").decode("utf-8").splitlines(), 1):
+    text = git("show", f"{revision}:{progress}").decode("utf-8")
+    if not tracked_at(revision, f"{SCRIPTS}/pdh_relabel.py", "scripts/pdh_relabel.py"):
+        # Agreed under a release that wrote the former labels: that commit cannot be rewritten, so it is read through the table.
+        sys.dont_write_bytecode = True
+        import pdh_relabel
+        text = pdh_relabel.progress(text)
+    for number, line in enumerate(text.splitlines(), 1):
         if not re.match(rf"^-\s+{label}(?:\s*\||\s*$)", line):
             continue
         fields = [field.strip() for field in line.split(" | ")]
@@ -202,34 +213,34 @@ def check_ac_confirmations(work, agreed, agreement):
     # before a human agrees to it, so both records have to be in the agreed revision itself.
     progress = f"{work}/progress.md"
     if agreed_with(agreed, "AC_CHECK_FORMAT"):
-        confirmed = {fields[1] for fields in progress_records(work, agreement, "AC確認", AC_CHECK_FORMAT)}
+        confirmed = {fields[1] for fields in progress_records(work, agreement, "ac-check", AC_CHECK_FORMAT)}
         scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
         missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
         if missing:
-            raise GateError(f"{progress} at the agreement {agreement} has no AC確認 line for: "
+            raise GateError(f"{progress} at the agreement {agreement} has no ac-check line for: "
                             + " / ".join(missing)
                             + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
     if agreed_with(agreed, "AC_READING_FORMAT") and not list(
-            progress_records(work, agreement, "AC通読", AC_READING_FORMAT)):
-        raise GateError(f"{progress} at the agreement {agreement} has no AC通読 line。"
+            progress_records(work, agreement, "ac-read", AC_READING_FORMAT)):
+        raise GateError(f"{progress} at the agreement {agreement} has no ac-read line。"
                         "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
 
 
 def first_agreements(lines):
-    """Each `初回合意` line of a progress.md as (the commit it names, the human's answer); a missing field is "".
+    """Each `first-agreement` line of a progress.md as (the commit it names, the human's answer); a missing field is "".
 
     The one place that reads the line: the gate, `status`, and the shell callers through `pdh.py agreement`.
     """
     found = []
     for line in lines:
-        if re.match(r"^-\s+初回合意(?:\s*\||\s*$)", line):
+        if re.match(r"^-\s+first-agreement(?:\s*\||\s*$)", line):
             fields = [field.strip() for field in re.split(r"\s\|(?:\s|$)", line, maxsplit=2)]
             found.append(((fields + ["", ""])[1], (fields + ["", ""])[2]))
     return found
 
 
 def committed_agreements(works):
-    """For the shell callers: `<ticket>\t<commit>` for each 初回合意 line that names one in the committed progress.md."""
+    """For the shell callers: `<ticket>\t<commit>` for each first-agreement line that names one in the committed progress.md."""
     for work in works:
         try:
             lines = git("show", f"HEAD:{work}/progress.md").decode("utf-8", errors="replace").splitlines()
@@ -252,9 +263,9 @@ def check_first_agreement(work, agreed, head):
                    first_agreements(git("show", f"{head}:{progress}").decode("utf-8").splitlines()) if revision == agreed]
     if len(answers) != 1 or not answers[0]:
         found = "の行が複数ある" if len(answers) > 1 else "に人の明示回答が無い" if answers else "の行が無い"
-        raise GateError(f"{progress}: 初回合意 | {agreed} {found}。"
+        raise GateError(f"{progress}: first-agreement | {agreed} {found}。"
                         "次にすること: 誰が何をできるようになるか・AC の全文・今回やらないこと・確かめられなかった前提を"
-                        "人間（依頼者）に見せて返事を受け、'- 初回合意 | " + " | ".join(FIRST_AGREEMENT_FORMAT)
+                        "人間（依頼者）に見せて返事を受け、'- first-agreement | " + " | ".join(FIRST_AGREEMENT_FORMAT)
                         + "' の1行に質問番号と本人が選んだ内容を書いて commit する。"
                         "PM と subagent の一致や agent 自身の判断は合意にあたらない")
 
@@ -353,24 +364,25 @@ def coverage_exclusions(work, revision, head, allowed):
         os.fsdecode(path) for path in additions.split(b"\0") if path}
 
 
-def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["反例確認"]):
+def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["counterexample"]):
     fields = [field.strip() for field in record.split(" | ")]
     if len(fields) != 5 or not all(fields):
         raise GateError(f"{context}: expected {shape}")
     verdict, revision, _, observation, action = fields
-    if verdict in {"要修正", "約束変更", "未確認"}:
+    if verdict in RETURNING:
         raise GateError(f"{context}: {verdict}: {observation} / {action}")
-    if verdict not in {"問題なし", "許容"}:
-        raise GateError(f"{context}: unexpected verdict {verdict!r}")
-    if verdict == "許容":
+    if verdict not in PASSING:
+        raise GateError(f"{context}: unexpected verdict {verdict!r}; expected one of {' / '.join(PASSING + RETURNING)}")
+    if verdict == "accepted":
         details = [field.strip() for field in action.split(" / ")]
-        if len(details) != 3 or not all(details):
-            raise GateError(f"{context}: 許容 requires 影響 / 回避 / 再判断条件")
+        if len(details) != len(ALLOWED) or not all(
+                detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details)):
+            raise GateError(f"{context}: accepted requires " + " / ".join(f"{name}: …" for name in ALLOWED))
     check_revision(revision, head, allowed, agreement, coverage_work=work)
 
 
 def unread_product(work, head, allowed, agreement, coverage=None):
-    """Why the 差分レビュー line has no reader of the present product behind it, or None.
+    """Why the diff-review line has no reader of the present product behind it, or None.
 
     Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
     started another way (the bot may use a subagent) leaves no record to compare with, whoever read the AC.
@@ -397,7 +409,7 @@ def unread_product(work, head, allowed, agreement, coverage=None):
                 return None
         except GateError:
             pass
-    return ("差分レビュー の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"
+    return ("diff-review の行はあるが、今の製品を読んだ読み手の記録が無い。python3 pdh/scripts/pdh.py next が、"
             "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
 
 
@@ -442,7 +454,7 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
     if scope - seen:
         raise GateError(f"{path.relative_to(ROOT)}: missing evidence for {', '.join(sorted(scope - seen))}")
     for name in SECTIONS:
-        if name == "差分レビュー" and not review and name not in entries:
+        if name == "diff-review" and not review and name not in entries:
             continue
         if entries.get(name) is None:
             raise GateError(f"{path.relative_to(ROOT)}: expected a ## {name} section with one entry")
@@ -524,6 +536,10 @@ def main():
         sys.dont_write_bytecode = True
         import pdh_request
         return pdh_request.main(sys.argv[2:])
+    if sys.argv[1:2] == ["relabel"]:
+        sys.dont_write_bytecode = True
+        import pdh_relabel
+        return pdh_relabel.main(sys.argv[2:])
     if sys.argv[1:2] == ["agreement"]:
         sys.dont_write_bytecode = True
         return committed_agreements(sys.argv[2:])
@@ -539,9 +555,23 @@ def main():
     try:
         run(args.command, args.work, args.agreed)
     except (GateError, OSError, ValueError, RuntimeError) as error:
+        stale = relabel_hint(args.work)
+        if stale:  # before the reason: `status` reads the last line
+            print(f"pdh: {stale}", file=sys.stderr)
         print(f"pdh: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def relabel_hint(work):
+    """One line when the ticket's records still carry labels of an earlier release; they are not counted."""
+    try:
+        sys.dont_write_bytecode = True
+        import pdh_relabel
+        names = pdh_relabel.stale(ROOT, work)
+    except Exception:  # a hint must never stop the answer
+        return None
+    return f"前の版の印のまま書いた記録がある（{', '.join(names)}）。数えていない。{pdh_relabel.HINT}" if names else None
 
 
 if __name__ == "__main__":

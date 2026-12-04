@@ -360,7 +360,8 @@ class StopHookTest(unittest.TestCase):
         worktree = self.product.parent / "worktree"
         self.pending(worktree, 1, 2)
         output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
-                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n")
+                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n"
+                  f"moved-worktree: {worktree}\n")
         # The same step was left twice; the report of the first time is in the reply, the second is not.
         said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">\n本文 1\n</report>'
         reason = self.stop(env={"FAKE_OUTPUT": output}, last_assistant_message=said)
@@ -401,7 +402,8 @@ class StopHookTest(unittest.TestCase):
         self.pending(self.product, 1)
         self.pending(worktree, 2)
         output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
-                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n")
+                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n"
+                  f"moved-worktree: {worktree}\n")
         reason = self.stop(env={"FAKE_OUTPUT": output})
         self.assertIn("本文 1", reason)
         self.assertIn("本文 2", reason)

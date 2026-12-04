@@ -65,7 +65,7 @@ expect() {
     must mkdir -p "$dir"
     printf '# Issue 1\n' > "$dir/ticket.md"
     printf -- '- 保存した内容が開き直しても残る\n' > "$dir/scope.md"
-    [ "$ticket" = scope ] || printf -- '- 初回合意 | 0123456789012345678901234567890123456789\n' > "$dir/progress.md"
+    [ "$ticket" = scope ] || printf -- '- first-agreement | 0123456789012345678901234567890123456789\n' > "$dir/progress.md"
   fi
   : > "$GH_LOG"
   # final は stdin から最終レポートを読む。repo に remote は設定しない。

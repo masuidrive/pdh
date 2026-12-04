@@ -60,7 +60,7 @@ def open_requests(message):
             if (match := ID.search(attrs)) and body.strip() and match[1] not in closed}
 
 
-RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (開|閉) \| ", re.M)  # the headings `pdh.py request` writes into requests.md
+RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (open|closed) \| ", re.M)  # the headings `pdh.py request` writes into requests.md
 
 
 def product_root(event):
@@ -89,14 +89,14 @@ def recorded_requests(event, output):
     state = {}
     for number, mark in RECORDED.findall(text):
         state[number] = mark
-    return {number for number, mark in state.items() if mark == "開"}
+    return {number for number, mark in state.items() if mark == "open"}
 
 
 REPORTED = re.compile(r"<report(?=\s)[^>]*>")
 FINISHED = re.compile(r'\bfinished="([^"]+)"')
 NUMBER = re.compile(r'\bn="([0-9]+)"')
 ASKED = re.compile(r"^asked: (open|none)\b", re.M)  # what `status` says the record holds of the human's turn
-MOVED = re.compile(r"^note: .*を start した worktree (.+?) で status を実行した", re.M)
+MOVED = re.compile(r"^moved-worktree: (.+)$", re.M)  # `status` names the worktree of the started ticket where it ran
 
 
 def assistant_texts(transcript):

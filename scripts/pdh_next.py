@@ -127,20 +127,20 @@ def earlier_readings(work, notes):
             notes.append(answer)
         parts.append(f"### {worker['name']}（{worker['kind']}、commit {worker['commit']}）\n\n{answer}\n")
     try:
-        review = pdh_status.evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("差分レビュー")
+        review = pdh_status.evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("diff-review")
     except pdh.GateError as error:
         review = None
-        notes.append(f"evidence.md の `差分レビュー` の行を読めなかった: {pdh_status.one_line(error)}")
-    line = (f"`- {review[0][0]}`（{pdh.SECTIONS['差分レビュー']}）" if review else "まだ無い")
+        notes.append(f"evidence.md の `diff-review` の行を読めなかった: {pdh_status.one_line(error)}")
+    line = (f"`- {review[0][0]}`（{pdh.SECTIONS['diff-review']}）" if review else "まだ無い")
     return ("## 前の読み手の結果\n\n" + "\n".join(parts)
-            + f"\nPM が evidence.md に書いた `差分レビュー` の行: {line}\n")
+            + f"\nPM が evidence.md に書いた `diff-review` の行: {line}\n")
 
 
 def material(kind, work, head, base=None, request=None, earlier=None):
     """Everything a reader is given, built from the records. The PM writes none of it."""
     scope = read(f"{work}/scope.md") or ""
     criteria = "".join(f"{line}\n" for line in scope.splitlines() if line.startswith("- "))
-    parts = [f"# 依頼: {TITLES[kind]}\n\n{ASKS[kind]}\n"]
+    parts = [f"pdh-material: kind={kind}\n# 依頼: {TITLES[kind]}\n\n{ASKS[kind]}\n"]
     if request is not None:
         parts.append(f"## 依頼の原文\n\n{request.rstrip()}\n")
     parts.append(f"## Product Brief（{pdh.BRIEF}）\n\n{(read(pdh.BRIEF) or '').rstrip()}\n")
@@ -180,7 +180,7 @@ def start_worker(kind, located, body, request, base=None, more=None):
         if error.code == pdh_worker.EX_TEMPFAIL:
             return Outcome("worker", "worker-running", needs=pdh_status.one_line(error))
         detail, word = pdh_status.one_line(error), WORDS.get(error.code, "worker")
-        if error.code == pdh_worker.EX_UNAVAILABLE and not detail.endswith("を指定する"):
+        if error.code == pdh_worker.EX_UNAVAILABLE and not error.missing_cli:
             word = "launch-failed"  # the CLI is there; starting it failed
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
             detail += "。" + pdh_status.SAME_ENGINE
@@ -273,19 +273,19 @@ def advance(args, located, unmet, context, notes):
 
     if key == "ac-records" and not context.get("agreed"):
         try:
-            confirmed = {fields[1] for fields in pdh.progress_records(work, head, "AC確認", pdh.AC_CHECK_FORMAT)}
-            reading = list(pdh.progress_records(work, head, "AC通読", pdh.AC_READING_FORMAT))
+            confirmed = {fields[1] for fields in pdh.progress_records(work, head, "ac-check", pdh.AC_CHECK_FORMAT)}
+            reading = list(pdh.progress_records(work, head, "ac-read", pdh.AC_READING_FORMAT))
         except pdh.GateError as error:
             return Outcome("agent", "needs-pm", needs=f"progress.md の行の形を直して commit する（{pdh_status.one_line(error)}）")
         unconfirmed = sorted(context["scope"] - confirmed)
         if unconfirmed:
             return Outcome("agent", "needs-pm",
-                           needs="AC の前提を実物で確かめ、progress.md に `AC確認` の行を1行ずつ書いて commit する。行が無い AC: "
+                           needs="AC の前提を実物で確かめ、progress.md に `ac-check` の行を1行ずつ書いて commit する。行が無い AC: "
                                  + " / ".join(unconfirmed))
         if not reading:
             earlier = recorded(work, ("ac-read",))
             if earlier:
-                return used("ac-read", earlier[-1], "progress.md に `AC通読` の行を書いて commit する")
+                return used("ac-read", earlier[-1], "progress.md に `ac-read` の行を書いて commit する")
             if read(pdh.BRIEF) is None:
                 return Outcome("agent", "needs-pm", needs=f"{pdh.BRIEF} を書いて commit する")
             return start_worker("ac-read", located, material("ac-read", work, head), "next:ac-read")
@@ -324,17 +324,17 @@ def advance(args, located, unmet, context, notes):
                                 "next:diff-fix", base, more)
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
-                    f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## 差分レビュー` に "
-                    f"`- {pdh.SECTIONS['差分レビュー']}` を1行書いて commit する。"
-                    "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope に戻る")
+                    f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## diff-review` に "
+                    f"`- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
+                    "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る")
 
     if key == "counterexample":
         earlier = recorded(work, ("counterexample",))
         if earlier:
             return used("counterexample", earlier[-1],
                         "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
-                        f"evidence.md の `## 反例確認` に `- {pdh.SECTIONS['反例確認']}` を1行書いて commit する。"
-                        "`要修正` は PDH-implement-change、`約束変更` は PDH-agree-scope、`未確認` は PDH-verify-behavior に戻る")
+                        f"evidence.md の `## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
+                        "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
         base = context["agreed"]
         return start_worker("counterexample", located, material("counterexample", work, head, base),
                             "next:counterexample", base)
@@ -346,7 +346,7 @@ def advance(args, located, unmet, context, notes):
         return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する")
 
     if key == "start":
-        return Outcome("agent", "needs-start", unmet.action.split(" で ")[0], needs=unmet.action)
+        return Outcome("agent", "needs-start", unmet.command, needs=unmet.action)
     if key == "close":
         return Outcome("agent", "nothing-missing", "./ticket.sh close",
                        needs="調べた記録に欠けは無い。チケットの worktree で next= のコマンドを実行する")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 検査: 完了済みのチケットのうち ready を通して閉じる方式のものに、全体試験の記録があるか。
-# 理由: ticket.sh はベースブランチ上の close で pre_close_command を実行しないので、ready を通らずに閉じたチケットをここで見つける。
+# check: 完了済みのチケットのうち ready を通して閉じる方式のものに、全体試験の記録があるか。
+# why: ticket.sh はベースブランチ上の close で pre_close_command を実行しないので、ready を通らずに閉じたチケットをここで見つける。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -17,7 +17,7 @@ has_gate() {
 # created or agreed on a version that already had the gate.
 uses_gate() {
     local ticket=$1 name=${1##*/} agreed created
-    if git show "HEAD:$ticket/scope.md" 2>/dev/null | grep -qx '## 独立検収'; then
+    if git show "HEAD:$ticket/scope.md" 2>/dev/null | grep -qx '## independent-acceptance'; then
         return 0
     fi
     agreed=$(awk -F '\t' -v ticket="$ticket" '$1 == ticket { print $2 }' <<< "$agreements")
@@ -33,7 +33,7 @@ while IFS= read -r -d '' file; do
     tickets+=("${file%/ticket.md}")
 done < <(git ls-files -z -- 'tickets/done/*/ticket.md')
 (( ${#tickets[@]} )) || exit 0
-# pdh.py reads the 初回合意 lines of every finished ticket in one run, as `<ticket>\t<commit>`,
+# pdh.py reads the first-agreement lines of every finished ticket in one run, as `<ticket>\t<commit>`,
 # so that this check and the gate cannot disagree on the form of the line.
 agreements=$(python3 -B pdh/scripts/pdh.py agreement "${tickets[@]}")
 status=0
