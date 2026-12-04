@@ -972,22 +972,6 @@ def inspect(work, notes, context=None):
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
-    if agreement != agreed:
-        # A re-agreement that added or changed a criterion asks for a change of the product after it.
-        try:
-            def criteria_at(revision):
-                return {line.strip() for line in pdh.scope_at_agreement(work, revision).decode("utf-8").splitlines()
-                        if line.startswith("- ")}
-
-            added = sorted(line[2:].strip() for line in criteria_at(agreement) - criteria_at(agreed))
-            since = pdh.product_paths(pdh.changed_paths(agreement, head) - allowed)
-        except pdh.GateError:
-            added, since = [], True
-        if added and not since:
-            raise Unmet("PDH-implement-change", "agent",
-                        f"再合意 {agreement} からの製品の差分（再合意で足されたか変わった AC: {' / '.join(added)}）",
-                        f"再合意で変わった AC を実装する。実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
-                        "product")
     implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
@@ -1114,7 +1098,7 @@ def inspect(work, notes, context=None):
                     "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
     else:
         try:
-            pdh.check_revision(approved, head, observed, agreement, ticket_tests=tests)
+            pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
         except pdh.GateError as error:
             raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
                         asking, "approval") from None

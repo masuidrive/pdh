@@ -156,6 +156,19 @@ def require_no_changes(paths, allowed, context):
         raise GateError(f"{context}: {', '.join(repr(path) for path in unexpected)}")
 
 
+class Revised(str):
+    """The commit of a re-agreement, which also knows the first agreement and the files a re-agreement revises.
+
+    A record made before the re-agreement still observed the present product when nothing but those files
+    changed since (a re-agreement that needs no change of the product): `check_revision` lets it count.
+    """
+
+    def __new__(cls, revision, first, files):
+        made = super().__new__(cls, revision)
+        made.first, made.files = first, frozenset(files)
+        return made
+
+
 def revised_agreement(work, agreed, head):
     progress = f"{work}/progress.md"
     if not git("ls-tree", "--name-only", head, "--", progress):
@@ -180,7 +193,7 @@ def revised_agreement(work, agreed, head):
         ancestor(fields[2], head)
         ancestor(revision, fields[2])
         revision = fields[2]
-    return revision
+    return revision if revision == agreed else Revised(revision, agreed, (BRIEF, f"{work}/scope.md"))
 
 
 def agreed_with(agreed, marker):
@@ -347,7 +360,14 @@ def check_tree(work, agreed):
 
 def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, coverage_work=None):
     ancestor(revision, head)
-    ancestor(agreement, revision)
+    try:
+        ancestor(agreement, revision)
+    except GateError:
+        if not isinstance(agreement, Revised):
+            raise
+        # Made before the re-agreement: it counts only if the product is still the one it observed.
+        ancestor(agreement.first, revision)
+        allowed = allowed | agreement.files
     changed = changed_paths(revision, head)
     if coverage_work:
         allowed = coverage_exclusions(coverage_work, revision, head, allowed)

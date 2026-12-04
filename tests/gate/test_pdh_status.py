@@ -427,21 +427,30 @@ class StatusTest(Fixture):
         self.assertNotIn("読み手を起こす", output)
         self.assertIn("`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答`", output)
 
-    def test_criterion_added_by_a_reagreement_is_to_be_implemented_before_the_change_is_read(self):
-        self.build("review", "suite", "approval")
-        added = "利用者が結果を並べ替えられる"
-        self.write(f"{WORK}/scope.md", f"- {added}\n", append=True)
-        self.write(f"{WORK}/progress.md", f"- ac-check | {added} | 一覧の並べ替えの処理 | 追加できる\n", append=True)
-        revised = self.commit("Revise the scope")
-        self.write(f"{WORK}/progress.md", f"- re-agreement | {self.agreed} | {revised} | 並べ替えの要望 | 今のまま | 並べ替えを足す | Q2=1 足す\n",
+    def test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product(self):
+        self.build("approval")
+        reworded = "利用者が結果を一覧で確認できる"
+        self.write(f"{WORK}/scope.md", f"- {reworded}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {reworded} | 一覧の画面 | 表示できる\n", append=True)
+        revised = self.commit("Reword the criterion")
+        self.write(f"{WORK}/progress.md", f"- re-agreement | {self.agreed} | {revised} | 文言の誤り | 今のまま | 直す | Q2=1 直す\n",
                    append=True)
-        self.commit("Record the re-agreement")
-        # The product has a change since the first agreement, and none since the criterion was added.
-        output = self.expect("PDH-implement-change", "agent", AGENT, f"再合意 {revised} からの製品の差分")
-        self.assertIn(f"再合意で足されたか変わった AC: {added}", output)
-        self.assertIn("next --request <依頼ファイル>", output)
+        head = self.commit("Record the re-agreement")
+        # The product is the one that was read and tested: only the reworded criterion needs an observation of its own.
+        self.expect("PDH-verify-behavior", "agent", AGENT, f"evidence.md に `{reworded}` の行が無い")
+        evidence = (self.repo / WORK / "evidence.md").read_text(encoding="utf-8")
+        self.write(f"{WORK}/evidence.md", evidence.replace(f"- {CRITERION} | {self.candidate} |", f"- {reworded} | {head} |"))
+        self.commit("Observe the reworded criterion")
+        # The review, the counterexample and the suite of that product count; the approval is the human's, after the re-agreement.
+        self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        self.write(f"{WORK}/progress.md", f"- approval | {self.candidate} | Q1=1 閉じてよい\n", append=True)
+        self.commit("Record an approval of the revision before the re-agreement")
+        self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
+        # Once the product changes, those records no longer count.
         self.write("app.txt", "sorted\n")
-        self.commit("Implement the added criterion")
+        self.commit("Change the product")
         self.expect("PDH-review-change", "agent", AGENT, "diff-review")
 
     def test_checklist_without_planned_operations(self):
