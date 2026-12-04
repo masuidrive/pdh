@@ -636,7 +636,7 @@ def build_plan(release, target):
     # The import of a pdh-flow.md the project rewrote stays with the file.
     entry_gone = (not os.path.lexists(target / FORMER_ENTRY)
                   or plan.changes.get(FORMER_ENTRY, (None, True))[1] is None)
-    migration, notes = plan_migration(target, entry_gone)
+    migration, notes = plan_migration(target, entry_gone, files)
     plan.notes.extend(notes)
     for name, data in migration.items():
         if name in files or name in (INSTALL_LOCK, config_name):

@@ -1,8 +1,13 @@
-"""Take PDH's former entry out of a project's instructions and register its hooks."""
+"""Take PDH's former entry out of a project's instructions, register its hooks, and rewrite former record labels."""
 from pathlib import Path
 import hashlib
 import json
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+sys.dont_write_bytecode = True
+import pdh_relabel  # noqa: E402  the one table of the former labels, shipped as pdh/scripts/pdh_relabel.py
 
 # Earlier releases placed pdh-flow.md in the project root, imported it from CLAUDE.md and
 # embedded its text in AGENTS.md between two markers. The installer takes all three out again.
@@ -127,8 +132,11 @@ def expanded(target, source, changed, stack=()):
     return "".join(lines)
 
 
-def plan_migration(target: Path, entry_gone: bool):
-    """Return the files to write (None deletes one) and notes for the person who updates."""
+def plan_migration(target: Path, entry_gone: bool, shipped=()):
+    """Return the files to write (None deletes one) and notes for the person who updates.
+
+    `shipped` names the files the installer itself writes; their labels come with the release.
+    """
     target = target.resolve()
     plan = {}
     notes = []
@@ -179,4 +187,9 @@ def plan_migration(target: Path, entry_gone: bool):
         new = register_stop_hook(migrate_session_hooks(old, target) if old else old, name)
         if new != old:
             plan[name] = new.encode()
+
+    # The records and the project's own checks that still carry a former label, rewritten once. A ticket in a worktree
+    # is not here: `pdh.py relabel` rewrites it there.
+    for name, text in pdh_relabel.planned(target, skip=set(shipped)).items():
+        plan[name] = text.encode()
     return plan, notes
