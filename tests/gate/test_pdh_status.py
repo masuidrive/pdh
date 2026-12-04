@@ -14,7 +14,9 @@ import time
 import unittest
 from pathlib import Path
 
-from test_pdh_worker import CLAUDE, CODEX
+from test_pdh_worker import CLAUDE, CODEX, SESSION
+
+CLAUDE_SESSION = "22222222-2222-2222-2222-222222222222"  # what the stand-in for claude prints
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1513,32 +1515,68 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertIn("step=PDH-close-ticket ", self.status()[1][0])
 
-    def test_reading_of_a_fix_is_given_the_earlier_findings_and_says_when_one_cannot_be_read(self):
-        self.build("review", "suite", "approval")
-        wait = "python3 pdh/scripts/pdh.py worker wait review-"
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
-        self.assertNotIn("## 前の読み手の結果", self.receive("review-1"))
-        head = self.git("rev-parse", "HEAD")
-        self.write(f"{WORK}/evidence.md", f"\n## diff-review\n- needs-fix | {head} | 合意からの差分全体 | 並び順が逆 | 直す\n", append=True)
+    def argv(self, name):
+        return (self.fake / name).read_text(encoding="utf-8").rstrip("\0").split("\0")
+
+    def test_each_fix_goes_on_with_the_conversation_before_it(self):
+        self.build("product", "review", "suite", "approval")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        # The first implementation and the first reading start conversations of their own.
+        self.advance(WORKER, f"step=PDH-implement-change did=started-worker waiting=worker next={wait}implement-1", "--request", request)
+        self.receive("implement-1")
+        self.assertNotIn("resume", self.argv("codex.argv.1"))
+        self.write("app.txt", "after\n")
+        self.commit("Implement")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
+        self.receive("review-1")
+        self.assertNotIn("--resume", self.argv("claude.argv"))
+        first = self.workers()[-1]
+        self.assertEqual((first["session"], first["tree"]), (CLAUDE_SESSION, f"{WORK}/tmp/workers/review-1/tree"))
+        # A fix goes on with the implementer's conversation: Codex is resumed with the id it printed.
+        self.write(request, "読み手の指摘を直す。\n")
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}implement-2",
+                              "--request", request)
+        self.assertIn("implement-1 の会話を再開した", output)
+        prompt = self.receive("implement-2")
+        self.assertEqual(self.argv("codex.argv.2")[:3], ["exec", "resume", SESSION])
+        self.assertNotIn("あなたは実装の担当です", prompt)
+        self.assertEqual((self.workers()[-1]["resumed"], self.workers()[-1]["session"]), ("implement-1", SESSION))
         self.write("app.txt", "fixed\n")
-        self.commit("Fix what the reader found")
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2")
+        fixed = self.commit("Fix what the reader found")
+        # The reader of the fix goes on with the reader before it, in a new checkout where that one's was.
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2")
         prompt = self.receive("review-2")
-        # The reader of the fix checks each earlier finding first, and is given them with the PM's line.
-        self.assertIn("前の読み手の指摘を1件ずつ", prompt)
-        earlier = prompt[prompt.index("## 前の読み手の結果"):prompt.index("## 差分（")]
-        self.assertIn(f"### review-1（diff-full、commit {head}）\n\nclaude の結果\n", earlier)
-        self.assertIn(f"`- needs-fix | {head} | 合意からの差分全体 | 並び順が逆 | 直す`", earlier)
-        # A result that is gone is said, in the material and to the PM, and not passed over.
-        (self.repo / self.workers()[1]["dir"] / "result.md").unlink()
+        argv = self.argv("claude.argv")
+        self.assertEqual(argv[argv.index("--resume") + 1], CLAUDE_SESSION)
+        tree = self.repo / first["tree"]
+        self.assertEqual(((self.fake / "claude.cwd").read_text().strip(), (self.fake / "claude.head").read_text().strip()),
+                         (str(tree), fixed))
+        self.assertIn(f"今回の checkout: {tree}（対象の commit {fixed}）", prompt)
+        self.assertIn("あなたの指摘を1件ずつ", prompt)
+        self.assertIn("-after\n+fixed", prompt)
+        # Its conversation holds the rest: neither the Brief, nor the AC, nor the earlier results are given again.
+        for absent in ("# Brief", f"- {CRITERION}", "前の読み手の結果", "会話を引き継いでいない読み手"):
+            self.assertNotIn(absent, prompt)
+        self.assertEqual(self.workers()[-1]["resumed"], "review-1")
+        self.assertFalse(tree.exists())
+        # A re-agreement changed the AC: the reader of the next fix starts afresh, with the Brief and the AC.
+        reworded = "利用者が結果を一覧で確認できる"
+        self.write(f"{WORK}/scope.md", f"- {reworded}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {reworded} | 一覧の画面 | 表示できる\n", append=True)
+        revised = self.commit("Reword the criterion")
+        self.write(f"{WORK}/progress.md", f"- re-agreement | {self.agreed} | {revised} | 文言 | 今のまま | 直す | Q2=1 直す\n",
+                   append=True)
+        self.commit("Record the re-agreement")
         self.write("app.txt", "fixed again\n")
         self.commit("Fix once more")
-        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
-        lost = f"review-2 の結果 {self.workers()[1]['dir']}/result.md を読めなかった"
-        self.assertIn(f"note: {lost}", output)
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-3")
         prompt = self.receive("review-3")
-        self.assertIn("claude の結果", prompt)
-        self.assertIn(lost, prompt)
+        self.assertNotIn("--resume", self.argv("claude.argv"))
+        self.assertNotIn("resumed", self.workers()[-1])
+        for expected in ("# Brief", f"- {reworded}", "前に差分を読んだ読み手の指摘を受けて"):
+            self.assertIn(expected, prompt)
 
     def test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide(self):
         self.build("review", "suite", "approval")

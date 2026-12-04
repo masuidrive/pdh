@@ -38,7 +38,7 @@ case "${FAKE_MODE:-ok}" in
     printf '\n[projects."/elsewhere"]\ntrust_level = "trusted"\n' >> "$FAKE_WATCHED"
     printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"読んだ"}' ;;
   ok)
-    printf '%s\n' '{"type":"system","subtype":"init"}' \
+    printf '%s\n' '{"type":"system","subtype":"init","session_id":"22222222-2222-2222-2222-222222222222"}' \
       '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}' \
       '{"type":"assistant","message":{"content":[{"type":"text","text":"読んだ結果を書く"}]}}' \
       '{"type":"result","subtype":"success","is_error":false,"result":"claude の結果"}' ;;
@@ -254,7 +254,9 @@ class WorkerTest(unittest.TestCase):
             "name": "implement-1", "role": "implement", "engine": "codex", "model": None, "effort": "medium",
             "pm_engine": "claude", "commit": self.head, "request": "request.md",
             "request_sha256": hashlib.sha256(REQUEST.encode()).hexdigest(), "exit_code": 0, "state": "DONE",
-            "dir": ".git/pdh-workers/implement-1", "pdh_release": None})
+            "dir": ".git/pdh-workers/implement-1", "pdh_release": None,
+            # The id of the conversation Codex printed: the next worker of a ticket goes on with it.
+            "session": SESSION})
         self.assertRegex(self.record(name)["started_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertRegex(self.record(name)["ended_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(self.git("status", "--porcelain"), "")
@@ -381,6 +383,35 @@ class WorkerTest(unittest.TestCase):
             "-o", str(self.run_dir(name) / "result.md"), "-"])
         resumed = (self.fake / "codex.stdin.2").read_text(encoding="utf-8")
         self.assertTrue(resumed.endswith((self.fake / "codex.stdin.1").read_text(encoding="utf-8")))
+
+    def test_spawn_goes_on_with_a_given_conversation(self):
+        environment = {**os.environ, "PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
+                       "FAKE_MODE": "capacity", "PDH_CODEX_RESUME_MAX": "4", "PDH_CODEX_RESUME_DELAY_SECONDS": "0"}
+        prompt = self.repo.parent / "prompt.md"
+        prompt.write_text("続きを読む。\n", encoding="utf-8")
+
+        def spawn(out, *command, resume="earlier-1"):
+            subprocess.run(["bash", "pdh/scripts/spawn-worker.sh", "--resume", resume, "--stdin", str(prompt), str(out), "--",
+                            *command], cwd=self.repo, env=environment, check=True, capture_output=True)
+            self.until(out / "rc.txt")
+            return (out / "rc.txt").read_text().strip()
+
+        # Codex: the same arguments as a resume after a busy model; busy again, it is resumed again in that conversation.
+        out = self.repo.parent / "codex-run"
+        self.assertEqual(spawn(out, "codex", "exec", "--dangerously-bypass-approvals-and-sandbox", "-o", str(out / "result.md"), "-"), "0")
+        self.assertEqual(self.argv("codex.argv.1"), ["exec", "resume", "earlier-1", "--dangerously-bypass-approvals-and-sandbox",
+                                                     "-o", str(out / "result.md"), "-"])
+        self.assertEqual(self.argv("codex.argv.2")[:3], ["exec", "resume", SESSION])
+        self.assertEqual((self.fake / "codex.stdin.1").read_text(encoding="utf-8"), "続きを読む。\n")
+        # Claude takes --resume.
+        out = self.repo.parent / "claude-run"
+        self.assertEqual(spawn(out, "claude", "-p", "--output-format", "stream-json", resume="earlier-2"), "0")
+        self.assertEqual(self.argv("claude.argv"), ["--resume", "earlier-2", "-p", "--output-format", "stream-json"])
+        # A command whose conversation cannot be resumed is not started afresh in its place.
+        out = self.repo.parent / "review-run"
+        self.assertEqual(spawn(out, "codex", "exec", "review", "-"), "64")
+        self.assertIn("会話を再開できない", (out / "stderr.txt").read_text(encoding="utf-8"))
+        self.assertEqual((self.fake / "codex.count").read_text().strip(), "2")
 
     def test_record_and_output_follow_the_active_ticket(self):
         self.write(f"{TICKET}/ticket.md", "# Sample\n")

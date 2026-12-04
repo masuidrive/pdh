@@ -195,10 +195,15 @@ def settings_digest(path):
     return hashlib.sha256(data).hexdigest()
 
 
-def reader_tree(run, commit):
+def reader_tree(run, commit, place=None):
     """A detached checkout of the commit to be read, inside the run's directory: a reader works there, not in the
-    PM's checkout, and its commands see a CODEX_HOME of their own."""
-    tree = run / "tree"
+    PM's checkout, and its commands see a CODEX_HOME of their own.
+
+    A reader that goes on with an earlier conversation gets its new checkout where that conversation's was
+    (`place`): Claude finds a conversation by the directory it was held in."""
+    tree = place or run / "tree"
+    if place and place.exists():
+        git("worktree", "remove", "--force", str(place), check=False)  # the earlier reading's, left when it could not be removed
     git("worktree", "add", "--quiet", "--detach", str(tree), commit)
     (run / "codex-home").mkdir()
     return tree
@@ -206,7 +211,7 @@ def reader_tree(run, commit):
 
 def retire_tree(worker, notes):
     """Remove a reader's checkout once it has ended, saying what it changed there and in the users' settings."""
-    tree = Path(worker["tree"]) if os.path.isabs(worker["tree"]) else ROOT / worker["tree"]
+    tree = absolute(worker["tree"])
     if not tree.is_dir():
         return
     changed = subprocess.run(["git", "-C", str(tree), "status", "--porcelain"], capture_output=True, text=True, check=False)
@@ -356,11 +361,12 @@ def from_worker():
             "起こしてほしい仕事があれば、結果に書いて依頼者に返す")
 
 
-def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None):
+def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None, resume=None):
     """Start one worker and record it. Returns what was started; raises WorkerError when nothing was.
 
     `body` is the request as bytes and `request` the path shown in the record. `extra` adds fields to
-    the record (`next` notes which reading this is and which commit its diff starts from).
+    the record (`next` notes which reading this is and which commit its diff starts from). `resume` is the
+    earlier worker whose conversation this one goes on with (see `continuing`): its session and checkout.
     """
     if not body.strip():
         raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {request}")
@@ -410,20 +416,22 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
         run.mkdir(parents=True)
         prompt = run / "prompt.md"
-        prompt.write_bytes(f"{INSTRUCTIONS[role]}\n{CLOSING}\n\n".encode() + body)
+        # The conversation that goes on already holds the role's instructions.
+        prompt.write_bytes(("" if resume else f"{INSTRUCTIONS[role]}\n").encode() + f"{CLOSING}\n\n".encode() + body)
         # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
         environment, place, reading = {**os.environ, WORKER_MARK: name}, ROOT, {}
         if role != "implement":
             try:
-                place = reader_tree(run, commit)
+                place = reader_tree(run, commit, resume and resume.get("tree") and absolute(resume["tree"]))
             except (WorkerError, OSError) as error:
                 shutil.rmtree(run, ignore_errors=True)
                 raise WorkerError(EX_UNAVAILABLE, f"読み手の checkout を作れなかった: {error}") from None
             if decision["engine"] == "claude":
                 environment["CODEX_HOME"] = str(run / "codex-home")  # Claude does not read it; the commands it runs do
             reading = {"tree": display(place), "watched": {str(path): settings_digest(path) for path in watched_settings()}}
+        resuming = ["--resume", resume["session"]] if resume else []
         launched = subprocess.run(
-            ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
+            ["bash", str(SPAWN), *resuming, "--stdin", str(prompt), str(run), "--", *command(decision, run)],
             cwd=place, capture_output=True, text=True, check=False, env=environment)
         if launched.returncode:
             if reading:
@@ -435,6 +443,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             "request": request, "request_sha256": hashlib.sha256(body).hexdigest(),
             "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
             "dir": display(run), "pdh_release": release(), **reading, **(extra or {}),
+            **({"session": resume["session"], "resumed": resume["name"]} if resume else {}),
         })
         write_record(record_path, record)
     started.update(name=name, dir=display(run), record=display(record_path))
@@ -497,8 +506,43 @@ def find(name, located):
                                   + ", ".join(display(path) for path in paths) + "）" + hint)
 
 
+def absolute(path):
+    return Path(path) if os.path.isabs(path) else ROOT / path
+
+
 def run_directory(worker):
-    return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+    return absolute(worker["dir"])
+
+
+def session_of(run, engine):
+    """The id of the conversation a worker held, read from what its CLI printed; None when it printed none."""
+    if engine == "claude":
+        for line in text(run / "stdout.txt").splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict) and isinstance(event.get("session_id"), str) and event["session_id"]:
+                return event["session_id"]
+        return None
+    found = re.search(r"^\s*session id:\s*([A-Za-z0-9._-]+)", text(run / "stderr.txt"), re.MULTILINE)
+    return found[1] if found else None
+
+
+def continuing(role, worker, pm_engine=None):
+    """What a new worker of this role needs to go on with `worker`'s conversation, or None to start afresh:
+    the earlier worker ended, ran on the engine this role runs on now, and left the id of its conversation."""
+    if not worker or worker.get("state") != "DONE":
+        return None
+    try:
+        engine = decide(role, load_config(), pm_engine, os.environ)["engine"]
+    except WorkerError:
+        return None  # starting the worker says why
+    session = worker.get("session") or session_of(run_directory(worker), worker.get("engine"))
+    # A reader goes on in a new checkout where its conversation's was; without that place it starts afresh.
+    if worker.get("engine") != engine or not session or (role != "implement" and not worker.get("tree")):
+        return None
+    return {"session": session, "name": worker.get("name"), "tree": worker.get("tree")}
 
 
 CAUSES = (
@@ -644,11 +688,15 @@ def wait(args):
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
         ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
+        # The id of the conversation is kept, so that the next worker of the ticket can go on with it.
+        printed = session_of(run, worker["engine"])
         with Locked(git_dir, record_path):
             record = read_record(record_path)
             for entry in record["workers"]:
-                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
-                    entry.update(exit_code=code, state=state, ended_at=ended)
+                session = entry.get("session") or printed
+                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state"), entry.get("session")) != (
+                        code, state, session):
+                    entry.update(exit_code=code, state=state, ended_at=ended, **({"session": session} if session else {}))
                     write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress

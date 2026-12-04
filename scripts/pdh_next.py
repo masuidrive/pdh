@@ -33,6 +33,11 @@ ROLE = {"ac-read": "ac-read", "alternatives": "alternatives", "diff-full": "revi
         "counterexample": "review", "implement": "implement"}
 WORDS = {pdh_worker.EX_NOINPUT: "no-request", pdh_worker.EX_UNAVAILABLE: "no-cli",
          pdh_worker.EX_NOPERM: "out-of-order", pdh_worker.EX_CONFIG: "config"}
+FIX_FINDINGS = ("差分の全体を探し直すことはしません。\n\n"
+                "1. AC に対応する実装が欠けた箇所。\n2. 失敗を成功として通してしまう分岐。\n"
+                "3. 差分が壊す既存の使い方。\n4. 差分に入った、今回の AC と関係のない変更。\n\n"
+                "指摘ごとに、ファイルと行、起きる場面、利用者への影響を書いてください。指摘が無ければ、読んだ範囲と、無いと判断した理由を書きます。\n\n"
+                "実装者の説明は、この資料に入れていません。")
 # What each reader is asked for. The wording is what skills/pdh/SKILL.md had the PM tell a subagent.
 ASKS = {
     "ac-read": (
@@ -51,15 +56,16 @@ ASKS = {
         "3. 差分が壊す既存の使い方。\n4. 差分に入った、今回の AC と関係のない変更。\n\n"
         "指摘ごとに、ファイルと行、起きる場面、利用者への影響を書いてください。指摘が無ければ、読んだ範囲と、無いと判断した理由を書きます。\n\n"
         "実装者の説明は、この資料に入れていません。"),
+    # A reader of a fix goes on with the conversation of the reader before it, which holds the Brief, the AC and its findings.
     "diff-fix": (
-        "前に差分を読んだ読み手の指摘を受けて、実装が直されました。下の Product Brief、今回の完了条件（AC）、既知の制約、"
-        "前の読み手の結果と、前に読まれた版から今の版までの修正の差分を読んでください。このリポジトリは読んで構いません。\n\n"
-        "まず、前の読み手の指摘を1件ずつ、修正の差分で直ったか（直った／直っていない／判断できない）を根拠のファイルと行と一緒に書きます。"
-        "次に、修正の差分が新しく持ち込んだ次の4つを探します。差分の全体を探し直すことはしません。\n\n"
-        "1. AC に対応する実装が欠けた箇所。\n2. 失敗を成功として通してしまう分岐。\n"
-        "3. 差分が壊す既存の使い方。\n4. 差分に入った、今回の AC と関係のない変更。\n\n"
-        "指摘ごとに、ファイルと行、起きる場面、利用者への影響を書いてください。指摘が無ければ、読んだ範囲と、無いと判断した理由を書きます。\n\n"
-        "実装者の説明は、この資料に入れていません。"),
+        "あなたの前の指摘を受けて、実装が直されました。下の、前に読んだ版から今の版までの修正の差分を読んでください。\n\n"
+        "まず、あなたの指摘を1件ずつ、修正の差分で直ったか（直った／直っていない／判断できない）を根拠のファイルと行と一緒に書きます。"
+        "次に、修正の差分が新しく持ち込んだ次の4つを探します。" + FIX_FINDINGS),
+    # A new reader of a fix: the AC were changed by a re-agreement, or the earlier conversation cannot go on.
+    "diff-fix-new": (
+        "前に差分を読んだ読み手の指摘を受けて、実装が直されました。下の Product Brief、今回の完了条件（AC）、既知の制約と、"
+        "前に読まれた版から今の版までの修正の差分を読み、修正の差分が新しく持ち込んだ次の4つを探してください。"
+        "このリポジトリは読んで構いません。" + FIX_FINDINGS),
     "counterexample": (
         "下の Product Brief、今回の完了条件（AC）、既知の制約と、候補版の差分（テストコードを含む）を読み、"
         "AC の試験が通っても利用者が判断や操作を誤る場面を1つ選んでください。差分が触れる既存の使い方と、"
@@ -110,37 +116,18 @@ def diff_section(work, base, head):
     return heading + f"変わったファイル:\n\n{listing}\n```diff\n{text}```\n"
 
 
-def earlier_readings(work, notes):
-    """What the readers of the diff returned before, and the PM's review line: what a reading of a fix checks first.
+def material(kind, work, head, base=None, request=None, tree=None):
+    """Everything a reader is given, built from the records. The PM writes none of it.
 
-    A result that cannot be read is said in the material and in the notes, never left out without a word.
-    """
-    parts = []
-    for worker in recorded(work, ("diff-full", "diff-fix")):
-        try:
-            answer = (pdh_worker.run_directory(worker) / "result.md").read_text(encoding="utf-8").strip()
-            reason = "空"
-        except (OSError, ValueError) as error:
-            answer, reason = "", pdh_status.one_line(error)
-        if not answer:
-            answer = f"{worker['name']} の結果 {result_of(worker)} を読めなかった（{reason}）。この読み手の指摘は渡せていない。"
-            notes.append(answer)
-        parts.append(f"### {worker['name']}（{worker['kind']}、commit {worker['commit']}）\n\n{answer}\n")
-    try:
-        review = pdh_status.evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("diff-review")
-    except pdh.GateError as error:
-        review = None
-        notes.append(f"evidence.md の `diff-review` の行を読めなかった: {pdh_status.one_line(error)}")
-    line = (f"`- {review[0][0]}`（{pdh.SECTIONS['diff-review']}）" if review else "まだ無い")
-    return ("## 前の読み手の結果\n\n" + "\n".join(parts)
-            + f"\nPM が evidence.md に書いた `diff-review` の行: {line}\n")
-
-
-def material(kind, work, head, base=None, request=None, earlier=None):
-    """Everything a reader is given, built from the records. The PM writes none of it."""
+    `tree` is the checkout of a reader of a fix that goes on with the earlier reader's conversation: it is given
+    only where to read and the fix, since its conversation holds the rest."""
+    if tree is not None:
+        return (f"pdh-material: kind={kind}\n今回の checkout: {tree}（対象の commit {head}）。前の回の checkout は消してある。\n"
+                f"# 依頼: {TITLES[kind]}\n\n{ASKS[kind]}\n\n{diff_section(work, base, head)}\n対象の commit: {head}\n").encode("utf-8")
     scope = read(f"{work}/scope.md") or ""
     criteria = "".join(f"{line}\n" for line in scope.splitlines() if line.startswith("- "))
-    parts = [f"pdh-material: kind={kind}\n# 依頼: {TITLES[kind]}\n\n{ASKS[kind]}\n"]
+    ask = ASKS["diff-fix-new"] if kind == "diff-fix" else ASKS[kind]
+    parts = [f"pdh-material: kind={kind}\n# 依頼: {TITLES[kind]}\n\n{ask}\n"]
     if request is not None:
         parts.append(f"## 依頼の原文\n\n{request.rstrip()}\n")
     parts.append(f"## Product Brief（{pdh.BRIEF}）\n\n{(read(pdh.BRIEF) or '').rstrip()}\n")
@@ -149,8 +136,6 @@ def material(kind, work, head, base=None, request=None, earlier=None):
         limits = known_limits()
         parts.append("## 既知の制約\n\n" + ("".join(f"### {name}\n\n{text.rstrip()}\n\n" for name, text in limits)
                                          if limits else "記録された制約は無い。\n"))
-        if earlier:
-            parts.append(earlier)
         parts.append(diff_section(work, base, head))
         if kind == "counterexample":
             parts.append(f"## チケットの試験\n\n今回のチケットの試験は `{work}/tests/` にある。\n")
@@ -161,6 +146,13 @@ def material(kind, work, head, base=None, request=None, earlier=None):
 recorded = pdh_status.recorded
 
 
+def criteria_at(work, revision):
+    try:
+        return sorted(line for line in pdh.scope_at_agreement(work, revision).decode("utf-8").splitlines() if line.startswith("- "))
+    except pdh.GateError:
+        return None
+
+
 def result_of(worker):
     return pdh_worker.display(pdh_worker.run_directory(worker) / "result.md")
 
@@ -169,12 +161,12 @@ EARLY = 2.0  # seconds `next` waits after a start, to see a worker that ended at
 PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 
-def start_worker(kind, located, body, request, base=None, more=None):
+def start_worker(kind, located, body, request, base=None, more=None, resume=None):
     work = located.work
     if os.environ.get(pdh_worker.WORKER_MARK):
         return Outcome("agent", "refused", error="from-worker", detail=pdh_worker.from_worker())
     try:
-        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0],
+        started = pdh_worker.launch(ROLE[kind], body, request, ticket=work, pm_engine=PM_ENGINE[0], resume=resume,
                                     extra={"kind": kind, "ticket": work, "base": base, "source": "next", **(more or {})})
     except pdh_worker.WorkerError as error:
         if error.code == pdh_worker.EX_TEMPFAIL:
@@ -206,7 +198,8 @@ def start_worker(kind, located, body, request, base=None, more=None):
                        needs=f"起こした worker {started['name']} は、すぐに 0 以外（rc={code}）で終わった。"
                              + (f"原因: {cause}。" if cause else "") + f"{wait} で終わり方を受け取る")
     return Outcome("worker", None, wait, did="started-worker",
-                   done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした。"
+                   done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした"
+                         + (f"（{resume['name']} の会話を再開した）" if resume else "") + "。"
                          f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"
                          + (f"、差分の起点は {base}" if base else "")),
                    needs=f"{wait} を実行する。`RUNNING`（終了コード 75）が返ったら、同じコマンドをそのまま呼び直す"
@@ -269,7 +262,10 @@ def advance(args, located, unmet, context, notes):
         if key in ("scope", "agreement-shape", "ac-records", "human-agreement", "checklist", "start", "close"):
             return Outcome(unmet.waiting, "out-of-order", pdh_status.move(unmet) if key == "start" else None,
                            needs=f"実装の worker は、まだ起こさない。先に要る記録: {unmet.missing}。{unmet.action}")
-        return start_worker("implement", located, args.request.encode("utf-8"), args.request_path)
+        # Each fix goes on with the conversation of the implementation before it.
+        earlier = recorded(work, ("implement",))
+        return start_worker("implement", located, args.request.encode("utf-8"), args.request_path,
+                            resume=pdh_worker.continuing("implement", earlier[-1] if earlier else None, PM_ENGINE[0]))
 
     if key == "ac-records" and not context.get("agreed"):
         try:
@@ -320,8 +316,11 @@ def advance(args, located, unmet, context, notes):
                                    needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
                 more = {"allowed_by": limit["by"]}
             notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
-            return start_worker("diff-fix", located, material("diff-fix", work, head, base, earlier=earlier_readings(work, notes)),
-                                "next:diff-fix", base, more)
+            # The reader before goes on and checks its own findings, unless a re-agreement changed the AC it read against.
+            resume = pdh_worker.continuing("review", last, PM_ENGINE[0]) if criteria_at(work, base) == criteria_at(work, head) else None
+            tree = str(pdh_worker.absolute(resume["tree"])) if resume else None
+            return start_worker("diff-fix", located, material("diff-fix", work, head, base, tree=tree),
+                                "next:diff-fix", base, more, resume)
         return used("diff-full", last,
                     "製品はその版から変わっていない。指摘を直すなら直して commit し、"
                     f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## diff-review` に "
