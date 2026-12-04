@@ -42,7 +42,14 @@ CLOSED = re.compile(r"<request-close(?=[\s>])([^>]*)>")
 ID = re.compile(r'\bid="([^"]+)"')
 # What a session runs when it works on a ticket: `pdh.py`, or the start and the close of one.
 PDH_COMMAND = re.compile(r"(?<![\w.-])pdh\.py\b|\bticket\.sh[\s\"',\\]+(?:start|close)\b")
-TICKET_NAME = re.compile(r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*")
+TICKET_NAME = r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
+# Where a command names the ticket it works on: the argument of `ticket.sh start`, and the last part of
+# `--ticket-dir`. A name anywhere else in the command, such as in the text it writes, is not a choice.
+NAMED = re.compile(r"\bticket\.sh[\s\"',\\]+start[\s\"',\\]+(" + TICKET_NAME + r")(?![\w/.-])"
+                   r"|--ticket-dir[=\s\"',\\]+(?:[^\s\"',;&|]*/)?(" + TICKET_NAME + r")/?(?![\w/.-])")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1[^\n]*\n.*?(?:^\t*\2[ \t]*$|\Z)", re.M | re.S)
+CHANGED = re.compile(r"(?:^|[;&|(]|\s)cd[ \t]+[\"']?(/[^\s\"';&|)]*)", re.M)  # an absolute directory that a command enters
+ASSIGNED = re.compile(r"(?<![\w$])([A-Za-z_]\w*)=([\"']?)([^\s\"';&|]+)\2(?=[\s;&|]|$)")
 CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
 CODEX_SHELL = re.compile(r"shell|exec")  # shell, shell_command, exec_command, exec; not apply_patch or send_message
 CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
@@ -76,10 +83,10 @@ def record_root(event, output):
     return Path(moved[1]) if moved else product_root(event)
 
 
-def recorded_requests(event, output):
+def recorded_requests(root, output):
     """The requests that the ticket's record holds open, or None when this checkout has no such ticket to record into."""
     ticket = re.match(r"pdh-status: ticket=(\S+)", output)
-    directory = record_root(event, output) / "tickets" / ticket[1] if ticket else None
+    directory = root / "tickets" / ticket[1] if ticket else None
     if directory is None or not directory.is_dir():
         return None
     try:
@@ -196,11 +203,35 @@ def shell_commands(entry):
         item = entry.get("payload")
         if isinstance(item, dict) and item.get("type") in CODEX_CALLS and (
                 item["type"] == "local_shell_call" or CODEX_SHELL.search(str(item.get("name")))):
-            yield " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
+            try:
+                arguments = json.loads(item.get("arguments") or "null")
+            except (TypeError, ValueError):
+                arguments = None
+            # The command of exec_command and shell, decoded, so that a here-document in it keeps its lines.
+            command = arguments.get("cmd", arguments.get("command")) if isinstance(arguments, dict) else None
+            if isinstance(command, list):
+                command = " ".join(map(str, command))
+            if isinstance(command, str) and isinstance(arguments.get("workdir"), str):
+                command = f"cd {arguments['workdir']} && {command}"
+            yield command if isinstance(command, str) else \
+                " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
+
+
+def named_tickets(command):
+    """The tickets that one shell command names as the one it works on, and the directories it enters by their
+    absolute paths: a worktree that `status` names among its candidates is the ticket started there.
+
+    The body of a here-document is text the command writes, not a word of the command. A variable set in the same
+    command, as in `T=tickets/<name> && pdh.py status --ticket-dir $T`, stands for its value.
+    """
+    head = HEREDOC.sub(lambda match: match[0].split("\n", 1)[0] + "\n", command)
+    values = {name: value for name, _, value in ASSIGNED.findall(head)}
+    head = re.sub(r"\$\{?([A-Za-z_]\w*)\}?", lambda match: values.get(match[1], match[0]), head)
+    return {first or second for first, second in NAMED.findall(head)} | {os.path.realpath(place) for place in CHANGED.findall(head)}
 
 
 def session_tickets(transcript):
-    """Ticket names in the PDH commands this session ran; None when it ran none.
+    """Tickets that the PDH commands this session ran name as the one they work on; None when it ran none.
 
     A transcript that is absent or cannot be read tells nothing, and the session is taken to
     have run one: an empty set. Only lines that name a command are parsed, so a transcript of
@@ -220,7 +251,7 @@ def session_tickets(transcript):
                     continue  # cut short while the engine was writing it
                 for command in shell_commands(entry):
                     if PDH_COMMAND.search(command):
-                        names = (names or set()) | set(TICKET_NAME.findall(command))
+                        names = (names or set()) | named_tickets(command)
     except OSError:
         return set()
     return names
@@ -297,10 +328,12 @@ def status(cwd, *arguments, script=None):
 
 
 def chosen(output, names, cwd):
-    """The status of the one candidate that this session's commands name, when `status` could not choose."""
-    touched = [match for match in CANDIDATE.finditer(output) if Path(match[1]).name in names]
+    """The status of the one candidate that this session's commands name, when `status` could not choose, and the
+    worktree it was asked in (None when it was asked here)."""
+    touched = [match for match in CANDIDATE.finditer(output)
+               if Path(match[1]).name in names or (match[2] and os.path.realpath(match[2]) in names)]
     if len(touched) != 1:
-        return SEVERAL_TICKETS, output
+        return SEVERAL_TICKETS, output, None
     work, place = touched[0].groups()
     if place:
         # `pdh.py` examines the checkout it lies in, so the worktree's own copy is asked.
@@ -309,8 +342,8 @@ def chosen(output, names, cwd):
     else:
         code, output = status(cwd, "--ticket-dir", work)
         where = "`--ticket-dir` を付けて"
-    return code, (f"{output}\nnote: 閉じていないチケットが複数あるので、この会話が実行したコマンドにある {work} を"
-                  f"{where}調べた。next: のコマンドも同じ場所・同じ指定で実行する")
+    return code, (f"{output}\nnote: 閉じていないチケットが複数あるので、この会話が実行したコマンドが指定した {work} を"
+                  f"{where}調べた。next: のコマンドも同じ場所・同じ指定で実行する"), (Path(place) if place else None)
 
 
 def decide(event):
@@ -350,8 +383,9 @@ def decide(event):
     cwd = event.get("cwd")
     cwd = cwd if isinstance(cwd, str) and os.path.isdir(cwd) else None
     code, output = status(cwd)
+    place = None
     if code == SEVERAL_TICKETS and names:
-        code, output = chosen(output, names, cwd)
+        code, output, place = chosen(output, names, cwd)
     if code == SEVERAL_TICKETS and output.startswith("pdh-status:"):
         # Neither `status` nor this session's commands choose a ticket: asked once in the session which one it works on,
         # whatever the chain. A ticket named by a command from then on is examined by `chosen` at the next stop.
@@ -377,10 +411,12 @@ def decide(event):
         return None
     # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
     # `next` ran in the original checkout before `./ticket.sh start` and runs in the worktree after it: both are asked.
-    roots = list(dict.fromkeys((record_root(event, output), product_root(event))))
+    # The worktree where the status was asked holds the records, whether the hook or `status` itself went there.
+    root = place or record_root(event, output)
+    roots = list(dict.fromkeys((root, product_root(event))))
     # Only the ticket that the status is about: what another ticket or a broken-off conversation left is not this one's to say.
     about = re.match(r"pdh-status: ticket=(\S+)", output)
-    reports = [found for found in (unreported(event, root, bool(asked), about[1] if about else None) for root in roots) if found]
+    reports = [found for found in (unreported(event, where, bool(asked), about[1] if about else None) for where in roots) if found]
     report = reports[0] + "".join("\n\n" + more.split("\n\n", 1)[1] for more in reports[1:]) if reports else None
     if report:
         return hold(report)
@@ -393,7 +429,7 @@ def decide(event):
     if asked:
         # The reply asks somebody. With the request in the ticket's record the next conversation can read it,
         # so a request the record does not hold is sent back once to be recorded.
-        recorded = recorded_requests(event, output)
+        recorded = recorded_requests(root, output)
         if recorded is None or asked & recorded:
             forget(path)
             return None

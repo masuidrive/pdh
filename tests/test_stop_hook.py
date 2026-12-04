@@ -323,6 +323,77 @@ class StopHookTest(unittest.TestCase):
         self.assertIn("1/3", reason)
         self.assertEqual(self.asked(), ["status", "status", "worktree status"])
 
+    def several_with_a_started_one(self, mine, other):
+        """`status` in the original checkout: this session's ticket started in its worktree, another before its start."""
+        place = self.temp / "product.worktrees" / mine
+        (place / "pdh/scripts").mkdir(parents=True)
+        (place / "pdh/scripts/pdh.py").write_text(ELSEWHERE)
+        return place, {"FAKE_CHOSEN_OUTPUT": STATUS.replace("261201-090000-sample", mine).format(waiting="agent") + "\n",
+                       "FAKE_CHOSEN_CODE": "0",
+                       "FAKE_OUTPUT": SEVERAL + f"candidate: tickets/{other}\ncandidate: tickets/{mine} worktree={place}\n"}
+
+    def test_ticket_named_only_in_what_a_command_writes_is_not_one_the_session_works_on(self):
+        # As in a PM's conversation of a real run: the progress.md that a command writes names the other open ticket,
+        # and the same command runs `pdh.py status`. The hook went on asking which ticket, and let every stop through.
+        mine, other = "261203-160224-split-pdh-status", "261203-160109-readme-typo"
+        place, started = self.several_with_a_started_one(mine, other)
+        wrote = (f"W={place}; cd $W && T=tickets/{mine}\ncat > $T/progress.md <<'EOF'\n# 進捗\n\n"
+                 f"- 残っている別チケット `{other}`（合意前）は今回触らない\nEOF\n"
+                 'git add -A $T && git commit -qm "split-pdh-status: draft AC" && python3 pdh/scripts/pdh.py status')
+        ran = self.transcript(self.claude(f"git add tickets/{mine} && ./ticket.sh start {mine} 2>&1 | tail -15"),
+                              self.claude(wrote), self.claude(f"cd {place} && python3 pdh/scripts/pdh.py next"))
+        reason = self.stop(code=13, env=started, transcript_path=ran)
+        self.assertIn(f"pdh-status: ticket={mine} ", reason)
+        self.assertIn("1/3", reason)
+        self.assertIn("2/3", self.stop(code=13, env=started, transcript_path=ran, stop_hook_active=True))
+        self.assertEqual(self.asked(), ["status", "worktree status"] * 2)
+        # The same in the forms a command names the ticket with: a variable set in the command, and Codex CLI's calls.
+        named = {
+            "variable": self.claude(f'T=tickets/{mine} && python3 pdh/scripts/pdh.py request close Q1 --ticket-dir $T "Q1=2。{other} は後で"'),
+            "codex-exec": {"type": "response_item", "payload": {"type": "function_call", "name": "exec_command", "arguments": json.dumps(
+                {"cmd": f"cat > notes.md <<'EOF'\n{other} は、閉じてから ./ticket.sh start {other} で始める\nEOF\n"
+                        f"python3 pdh/scripts/pdh.py status --ticket-dir tickets/{mine}"})}},
+            # A later conversation that only enters the worktree, by a variable or by Codex CLI's working directory.
+            "worktree": self.claude(f"W={place} && cd $W && python3 pdh/scripts/pdh.py next --allow-reread 2>&1 | head -20"),
+            "codex-workdir": {"type": "response_item", "payload": {"type": "function_call", "name": "exec_command", "arguments": json.dumps(
+                {"cmd": "python3 pdh/scripts/pdh.py status", "workdir": str(place)})}},
+            # What a here-document holds is text, even when it reads as a command.
+            "heredoc": self.claude(f"cat > $T/tmp/request.md <<EOF\n読み手は python3 pdh/scripts/pdh.py status --ticket-dir tickets/{other} を実行しない\n"
+                                   f"EOF\npython3 pdh/scripts/pdh.py next --ticket-dir tickets/{mine}"),
+            "codex-local": {"type": "response_item", "payload": {"type": "local_shell_call", "action": {
+                "type": "exec", "command": ["python3", "pdh/scripts/pdh.py", "status", "--ticket-dir", f"tickets/{mine}/"]}}},
+        }
+        for name, entry in named.items():
+            self.calls.write_text("")
+            path = self.transcript(entry, name=f"{name}.jsonl")
+            self.assertIn(f"pdh-status: ticket={mine} ", self.stop(code=13, env=started, session_id=name, transcript_path=path) or "", name)
+            self.assertEqual(self.asked(), ["status", "worktree status"], name)
+        # A name that a command only mentions does not choose, wherever it stands outside the arguments.
+        self.calls.write_text("")
+        mentioned = self.transcript(self.claude(f"python3 pdh/scripts/pdh.py status && echo '{mine} を進める' && ls tickets/{mine}"),
+                                    name="mentioned.jsonl")
+        self.assertIn("決められません", self.stop(code=13, env=started, session_id="mentioned", transcript_path=mentioned))
+        self.assertEqual(self.asked(), ["status"])
+
+    def test_reports_and_requests_are_read_in_the_worktree_the_hook_asked(self):
+        # As in a PM's conversation of a real run: after `./ticket.sh start` the conversation stops in the original
+        # checkout, whose status cannot choose; `next` ran in the worktree and left its reports there.
+        mine, other = "261203-234535-split-pdh-status", "261203-234509-readme-typo"
+        place, started = self.several_with_a_started_one(mine, other)
+        self.pending(self.product, 1, name=mine)
+        self.pending(place, 2, 3, name=mine)
+        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="{}">\n本文 {}\n</report>'
+        ran = self.transcript(self.claude(f"./ticket.sh start {mine} 2>&1 | tail -15"),
+                              self.claude(f"W={place} && cd $W && python3 pdh/scripts/pdh.py next 2>&1"))
+        reason = self.stop(code=13, env=started, transcript_path=ran, last_assistant_message=said.format(1, 1) + said.format(2, 2))
+        self.assertIn("本文 3", reason)
+        self.assertNotIn("本文 2", reason)
+        self.assertEqual(self.asked(), ["status", "worktree status"])
+        # A request that the worktree's record holds open lets the stop through; the original checkout's record has none.
+        (self.product / "tickets" / mine).mkdir(parents=True, exist_ok=True)
+        (place / "tickets" / mine / "requests.md").write_text("## Q3 open | human\n\nQ3. 本番で実行してよいですか。\n")
+        self.assertIsNone(self.stop(code=13, env=started, session_id="session-r", transcript_path=ran, last_assistant_message=REQUEST))
+
     def test_human_turn_goes_by_what_the_record_says_was_asked(self):
         def human(asked, **event):
             output = STATUS.format(waiting="human") + f"\nasked: {asked}\n"
