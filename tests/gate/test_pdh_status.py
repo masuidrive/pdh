@@ -850,6 +850,88 @@ class StatusTest(Fixture):
         self.assertIn(f"candidate: {other}", reason)
         self.assertIsNone(self.stop(stop_hook_active=True))
 
+    # A real run (run102c): the product held a ticket filed long before and left before its agreement, which the PM's
+    # conversation never touched, besides the ticket that the conversation filed, agreed, started and closed. The
+    # names, the files of tickets/ and the commands are those of the run; only the paths are this fixture's.
+    STALE, OWN = "261203-234509-readme-typo", "261204-082831-split-pdh-status"
+    FILED = ('---\npriority: 2\nbase_branch: default  # Override base branch for start/close (default: use default_branch from config)\n'
+             'description: {description}\ncreated_at: "{created}"\nstarted_at: {started} # Do not modify manually\n'
+             'closed_at: {closed} # Do not modify manually\ncanceled_at: null # Do not modify manually\n---\n\n[完了条件](scope.md)\n')
+    OWN_SCOPE = ("- PDH の開発者が `scripts/` を開くと、`pdh_status.py` にあった処理が分かれている\n"
+                 "- 移した関数・クラス・定数は、分ける前（57196bb）の `pdh_status.py` と中身が同じ\n")
+
+    def filed(self, name, description='""', started="null", closed="null", scope="", work=None):
+        work = work or f"tickets/{name}"
+        self.write(f"{work}/ticket.md", self.FILED.format(description=description, created=f"20{name[:2]}-{name[2:4]}-{name[4:6]}T"
+                                                          f"{name[7:9]}:{name[9:11]}:{name[11:13]}Z", started=started, closed=closed))
+        self.write(f"{work}/scope.md", scope)
+        self.write(f"{work}/checklist.md", "## 利用場面の試験計画\n")
+        self.write(f"{work}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\n")
+
+    def stale(self):
+        self.filed(self.STALE)
+        self.commit("Add ticket: readme-typo (left before agreement)")
+        self.write(f"tickets/{self.STALE}/scope.md", "- README.md の誤字（「導入」の表記揺れ）を直したことが、README.md を開くと分かる\n")
+        self.commit("readme-typo: draft AC")
+
+    def ran(self, *commands):
+        path = self.repo.parent / f"{self.repo.name}-transcript-{len(commands)}.jsonl"
+        self.addCleanup(path.unlink, missing_ok=True)
+        path.write_text("".join(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}, ensure_ascii=False) + "\n"
+            for command in commands), encoding="utf-8")
+        return str(path)
+
+    def test_stop_hook_lets_the_conversation_stop_once_its_own_ticket_is_closed(self):
+        self.stale()
+        self.filed(self.OWN, work=f"tickets/done/{self.OWN}", description='"pdh_status.py を振る舞いを変えずに分ける"',
+                   started="2026-12-04T08:49:28Z", closed="2026-12-04T09:53:37Z", scope=self.OWN_SCOPE)
+        self.commit(f"[{self.OWN}] close")
+        # After the close, the stale ticket is the only one open: status examines it as the one before its start.
+        code, lines, output = self.status()
+        self.assertEqual((code, lines[0].split(" next=")[0]),
+                         (AGENT, f"pdh-status: ticket={self.STALE} step=PDH-agree-scope waiting=agent"), output)
+        worktree = self.repo.parent / f"{self.repo.name}.worktrees" / self.OWN
+        conversation = self.ran(
+            'python3 pdh/scripts/pdh.py status; echo "---"; ls; wc -l scripts/pdh_status.py tests/gate/test_pdh_status.py; ls tickets',
+            "created_at=$(date -u '+%y%m%d-%H%M%S') && bash pdh/checks/ticket-name.sh \"tickets/${created_at}-split-pdh-status\" && "
+            './ticket.sh new split-pdh-status --created-at "$created_at" && ls tickets; git status --short',
+            f"T=tickets/{self.OWN} && cat $T/scope.md $T/checklist.md $T/ticket.md; cat tickets/{self.STALE}/scope.md",
+            f"T=tickets/{self.OWN} && cat > $T/scope.md <<'EOF'\n{self.OWN_SCOPE}EOF\n"
+            "sed -i '' 's/^description: \"\"/description: \"pdh_status.py を振る舞いを変えずに分ける\"/' $T/ticket.md; head -4 $T/ticket.md",
+            f'python3 pdh/scripts/pdh.py next --ticket-dir tickets/{self.OWN}; echo "exit=$?"',
+            f"./ticket.sh start {self.OWN} 2>&1 | tail -15",
+            f'cd {worktree} && ./ticket.sh close 2>&1 | tail -12; echo "exit=$?"')
+        closed = ("チケット `split-pdh-status` を閉じ、main に取り込みました（5a8633f）。push はしていません。")
+        # It is not this conversation's ticket: the stop is let through, and nothing about it is asked of the human.
+        self.assertIsNone(self.stop(transcript_path=conversation, last_assistant_message=closed))
+        # A conversation that touched the stale ticket is held for it as before.
+        touched = self.ran(f"python3 pdh/scripts/pdh.py status --ticket-dir tickets/{self.STALE}")
+        self.assertIn(f"pdh-status: ticket={self.STALE} step=PDH-agree-scope waiting=agent", self.stop(transcript_path=touched))
+        # So is one that ran a PDH command and touched no ticket at all, as without this rule.
+        self.assertIn(f"pdh-status: ticket={self.STALE} ", self.stop(transcript_path=self.ran("python3 pdh/scripts/pdh.py status")))
+
+    def test_stop_hook_examines_the_ticket_whose_files_the_conversation_wrote(self):
+        self.stale()
+        # The conversation filed its ticket and wrote the AC into scope.md, and has not named it with --ticket-dir yet.
+        self.filed(self.OWN, scope=self.OWN_SCOPE)
+        code, lines, output = self.status()
+        self.assertEqual(code, SEVERAL, output)
+        self.assertIn(f"candidate: tickets/{self.OWN}", output)
+        conversation = self.ran(
+            'python3 pdh/scripts/pdh.py status; echo "---"; ls; wc -l scripts/pdh_status.py tests/gate/test_pdh_status.py; ls tickets',
+            "created_at=$(date -u '+%y%m%d-%H%M%S') && bash pdh/checks/ticket-name.sh \"tickets/${created_at}-split-pdh-status\" && "
+            './ticket.sh new split-pdh-status --created-at "$created_at" && ls tickets; git status --short',
+            f"T=tickets/{self.OWN} && cat $T/scope.md $T/checklist.md $T/ticket.md; cat tickets/{self.STALE}/scope.md",
+            f"T=tickets/{self.OWN} && cat > $T/scope.md <<'EOF'\n{self.OWN_SCOPE}EOF\n"
+            "sed -i '' 's/^description: \"\"/description: \"pdh_status.py を振る舞いを変えずに分ける\"/' $T/ticket.md; head -4 $T/ticket.md")
+        waiting = ("基準の全体試験（main の 57196bb）はまだ unittest の途中です。終わると通知が来るので、その結果（実行件数と最終行）を"
+                   "C3 の `ac-check` に書き、読み手（`ac-read`）を起こしてから、合意をお願いします。")
+        reason = self.stop(transcript_path=conversation, last_assistant_message=waiting)
+        self.assertNotIn("決められません", reason)
+        self.assertIn(f"pdh-status: ticket={self.OWN} step=PDH-agree-scope waiting=agent", reason)
+        self.assertIn("1/3", reason)
+
     def test_no_active_ticket(self):
         self.build(link=False, plain=True)
         self.none()

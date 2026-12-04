@@ -50,6 +50,13 @@ NAMED = re.compile(r"\bticket\.sh[\s\"',\\]+start[\s\"',\\]+(" + TICKET_NAME + r
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1[^\n]*\n.*?(?:^\t*\2[ \t]*$|\Z)", re.M | re.S)
 CHANGED = re.compile(r"(?:^|[;&|(]|\s)cd[ \t]+[\"']?(/[^\s\"';&|)]*)", re.M)  # an absolute directory that a command enters
 ASSIGNED = re.compile(r"(?<![\w$])([A-Za-z_]\w*)=([\"']?)([^\s\"';&|]+)\2(?=[\s;&|]|$)")
+# Where a command writes into a ticket's directory: the target of a redirection or of `tee`, and a file that a patch adds or
+# updates (Codex CLI's apply_patch). Reading a ticket's files, or text that names one, is not writing into it.
+WROTE = re.compile(r"(?:>|\btee(?:[ \t]+-a)?)[ \t]*[\"']?(?:[^\s\"';&|<>]*/)?tickets/(" + TICKET_NAME + r")/")
+PATCHED = re.compile(r"\*\*\* (?:Add|Update) File: (?:[^\s\"'\\]*/)?tickets/(" + TICKET_NAME + r")/")
+EDITORS = ("Write", "Edit", "MultiEdit", "NotebookEdit")  # Claude Code's tools that write a file
+CLOSING = re.compile(r"\bticket\.sh[\s\"',\\]+close\b")
+CLOSE = "./ticket.sh close"  # stands for the ticket that the session closed, whichever it was
 CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
 CODEX_SHELL = re.compile(r"shell|exec")  # shell, shell_command, exec_command, exec; not apply_patch or send_message
 CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
@@ -217,44 +224,82 @@ def shell_commands(entry):
                 " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
 
 
-def named_tickets(command):
-    """The tickets that one shell command names as the one it works on, and the directories it enters by their
-    absolute paths: a worktree that `status` names among its candidates is the ticket started there.
+def edits(entry):
+    """What one transcript line records the agent as writing with a tool other than the shell, in the form of a patch."""
+    if entry.get("type") == "assistant":  # Claude Code
+        message = entry.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        for block in content if isinstance(content, list) else ():
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") in EDITORS \
+                    and isinstance(block.get("input"), dict):
+                yield f"*** Update File: {block['input'].get('file_path') or block['input'].get('notebook_path')}"
+    elif entry.get("type") == "response_item" and isinstance(entry.get("payload"), dict) \
+            and entry["payload"].get("name") == "apply_patch":  # Codex CLI
+        yield str(entry["payload"].get("input") or entry["payload"].get("arguments") or "")
 
-    The body of a here-document is text the command writes, not a word of the command. A variable set in the same
-    command, as in `T=tickets/<name> && pdh.py status --ticket-dir $T`, stands for its value.
-    """
+
+def words(command):
+    """The command without the bodies of its here-documents, which are text it writes, and with each variable set in
+    the same command, as in `T=tickets/<name> && pdh.py status --ticket-dir $T`, replaced by its value."""
     head = HEREDOC.sub(lambda match: match[0].split("\n", 1)[0] + "\n", command)
     values = {name: value for name, _, value in ASSIGNED.findall(head)}
-    head = re.sub(r"\$\{?([A-Za-z_]\w*)\}?", lambda match: values.get(match[1], match[0]), head)
-    return {first or second for first, second in NAMED.findall(head)} | {os.path.realpath(place) for place in CHANGED.findall(head)}
+    return re.sub(r"\$\{?([A-Za-z_]\w*)\}?", lambda match: values.get(match[1], match[0]), head)
+
+
+def named_tickets(command):
+    """The tickets that one PDH command names as the one it works on, CLOSE for a close, and the directories it enters
+    by their absolute paths: a worktree that `status` names among its candidates is the ticket started there."""
+    head = words(command)
+    return ({first or second for first, second in NAMED.findall(head)} | {os.path.realpath(place) for place in CHANGED.findall(head)}
+            | ({CLOSE} if CLOSING.search(head) else set()))
 
 
 def session_tickets(transcript):
-    """Tickets that the PDH commands this session ran name as the one they work on; None when it ran none.
+    """Tickets that this session touched; None when it ran no PDH command.
 
-    A transcript that is absent or cannot be read tells nothing, and the session is taken to
-    have run one: an empty set. Only lines that name a command are parsed, so a transcript of
-    a gigabyte takes about a second.
+    A PDH command touches the ticket it names as the one it works on, and the close of one touches the session's own
+    ticket, whichever it was. Any command or editing tool touches the tickets whose files it writes. A transcript that
+    is absent or cannot be read tells nothing, and the session is taken to have run one: an empty set. Only lines that
+    name a command or a ticket are parsed, so a transcript of a gigabyte takes a few seconds.
     """
-    names = None
+    names, wrote = None, set()
     if not isinstance(transcript, str) or not transcript:
         return set()
     try:
         with open(transcript, "rb") as lines:
             for line in lines:
-                if b"pdh.py" not in line and b"ticket.sh" not in line:
+                if b"pdh.py" not in line and b"ticket.sh" not in line and b"tickets/" not in line:
                     continue
                 try:
                     entry = json.loads(line)
                 except ValueError:
                     continue  # cut short while the engine was writing it
+                if not isinstance(entry, dict):
+                    continue
                 for command in shell_commands(entry):
                     if PDH_COMMAND.search(command):
                         names = (names or set()) | named_tickets(command)
+                    wrote |= set(WROTE.findall(words(command))) | set(PATCHED.findall(command))
+                for patch in edits(entry):
+                    wrote |= set(PATCHED.findall(patch))
     except OSError:
         return set()
-    return names
+    return names if names is None else names | wrote
+
+
+def touched(names, work=None, place=None):
+    """Whether the session touched the ticket `work` (by its name, or by the worktree `place` it entered); without one,
+    whether it touched any ticket at all. A directory that it only entered is not a ticket it touched."""
+    if work is None:
+        return any(not os.path.isabs(name) for name in names)
+    return Path(work).name in names or bool(place) and os.path.realpath(place) in names
+
+
+def linked():
+    """Whether the checkout that `status` examines links to its ticket: then `status` reports that ticket and not one it
+    found by looking through tickets/."""
+    link = Path(__file__).resolve().parents[2] / "current-ticket"
+    return link.is_symlink() and link.resolve().is_dir()
 
 
 def counter_path(session):
@@ -328,13 +373,14 @@ def status(cwd, *arguments, script=None):
 
 
 def chosen(output, names, cwd):
-    """The status of the one candidate that this session's commands name, when `status` could not choose, and the
-    worktree it was asked in (None when it was asked here)."""
-    touched = [match for match in CANDIDATE.finditer(output)
-               if Path(match[1]).name in names or (match[2] and os.path.realpath(match[2]) in names)]
-    if len(touched) != 1:
+    """The status of the one candidate that this session touched, when `status` could not choose, and the worktree it
+    was asked in (None when it was asked here). No status when the session touched other tickets and none of these."""
+    mine = [match for match in CANDIDATE.finditer(output) if touched(names, *match.groups())]
+    if not mine and touched(names):
+        return None, output, None
+    if len(mine) != 1:
         return SEVERAL_TICKETS, output, None
-    work, place = touched[0].groups()
+    work, place = mine[0].groups()
     if place:
         # `pdh.py` examines the checkout it lies in, so the worktree's own copy is asked.
         code, output = status(place, script=Path(place) / "pdh/scripts/pdh.py")
@@ -342,7 +388,7 @@ def chosen(output, names, cwd):
     else:
         code, output = status(cwd, "--ticket-dir", work)
         where = "`--ticket-dir` を付けて"
-    return code, (f"{output}\nnote: 閉じていないチケットが複数あるので、この会話が実行したコマンドが指定した {work} を"
+    return code, (f"{output}\nnote: 閉じていないチケットが複数あるので、この会話のコマンドが指定したか書き込んだ {work} を"
                   f"{where}調べた。next: のコマンドも同じ場所・同じ指定で実行する"), (Path(place) if place else None)
 
 
@@ -386,6 +432,13 @@ def decide(event):
     place = None
     if code == SEVERAL_TICKETS and names:
         code, output, place = chosen(output, names, cwd)
+    elif code in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) and touched(names) and not linked():
+        # `status` found its ticket by looking through tickets/: a ticket left before its agreement, say, or the one
+        # left open after this session closed its own. It is not this session's unless the session touched it.
+        found, moved = re.match(r"pdh-status: ticket=(\S+)", output), MOVED.search(output)
+        if not (found and touched(names, found[1], moved and moved[1])):
+            forget(path)
+            return None
     if code == SEVERAL_TICKETS and output.startswith("pdh-status:"):
         # Neither `status` nor this session's commands choose a ticket: asked once in the session which one it works on,
         # whatever the chain. A ticket named by a command from then on is examined by `chosen` at the next stop.

@@ -240,6 +240,10 @@ class StopHookTest(unittest.TestCase):
         for code, waiting in ((0, "agent"), (10, "human"), (11, "worker")):
             self.assertIsNone(self.stop(code=code, waiting=waiting, transcript_path=unrelated), waiting)
         self.assertEqual(self.asked(), [])
+        # The checkout links to the ticket, as where the gate refused a close: a ticket that `status` found among the others
+        # is held for only when the session touched it (test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it).
+        (self.product / "tickets/261201-090000-sample").mkdir(parents=True)
+        (self.product / "current-ticket").symlink_to("tickets/261201-090000-sample")
         ran = {
             "claude-pdh": self.claude("cd ../product.worktrees/x && python3 pdh/scripts/pdh.py status"),
             "claude-start": self.claude("./ticket.sh start 261201-090000-sample"),
@@ -374,6 +378,77 @@ class StopHookTest(unittest.TestCase):
                                     name="mentioned.jsonl")
         self.assertIn("決められません", self.stop(code=13, env=started, session_id="mentioned", transcript_path=mentioned))
         self.assertEqual(self.asked(), ["status"])
+
+    def test_ticket_whose_files_the_session_wrote_is_one_it_works_on(self):
+        # As in a PM's conversation of a real run: it filed its ticket and wrote the AC into scope.md before any command
+        # named the ticket, while another ticket waited before its agreement. The hook asked which ticket it works on.
+        mine, other = "261204-082831-split-pdh-status", "261203-234509-readme-typo"
+        place, started = self.several_with_a_started_one(mine, other)
+        status = self.claude("python3 pdh/scripts/pdh.py status")
+        wrote = {
+            "redirect": self.claude(f"T=tickets/{mine} && cat > $T/scope.md <<'EOF'\n- {other} の AC ではない\nEOF\nhead -4 $T/ticket.md"),
+            "append": self.claude(f'echo "- ac-check | AC | 開いたもの | 結果" >> {place}/tickets/{mine}/progress.md'),
+            "tee": self.claude(f"printf '%s\\n' x | tee -a tickets/{mine}/tmp/q-agree.md"),
+            "claude-write": self.claude(f"{self.product}/tickets/{mine}/progress.md", tool="Write", key="file_path"),
+            "claude-edit": self.claude(f"{place}/tickets/{mine}/scope.md", tool="Edit", key="file_path"),
+            "codex-patch": {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "apply_patch", "input":
+                            f"*** Begin Patch\n*** Update File: tickets/{mine}/progress.md\n@@\n+- ac-check | AC | 開いたもの | 結果\n*** End Patch\n"}},
+            "codex-code": {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input":
+                           f'text(await tools.apply_patch("*** Begin Patch\\n*** Add File: {place}/tickets/{mine}/tmp/q.md\\n+Q\\n*** End Patch\\n"))'}},
+        }
+        for name, entry in wrote.items():
+            self.calls.write_text("")
+            path = self.transcript(status, entry, name=f"{name}.jsonl")
+            self.assertIn(f"pdh-status: ticket={mine} ", self.stop(code=13, env=started, session_id=name, transcript_path=path) or "", name)
+            self.assertEqual(self.asked(), ["status", "worktree status"], name)
+        # Reading a ticket's files, or writing elsewhere, does not touch it.
+        read = (self.claude(f"cat tickets/{mine}/scope.md > /dev/null 2>&1 && wc -l < tickets/{mine}/progress.md"),
+                self.claude(f"{self.product}/tickets/{mine}/scope.md", tool="Read", key="file_path"),
+                self.claude(f"python3 - tickets/{mine} > tmp/out.txt <<'EOF'\nopen('tickets/{other}/x', 'w')\nEOF"))
+        for number, entry in enumerate(read):
+            path = self.transcript(status, entry, name=f"read-{number}.jsonl")
+            self.assertIn("決められません", self.stop(code=13, env=started, session_id=f"read-{number}", transcript_path=path) or "", number)
+        # A conversation that only wrote a ticket's file and ran no PDH command is not held: it may be about something else.
+        self.calls.write_text("")
+        self.assertIsNone(self.stop(code=13, env=started, session_id="edit-only", transcript_path=self.transcript(wrote["claude-edit"])))
+        self.assertEqual(self.asked(), [])
+
+    def test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it(self):
+        # As in a PM's conversation of a real run: once its ticket was closed, the only open ticket was another one, filed long
+        # before and left before its agreement. `status` examined it as the ticket before its start, and the hook held the
+        # agent, who asked the human about a ticket nobody had asked for.
+        mine, other = "261204-082831-split-pdh-status", "261203-234509-readme-typo"
+        found = {"FAKE_OUTPUT": (
+            f"pdh-status: ticket={other} step=PDH-agree-scope waiting=agent next=python3 pdh/scripts/pdh.py next\n"
+            "missing: 合意した版の Brief・scope・ac-check・ac-read\n"
+            "next: AC ごとの `ac-check` の行を progress.md に書いて commit し、python3 pdh/scripts/pdh.py next で `ac-read` の読み手を起こす\n"
+            f"note: current-ticket のリンクが無いので、`./ticket.sh start` の前のチケット tickets/{other} を調べた\n")}
+        worktree = self.temp / "product.worktrees" / mine
+        ran = {
+            "named-and-closed": (self.claude(f"./ticket.sh start {mine} 2>&1 | tail -15"),
+                                 self.claude(f'cd {worktree} && ./ticket.sh close 2>&1 | tail -12; echo "exit=$?"')),
+            # A conversation that never named its ticket: closing one is touching it, whichever it was.
+            "closed": (self.claude("python3 pdh/scripts/pdh.py next"), self.claude("git add -A && ./ticket.sh close")),
+            "wrote-another": (self.claude("python3 pdh/scripts/pdh.py status"),
+                              self.claude(f"{self.product}/tickets/{mine}/scope.md", tool="Write", key="file_path")),
+        }
+        for name, entries in ran.items():
+            path = self.transcript(*entries, name=f"{name}.jsonl")
+            self.assertIsNone(self.stop(env=found, session_id=name, transcript_path=path), name)
+        # Several such tickets, none of them touched: the conversation is not asked which one it works on either.
+        several = {"FAKE_OUTPUT": SEVERAL + f"candidate: tickets/{other}\ncandidate: tickets/261201-090001-other\n"}
+        self.assertIsNone(self.stop(code=13, env=several, session_id="several", transcript_path=self.transcript(*ran["closed"])))
+        # The ticket that the session touched is held for as before, and so is any while the session touched none.
+        touched = self.transcript(self.claude(f"python3 pdh/scripts/pdh.py status --ticket-dir tickets/{other}"), name="touched.jsonl")
+        self.assertIn("1/3", self.stop(env=found, session_id="touched", transcript_path=touched))
+        untouched = self.transcript(self.claude(f"cd {worktree} && python3 pdh/scripts/pdh.py status"), name="untouched.jsonl")
+        self.assertIn("1/3", self.stop(env=found, session_id="untouched", transcript_path=untouched))
+        # The ticket that the checkout links to is not one that `status` found: it is held for whatever the session touched.
+        (self.product / "tickets" / other).mkdir(parents=True)
+        (self.product / "current-ticket").symlink_to(f"tickets/{other}")
+        for name, entries in ran.items():
+            path = self.transcript(*entries, name=f"{name}.jsonl")
+            self.assertIn("1/3", self.stop(env=found, session_id=f"linked-{name}", transcript_path=path) or "", name)
 
     def test_reports_and_requests_are_read_in_the_worktree_the_hook_asked(self):
         # As in a PM's conversation of a real run: after `./ticket.sh start` the conversation stops in the original
