@@ -22,7 +22,7 @@
    - `./ticket.sh start` の前のチケット（`started_at`・`closed_at`・`canceled_at` がどれも `null`）のうち、合意の作業が始まっているもの。`scope.md` に AC の行（`- 条件`）があるか、`progress.md` があれば、始まっていると数えます。`./ticket.sh new` が作るのは見出しだけの `scope.md` で、`progress.md` は作りません。起票しただけのチケットを数えると、backlog が1件あるだけで、その製品のすべての会話を Stop hook が止めるためです。
    - start 済みのチケット（`started_at` があり、`closed_at` と `canceled_at` が `null`）。`ticket.sh` は start を base branch に記録し、`current-ticket` はチケットの worktree にだけ作ります。そこで `git worktree list` から、`current-ticket` がそのチケットを指す worktree か、チケットの branch（frontmatter の `branch:`、無ければ名前が `<名前>` で終わる branch）を持つ worktree を探します。
 
-   合わせて1件ならそれを調べます。start 済みのチケットは、見つけた worktree で同じコマンドを実行し、その出力と終了コードをそのまま返して、最後に worktree の場所を `note:` で示します。元の checkout の会話でも、worktree の記録どおりに人間の番なら止まれ、agent の番なら続きます。worktree にリンクだけが無いときは `./ticket.sh restore` を `next:` に返します。worktree がどこにも無いときは、そのチケットを調べず、チケットが無いとき（12）と同じに終わり、`./ticket.sh start <名前>` で worktree を作れることを `next:` と `note:` で知らせます。別のマシンで start したチケットや、worktree を消したチケットが1件あるだけで、その checkout の会話がすべて agent の番になるのを避けるためです。2件以上なら一覧を `candidate: tickets/<名前>`（start 済みは `worktree=<場所>` 付き）の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。
+   合わせて1件ならそれを調べます。start 済みのチケットは、見つけた worktree で同じコマンドを実行し、その出力と終了コードをそのまま返して、最後に worktree の場所を `note:` と `moved-worktree: <path>` の行で示します（Stop hook は後者を読みます）。元の checkout の会話でも、worktree の記録どおりに人間の番なら止まれ、agent の番なら続きます。worktree にリンクだけが無いときは `./ticket.sh restore` を `next:` に返します。worktree がどこにも無いときは、そのチケットを調べず、チケットが無いとき（12）と同じに終わり、`./ticket.sh start <名前>` で worktree を作れることを `next:` と `note:` で知らせます。別のマシンで start したチケットや、worktree を消したチケットが1件あるだけで、その checkout の会話がすべて agent の番になるのを避けるためです。2件以上なら一覧を `candidate: tickets/<名前>`（start 済みは `worktree=<場所>` 付き）の行で出して 13 で終わります。どのチケットの話かは記録から分からないので、選びません。
 
 判定は [pdh_status.py](pdh_status.py) にあり、条件は `pdh.py` の `test`・`ready` と同じ関数で調べます。
 
@@ -48,15 +48,15 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
 | `scope.md` に AC の行がある | `PDH-agree-scope` | agent |
-| 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `AC確認` と `AC通読` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
-| `progress.md` に `- 初回合意 \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
+| 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `ac-check` と `ac-read` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
+| `progress.md` に `- first-agreement \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは `pdh.py` の `test`・`ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
 | 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。`test`・`ready` は今までどおり数えるので、pdh を更新すると、前の版で取った記録（差分レビューの行、証拠、`suite-pass`）は取り直しになる | `PDH-implement-change` | agent |
-| `evidence.md` の `## 差分レビュー` の行が今の版を覆い、判定が `問題なし` か `許容`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
+| `evidence.md` の `## diff-review` の行が今の版を覆い、判定が `ok` か `accepted`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
-| `evidence.md` の `## 反例確認` の行が今の版を覆い、判定が `問題なし` か `許容` | `PDH-review-counterexample` | agent |
+| `evidence.md` の `## counterexample` の行が今の版を覆い、判定が `ok` か `accepted` | `PDH-review-counterexample` | agent |
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |
-| `progress.md` に `- 完了承認 \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す）。GitHub の bot が `pr-merge` で書く `PR の Merge で受ける` だけは、版を照合せずに通し、`note:` に書く |
+| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す）。GitHub の bot が `github_bot.close: pr-merge` のときに2つ目の欄に書く `pr-merge` だけは、版を照合せずに通し、`note:` に書く |
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
 
@@ -75,7 +75,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - `pdh.py request open` で記録していない依頼と、記録に書かれなかった頼まれごと。記録した人間宛ての依頼は、人の番として返します。
 - 作業の順序。差分レビューの前に証拠を書いたことは見つけません。
 - 実装を worker が行ったかどうか。初回合意のあとに製品が変わっているのに、`next --request` が起こして `DONE` で受け取った実装の worker（`implement`）の記録が `workers.json` に無いときは、`note:` を1行出します。番は変えません。PM と別の engine の CLI が無い環境では、`.pdh-config.json` の `workers.implement.engine` を `"pm"` にして worker を起こします（`next` が `needs:` と `detail:` でこの書き方を返します）。
-- 読み手を実際に起こしたかどうか。`AC通読`・`差分レビュー`・`反例確認` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`差分レビュー` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
+- 読み手を実際に起こしたかどうか。`ac-read`・`diff-review`・`counterexample` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`diff-review` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
 
 `./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
 
@@ -89,16 +89,16 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 
 | 欠けている記録 | `next` がすること | 1行目の `did=` と `reason=` |
 | --- | --- | --- |
-| `scope.md` の AC、`AC確認` の行 | 止まる。行が無い AC を挙げる | `none`、`needs-pm` |
-| `AC通読` の行 | 読み手（`ac-read`）を起こす。資料は Brief と AC の全文。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| `scope.md` の AC、`ac-check` の行 | 止まる。行が無い AC を挙げる | `none`、`needs-pm` |
+| `ac-read` の行 | 読み手（`ac-read`）を起こす。資料は Brief と AC の全文。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | （合意の前に `--alternatives` を付けたとき） | 別の進め方を返す役（`alternatives`）を起こす。資料は依頼の原文・Brief・AC | `started-worker` / `none`、`read-used` |
 | 初回合意の人の返事 | 止まる。人に見せるものを返す | `none`、`needs-human` |
 | 作業用の worktree（合意のあと `start` されていない） | 止まる。`./ticket.sh start <名前>` を返す | `none`、`needs-start` |
 | `checklist.md` の試す操作 | 止まる | `none`、`needs-pm` |
 | 製品の差分 | `--request` があれば実装の worker（`implement`）を起こす。無ければ依頼ファイルを求め、書く項目を `needs:` で返す | `started-worker` / `none`、`needs-request` |
-| `差分レビュー` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。修正の差分には、前の読み手の結果と `差分レビュー` の行を添える（読めない結果は、その旨を資料と `note:` に出す）。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| `diff-review` の行 | 読み手（`review`）を起こす。1回目は初回合意からの差分の全体、そのあと製品が変わっていれば、前に読ませた commit からの修正の差分だけ。修正の差分には、前の読み手の結果と `diff-review` の行を添える（読めない結果は、その旨を資料と `note:` に出す）。製品が変わっていなければ、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | AC ごとの証拠、`checklist.md`、`coverage` | 止まる | `none`、`needs-pm` |
-| `反例確認` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| `counterexample` の行 | 読み手（`review`）を起こす。資料は Brief・AC・既知の制約・差分とテストコード。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | （最後に受け取った実装の worker の結果が `stop:` で始まるとき） | 読み手も全体試験も始めずに止まる。止めた理由を解消し、依頼を出し直す（`--request`）か、AC を変えるなら人に聞くことを返す | `none`、`implement-stopped` |
 | `suite-pass` | `pdh.py test` を実行する。通れば `suite-pass` を commit するコマンドを返す | `ran-test`（失敗は `reason=test-failed`） |
 | `ready` が通る記録 | 止まる | `none`、`needs-pm` |
@@ -107,7 +107,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 
 読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけを 2 回まで（3 回目は人の番。下の段落）、反例を新しく探すのは1回です。回数は worker の記録（下の `kind`）から数え、`DONE` で受け取ったものだけを数えます。失敗した worker は数えないので、もう一度 `next` を実行すれば起こし直します。走っている worker か、結果を受け取っていない worker があるあいだは何も始めず、`worker wait` を返します（`reason=worker-running`・`result-unreceived`）。`--request` は、初回合意の人の返事と `checklist.md` の行がそろい、`start` 済みのチケットでだけ受け付けます。それより前の `--request` と、AC を書く前か合意のあとの `--alternatives` には、何も始めずに `reason=out-of-order` を返します。終了コードは 2 ではなく、そのときの番（0 か 10）です。
 
-修正の差分を読ませるのは、`next` が自分で起こす分は 2 回までです。2 回を `DONE` で受け取ったあと、製品がまた変わって今の製品を読んだ読み手の記録が要るとき、`next` は起こさずに `waiting=human reason=reread-limit`（10）を返し、`status` も人の番を返します。`needs:` に、最後の読み手の結果の場所、`差分レビュー` の行の指摘と処置、人に聞くこと（直す／`許容` にする／範囲外として起票する／もう1回読ませる）が出ます。人の返事を `pdh.py request close` で残すと、`status` は `next=… next --allow-reread` を返し、`next --allow-reread` が1回だけ読み手を起こします（`--allow-reread` が無ければ `reason=needs-allow`）。受けるのは、最後の修正の読み手が終わったあとに開いて閉じた人間宛ての依頼が記録にあり、その依頼をまだ使っていないときだけです（使った依頼の番号は worker の記録の `allowed_by` に入ります）。落ちた読み手（`FAILED`・`EMPTY`・`LOST`）と、製品が変わっていないので起こさなかった回は数えません。記録が消えていても、出力のディレクトリ（`rc.txt` が 0、`result.md` があり、`prompt.md` が修正の差分の依頼）から数えます。`ready` の検査は変えていません。
+修正の差分を読ませるのは、`next` が自分で起こす分は 2 回までです。2 回を `DONE` で受け取ったあと、製品がまた変わって今の製品を読んだ読み手の記録が要るとき、`next` は起こさずに `waiting=human reason=reread-limit`（10）を返し、`status` も人の番を返します。`needs:` に、最後の読み手の結果の場所、`diff-review` の行の指摘と処置、人に聞くこと（直す／`accepted` にする／範囲外として起票する／もう1回読ませる）が出ます。人の返事を `pdh.py request close` で残すと、`status` は `next=… next --allow-reread` を返し、`next --allow-reread` が1回だけ読み手を起こします（`--allow-reread` が無ければ `reason=needs-allow`）。受けるのは、最後の修正の読み手が終わったあとに開いて閉じた人間宛ての依頼が記録にあり、その依頼をまだ使っていないときだけです（使った依頼の番号は worker の記録の `allowed_by` に入ります）。落ちた読み手（`FAILED`・`EMPTY`・`LOST`）と、製品が変わっていないので起こさなかった回は数えません。記録が消えていても、出力のディレクトリ（`rc.txt` が 0、`result.md` があり、`prompt.md` が修正の差分の依頼）から数えます。`ready` の検査は変えていません。
 
 読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。資料には、何を返してほしいか、Brief、AC、既知の制約（`pdh-prose.txt` に載っている文書）、差分が入ります。差分からはチケットの記録のファイル（`evidence.md`、`checklist.md`、`progress.md` など）を除くので、実装者の説明と試験の結果は渡りません。差分が 150,000 文字を超えるときは、ファイルの一覧と `git diff` のコマンドだけを入れます。渡した資料は、役割の文を前に付けて worker の出力のディレクトリの `prompt.md` に残ります。worker の記録に入るのは、役割の文を除いた資料の SHA-256（`prompt.md` のものとは違う）と対象の commit です。
 
@@ -127,7 +127,7 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none>
 
 | PDH が呼ぶファイル | 役割 |
 | --- | --- |
-| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `close` のときに `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`初回合意` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
+| [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `close` のときに `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`first-agreement` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
 | [pdh.py](pdh.py) | `ready` は合意した条件、テスト結果、手動で確かめた記録が提出する版に対応しているかを確認します。 |
 
 ## 人への依頼と返事を残す
@@ -142,9 +142,10 @@ python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 
 - `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換え（選択肢を `{Q}=1` のように書いておける。番号の無い `Q=1` が本文にあると `note:` で知らせる）、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は `--subject`、無ければ本文の1行目です。
 - `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`、本文が空か `--file` を読めないときは `error=no-text`（`open` も同じ。どれも終了コード 2）で断ります。
-- `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、今の番に `evidence.md` へ書く行の雛形を出します。証拠を書く番は、まだ行の無い AC ごとに `- AC の原文 | 今の commit | （観察を書く: …）` の1行。差分レビューと反例確認の番は、判定の1行（`- （判定を書く: 候補） | 今の commit | … | … | （処置を書く。許容なら「影響 / 回避 / 再判断条件」の3つ）`。節がまだ無ければ見出しつき）で、貼る場所と「節の中はこの1行だけにする」を標準エラーに出します。それぞれの番の `needs:` が案内します。（…を書く）の欄が残っている行は、`status` が記録に数えません（`ready` は、判定の欄のほかは中身を見ていません）。
+- `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、今の番に `evidence.md` へ書く行の雛形を出します。証拠を書く番は、まだ行の無い AC ごとに `- AC の原文 | 今の commit | TODO: 観察を書く: …` の1行。差分レビューと反例確認の番は、判定の1行（`- TODO: 判定を書く: 候補 | 今の commit | … | … | TODO: 処置を書く。accepted なら impact: … / workaround: … / revisit: …`。節がまだ無ければ見出しつき）で、貼る場所と「節の中はこの1行だけにする」を標準エラーに出します。それぞれの番の `needs:` が案内します。`TODO:` で始まる欄が残っている行は、`status` が記録に数えません（`ready` は、判定の欄のほかは中身を見ていません）。
+- `python3 pdh/scripts/pdh.py relabel [--check]` は、前の版が日本語で書いた記録の印（`初回合意`・`## 差分レビュー`・判定の値・`requests.md` の見出し・`checklist.md` の `根拠:`・done の `## 独立検収`・`pdh/checks` の見出しなど）を今の ASCII の印に1回だけ書き換え、書き換えたファイルを `update\t<path>` で出します。2回目は何も変えません。表は [pdh_relabel.py](pdh_relabel.py) の1か所で、インストーラーも同じ表で製品の `tickets/` と `pdh/checks/` を書き換えます。古い印の行は数えず、`status` と `ready` は、古い印の行があれば relabel を案内する1行を出します。`pdh_relabel.py` の無い版で合意したチケットだけは、合意した版の `progress.md` をこの表で読み替えます。
 - `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
-- 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 開 | 宛先 | 時刻 | 件名`（閉じるときは `閉`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- 依頼 | Q5 | 開 | 宛先 | 件名` と `- 依頼 | Q5 | 閉 | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は `test`・`ready` が製品の変更として扱いません。
+- 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 open | 宛先 | 時刻 | 件名`（閉じるときは `closed`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- request | Q5 | open | 宛先 | 件名` と `- request | Q5 | closed | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は `test`・`ready` が製品の変更として扱いません。
 - `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、完了承認）は、`needs:` が `request open` で番号を取ることを返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
 - 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）か `asked: none` を出します。Stop hook は、`open` では止めません。`none` なら1回止めて `request open` を求めます。
 - `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は、返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・worker を起こせる環境）を **agent の番**として返し、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。`next` も同じ判定をします。
@@ -190,7 +191,7 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 
 - 同じ役割の worker が走っているあいだの、もう1つの worker。再開のあとに同じ仕事を二重に起こさないためです。
 - worker の中（環境変数 `PDH_WORKER` がある）からの worker。`worker start` は 77、`next` は `error=from-worker` で断ります。全体試験は最後の版で1回だけ回すので、`pdh.py test` も 1 で断ります。`status` や `request show` など、読むだけのものは通します。
-- 人の返事つきの `初回合意` が commit されていないチケットと、合意はあるが `./ticket.sh start` されていないチケットでの、実装（`implement`）の worker。`status`・`next` は、`--ticket-dir` でチケットを指定されても、start の前なら `./ticket.sh start <名前>` を返し、別の worktree で start 済みならその worktree で実行します。作業中のチケットを1つに決められないときも起こしません。`.pdh-config.json` に `"order_check": "warn"` を書くと、理由を標準エラーに出して起こします。既定は `"refuse"` です。読み手の役割には、この確認はありません。
+- 人の返事つきの `first-agreement` が commit されていないチケットと、合意はあるが `./ticket.sh start` されていないチケットでの、実装（`implement`）の worker。`status`・`next` は、`--ticket-dir` でチケットを指定されても、start の前なら `./ticket.sh start <名前>` を返し、別の worktree で start 済みならその worktree で実行します。作業中のチケットを1つに決められないときも起こしません。`.pdh-config.json` に `"order_check": "warn"` を書くと、理由を標準エラーに出して起こします。既定は `"refuse"` です。読み手の役割には、この確認はありません。
 
 ### 役割ごとの割り当てを変える
 

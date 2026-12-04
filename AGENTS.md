@@ -10,8 +10,8 @@
 - 配布元で `bash tools/test-all.sh` を実行する。導入・更新は使い捨ての製品リポジトリでも試し、製品固有の設定・試験が保たれ、二度目の更新予定が空になることを確かめる。
 - 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pdh/SKILL.md` から次の 3 つを消さない。
   - 流れ図と、各ステップの名前・目的・成果物・次へ進む条件。
-  - 実装の前に、AC が前提にしている画面・API・データ・外部仕様を実物で確かめてから、人の合意を得る工程。stage 版の `PDH-ticket-review` と `PDH-ticket-human-review` にあたり、いまは `PDH-agree-scope` の中にある。確かめた記録は `progress.md` の `AC確認` の行で、合意した版に AC ごとの行があるかを `scripts/pdh.py` が数える。この記録と検査も消さない。
-  - 会話を引き継がない読み手が入る 2 か所。合意の前に AC を読む読み手（`progress.md` の `AC通読` の行）と、実装の後に差分全体を読む読み手（`PDH-review-change`、`evidence.md` の `## 差分レビュー`）。どちらも `scripts/pdh.py` が記録を数える。
+  - 実装の前に、AC が前提にしている画面・API・データ・外部仕様を実物で確かめてから、人の合意を得る工程。stage 版の `PDH-ticket-review` と `PDH-ticket-human-review` にあたり、いまは `PDH-agree-scope` の中にある。確かめた記録は `progress.md` の `ac-check` の行で、合意した版に AC ごとの行があるかを `scripts/pdh.py` が数える。この記録と検査も消さない。
+  - 会話を引き継がない読み手が入る 2 か所。合意の前に AC を読む読み手（`progress.md` の `ac-read` の行）と、実装の後に差分全体を読む読み手（`PDH-review-change`、`evidence.md` の `## diff-review`）。どちらも `scripts/pdh.py` が記録を数える。
 - 規則を足す・強める前に、その規則が無いと失敗する場面を1つ再現できるか確かめる。きっかけ（日付、起きたこと、件数）と、確かめた結果か測っていない旨を commit message に書く。事例が1件だけなら必須にせず、勧める形にする。人が従う文より、`checks/` や `ready` が数える形を先に検討する。
 - プログラムが読み取って判断する印（worker の結果の1行目、記録の見出し・欄の名前・判定の値など）は、英語の短い ASCII のラベルにする（例: 実装の worker の結果の1行目の `stop:`）。人が読む説明は日本語のままでよい。
 - `ticket.sh` は[上流](https://github.com/masuidrive/ticket.sh)のものをそのまま使い、このリポジトリには置かない。上流は標準の Unix コマンドだけに依存し、PDH も Python も知らない。PDH の都合で `ticket.sh` を変えたくなったら、設定（`.ticket-config.yaml`）と `pdh/scripts/`・`pdh/checks/` で実現する。PDH が頼っている上流の機能は、`ticket_files`（起票時に `scope.md`・`tests/coverage.tsv`・`checklist.md` を作る）、`pre_close_command`（feature ブランチ上の `close` で `pdh-ticket-ready.sh` を呼び、`TICKET_NAME`・`TICKET_DIR`・`TICKET_FILE` を渡す）、`post_start_command`（worktree を新設した `start` が、その worktree で `pdh.py status` を呼ぶ。失敗しても `start` は続く）、`current-ticket` のリンク、`worktree_mode`、`reopen`。ベースブランチ上の `close` は `pre_close_command` を実行しない。

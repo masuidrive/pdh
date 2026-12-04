@@ -312,7 +312,7 @@ X-Devbot-Signature: v1=<hex(HMAC-SHA256(CODING_BOT_NOTIFY_SECRET, "v1:<timestamp
 | kind | いつ |
 |---|---|
 | `question` | チケットが無いまま run が終わった（依頼の中身を聞いている）。閉じたチケットへの再依頼もこれになる |
-| `ticket_gate` | チケットはあるが、`progress.md` に `初回合意` がまだ無い（完了条件の合意を待っている） |
+| `ticket_gate` | チケットはあるが、`progress.md` に `first-agreement` がまだ無い（完了条件の合意を待っている） |
 | `close_gate` | 今の版で全体試験に通った記録（`suite-pass`）がある、または done へ移したチケットの PR が開いている（完了の承認を待っている）。`suite-pass` の版のあとに、チケットのディレクトリの外の変更があれば当たらない（`./ticket.sh reopen` で戻したあとなど） |
 | `blocked` | 上のどれでもなく、合意済みのチケットの途中で止まった（質問、時間切れなど） |
 | `failed` | engine が失敗した・run が最終レポートを残さずに終わった |

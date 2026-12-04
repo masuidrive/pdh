@@ -26,9 +26,11 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- AC確認 | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- AC通読 | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`AC確認` と `AC通読` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `AC確認` の行と `AC通読` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- 初回合意 | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- 初回合意 | 完全SHA` のまま通る。
-3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `初回合意` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- first-agreement | 完全SHA` のまま通る。
+3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `first-agreement` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
 4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは、チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
+
+PDH を更新したあとは、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行し、書き換えた記録を commit する。
 
 この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [当時の手順](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) を使う。
 
@@ -40,10 +42,10 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 
 1. 対象のACの原文と、何を試し、どの事実が制約になったかを示す。変更を提案する場合は、新しいACの文面も示す。
 2. 会話の次の質問番号で、元の約束を維持する場合と変更する場合の結果を並べる。維持には別の実装や追加予算が要るなら明記する。実現する手段がない場合の維持案は、そのACを未達のまま保留すること。各案で利用者ができること、失うこと、Brief の目的への影響を伝える。変更コストは戻しやすさと残る保守負担で比較する。本人の作業・待ち時間、期限、追加料金が判断に響く場合は別に示す。先送りなら再開の条件・時期（未定ならその旨）も示す。
-3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Brief または `scope.md` を改訂し、変えた AC の `AC確認` の行を足して同じ commit に入れ、`progress.md` に次の1行を記録して commit する。
+3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Brief または `scope.md` を改訂し、変えた AC の `ac-check` の行を足して同じ commit に入れ、`progress.md` に次の1行を記録して commit する。
 
    ```text
-   - 再合意 | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答
+   - re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答
    ```
 
    回答欄には質問番号と本人が選んだ内容を残す。コマンドには引き続き最初の合意のSHAを渡す。変更が影響するチェックリスト・試験・証拠を更新し、改訂後のACで検収する。
@@ -66,8 +68,8 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 各スクリプトの先頭に次の2行をこの順で書く。shebang（`#!/usr/bin/env bash` など）を使う場合はその直後に置く。
 
 ```sh
-# 検査: 何を調べ、どの状態を違反とするか。
-# 理由: その状態を見逃すと誰が何に困るか。
+# check: 何を調べ、どの状態を違反とするか。
+# why: その状態を見逃すと誰が何に困るか。
 ```
 
 [check-headers.sh](checks/check-headers.sh) が自分自身を含めて両行の位置・順番・本文の有無を検査する。説明と実装が一致するかはコードレビューで確かめる。
@@ -113,8 +115,8 @@ PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっ�
 ## チケットの中身
 
 - `scope.md` に、利用者の入口で確かめられる完了条件を書く。
-- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。人への依頼と返事は `pdh.py request open`／`close` が `- 依頼 | 番号 | 開か閉 | …` の1行を足し、全文を `requests.md` に置く。
+- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。人への依頼と返事は `pdh.py request open`／`close` が `- request | 番号 | open か closed | …` の1行を足し、全文を `requests.md` に置く。
 - `evidence.md` に、条件ごとの観察、差分レビューの結果、反例確認の結果を記録する。
-- `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は `- [-] 確認事項` とし、直下に半角スペース2個で字下げした `根拠: …` を1行書く。確認済みなら観察と判断、対象外なら理由を書く。詳しい観察は evidence.md の該当箇所を指せる。記録を commit してから `ready` を実行する。
+- `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は `- [-] 確認事項` とし、直下に半角スペース2個で字下げした `basis: …` を1行書く。確認済みなら観察と判断、対象外なら理由を書く。詳しい観察は evidence.md の該当箇所を指せる。記録を commit してから `ready` を実行する。
 - 再実行する ticket test は、実行できるコードとして `tests/` に保存する。チケットの worktree では `./current_ticket/tests/` から使える。実行可能な `tests/test-ticket-local.sh` を置けば、`./pdh/scripts/test-ticket-local.sh` が作業中のチケットを選んで実行する。チケット名を引数で渡せば完了済みのチケットも指定できる。専用スクリプト・実データ操作の結果は機微データを除いて `evidence.md` に残す。手動で足りる場合は手順も書く。close 後も検査する application test は製品の通常スイートに置く。
 - `suite-pass` には、全体試験に通った版が記録される。
