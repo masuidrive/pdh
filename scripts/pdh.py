@@ -3,12 +3,14 @@
 
 import argparse
 import fcntl
+import hashlib
 import os
+import platform
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 
 class GateError(Exception):
@@ -481,6 +483,150 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
         check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name])
 
 
+SUITE = "scripts/test-all.sh"
+# The product's own place to fix what the suite reads besides the tree (a pinned tool, a fixture path):
+# `NAME=VALUE` lines, given to every run of the suite and counted in which stored result it may reuse.
+SUITE_ENV = "scripts/test-env.sh"
+SUITE_FORMAT = "pdh-suite-result 1"
+
+
+def suite_environment():
+    """The variables the suite runs with, and the lines that name them in a stored result.
+
+    The current checkout's script decides them, also for `--at`: an earlier revision runs as the last one does.
+    """
+    described = [f"platform: {platform.system()} {platform.machine()}"]
+    if not (ROOT / SUITE_ENV).is_file():
+        return {}, described
+    result = subprocess.run(["bash", SUITE_ENV], cwd=ROOT, capture_output=True, text=True, check=False)
+    if result.returncode:
+        raise GateError(f"{SUITE_ENV} failed (exit {result.returncode}): {result.stderr.strip()}")
+    variables = {}
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        name, separator, value = line.partition("=")
+        if not separator or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise GateError(f"{SUITE_ENV}: expected NAME=VALUE, got {line!r}")
+        variables[name] = value
+    for name, value in sorted(variables.items()):
+        # A variable that names a file (a pinned ticket.sh) counts by what the file holds.
+        path = Path(value)
+        held = f" (sha256 {hashlib.sha256(path.read_bytes()).hexdigest()})" if path.is_absolute() and path.is_file() else ""
+        described.append(f"env: {name}={value}{held}")
+    return variables, described
+
+
+def suite_tree(work, revision):
+    """What the suite result depends on in a revision: its tree without this ticket's records.
+
+    The ticket's tests stay counted. Committing suite-pass or a note does not run the suite again.
+    """
+    tests = f"{work}/tests/"
+    kept = [entry for entry in git("ls-tree", "-r", "-z", "--full-tree", revision).split(b"\0") if entry
+            and (not os.fsdecode(entry.split(b"\t", 1)[1]).startswith(f"{work}/")
+                 or os.fsdecode(entry.split(b"\t", 1)[1]).startswith(tests))]
+    return hashlib.sha256(b"\0".join(kept)).hexdigest()
+
+
+def suite_store(work):
+    """Beside suite-pass: the ticket's tmp/ when Git ignores it, otherwise inside the Git directory."""
+    directory = ROOT / work / "tmp" / "suite"
+    ignored = subprocess.run(["git", "check-ignore", "-q", "--", str(directory / "probe")], cwd=ROOT,
+                             check=False, capture_output=True).returncode == 0
+    if not ignored:
+        directory = Path(git("rev-parse", "--absolute-git-dir").decode().strip()) / "pdh-suite" / PurePosixPath(work).name
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def suite_result(work, revision, described):
+    tree = suite_tree(work, revision)
+    environment = hashlib.sha256("\n".join(described).encode()).hexdigest()
+    return suite_store(work) / f"{tree[:24]}-{environment[:24]}.txt", tree, environment
+
+
+def passed_result(path):
+    """The output of a stored passing run, or None. A failed run is kept for reading but always run again."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    header, separator, output = text.partition("\noutput:\n")
+    fields = header.splitlines()
+    if not separator or fields[:1] != [SUITE_FORMAT] or "exit: 0" not in fields:
+        return None
+    commit = next((line[len("commit: "):] for line in fields if line.startswith("commit: ")), "?")
+    return commit, output
+
+
+def run_suite(work, revision, checkout, environment=None):
+    """Run the suite for a revision checked out at `checkout`, or reuse the stored result of the same tree and environment.
+
+    Return the exit status. The output is shown as it comes, and again when reused.
+    """
+    variables, described = environment or suite_environment()
+    path, tree, environment = suite_result(work, revision, described)
+    stored = passed_result(path)
+    if stored:
+        commit, output = stored
+        sys.stdout.write(output)
+        print(f"Suite not run again: commit {commit} has the same tree (without {work}'s records) and environment "
+              f"and passed. Result kept in {display(path)}.")
+        return 0
+    if checkout is None:
+        with TemporaryDirectory(prefix="pdh-suite-") as temporary:
+            checkout = Path(temporary) / "tree"
+            git("worktree", "add", "--detach", "--quiet", str(checkout), revision)
+            try:
+                return run_suite(work, revision, checkout, (variables, described))
+            finally:
+                subprocess.run(["git", "worktree", "remove", "--force", str(checkout)], cwd=ROOT, check=False,
+                               capture_output=True)
+                subprocess.run(["git", "worktree", "prune"], cwd=ROOT, check=False, capture_output=True)
+    sys.stdout.flush()
+    process = subprocess.Popen(["bash", SUITE], cwd=checkout, env={**os.environ, **variables},
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    chunks = []
+    for chunk in iter(lambda: process.stdout.read1(65536), b""):
+        sys.stdout.buffer.write(chunk)
+        sys.stdout.buffer.flush()
+        chunks.append(chunk)
+    status = process.wait()
+    record = "\n".join([SUITE_FORMAT, f"commit: {revision}", f"tree: {tree}", f"environment: {environment}",
+                        *described, f"exit: {status}", "output:", ""]).encode() + b"".join(chunks)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            output.write(record)
+            output.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    print(f"Result kept in {display(path)}.")
+    return status
+
+
+def display(path):
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def run_at(work, revision):
+    """Run the suite for an earlier revision in a temporary checkout, as `test` runs it for the last one."""
+    directory = ROOT / repo_path(work)
+    if directory.resolve() != directory or not directory.is_dir():
+        raise GateError(f"{work}: expected a repository directory without symlinks")
+    if revision.startswith("-"):
+        raise GateError(f"--at expects a commit, got {revision!r}")
+    commit = git("rev-parse", "--verify", f"{revision}^{{commit}}").decode().strip()
+    status = run_suite(work, commit, None)  # None: a temporary checkout, made only when the suite runs
+    print(f"Suite {'passed' if status == 0 else f'failed (exit {status})'} for {commit}.")
+    return status
+
+
 def run(command, work, agreed):
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
@@ -496,7 +642,9 @@ def run(command, work, agreed):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise GateError(f"{work}: test or ready is already running") from error
+        passed = None
         if command == "test":
+            passed = marker.read_text(encoding="utf-8").strip() if marker.is_file() else None
             marker.unlink(missing_ok=True)
         head, allowed, agreement = check_tree(work, agreed)
         check_ac_confirmations(work, agreed, agreement)
@@ -504,19 +652,29 @@ def run(command, work, agreed):
         coverage = run_ticket_checks(work, agreed, head, command)
         scope = read_scope(directory / "scope.md")
         if command == "test":
-            if subprocess.run(["bash", "scripts/test-all.sh"], cwd=ROOT, check=False).returncode:
-                raise GateError(f"scripts/test-all.sh failed for {head}")
+            status = run_suite(work, head, ROOT)
+            if status:
+                raise GateError(f"{SUITE} failed for {head}")
             if check_tree(work, agreed)[0] != head:
-                raise GateError("HEAD changed during scripts/test-all.sh")
+                raise GateError(f"HEAD changed during {SUITE}")
+            # Running it again on the commit that records suite-pass leaves the committed record as it is.
+            try:
+                if not (passed and SHA.fullmatch(passed) and suite_tree(work, passed) == suite_tree(work, head)):
+                    passed = None
+                else:
+                    ancestor(passed, head)
+            except GateError:
+                passed = None
+            head_or_passed = passed or head
             with NamedTemporaryFile(dir=directory, delete=False) as output:
                 temporary = Path(output.name)
                 try:
-                    output.write(f"{head}\n".encode())
+                    output.write(f"{head_or_passed}\n".encode())
                     output.close()
                     temporary.replace(marker)
                 finally:
                     temporary.unlink(missing_ok=True)
-            print(f"Suite passed for {head}. Recorded in {work}/suite-pass.")
+            print(f"Suite passed for {head_or_passed}. Recorded in {work}/suite-pass.")
         else:
             # Committed naming exceptions affect admission, not product observations.
             allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
@@ -566,13 +724,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("test", "ready"))
     parser.add_argument("work")
-    parser.add_argument("agreed")
+    parser.add_argument("agreed", nargs="?")
+    parser.add_argument("--at", metavar="COMMIT",
+                        help="test: run the suite for an earlier revision in a temporary checkout, with the environment "
+                             "the last revision runs with, and keep the result the same way (agreed not needed)")
     args = parser.parse_args()
+    if args.at and args.command != "test":
+        parser.error("--at goes with test")
+    if not args.at and not args.agreed:
+        parser.error("the following arguments are required: agreed")
     if args.command == "test" and os.environ.get("PDH_WORKER"):  # set by `pdh.py worker` for the CLI it starts
         print("pdh: worker の中では全体試験を回さない。全体試験は最後の版で PDH が `pdh.py test` で1回回す。"
               "変更に関わる試験に絞って回す", file=sys.stderr)
         return 1
     try:
+        if args.at:
+            return 1 if run_at(args.work, args.at) else 0
         run(args.command, args.work, args.agreed)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         stale = relabel_hint(args.work)

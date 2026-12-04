@@ -6,7 +6,7 @@
 
 | やりたいこと | 使うファイル |
 | --- | --- |
-| 製品全体をテストする | [pdh.py](pdh.py) の `test` が製品の `scripts/test-all.sh` を実行します。成功すると、テストが通ったコミットをチケットの `suite-pass` に記録します。 |
+| 製品全体をテストする | [pdh.py](pdh.py) の `test` が製品の `scripts/test-all.sh` を実行します。成功すると、テストが通ったコミットをチケットの `suite-pass` に記録します。出力（`Ran N tests` などを含む）は、チケットの `tmp/suite/`（Git の無視対象でなければ `.git/pdh-suite/<チケット名>/`）に残ります。同じ tree（そのチケットの記録を除く。チケットの `tests/` は数える）と同じ環境で通った結果があれば、回さずにその出力を返します。失敗した結果は残しますが、使い回さずに回し直します。環境は、製品の `scripts/test-env.sh` があれば、それが出す `NAME=VALUE` の行です（例: `PDH_TICKET_SH=/固定した/ticket.sh`）。試験はこの変数を受け取って動き、値がファイルを指していればその中身も環境に数えます。`pdh.py test --at <commit> <チケット>` は前の版を一時的な checkout で同じように回し（環境は今の checkout の `scripts/test-env.sh` で決める）、同じ形で残します。 |
 | 今回のチケットだけをテストする | [test-ticket-local.sh](test-ticket-local.sh) を引数なしで実行すると、作業中のチケットの `tests/test-ticket-local.sh` が動きます。 |
 | 完了条件ごとに何を確かめたかを記録する | [pdh_coverage.py](pdh_coverage.py) の `collect` はテストを実行して JUnit 形式の結果を集め、`observe` は手動で確かめた結果を記録します。`bind` はそれぞれの結果を `tests/coverage.tsv` の該当する条件に結び付け、`verify` はその対応とテストした版を確かめます。 |
 
