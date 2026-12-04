@@ -18,6 +18,7 @@
 # 使い方:
 #   bash scripts/spawn-worker.sh <出力ディレクトリ> -- <コマンド...>   # 起動して即返る
 #   bash scripts/spawn-worker.sh --wait <出力ディレクトリ> [秒]          # 終了を待つ
+#   --resume <会話の id> を前に付けると、前の worker の会話を続ける（codex exec は exec resume に、claude は --resume を足す）
 #
 # 例:
 #   d=tmp/worker-qa
@@ -73,7 +74,7 @@ if [ "${1:-}" = "--wait" ]; then
     if [ -f "$rc_file" ]; then
       echo "DONE rc=$(cat "$rc_file")$(resume_status)"
       if [ -f "$out/resume.log" ]; then
-        awk '/^再開の [0-9]+ 回目が混雑以外で終わった/ {print}' "$out/resume.log"
+        awk '/^resume-failed / {print}' "$out/resume.log"
       fi
       exit 0
     fi
@@ -91,12 +92,21 @@ fi
 
 # ---------------------------------------------------------------- 起動モード
 stdin_file=""
-if [ "${1:-}" = "--stdin" ]; then
-  stdin_file="${2:-}"
-  [ -n "$stdin_file" ] && [ -r "$stdin_file" ] || { echo "spawn-worker.sh: --stdin のファイルが読めない: ${stdin_file:-(未指定)}" >&2; exit 66; }
-  stdin_file="$(cd "$(dirname "$stdin_file")" && pwd)/$(basename "$stdin_file")"
-  shift 2
-fi
+resume_id=""
+while :; do
+  case "${1:-}" in
+    --stdin)
+      stdin_file="${2:-}"
+      [ -n "$stdin_file" ] && [ -r "$stdin_file" ] || { echo "spawn-worker.sh: --stdin のファイルが読めない: ${stdin_file:-(未指定)}" >&2; exit 66; }
+      stdin_file="$(cd "$(dirname "$stdin_file")" && pwd)/$(basename "$stdin_file")"
+      shift 2 ;;
+    --resume)
+      resume_id="${2:-}"
+      case "$resume_id" in ''|-*|*[!A-Za-z0-9._-]*) echo "spawn-worker.sh: --resume には会話の id が要る" >&2; exit 64 ;; esac
+      shift 2 ;;
+    *) break ;;
+  esac
+done
 
 out="${1:-}"
 [ -n "$out" ] || { echo "usage: spawn-worker.sh [--stdin <file>] <out-dir> -- <command...>" >&2; exit 64; }
@@ -172,7 +182,8 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
   # «既に supervisor である» と誤認して切り離しを飛ばし、しかも親の stdin を読む
   # （2026-09-15、独立 review が実測つきで検出）。
   _child_stdin="${_SPAWN_WORKER_STDIN:-}"
-  unset _SPAWN_WORKER_SUPERVISOR _SPAWN_WORKER_STDIN
+  _resume_id="${_SPAWN_WORKER_RESUME:-}"
+  unset _SPAWN_WORKER_SUPERVISOR _SPAWN_WORKER_STDIN _SPAWN_WORKER_RESUME
   original_stdin=""
   retry_stdin_ready=1
   if [ "${1##*/}" = codex ] && [ "${2:-}" = exec ] && [ -n "$_child_stdin" ]; then
@@ -185,18 +196,6 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
       retry_stdin_ready=1
     fi
   fi
-  started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  if [ -n "$_child_stdin" ]; then
-    "$@" < "$_child_stdin" > "$out/stdout.txt" 2> "$out/stderr.txt" &
-  else
-    "$@" < /dev/null > "$out/stdout.txt" 2> "$out/stderr.txt" &
-  fi
-  child=$!
-  printf '%s\n' "$child" > "$out/child-pid.txt" 2>/dev/null || true
-  wait "$child"
-  rc=$?
-  child=""
-
   # 未対応の引数は落とさず、再開しない。初回の実行には干渉しない。
   build_resume() {
     local executable="$1" arg value positional=0 options=1
@@ -264,6 +263,34 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
     [ -d "$resume_cwd" ] || return 1
     resume_command+=(-)
   }
+
+  # --resume: 前の worker の会話を続ける。codex exec は混雑時と同じ組み立てで exec resume にし、claude は --resume を足す。
+  first_command=("$@")
+  first_cwd="$PWD"
+  if [ -n "$_resume_id" ]; then
+    session_id="$_resume_id"
+    if [ "${1##*/}" = claude ]; then
+      first_command=("$1" --resume "$_resume_id" "${@:2}")
+    elif build_resume "$@"; then
+      first_command=("${resume_command[@]}")
+      first_cwd="$resume_cwd"
+    else
+      printf 'spawn-worker.sh: このコマンドでは会話を再開できない: %s\n' "$*" > "$out/stderr.txt"
+      printf '64\n' > "$out/rc.txt"
+      exit 64
+    fi
+  fi
+  started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if [ -n "$_child_stdin" ]; then
+    (cd "$first_cwd" && exec "${first_command[@]}") < "$_child_stdin" > "$out/stdout.txt" 2> "$out/stderr.txt" &
+  else
+    (cd "$first_cwd" && exec "${first_command[@]}") < /dev/null > "$out/stdout.txt" 2> "$out/stderr.txt" &
+  fi
+  child=$!
+  printf '%s\n' "$child" > "$out/child-pid.txt" 2>/dev/null || true
+  wait "$child"
+  rc=$?
+  child=""
 
   json_mode=0
   # option の値や -- の後の prompt を --json や review subcommand と取り違えない。
@@ -434,8 +461,8 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
         printf 'round=%s started_at=%s wait=%ss rc=%s action=%s\n' "$resume_round" \
           "$started_at" "$resume_delay" "$rc" "$retry_action" >> "$out/resume.log"
         if [ "$rc" -ne 0 ] && ! is_capacity; then
-          printf '再開の %s 回目が混雑以外で終わった（rc=%s）。`stderr.%s.txt` を見る\n' \
-            "$resume_round" "$rc" "$resume_round" >> "$out/resume.log"
+          printf 'resume-failed round=%s rc=%s: 再開の %s 回目が混雑以外で終わった。`stderr.%s.txt` を見る\n' \
+            "$resume_round" "$rc" "$resume_round" "$resume_round" >> "$out/resume.log"
         fi
         resume_delay=$((resume_delay * 2))
       done
@@ -452,12 +479,12 @@ fi
 # `set -m` で別 process group へ出す（`_execution-team.md`「並行起動」が定める方法）。
 # 後者でも «呼び出し側の group へ送られた signal が worker へ届かない» は満たす。
 if command -v setsid >/dev/null 2>&1; then
-  _SPAWN_WORKER_SUPERVISOR=1 _SPAWN_WORKER_STDIN="$stdin_file" \
+  _SPAWN_WORKER_SUPERVISOR=1 _SPAWN_WORKER_STDIN="$stdin_file" _SPAWN_WORKER_RESUME="$resume_id" \
     setsid bash "$0" "$out" -- "$@" < /dev/null \
     > "$out/supervisor.log" 2>&1 &
 else
   set -m
-  _SPAWN_WORKER_SUPERVISOR=1 _SPAWN_WORKER_STDIN="$stdin_file" \
+  _SPAWN_WORKER_SUPERVISOR=1 _SPAWN_WORKER_STDIN="$stdin_file" _SPAWN_WORKER_RESUME="$resume_id" \
     bash "$0" "$out" -- "$@" < /dev/null \
     > "$out/supervisor.log" 2>&1 &
   set +m

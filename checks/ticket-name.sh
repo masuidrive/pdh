@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 検査: 新規チケットのパスが tickets/YYMMDD-HHMMSS-<slug> の形式に合うか、個別の命名例外に該当するか。
-# 理由: チケットを作成順に並べ、名前から作業内容を見分けられるようにする。
+# check: 新規チケットのパスが tickets/YYMMDD-HHMMSS-<slug> の形式に合うか、個別の命名例外に該当するか。
+# why: チケットを作成順に並べ、名前から作業内容を見分けられるようにする。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

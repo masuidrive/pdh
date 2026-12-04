@@ -26,7 +26,7 @@ ci_autofix_statuses() {
 
 ci_autofix_count_status() {
   # 除外の履歴は再処理防止に残し、回数は最新の count/reset だけから読む。
-  jq -c '[.[] | select((.description // "") | startswith("数えた:") or startswith("緑:"))] | last // {}'
+  jq -c '[.[] | select((.description // "") | startswith("counted:") or startswith("green:"))] | last // {}'
 }
 
 ci_autofix_record() {
@@ -41,11 +41,11 @@ ci_autofix_resolve_red_comments() {
   local number comments comment id payload
   for number in "$CI_AUTOFIX_PR" "$TRUSTED_LINKED_ISSUE"; do
     comments=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" --paginate --slurp) || return 1
-    # 過去 SHA の赤も対象。GITHUB_TOKEN の投稿と先頭行の目印で引用を除外する。
+    # 過去 SHA の赤も対象。GITHUB_TOKEN の投稿と先頭行の目印で引用を除外し、緑の目印があるものは済んだとみなす。
     comments=$(printf '%s' "$comments" | jq -c --arg pr "$CI_AUTOFIX_PR" \
       '.[][] | select(.user.login == "github-actions[bot]") |
        select((.body // "") | test("^<!-- coding-bot:ci-red pr=" + $pr + " sha=[0-9a-f]{40} run=[0-9]+ -->\n")) |
-       select((.body | startswith("解決済み: CI run ")) | not)') || return 1
+       select((.body | test("<!-- coding-bot:ci-green sha=")) | not)') || return 1
     while IFS= read -r comment; do
       [ -n "$comment" ] || continue
       id=$(printf '%s' "$comment" | jq -er '.id') || return 1
@@ -61,15 +61,15 @@ ci_autofix_resolve_red_comments() {
 }
 
 ci_autofix_note_red_after_green() {
-  local number comments comment id payload line="その後、CI run $run_id で再び赤"
+  local number comments comment id payload line="その後、CI run $run_id で再び赤 <!-- coding-bot:ci-red-again run=$run_id -->"
   for number in "$CI_AUTOFIX_PR" "$TRUSTED_LINKED_ISSUE"; do
     comments=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" --paginate --slurp) || return 1
     # 解決した緑の head と照合する。元の赤の SHA は修正前なので一致を要求しない。
-    # 接頭辞と直後の赤の目印で、引用・別 PR・緑の SHA が不明な旧本文を除外する。
-    comments=$(printf '%s' "$comments" | jq -c --arg pr "$CI_AUTOFIX_PR" --arg sha "$head_sha" --arg line "$line" \
+    # 緑の目印と直後の赤の目印で、引用・別 PR・緑の SHA が不明な旧本文を除外する。
+    comments=$(printf '%s' "$comments" | jq -c --arg pr "$CI_AUTOFIX_PR" --arg sha "$head_sha" --arg run "$run_id" \
       '.[][] | select(.user.login == "github-actions[bot]") |
-       select((.body // "") | test("^解決済み: CI run [0-9]+ で緑 <!-- coding-bot:ci-green sha=" + $sha + " -->\n\n<!-- coding-bot:ci-red pr=" + $pr + " sha=[0-9a-f]{40} run=[0-9]+ -->\n")) |
-       select((.body | split("\n") | index($line)) == null)') || return 1
+       select((.body // "") | test("^[^\n]*<!-- coding-bot:ci-green sha=" + $sha + " -->\n\n<!-- coding-bot:ci-red pr=" + $pr + " sha=[0-9a-f]{40} run=[0-9]+ -->\n")) |
+       select((.body | contains("<!-- coding-bot:ci-red-again run=" + $run + " -->")) | not)') || return 1
     while IFS= read -r comment; do
       [ -n "$comment" ] || continue
       id=$(printf '%s' "$comment" | jq -er '.id') || return 1
@@ -125,7 +125,7 @@ ci_autofix_decide() {
       *) reason="結論 $conclusion" ;;
     esac
   fi
-  if [ -z "$reason" ] && { [ "$conclusion" = success ] || [[ "$description" == '緑:'* ]]; }; then
+  if [ -z "$reason" ] && { [ "$conclusion" = success ] || [[ "$description" == 'green:'* ]]; }; then
     jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/attempts/$run_attempt/jobs?per_page=100" --paginate --slurp) || return 1
     draft_skip=$(printf '%s' "$jobs" | jq -r --arg prefix "${CODING_BOT_CI_DRAFT_SKIP_STEP:-Draft PR: full suite skipped}" \
       'any(.[].jobs[].steps[]?; (.name | startswith($prefix)) and .status == "completed" and .conclusion == "success")') || return 1
@@ -139,13 +139,13 @@ ci_autofix_decide() {
   if [ "$conclusion" = success ]; then
     ci_autofix_resolve_red_comments || return 1
     # 同一 SHA の再実行でも、対象となる緑は AC 3 に従って reset する。
-    [ "$description" = '緑: 0 に戻す' ] || ci_autofix_record success '緑: 0 に戻す'
+    [ "$description" = 'green: 0 に戻す' ] || ci_autofix_record success 'green: 0 に戻す'
     return 0
   fi
   # 緑は集計の境界。同じ commit の後続の失敗で境界を消さない。
   case "$description" in
-    '緑:'*) ci_autofix_note_red_after_green || return 1; return 0 ;;
-    '数えた:'*) return 0 ;;
+    'green:'*) ci_autofix_note_red_after_green || return 1; return 0 ;;
+    'counted:'*) return 0 ;;
   esac
 
   # PR commits の connection をページ順に取得する。
@@ -164,8 +164,8 @@ ci_autofix_decide() {
     status=$(printf '%s' "$statuses" | ci_autofix_count_status)
     description=$(printf '%s' "$status" | jq -r '.description // ""')
     case "$description" in
-      '緑:'*) break ;;
-      '数えた:'*)
+      'green:'*) break ;;
+      'counted:'*)
         count=$((count + 1))
         previous_runs+=("$(printf '%s' "$status" | jq -r '.target_url')")
         ;;
@@ -184,7 +184,7 @@ ci_autofix_decide() {
     # 投稿失敗時は未記録のまま残し、同じ run の再実行で通知を再試行する。
     gh issue comment "$TRUSTED_LINKED_ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body" || return 1
   fi
-  ci_autofix_record failure "数えた: 失敗 $count 回目"
+  ci_autofix_record failure "counted: 失敗 $count 回目"
   if [ "$count" -le 2 ]; then
     printf 'repair=true\nrun_id=%s\nhead_sha=%s\n' "$run_id" "$head_sha" >> "$GITHUB_OUTPUT"
   fi

@@ -45,7 +45,7 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "git", "config", "user.name", "PDH Test")
         self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
         self.run_command(base, "git", "config", "commit.gpgsign", "false")
-        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py",
+        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py",
                      "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py",
                      "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
                      "pdh/scripts/pdh-prose.txt",
@@ -83,11 +83,11 @@ class TicketIntegrationTest(unittest.TestCase):
             # A ticket that was only filed is nothing the conversation has to carry on with.
             self.assertEqual(self.status(base)[0], 12)
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
-            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(base, "Record agreed scope")
 
-            self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
+            self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(base, "Record original agreement SHA")
             code, shown = self.status(base)
             self.assertEqual(code, 0, shown)
@@ -144,8 +144,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
             self.write(worktree, WORK / "evidence.md",
                        f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
-                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
-                       f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+                       f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
             feature_before = self.commit(worktree, "Record observations")
             base_before = self.run_command(base, "git", "rev-parse", "HEAD")
             rejected = self.run_command(worktree, "./ticket.sh", "close", success=False)
@@ -154,9 +154,9 @@ class TicketIntegrationTest(unittest.TestCase):
                              feature_before)
             self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
 
-            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
+            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
             self.write(worktree, WORK / "progress.md",
-                       f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n- テスト用の完了承認 | {revision}\n")
+                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- テスト用の完了承認 | {revision}\n")
             self.commit(worktree, "Record checklist and simulated human approval")
             misleading_env = dict(os.environ, TICKET_NAME="wrong-ticket", TICKET_DIR="wrong-directory",
                                   TICKET_FILE="wrong-file", TICKET_BRANCH="wrong-branch")
@@ -202,10 +202,10 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
                              "--branch", "agent/issue-7")
             self.write(bot, work / "scope.md", f"- {CRITERION}\n")
-            self.write(bot, work / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            self.write(bot, work / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(bot, "Propose the scope")
-            self.write(bot, work / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
+            self.write(bot, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(bot, "Record original agreement SHA")
             self.run_command(bot, "./ticket.sh", "start", name)
             worktrees = self.run_command(base, "git", "worktree", "list", "--porcelain")
@@ -223,14 +223,14 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
             self.write(bot, work / "evidence.md",
                        f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
-                       f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
-                       f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
-            self.write(bot, work / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
+                       f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+            self.write(bot, work / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
             self.commit(bot, "Record observations")
 
             self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
             self.write(bot, work / "progress.md",
-                       f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n- 完了承認 | PR の Merge で受ける | テスト用\n")
+                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- approval | pr-merge | テスト用\n")
             self.commit(bot, "Record how the approval is taken")
             closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
             self.assertIn("Evidence and full suite recorded", closed)
@@ -249,11 +249,11 @@ class TicketIntegrationTest(unittest.TestCase):
                 self.write(base, Path("pdh/scripts") / former, "# the former judge\n")
             self.commit(base, "PDH as it was installed before the update")
             self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
-            self.write(base, WORK / "scope.md", f"## 独立検収\n- {CRITERION}\n")
-            self.write(base, WORK / "progress.md", f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            self.write(base, WORK / "scope.md", f"## independent-acceptance\n- {CRITERION}\n")
+            self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
             agreed = self.commit(base, "Record agreed scope")
-            self.write(base, WORK / "progress.md", f"- 初回合意 | {agreed} | Q1=1 この完了条件で進める\n")
+            self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(base, "Record original agreement SHA")
             self.run_command(base, "./ticket.sh", "start", TICKET)
             worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
@@ -266,12 +266,12 @@ class TicketIntegrationTest(unittest.TestCase):
                 self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
                 self.write(worktree, WORK / "evidence.md",
                            f"- {CRITERION} | {revision} | 一覧に結果が表示された\n"
-                           f"\n## 反例確認\n- 問題なし | {revision} | 再読込 | 結果が残った | 継続\n"
-                           f"\n## 差分レビュー\n- 問題なし | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+                           f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                           f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
                 self.commit(worktree, "Record observations")
 
             self.write(worktree, WORK / "tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
-            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  根拠: 結果を再読込した。\n")
+            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
             self.write(worktree, "app.txt", "after\n")
             self.commit(worktree, "Change the product")
             record()

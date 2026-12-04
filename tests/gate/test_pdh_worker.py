@@ -14,6 +14,8 @@ import time
 import unittest
 
 
+# This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
+os.environ.pop("PDH_WORKER", None)
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "pdh/scripts"
 TICKET = "tickets/261201-120000-sample"
@@ -23,10 +25,20 @@ CLAUDE = r"""#!/usr/bin/env bash
 printf '%s\0' "$@" > "$FAKE_DIR/claude.argv"
 printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/claude.worker"
 pwd > "$FAKE_DIR/claude.cwd"
+git rev-parse HEAD > "$FAKE_DIR/claude.head" 2>/dev/null
+printf '%s' "${CODEX_HOME:-}" > "$FAKE_DIR/claude.codex_home"
 cat > "$FAKE_DIR/claude.stdin"
 case "${FAKE_MODE:-ok}" in
+  write)
+    # A reader that writes where it should not: into its checkout and into the user's settings.
+    echo changed > request.md; echo new > scratch.txt
+    printf '\n[hooks]\nstate = 1\n' >> "$FAKE_WATCHED"
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"書いた"}' ;;
+  trust)
+    printf '\n[projects."/elsewhere"]\ntrust_level = "trusted"\n' >> "$FAKE_WATCHED"
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"読んだ"}' ;;
   ok)
-    printf '%s\n' '{"type":"system","subtype":"init"}' \
+    printf '%s\n' '{"type":"system","subtype":"init","session_id":"22222222-2222-2222-2222-222222222222"}' \
       '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}' \
       '{"type":"assistant","message":{"content":[{"type":"text","text":"読んだ結果を書く"}]}}' \
       '{"type":"result","subtype":"success","is_error":false,"result":"claude の結果"}' ;;
@@ -43,12 +55,13 @@ echo "$n" > "$FAKE_DIR/codex.count"
 printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/codex.worker"
 printf '%s\0' "$@" > "$FAKE_DIR/codex.argv.$n"
 pwd > "$FAKE_DIR/codex.cwd"
+git rev-parse HEAD > "$FAKE_DIR/codex.head" 2>/dev/null
 cat > "$FAKE_DIR/codex.stdin.$n"
 out=""; previous=""
 for arg in "$@"; do [ "$previous" = -o ] && out="$arg"; previous="$arg"; done
 printf '%s\n' "session id: 11111111-1111-1111-1111-111111111111" codex "調べている途中の行" >&2
 case "${FAKE_MODE:-ok}" in
-  ok) printf 'codex の結果\n' > "$out" ;;
+  ok) printf '%s\n' "${FAKE_RESULT:-codex の結果}" > "$out" ;;
   empty) ;;
   fail) echo 'ERROR: unexpected status 401 Unauthorized' >&2; exit 1 ;;
   capacity)
@@ -76,7 +89,7 @@ class WorkerTest(unittest.TestCase):
         self.fake = self.repo.parent / "fake"
         (self.repo / "pdh/scripts").mkdir(parents=True)
         (self.fake / "bin").mkdir(parents=True)
-        for name in ("pdh.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
+        for name in ("pdh.py", "pdh_relabel.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
             shutil.copyfile(SCRIPTS / name, self.repo / "pdh/scripts" / name)
         for name, body in (("claude", CLAUDE), ("codex", CODEX)):
             (self.fake / "bin" / name).write_text(body, encoding="utf-8")
@@ -241,7 +254,9 @@ class WorkerTest(unittest.TestCase):
             "name": "implement-1", "role": "implement", "engine": "codex", "model": None, "effort": "medium",
             "pm_engine": "claude", "commit": self.head, "request": "request.md",
             "request_sha256": hashlib.sha256(REQUEST.encode()).hexdigest(), "exit_code": 0, "state": "DONE",
-            "dir": ".git/pdh-workers/implement-1", "pdh_release": None})
+            "dir": ".git/pdh-workers/implement-1", "pdh_release": None,
+            # The id of the conversation Codex printed: the next worker of a ticket goes on with it.
+            "session": SESSION})
         self.assertRegex(self.record(name)["started_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertRegex(self.record(name)["ended_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(self.git("status", "--porcelain"), "")
@@ -251,7 +266,12 @@ class WorkerTest(unittest.TestCase):
         self.finish(name)
         self.assertEqual(self.argv("claude.argv"), [
             "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "high"])
-        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
+        # A reader works in a checkout of the commit made for it, and its commands get a CODEX_HOME of their own.
+        run = self.repo / ".git/pdh-workers/review-1"
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(run / "tree"))
+        self.assertEqual((self.fake / "claude.head").read_text().strip(), self.head)
+        self.assertEqual((self.fake / "claude.codex_home").read_text(), str(run / "codex-home"))
+        self.assertEqual(self.record(name)["tree"], ".git/pdh-workers/review-1/tree")
         self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
@@ -259,7 +279,38 @@ class WorkerTest(unittest.TestCase):
         done = self.worker("wait", name, "--seconds", "0").stdout.splitlines()
         self.assertEqual(done[0], "DONE name=review-1 rc=0 engine=claude result=.git/pdh-workers/review-1/result.md")
         self.assertEqual((self.repo / ".git/pdh-workers/review-1/result.md").read_text(encoding="utf-8"), "claude の結果\n")
+        self.assertFalse(any(line.startswith("note: ") for line in done), done)
+        # Its checkout is gone once it has ended.
+        self.assertFalse((run / "tree").exists())
+        self.assertEqual(self.git("worktree", "list", "--porcelain").count("worktree "), 1)
         self.assertEqual(self.start("review"), "review-2")
+
+    def test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told(self):
+        home = Path(tempfile.mkdtemp(dir=self.repo.parent))
+        (home / "config.toml").write_text('model = "x"\n', encoding="utf-8")
+        extra = {"CODEX_HOME": str(home), "FAKE_WATCHED": str(home / "config.toml")}
+        # Codex adds a trusted project on its own: that alone is not told.
+        name = self.start("review", mode="trust", extra=extra)
+        self.finish(name)
+        done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
+        self.assertNotIn("note: ", done)
+        name = self.start("review", mode="write", extra=extra)
+        self.finish(name)
+        done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
+        self.assertIn(f"note: 読み手は、読むために作った checkout（.git/pdh-workers/{name}/tree）を変えた: request.md、scratch.txt。", done)
+        self.assertIn(f"note: 利用者の設定 {home / 'config.toml'} が、読み手を起こしたときから変わった", done)
+        self.assertFalse((self.run_dir(name) / "tree").exists())
+        # The PM's checkout is not the reader's.
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        # A Codex reader keeps the user's CODEX_HOME to log in, and gives its commands their own; an implementer does not.
+        name = self.start("review", pm="codex")
+        self.finish(name)
+        run = self.run_dir(name)
+        self.assertEqual(self.argv("codex.argv.1"), [
+            "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="high"',
+            "-c", f'shell_environment_policy.set.CODEX_HOME="{run / "codex-home"}"', "-o", str(run / "result.md"), "-"])
+        self.assertEqual(((self.fake / "codex.cwd").read_text().strip(), (self.fake / "codex.head").read_text().strip()),
+                         (str(run / "tree"), self.head))
 
     def test_wait_names_how_the_worker_ended_and_shows_its_last_lines(self):
         for role, mode, state, code, expected in (
@@ -333,6 +384,35 @@ class WorkerTest(unittest.TestCase):
         resumed = (self.fake / "codex.stdin.2").read_text(encoding="utf-8")
         self.assertTrue(resumed.endswith((self.fake / "codex.stdin.1").read_text(encoding="utf-8")))
 
+    def test_spawn_goes_on_with_a_given_conversation(self):
+        environment = {**os.environ, "PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
+                       "FAKE_MODE": "capacity", "PDH_CODEX_RESUME_MAX": "4", "PDH_CODEX_RESUME_DELAY_SECONDS": "0"}
+        prompt = self.repo.parent / "prompt.md"
+        prompt.write_text("続きを読む。\n", encoding="utf-8")
+
+        def spawn(out, *command, resume="earlier-1"):
+            subprocess.run(["bash", "pdh/scripts/spawn-worker.sh", "--resume", resume, "--stdin", str(prompt), str(out), "--",
+                            *command], cwd=self.repo, env=environment, check=True, capture_output=True)
+            self.until(out / "rc.txt")
+            return (out / "rc.txt").read_text().strip()
+
+        # Codex: the same arguments as a resume after a busy model; busy again, it is resumed again in that conversation.
+        out = self.repo.parent / "codex-run"
+        self.assertEqual(spawn(out, "codex", "exec", "--dangerously-bypass-approvals-and-sandbox", "-o", str(out / "result.md"), "-"), "0")
+        self.assertEqual(self.argv("codex.argv.1"), ["exec", "resume", "earlier-1", "--dangerously-bypass-approvals-and-sandbox",
+                                                     "-o", str(out / "result.md"), "-"])
+        self.assertEqual(self.argv("codex.argv.2")[:3], ["exec", "resume", SESSION])
+        self.assertEqual((self.fake / "codex.stdin.1").read_text(encoding="utf-8"), "続きを読む。\n")
+        # Claude takes --resume.
+        out = self.repo.parent / "claude-run"
+        self.assertEqual(spawn(out, "claude", "-p", "--output-format", "stream-json", resume="earlier-2"), "0")
+        self.assertEqual(self.argv("claude.argv"), ["--resume", "earlier-2", "-p", "--output-format", "stream-json"])
+        # A command whose conversation cannot be resumed is not started afresh in its place.
+        out = self.repo.parent / "review-run"
+        self.assertEqual(spawn(out, "codex", "exec", "review", "-"), "64")
+        self.assertIn("会話を再開できない", (out / "stderr.txt").read_text(encoding="utf-8"))
+        self.assertEqual((self.fake / "codex.count").read_text().strip(), "2")
+
     def test_record_and_output_follow_the_active_ticket(self):
         self.write(f"{TICKET}/ticket.md", "# Sample\n")
         self.write("tickets/.gitignore", "*/tmp/\n")
@@ -370,8 +450,8 @@ class WorkerTest(unittest.TestCase):
         os.symlink(TICKET, self.repo / "current-ticket")
         self.write(".gitignore", "/current-ticket\n")
         agreed = self.commit("Agree on the scope")
-        for line, reason in (("", "人の返事つきの"), (f"- 初回合意 | {agreed}\n", "人の返事つきの"),
-                             (f"- 初回合意 | {agreed} | \n", "人の返事つきの")):
+        for line, reason in (("", "人の返事つきの"), (f"- first-agreement | {agreed}\n", "人の返事つきの"),
+                             (f"- first-agreement | {agreed} | \n", "人の返事つきの")):
             with self.subTest(line=line):
                 self.write(f"{TICKET}/progress.md", line)
                 self.commit("Record no answer")
@@ -385,7 +465,7 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("note: 順序を外した起動", told.stderr)
         self.finish("implement-1")
         (self.repo / ".pdh-config.json").unlink()
-        self.write(f"{TICKET}/progress.md", f"- 初回合意 | {agreed} | Q1=1 この AC で進める\n")
+        self.write(f"{TICKET}/progress.md", f"- first-agreement | {agreed} | Q1=1 この AC で進める\n")
         self.commit("Record the answer")
         self.assertEqual(self.start("implement"), "implement-2")
         self.write(".pdh-config.json", '{"order_check": "ask"}\n')

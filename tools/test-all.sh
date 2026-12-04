@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 # PDH does not ship ticket.sh; every test uses the script as published upstream.
 PDH_TICKET_SH=$(bash tools/ticket-sh.sh)
 export PDH_TICKET_SH
+# Readers and implementers run this suite inside a worker, which carries PDH_WORKER; run it so here too,
+# so that a test that leans on the variable being absent fails here and not only inside a worker.
+export PDH_WORKER=test-all
 bash tools/test-shared-gate.sh
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 bash tools/fast-checks.sh

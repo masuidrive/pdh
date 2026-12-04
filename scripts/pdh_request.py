@@ -20,7 +20,7 @@ ENTRY = "python3 pdh/scripts/pdh.py request"
 HUMAN = "human"
 # One heading for each opening and each closing; the text below it is indented by four spaces, so that
 # nothing in a question or an answer can be read as a heading or as a record line.
-HEADING = re.compile(r"^## (Q[1-9][0-9]*) (開|閉) \| ([^|]*) \| ([^|]*) \| (.*)$")
+HEADING = re.compile(r"^## (Q[1-9][0-9]*) (open|closed) \| ([^|]*) \| ([^|]*) \| (.*)$")
 INDENT = "    "
 FAILED = 2
 
@@ -45,7 +45,7 @@ def load(work):
             moment, _, at = moment.partition("@")
             moment, _, reason = moment.partition("#")
             text = []
-            if state == "開":
+            if state == "open":
                 found[number] = {"id": number, "to": to, "subject": subject, "opened": moment, "body": text,
                                  "reason": reason or None,
                                  "state": "open", "answer": None, "closed": None}
@@ -76,7 +76,7 @@ def store(work, number, state, to, subject, text, progress, reason=None):
     if reason:
         # What the records were waiting for when the human was asked. `status` goes by it; the agent does not write it.
         moment += "#" + reason
-    if state == "閉":
+    if state == "closed":
         # The commit at which it was closed: `status` tells from it whether anything else changed since the answer.
         try:
             moment += "@" + pdh.git("rev-parse", "HEAD").decode().strip()
@@ -85,7 +85,7 @@ def store(work, number, state, to, subject, text, progress, reason=None):
     block = f"## {number} {state} | {to} | {moment} | {subject}\n" + "".join(
         f"{INDENT}{line}\n" for line in text.split("\n")) + "\n"
     append(pdh.ROOT / work / FILE, block)
-    append(pdh.ROOT / work / "progress.md", f"- 依頼 | {number} | {state} | {progress}\n")
+    append(pdh.ROOT / work / "progress.md", f"- request | {number} | {state} | {progress}\n")
 
 
 def committed(work, message):
@@ -171,7 +171,7 @@ def write_opening(args, located, body):
         except Exception:  # the question is recorded even when the ticket cannot be judged
             turn = None
     reason = turn["key"] if turn and turn["waiting"] == "human" else "question" if to == HUMAN else None
-    store(work, number, "開", to, subject, body, f"{to} | {subject}", reason)
+    store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
     print(tagged(number, to, body))
     if unnumbered:
@@ -207,7 +207,7 @@ def write_closing(args, work):
         raise Refused("closed", f"{args.id} は {entry['closed']} に閉じてある。返事は {ENTRY} show {args.id} で読む")
     answer = given(args, "answer")
     first = one_line(next(line for line in answer.split("\n") if line.strip()))
-    store(work, args.id, "閉", entry["to"], entry["subject"], answer, first)
+    store(work, args.id, "closed", entry["to"], entry["subject"], answer, first)
     print(f"pdh-request: ticket={Path(work).name} id={args.id} state=closed to={entry['to']}")
     print(f'<request-close id="{args.id}">\n{first}\n</request-close>')
     refused = committed(work, f"[{Path(work).name}] 依頼 {args.id} を閉じる: {first}")
@@ -224,7 +224,7 @@ def shown(args, located):
         waiting = [entry for entry in load(work) if entry["state"] == "open"]
         print(f"pdh-request: ticket={Path(work).name} open={len(waiting)}")
         for entry in waiting:
-            print(f"{entry['id']} | 開 | {entry['to']} | {entry['subject']}")
+            print(f"{entry['id']} | open | {entry['to']} | {entry['subject']}")
         print(f"note: 全文は {ENTRY} show <番号>。閉じた依頼も番号で読める")
         return 0
     entry = find(work, args.id)

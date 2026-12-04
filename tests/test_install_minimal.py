@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+# This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
+os.environ.pop("PDH_WORKER", None)
 ROOT = Path(__file__).resolve().parents[1]
 FORMER_RELEASE = "cc95056cc1cd59958fbbcf1125e3c9d1eb21161e"
 # The last release that placed pdh-flow.md in the project and pointed CLAUDE.md and AGENTS.md at it.
@@ -230,6 +232,37 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
 
+    def test_update_rewrites_the_former_labels_of_the_records_once(self):
+        self.install()
+        self.commit(self.project, "install PDH")
+        sha = "a" * 40
+        records = {
+            "tickets/261201-000000-open/progress.md": (f"- AC確認 | 条件 | 画面 | 見えた\n- 初回合意 | {sha} | Q1=1\n",
+                                                       f"- ac-check | 条件 | 画面 | 見えた\n- first-agreement | {sha} | Q1=1\n"),
+            "tickets/261201-000000-open/checklist.md": ("- [x] 見る。\n  根拠: 見えた。\n", "- [x] 見る。\n  basis: 見えた。\n"),
+            "tickets/done/261101-000000-closed/evidence.md": (f"## 反例確認\n- 問題なし | {sha} | 操作 | 観察 | 継続\n",
+                                                              f"## counterexample\n- ok | {sha} | 操作 | 観察 | 継続\n"),
+            "tickets/done/261101-000000-closed/requests.md": ("## Q1 閉 | human | t | 件名\n    Q1=1\n",
+                                                              "## Q1 closed | human | t | 件名\n    Q1=1\n"),
+            "tickets/done/261101-000000-closed/scope.md": ("## 独立検収\n- 条件\n", "## independent-acceptance\n- 条件\n"),
+            "pdh/checks/product-own.sh": ("#!/usr/bin/env bash\n# 検査: 製品の検査。\n# 理由: 製品の理由。\nexit 0\n",
+                                          "#!/usr/bin/env bash\n# check: 製品の検査。\n# why: 製品の理由。\nexit 0\n"),
+        }
+        for name, (former, _) in records.items():
+            self.write(self.project / name, former)
+        self.write(self.project / "tickets/261201-000000-open/scope.md", "## 独立検収\n- 条件\n")
+        self.commit(self.project, "records of the former release")
+        checked = self.install("--check")
+        for name in records:
+            self.assertIn(f"update\t{name}", checked.stdout)
+        self.assertNotIn("261201-000000-open/scope.md", checked.stdout)
+        self.assertEqual(checked.stdout, self.install().stdout)
+        for name, (_, current) in records.items():
+            self.assertEqual((self.project / name).read_text(), current, name)
+        self.assertEqual((self.project / "tickets/261201-000000-open/scope.md").read_text(), "## 独立検収\n- 条件\n")
+        self.commit(self.project, "relabel")
+        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
     def test_fresh_install_leaves_the_projects_instructions_alone(self):
         own = {"CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": "\nUse our test server.\n"}
         for name, text in own.items():
@@ -299,8 +332,8 @@ class InstallerTest(unittest.TestCase):
         ticket = self.project / "tickets" / name
         criterion = "利用者が一覧で結果を見られる"
         self.write(ticket / "scope.md", f"- {criterion}\n")
-        self.write(ticket / "progress.md", f"- AC確認 | {criterion} | 一覧の画面 | 表示できる\n"
-                                           "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+        self.write(ticket / "progress.md", f"- ac-check | {criterion} | 一覧の画面 | 表示できる\n"
+                                           "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
         self.commit(self.project, "propose the scope")
         started = self.ticket("start", name)
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)

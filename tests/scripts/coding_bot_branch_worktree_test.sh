@@ -114,7 +114,7 @@ equal 'explicit worktree trust' "$(git config --global --get-all safe.directory 
 # この run の開始前（base）に完了条件は push されていないので、合意の記録を含む push は断られる。
 must awk '/^install_pdh_pre_push_hook\(\)/{copy=1} copy{print} copy && /^}$/{exit}' \
   "$ROOT_DIR/.github/coding-bot/run-action.sh" > "$TMP_DIR/install.sh"
-printf -- '- 初回合意 | %s\n' "$base_sha" > "$wt/tickets/$slug/progress.md"
+printf -- '- first-agreement | %s\n' "$base_sha" > "$wt/tickets/$slug/progress.md"
 must git -C "$wt" add "tickets/$slug/progress.md"
 must git -C "$wt" commit -qm 'agreement recorded before a person saw the scope'
 (

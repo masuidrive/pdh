@@ -17,14 +17,14 @@
 
 次の 2 か所では、自分で承認したことにして先へ進まない。聞く内容を最終レポートに書いて run を終える。
 
-1. **完了条件の合意（PDH-agree-scope）**　チケットを作り、完了条件の案を `scope.md` に、AC ごとの `AC確認` の行と `AC通読` の行を `progress.md` に書いて commit・push し、最終レポートに完了条件を全文で出して止まる。人はチケットのファイルを開かずに判断するので、誰が何をできるようになるか、今回やらないこと、判断が分かれた点も添える。この run では `progress.md` に `初回合意` を記録せず、`./ticket.sh start` も実装もしない。次の run で、人の返事が合意だと読めたら、その返事を `初回合意` の回答の欄に書いて記録し、進む。直しを求められたら `scope.md` と `AC確認`・`AC通読` の行を直し、直した条件をもう一度見せて止まる。人が「その直しで進めて」と書いているときだけ、直してそのまま進む。
+1. **完了条件の合意（PDH-agree-scope）**　チケットを作り、完了条件の案を `scope.md` に、AC ごとの `ac-check` の行と `ac-read` の行を `progress.md` に書いて commit・push し、最終レポートに完了条件を全文で出して止まる。人はチケットのファイルを開かずに判断するので、誰が何をできるようになるか、今回やらないこと、判断が分かれた点も添える。この run では `progress.md` に `first-agreement` を記録せず、`./ticket.sh start` も実装もしない。次の run で、人の返事が合意だと読めたら、その返事を `first-agreement` の回答の欄に書いて記録し、進む。直しを求められたら `scope.md` と `ac-check`・`ac-read` の行を直し、直した条件をもう一度見せて止まる。人が「その直しで進めて」と書いているときだけ、直してそのまま進む。
 2. **完了の承認（PDH-close-ticket）**　`ready` が通ったら、SKILL.md「PDH-close-ticket」の形で完了承認を依頼して止まる。承認の受け方は下の「close」のとおりで、`.ticket-config.yaml` の `github_bot.close` によって変わる。
 
 このほか、SKILL.md と USAGE.md が人に戻すと決めている所でも止まる。完了条件や `product-brief.md` を変えるとき（USAGE.md「実装中にACを見直すとき」）、実機や本人の操作でしか確かめられない条件が残るとき、未承認の費用や外部への影響が出るとき、がそれに当たる。これらは runner が数えないので、文のとおりに自分で止まる。
 
 runner は git の記録から次を数える。当たる push は断り、最終レポートにも書き足す。
 
-- `初回合意` を記録した run の開始前に、完了条件の入った `scope.md` が push されていたか。
+- `first-agreement` を記録した run の開始前に、完了条件の入った `scope.md` が push されていたか。
 - チケットを `tickets/done/` へ移した run の開始前に、全体試験に通った版（`suite-pass`）が push されていたか（`pr-merge` を除く）。
 
 runner が数えるのは、人に見せた版と操作の間に人の番が 1 回あったことまでである。返事が承認だったかどうかは、自分でコメントを読んで判断する。push を断られたら、表示された取り消し方に従い、`--no-verify` は使わない。
@@ -57,7 +57,7 @@ runner が数えるのは、人に見せた版と操作の間に人の番が 1 �
     ./ticket.sh new "issue-${ISSUE_NUMBER}" --created-at "$TS" --branch "agent/issue-${ISSUE_NUMBER}"
   ```
 
-- USAGE.md は default branch で起票すると書いているが、bot は default branch へ push しないので、チケットは `agent/issue-<N>` の上に作る。`初回合意` に書く SHA も、このブランチの commit でよい。
+- USAGE.md は default branch で起票すると書いているが、bot は default branch へ push しないので、チケットは `agent/issue-<N>` の上に作る。`first-agreement` に書く SHA も、このブランチの commit でよい。
 - 依頼の中身が足りず、依頼者にしか答えられないこと（何をしたらそうなったか、どうなってほしいか、どれだけ困っているか）が欠けているときは、チケットを作る前に聞いて止まる（`_issue.md`）。
 
 ## 再開するとき
@@ -65,7 +65,7 @@ runner が数えるのは、人に見せた版と操作の間に人の番が 1 �
 前の run の会話は残っていない。次を読んで、SKILL.md のどのステップの途中かを決める。
 
 1. Issue と PR のコメント全部。前の最終レポートで何を聞き、人が何と返したか。
-2. チケットの `progress.md`（`初回合意`、経緯、止まったときの記録）、`scope.md`、`checklist.md`、`evidence.md`、`suite-pass`。
+2. チケットの `progress.md`（`first-agreement`、経緯、止まったときの記録）、`scope.md`、`checklist.md`、`evidence.md`、`suite-pass`。
 3. `git log` と、PR があればその状態。
 
 止まる前には、SKILL.md が中断のときに書くと決めている内容（基点、最後に動いた場面、残る条件、再開時の一手）に、出した質問番号を添えて `progress.md` に書き、commit・push する。チケットがまだ無い run では、最終レポートがその記録になる。
@@ -78,11 +78,11 @@ SKILL.md が会話を引き継がない読み手に頼むと決めている所�
 
 `.ticket-config.yaml` の `github_bot.close` を読む。未設定は `merge`。どの場合も、チケットの worktree で `python3 pdh/scripts/pdh.py ready "$WORK" "$AGREED"`（チケットの相対パスと初回合意の完全 SHA）が通ってから完了承認を依頼する。
 
-- **`merge`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、返事と対象の版を `progress.md` に `- 完了承認 | 対象の版の完全SHA | 返事のコメントの URL` の形で記録して commit し、`./ticket.sh close --no-delete-remote` を実行する（default branch へ squash merge して push する）。続けて `gh issue close` する。PR は作らない。`--no-delete-remote` は外さない。runner が run の終わりに同じブランチへ push することがあり、消すと作り直されるためである。
+- **`merge`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、返事と対象の版を `progress.md` に `- approval | 対象の版の完全SHA | 返事のコメントの URL` の形で記録して commit し、`./ticket.sh close --no-delete-remote` を実行する（default branch へ squash merge して push する）。続けて `gh issue close` する。PR は作らない。`--no-delete-remote` は外さない。runner が run の終わりに同じブランチへ push することがあり、消すと作り直されるためである。
 - **`pr`**　完了承認を Issue で依頼して止まる。承認の返事を受けた run で、`merge` と同じ記録を残し、`./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移した commit を push し、PR を作って止まる。PR の本文の紐付けは `github_bot.pr_link`（既定は `Refs #N`）に従う。人が merge したあと、次の 🤖 で Issue を閉じる。
 - **`pr-merge`**　PR の Merge が完了の承認になる。別に承認のコメントを求めない。`ready` が通ったら、同じ run で次の順に進めて止まる。
   1. PR を draft で作る（既にあれば draft に戻す）。本文は SKILL.md「PDH-close-ticket」の完了承認の依頼と同じ内容にし、末尾は `Refs #N` にする。`Closes` / `Fixes` は使わない。
-  2. `progress.md` に `- 完了承認 | PR の Merge で受ける | PR の URL` を記録して commit する。
+  2. `progress.md` に `- approval | pr-merge | PR の URL` を記録して commit する。
   3. `./ticket.sh close --no-merge --no-push <チケット名>` で `tickets/done/` へ移し、push する。close が検査で止まったら、PR は draft のまま、何が足りないかを最終レポートに書いて止まる。
   4. PR の head が push した SHA と同じになったのを確かめてから `gh pr ready` にする。
   5. 最終レポートは PR のリンクと「CI が緑になったら Merge を押してください。Merge が完了の承認です」で始める。default branch への merge が deploy を起こすリポジトリでは、そのことと戻し方も書く。

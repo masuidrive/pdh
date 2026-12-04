@@ -132,17 +132,17 @@ gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=i
     return 0
   fi
 
-  # 1. 完了条件の合意: 「初回合意」を記録した run の開始前に、完了条件が push されていたか。
+  # 1. 完了条件の合意: `first-agreement` を記録した run の開始前に、完了条件が push されていたか。
   while IFS= read -r path; do
     [[ "$path" =~ ^tickets/(done/)?([^/]+)/progress\.md$ ]] || continue
     name="${BASH_REMATCH[2]}"
     # cancel は done の下に別名で移すだけで、合意も close もしていない。
     [[ "$name" != *-CANCELED-* ]] || continue
     owned_at "$head" "$name" "$issue" || continue
-    git show "$head:$path" 2>/dev/null | grep -q '^- 初回合意 | ' || continue
-    ticket_file_at "$start" "$name" progress.md | grep -q '^- 初回合意 | ' && continue
+    git show "$head:$path" 2>/dev/null | grep -q '^- first-agreement | ' || continue
+    ticket_file_at "$start" "$name" progress.md | grep -q '^- first-agreement | ' && continue
     ticket_file_at "$start" "$name" scope.md | grep -q '^- [^[:space:]]' && continue
-    printf '%s\n' "完了条件の合意: $name に「初回合意」を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。"
+    printf '%s\n' "完了条件の合意: $name に `first-agreement` を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。"
     found=1
   done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/progress.md')
 
@@ -279,7 +279,7 @@ kind=question
 if [ "$TICKET_STATE" = done ]; then
   [ -z "$AWAITING_PR" ] || kind=close_gate
 elif [ "$TICKET_STATE" = active ]; then
-  if ! grep -q '^- 初回合意 | ' "$TICKET_DIR/progress.md" 2>/dev/null; then
+  if ! grep -q '^- first-agreement | ' "$TICKET_DIR/progress.md" 2>/dev/null; then
     kind=ticket_gate
   elif suite_pass_current; then
     kind=close_gate

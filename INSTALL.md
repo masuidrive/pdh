@@ -54,7 +54,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 - worker の終了待ちである。回数は数えず、待ち始めてから2時間まで止める。
 - 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
 
-閉じていないチケットが2件以上あって `status` が1つに決められないときは、この会話が実行した PDH のコマンドにチケットの名前が1つだけあれば、そのチケットを調べる。名前で決まらないときは、会話ごとに1回だけ止めて、`status` の候補を渡し、`status` の `next:` のとおりに作業中のチケットを指定して示すか、チケットの作業でなければそのまま終えるよう伝える。その会話では、名前が出るまで、決められない終了をそのあとも通す。
+閉じていないチケットが2件以上あって `status` が1つに決められないときは、この会話が実行した PDH のコマンドが指定したチケット（`./ticket.sh start` と `--ticket-dir` の引数、`cd` の絶対パスや Codex の `workdir` で入った候補の worktree。同じコマンドで代入した変数も読み、here-document の本文は読まない）が候補のうち1つだけなら、そのチケットを調べる。worktree で調べたときは、報告と依頼の記録もその worktree で読む。名前で決まらないときは、会話ごとに1回だけ止めて、`status` の候補を渡し、`status` の `next:` のとおりに作業中のチケットを指定して示すか、チケットの作業でなければそのまま終えるよう伝える。その会話では、名前が出るまで、決められない終了をそのあとも通す。
 
 このほかに、`pdh.py next` が返した `<report>`（ステップが変わったことの報告）が会話に無いまま返答を終えようとしたら、誰の番でも1回だけ止めて、その本文を渡す。上の回数とは別に数え、そのあとの停止でも上の3つの判定は働く。報告は `status` を実行した checkout（start 済みのチケットならその worktree）の記録から読む。
 
@@ -104,7 +104,7 @@ stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `sc
 post_start_command: "python3 pdh/scripts/pdh.py status || true"
 ```
 
-`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `初回合意` が無いまま start すると、次のように出る。
+`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `first-agreement` が無いまま start すると、次のように出る。
 
 ```text
 pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human next=ask-human
@@ -120,6 +120,8 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot は stage 版の skill を前提にしていて、更新後の PDH では動かない。PDH の更新と同じ作業で bot も更新する。[stage 版の bot から更新する手順](github-bot/INSTALL.md#旧方式stage-版の-bot-から更新する)
 
 PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに上流の `main` から `ticket.sh` を取得して置き換える。取得できないときは、製品にある上流の `ticket.sh` をそのまま使う。無いか、以前の PDH が改変したものなら、導入を止めて取得のコマンドを表示する。`ticket.sh selfupdate` で先に更新してもよい。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、`ready` を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
+
+worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。
 
 更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 

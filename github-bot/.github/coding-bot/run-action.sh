@@ -63,7 +63,7 @@ while read -r _ local_sha _ _; do
   case "\$local_sha" in *[!0]*) ;; *) continue ;; esac
   if ! bash $(printf '%q' "$SCRIPT_DIR/pdh-hooks.sh") gate $(printf '%q' "$CODING_BOT_START_SHA") "\$local_sha" push $(printf '%q' "${TRUSTED_LINKED_ISSUE:-$ISSUE_NUMBER}") >&2; then
     echo 'coding-bot: push を断りました。上の操作は、人に確かめてもらう前の版でしています。' >&2
-    echo 'coding-bot: 新しい commit で取り消してから（「初回合意」の行を消す、./ticket.sh reopen で done から戻す、default branch への merge は push せずに捨てる）、最終レポートで人に確かめ、次の run でやり直してください。--no-verify は使わないでください。' >&2
+    echo 'coding-bot: 新しい commit で取り消してから（`first-agreement` の行を消す、./ticket.sh reopen で done から戻す、default branch への merge は push せずに捨てる）、最終レポートで人に確かめ、次の run でやり直してください。--no-verify は使わないでください。' >&2
     exit 1
   fi
 done

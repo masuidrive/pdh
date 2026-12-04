@@ -54,7 +54,7 @@ ticket() {
   printf '%s\n' "- $marker complete" "- $marker pending" > "$path/scope.md"
   printf '%s\n' "- $marker complete | 0123456789012345678901234567890123456789 | 画面で確かめた" > "$path/evidence.md"
   printf '%s\n' '- 経緯' > "$path/progress.md"
-  [ "$phase" = scope ] || printf '%s\n' '- 初回合意 | 0123456789012345678901234567890123456789' >> "$path/progress.md"
+  [ "$phase" = scope ] || printf '%s\n' '- first-agreement | 0123456789012345678901234567890123456789' >> "$path/progress.md"
   [ "$phase" != ready ] || printf '%s\n' '0123456789012345678901234567890123456789' > "$path/suite-pass"
 }
 

@@ -18,12 +18,14 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tomllib
 
 
 class WorkerError(Exception):
-    def __init__(self, code, message):
+    def __init__(self, code, message, *, missing_cli=False):
         super().__init__(message)
         self.code = code
+        self.missing_cli = missing_cli  # the engine's CLI is not on PATH: nothing was started
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,11 +48,17 @@ ROLES = {
     "ac-read": {"engine": "pm", "effort": "high"},
     "alternatives": {"engine": "other", "effort": "medium"},
 }
+# The full suite is run once, on the last revision, by `pdh.py test`; a worker that runs it again only waits.
+SUITE = "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず、変更に関わる試験に絞って回します。"
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
-          "製品のファイルは変えません。")
+          "製品のファイルと利用者の設定（~/.claude・~/.codex）は変えません。" + SUITE)
 INSTRUCTIONS = {
     "implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"
-                  "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"),
+                  + SUITE + "製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"
+                  "次のどれかが要ると分かったら、その部分は作らずに止め、結果の1行目を `stop: <理由>` にします（関係しない作業は続けます）: "
+                  "AC・範囲・合意した判断の変更、DB や他者が使う契約（API・CLI・ファイルの形式）の変更、"
+                  "新しく公開する入口（endpoint・CLI のサブコマンド）や権限の変更、credential が無くて1経路も確かめられない、"
+                  "既存の試験が落ちて直し方が立たない。"),
     "review": READER,
     "ac-read": READER,
     "alternatives": READER,
@@ -143,7 +151,10 @@ def decide(role, config, explicit, environ):
 
 
 def command(decision, run):
-    """Both CLIs read the prompt from stdin and run without their sandbox."""
+    """Both CLIs read the prompt from stdin and run without their sandbox.
+
+    A reader's commands get a CODEX_HOME of their own (see `reader_env`); Codex itself keeps the user's, where it logs in.
+    """
     model = decision["model"]
     if decision["engine"] == "claude":
         # The event stream lets `wait` show progress; its last event carries the result.
@@ -154,7 +165,69 @@ def command(decision, run):
     return ["codex", "exec", "--dangerously-bypass-approvals-and-sandbox",
             "-c", f'model_reasoning_effort="{decision["effort"]}"',
             *(["-m", model] if model else []),
+            *(["-c", f"shell_environment_policy.set.CODEX_HOME={json.dumps(str(run / 'codex-home'))}"]
+              if decision["role"] != "implement" else []),
             "-o", str(run / "result.md"), "-"]
+
+
+# What a reader is kept from changing, and checked after it: the users' settings. Codex adds a trusted project
+# to its config.toml on its own on every first run in a checkout, so the `projects` table is not compared.
+def watched_settings():
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return [claude / "settings.json", codex / "config.toml"]
+
+
+def settings_digest(path):
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return "unreadable"
+    if path.suffix == ".toml":
+        try:
+            parsed = tomllib.loads(data.decode("utf-8"))
+            parsed.pop("projects", None)
+            data = json.dumps(parsed, sort_keys=True, default=str).encode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            pass
+    return hashlib.sha256(data).hexdigest()
+
+
+def reader_tree(run, commit, place=None):
+    """A detached checkout of the commit to be read, inside the run's directory: a reader works there, not in the
+    PM's checkout, and its commands see a CODEX_HOME of their own.
+
+    A reader that goes on with an earlier conversation gets its new checkout where that conversation's was
+    (`place`): Claude finds a conversation by the directory it was held in."""
+    tree = place or run / "tree"
+    if place and place.exists():
+        git("worktree", "remove", "--force", str(place), check=False)  # the earlier reading's, left when it could not be removed
+    git("worktree", "add", "--quiet", "--detach", str(tree), commit)
+    (run / "codex-home").mkdir()
+    return tree
+
+
+def retire_tree(worker, notes):
+    """Remove a reader's checkout once it has ended, saying what it changed there and in the users' settings."""
+    tree = absolute(worker["tree"])
+    if not tree.is_dir():
+        return
+    changed = subprocess.run(["git", "-C", str(tree), "status", "--porcelain"], capture_output=True, text=True, check=False)
+    head = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    files = [line[3:] for line in changed.stdout.splitlines()]
+    if files or head.stdout.strip() != worker.get("commit"):
+        notes.append(f"読み手は、読むために作った checkout（{worker['tree']}）を変えた"
+                     + (f"（HEAD {head.stdout.strip()[:12]}）" if head.stdout.strip() != worker.get("commit") else "")
+                     + (": " + "、".join(files[:8]) + ("…" if len(files) > 8 else "") if files else "")
+                     + "。その checkout は消した。チケットの作業ツリーには触れていない")
+    for path, digest in (worker.get("watched") or {}).items():
+        if settings_digest(Path(path)) != digest:
+            notes.append(f"利用者の設定 {path} が、読み手を起こしたときから変わった（Codex が足す project の信頼の行は数えない）。"
+                         "読み手か、同じ時間に動いたほかの CLI が書いた。内容を確かめる")
+    if git("worktree", "remove", "--force", str(tree), check=False) is None:
+        notes.append(f"読み手の checkout を消せなかった。git worktree remove --force {tree} で消す")
 
 
 def active_ticket():
@@ -268,7 +341,7 @@ def out_of_order(role, ticket):
                 return f"{located.work} は worktree {located.elsewhere} で start されている。実装はその worktree で起こす"
             ticket = located.work
         if ticket is None:
-            return "作業中のチケットを1つに決められない。実装は、人の返事つきの `初回合意` があるチケットで起こす"
+            return "作業中のチケットを1つに決められない。実装は、人の返事つきの `first-agreement` があるチケットで起こす"
         head = pdh.git("rev-parse", "HEAD").decode().strip()
         state, _ = pdh_status.initial_agreement(ticket, head, pdh_status.progress_lines(ticket, head))
     except (pdh.GateError, pdh_status.Failed, OSError, ValueError) as error:
@@ -288,11 +361,12 @@ def from_worker():
             "起こしてほしい仕事があれば、結果に書いて依頼者に返す")
 
 
-def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None):
+def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, ticket=None, extra=None, resume=None):
     """Start one worker and record it. Returns what was started; raises WorkerError when nothing was.
 
     `body` is the request as bytes and `request` the path shown in the record. `extra` adds fields to
-    the record (`next` notes which reading this is and which commit its diff starts from).
+    the record (`next` notes which reading this is and which commit its diff starts from). `resume` is the
+    earlier worker whose conversation this one goes on with (see `continuing`): its session and checkout.
     """
     if not body.strip():
         raise WorkerError(EX_NOINPUT, f"依頼ファイルが空: {request}")
@@ -316,7 +390,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
     if shutil.which(decision["engine"]) is None:
         raise WorkerError(EX_UNAVAILABLE, (
             f"{decision['engine']} の CLI が PATH に無い。CLI を入れるか、{CONFIG} の "
-            f"workers.{role}.engine で別の engine を指定する"))
+            f"workers.{role}.engine で別の engine を指定する"), missing_cli=True)
     reason = out_of_order(role, ticket)
     if reason and config.get("order_check", ORDER_CHECKS[0]) == "refuse":
         raise WorkerError(EX_NOPERM, f"順序を外した起動なので起こさない: {reason}。"
@@ -342,19 +416,34 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             raise WorkerError(EX_CONFIG, f"worker {name} は既にある。別の --name を付ける")
         run.mkdir(parents=True)
         prompt = run / "prompt.md"
-        prompt.write_bytes(f"{INSTRUCTIONS[role]}\n{CLOSING}\n\n".encode() + body)
+        # The conversation that goes on already holds the role's instructions.
+        prompt.write_bytes(("" if resume else f"{INSTRUCTIONS[role]}\n").encode() + f"{CLOSING}\n\n".encode() + body)
         # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
+        environment, place, reading = {**os.environ, WORKER_MARK: name}, ROOT, {}
+        if role != "implement":
+            try:
+                place = reader_tree(run, commit, resume and resume.get("tree") and absolute(resume["tree"]))
+            except (WorkerError, OSError) as error:
+                shutil.rmtree(run, ignore_errors=True)
+                raise WorkerError(EX_UNAVAILABLE, f"読み手の checkout を作れなかった: {error}") from None
+            if decision["engine"] == "claude":
+                environment["CODEX_HOME"] = str(run / "codex-home")  # Claude does not read it; the commands it runs do
+            reading = {"tree": display(place), "watched": {str(path): settings_digest(path) for path in watched_settings()}}
+        resuming = ["--resume", resume["session"]] if resume else []
         launched = subprocess.run(
-            ["bash", str(SPAWN), "--stdin", str(prompt), str(run), "--", *command(decision, run)],
-            cwd=ROOT, capture_output=True, text=True, check=False, env={**os.environ, WORKER_MARK: name})
+            ["bash", str(SPAWN), *resuming, "--stdin", str(prompt), str(run), "--", *command(decision, run)],
+            cwd=place, capture_output=True, text=True, check=False, env=environment)
         if launched.returncode:
+            if reading:
+                git("worktree", "remove", "--force", str(place), check=False)
             raise WorkerError(EX_UNAVAILABLE, f"worker を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
         record["workers"].append({
             "name": name, "role": role, "engine": decision["engine"], "model": decision["model"],
             "effort": decision["effort"], "pm_engine": decision["pm_engine"], "commit": commit,
             "request": request, "request_sha256": hashlib.sha256(body).hexdigest(),
             "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
-            "dir": display(run), "pdh_release": release(), **(extra or {}),
+            "dir": display(run), "pdh_release": release(), **reading, **(extra or {}),
+            **({"session": resume["session"], "resumed": resume["name"]} if resume else {}),
         })
         write_record(record_path, record)
     started.update(name=name, dir=display(run), record=display(record_path))
@@ -417,8 +506,43 @@ def find(name, located):
                                   + ", ".join(display(path) for path in paths) + "）" + hint)
 
 
+def absolute(path):
+    return Path(path) if os.path.isabs(path) else ROOT / path
+
+
 def run_directory(worker):
-    return Path(worker["dir"]) if os.path.isabs(worker["dir"]) else ROOT / worker["dir"]
+    return absolute(worker["dir"])
+
+
+def session_of(run, engine):
+    """The id of the conversation a worker held, read from what its CLI printed; None when it printed none."""
+    if engine == "claude":
+        for line in text(run / "stdout.txt").splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict) and isinstance(event.get("session_id"), str) and event["session_id"]:
+                return event["session_id"]
+        return None
+    found = re.search(r"^\s*session id:\s*([A-Za-z0-9._-]+)", text(run / "stderr.txt"), re.MULTILINE)
+    return found[1] if found else None
+
+
+def continuing(role, worker, pm_engine=None):
+    """What a new worker of this role needs to go on with `worker`'s conversation, or None to start afresh:
+    the earlier worker ended, ran on the engine this role runs on now, and left the id of its conversation."""
+    if not worker or worker.get("state") != "DONE":
+        return None
+    try:
+        engine = decide(role, load_config(), pm_engine, os.environ)["engine"]
+    except WorkerError:
+        return None  # starting the worker says why
+    session = worker.get("session") or session_of(run_directory(worker), worker.get("engine"))
+    # A reader goes on in a new checkout where its conversation's was; without that place it starts afresh.
+    if worker.get("engine") != engine or not session or (role != "implement" and not worker.get("tree")):
+        return None
+    return {"session": session, "name": worker.get("name"), "tree": worker.get("tree")}
 
 
 CAUSES = (
@@ -564,11 +688,15 @@ def wait(args):
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
         ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
+        # The id of the conversation is kept, so that the next worker of the ticket can go on with it.
+        printed = session_of(run, worker["engine"])
         with Locked(git_dir, record_path):
             record = read_record(record_path)
             for entry in record["workers"]:
-                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
-                    entry.update(exit_code=code, state=state, ended_at=ended)
+                session = entry.get("session") or printed
+                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state"), entry.get("session")) != (
+                        code, state, session):
+                    entry.update(exit_code=code, state=state, ended_at=ended, **({"session": session} if session else {}))
                     write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress
@@ -588,6 +716,9 @@ def wait(args):
             details.append(f"waited={args.seconds}s")
     else:
         raise WorkerError(EX_UNAVAILABLE, f"待てなかった: {waited.stderr.strip() or reported}")
+    retired = []
+    if worker.get("tree") and state not in ("RUNNING", "RESUMING"):
+        retire_tree(worker, retired)
     print(f"{state} {' '.join(details)}")
     if state in ("FAILED", "EMPTY") and cause_of(run):
         print(f"detail: {cause_of(run)}")
@@ -602,8 +733,11 @@ def wait(args):
             import pdh_status
             notes = []
             pdh_status.uncommitted_work(worker["ticket"], pdh.git("rev-parse", "HEAD").decode().strip(), notes)
+            pdh_status.stopped_work(worker["ticket"], notes)
             for note in notes:
                 print(f"note: {note}")
+    for note in retired:
+        print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:
         print(line)
     tail = [line for line in shown if line.strip()][-args.lines:] if args.lines else []
