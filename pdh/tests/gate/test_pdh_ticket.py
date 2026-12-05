@@ -1,0 +1,293 @@
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+TICKET = "261125-120000-pdh-close"
+WORK = Path("tickets") / TICKET
+CRITERION = "利用者が結果を確認できる"
+
+
+class TicketIntegrationTest(unittest.TestCase):
+    def run_command(self, cwd, *args, success=True, env=None):
+        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, check=False, env=env)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0 if success else 1, output)
+        return output
+
+    def write(self, cwd, path, text):
+        target = cwd / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def commit(self, cwd, message):
+        self.run_command(cwd, "git", "add", ".")
+        self.run_command(cwd, "git", "commit", "-qm", message)
+        return self.run_command(cwd, "git", "rev-parse", "HEAD").strip()
+
+    def status(self, cwd, command="status"):
+        result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", command], cwd=cwd, capture_output=True,
+                                text=True, check=False)
+        return result.returncode, result.stdout
+
+    def make_base(self, temporary):
+        base = Path(temporary) / "base"
+        base.mkdir()
+        config = (ROOT / ".ticket-config.yaml").read_text(encoding="utf-8")
+        base_branch = re.search(r'^default_branch: "([^"]+)"$', config, re.M)[1]
+        self.run_command(base, "git", "init", "-qb", base_branch)
+        self.run_command(base, "git", "config", "user.name", "PDH Test")
+        self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
+        self.run_command(base, "git", "config", "commit.gpgsign", "false")
+        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py",
+                     "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py",
+                     "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
+                     "pdh/scripts/pdh-prose.txt",
+                     "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
+            target = base / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        shutil.copytree(ROOT / "pdh/checks", base / "pdh/checks")
+        # The product's own preparation shares the line with the status PDH shows after start.
+        prepared = config.replace('post_start_command: "', 'post_start_command: "echo run >> .post-start; ')
+        self.assertNotEqual(prepared, config)
+        self.write(base, ".ticket-config.yaml", prepared)
+        (base / "current_ticket").symlink_to((ROOT / "current_ticket").readlink())
+        self.write(base, ".git/info/exclude", ".post-start\n")
+        self.write(base, "product-brief.md", "# Brief\n")
+        self.write(base, "scripts/test-all.sh", "exit 0\n")
+        self.commit(base, "Set up isolated PDH")
+        return base
+
+    def test_ticket_worktree_restore_and_normal_close(self):
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
+            base = self.make_base(temporary)
+            self.run_command(base, "./ticket.sh", "new", "pdh-close",
+                             "--created-at", "261125-120000")
+            self.assertIn("[完了条件](scope.md)", (base / WORK / "ticket.md").read_text())
+            table = WORK / "tests/coverage.tsv"
+            header = "ac\tscenario\tkind\ttest\n"
+            self.assertEqual((base / table).read_text(), header)
+            self.assertIn("利用場面の試験計画", (base / WORK / "checklist.md").read_text())
+            scope = base / WORK / "scope.md"
+            self.assertEqual(scope.read_text(), "\n")
+            self.commit(base, "Create ticket")
+            # A ticket that was only filed is nothing the conversation has to carry on with.
+            self.assertEqual(self.status(base)[0], 12)
+            self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
+            self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            agreed = self.commit(base, "Record agreed scope")
+
+            self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
+            self.commit(base, "Record original agreement SHA")
+            code, shown = self.status(base)
+            self.assertEqual(code, 0, shown)
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent next=", shown)
+            self.assertIn(f"next: ./ticket.sh start {TICKET} ", shown)
+            self.assertIn(f"reason=needs-start next=./ticket.sh start {TICKET}\n", self.status(base, "next")[1])
+
+            # The mode that asked the API for a judgment is gone; nothing is run for it.
+            self.assertIn("Use ticket.sh close.", self.run_command(
+                base, "bash", "pdh/scripts/pdh-ticket-ready.sh", "decision", success=False))
+            self.assertTrue((base / WORK / "ticket.md").is_file())
+
+            started = self.run_command(base, "./ticket.sh", "start", TICKET)
+            self.assertIn("Running post_start_command", started)
+            worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
+            restarted = self.run_command(base, "./ticket.sh", "start", TICKET)
+            self.assertNotIn("Running post_start_command", restarted)
+            self.assertEqual((worktree / ".post-start").read_text(), "run\n")
+            self.assertFalse((base / "current_ticket").exists())
+            self.assertEqual(self.run_command(worktree, "git", "branch", "--show-current").strip(),
+                             f"features/{TICKET}")
+            # The original checkout has no link; the started ticket is examined in the worktree ticket.sh made.
+            inside, outside = self.status(worktree), self.status(base)
+            self.assertEqual((inside[0], outside[0]), (0, 0), inside[1] + outside[1])
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-plan-tests waiting=agent next=write-record\nmissing: checklist.md", inside[1])
+            self.assertTrue(outside[1].startswith(inside[1]), outside[1])
+            self.assertIn(f"worktree {worktree.resolve()} で status を実行した", outside[1])
+
+            self.assertTrue((worktree / "current_ticket").is_dir())
+            for link in ("current-ticket", "current-ticket.md"):
+                (worktree / link).unlink()
+            self.assertFalse((worktree / "current_ticket").exists())
+            self.run_command(worktree, "./ticket.sh", "restore")
+            self.assertTrue((worktree / "current_ticket").is_dir())
+            probe = WORK / "tests/test-ticket-local.sh"
+            self.write(worktree, probe, '#!/usr/bin/env bash\nprintf "%s\\n" "$1"\n')
+            (worktree / probe).chmod(0o755)
+            self.assertEqual(
+                self.run_command(worktree, "./current_ticket/tests/test-ticket-local.sh", "direct"),
+                "direct\n",
+            )
+            self.assertEqual(
+                self.run_command(worktree, "./pdh/scripts/test-ticket-local.sh", "--", "active"),
+                "active\n",
+            )
+
+            self.write(worktree, WORK / "checklist.md", "- [ ] 確認する。\n")
+            revision = self.commit(worktree, "Add a repeatable ticket test")
+            self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "test", str(WORK), agreed)
+            self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
+                             "一覧の表示", "一覧に結果の名前が表示された")
+            self.write(worktree, table, header + "C1\t一覧を開く\tmanual\t一覧の表示\n")
+            self.commit(worktree, "Map the observed result to the agreement")
+            self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
+            self.write(worktree, WORK / "evidence.md",
+                       f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
+                       f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+            feature_before = self.commit(worktree, "Record observations")
+            base_before = self.run_command(base, "git", "rev-parse", "HEAD")
+            rejected = self.run_command(worktree, "./ticket.sh", "close", success=False)
+            self.assertIn(f"{WORK}/checklist.md:1", rejected)
+            self.assertEqual(self.run_command(worktree, "git", "rev-parse", "HEAD").strip(),
+                             feature_before)
+            self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
+
+            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
+            self.write(worktree, WORK / "progress.md",
+                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- テスト用の完了承認 | {revision}\n")
+            self.commit(worktree, "Record checklist and simulated human approval")
+            misleading_env = dict(os.environ, TICKET_NAME="wrong-ticket", TICKET_DIR="wrong-directory",
+                                  TICKET_FILE="wrong-file", TICKET_BRANCH="wrong-branch")
+            for place in (worktree, base):
+                code, shown = self.status(place)
+                self.assertEqual(code, 10, shown)
+                self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
+            closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
+            self.assertIn("Evidence and full suite recorded", closed)
+            self.assertFalse((base / "tickets/done" / TICKET / "decision.json").exists())
+            self.assertEqual(self.status(base)[0], 12)
+            self.assertEqual(
+                self.run_command(base, "./pdh/scripts/test-ticket-local.sh", TICKET, "--", "archived"),
+                "archived\n",
+            )
+            # ticket.sh runs no pre_close_command for a close on the base branch, so a
+            # ticket closed there without the gate is reported by the next check run.
+            done = Path("tickets/done") / TICKET
+            self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
+            self.run_command(base, "git", "rm", "-q", str(done / "suite-pass"))
+            self.commit(base, "Lose the record of the suite")
+            reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
+            self.assertIn(f"{done}: suite-pass", reported)
+            self.assertNotIn("decision.json", reported)
+
+    def test_bot_branch_ticket_and_close_without_merge(self):
+        # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,
+        # and closes it there with close --no-merge so that the move rides on the pull request.
+        name = "261125-120000-issue-7"
+        work = Path("tickets") / name
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
+            base = self.make_base(temporary)
+            # The installer puts the ticket links into the product's .gitignore.
+            with (base / ".gitignore").open("a", encoding="utf-8") as ignore:
+                ignore.write("/current-ticket\n/current-ticket.md\n/current-note.md\n")
+            self.commit(base, "Ignore the ticket links")
+            base_before = self.run_command(base, "git", "rev-parse", "HEAD")
+            bot = Path(temporary) / "bot"
+            self.run_command(base, "git", "worktree", "add", "-qb", "agent/issue-7", str(bot))
+            self.run_command(bot, "bash", "pdh/checks/ticket-name.sh", str(work))
+            self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
+                             "--branch", "agent/issue-7")
+            self.write(bot, work / "scope.md", f"- {CRITERION}\n")
+            self.write(bot, work / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            agreed = self.commit(bot, "Propose the scope")
+            self.write(bot, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
+            self.commit(bot, "Record original agreement SHA")
+            self.run_command(bot, "./ticket.sh", "start", name)
+            worktrees = self.run_command(base, "git", "worktree", "list", "--porcelain")
+            self.assertEqual(worktrees.count("worktree "), 2, worktrees)
+            self.assertEqual(self.run_command(bot, "git", "branch", "--show-current").strip(), "agent/issue-7")
+            self.assertTrue((bot / "current_ticket").is_dir())
+
+            revision = self.run_command(bot, "git", "rev-parse", "HEAD").strip()
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "test", str(work), agreed)
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(work),
+                             "一覧の表示", "一覧に結果の名前が表示された")
+            self.write(bot, work / "tests/coverage.tsv",
+                       "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
+            self.commit(bot, "Map the observed result to the agreement")
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
+            self.write(bot, work / "evidence.md",
+                       f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
+                       f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                       f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+            self.write(bot, work / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
+            self.commit(bot, "Record observations")
+
+            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
+            self.write(bot, work / "progress.md",
+                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- approval | pr-merge | テスト用\n")
+            self.commit(bot, "Record how the approval is taken")
+            closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
+            self.assertIn("Evidence and full suite recorded", closed)
+            self.assertTrue((bot / "tickets/done" / name / "suite-pass").is_file())
+            self.assertFalse((bot / work).exists())
+            self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
+
+    def test_ticket_stopped_before_the_removed_acceptance_closes_after_the_update(self):
+        # Agreed while PDH still asked an API for a judgment, and worked on up to that point:
+        # after the update that removes the judgment, ready and close go through without a decision.json.
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
+            base = self.make_base(temporary)
+            for former in ("pdh_judge_api.py", "pdh_decision.py"):
+                self.write(base, Path("pdh/scripts") / former, "# the former judge\n")
+            self.commit(base, "PDH as it was installed before the update")
+            self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
+            self.write(base, WORK / "scope.md", f"## independent-acceptance\n- {CRITERION}\n")
+            self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+            agreed = self.commit(base, "Record agreed scope")
+            self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
+            self.commit(base, "Record original agreement SHA")
+            self.run_command(base, "./ticket.sh", "start", TICKET)
+            worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
+
+            def record():
+                revision = self.run_command(worktree, "git", "rev-parse", "HEAD").strip()
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "test", str(WORK), agreed)
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
+                                 "一覧の表示", "一覧に結果の名前が表示された")
+                self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
+                self.write(worktree, WORK / "evidence.md",
+                           f"- {CRITERION} | {revision} | 一覧に結果が表示された\n"
+                           f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
+                           f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
+                self.commit(worktree, "Record observations")
+
+            self.write(worktree, WORK / "tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
+            self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
+            self.write(worktree, "app.txt", "after\n")
+            self.commit(worktree, "Change the product")
+            record()
+            # Everything but the judgment was recorded. The update takes the judge away.
+            self.run_command(worktree, "git", "rm", "-q", "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh_decision.py")
+            self.commit(worktree, "Update PDH")
+            # The records taken under the former gate are taken again, as after any update of PDH.
+            record()
+            ready = self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "ready", str(WORK), agreed)
+            self.assertIn("Evidence and full suite recorded", ready)
+            code, shown = self.status(worktree)
+            self.assertEqual(code, 10, shown)
+            self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
+            closed = self.run_command(worktree, "./ticket.sh", "close")
+            self.assertIn("Evidence and full suite recorded", closed)
+            done = base / "tickets/done" / TICKET
+            self.assertTrue((done / "suite-pass").is_file())
+            self.assertFalse((done / "decision.json").exists())
+            self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")

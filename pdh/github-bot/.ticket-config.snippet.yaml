@@ -1,0 +1,19 @@
+# --- GitHub coding-bot（任意）---
+# coding-bot を使うプロジェクトだけ、.ticket-config.yaml の末尾に足す。足さなければ既定（close: merge）で動く。
+github_bot:
+  # 完了の承認の受け方と、チケットの閉じ方。
+  #   merge    : Issue で完了の承認を受けたあと、bot が ticket.sh close で default branch へ squash merge して
+  #              push し、Issue を閉じる（既定）。PR は作らない。
+  #   pr       : Issue で完了の承認を受けたあと、bot が tickets/done/ への移動を含む PR を作って止まる。
+  #              人が merge し、次の 🤖 で Issue を閉じる。
+  #   pr-merge : PR の Merge を完了の承認にする。bot は tickets/done/ への移動を含む PR を作って止まり、
+  #              人が Merge すると coding-bot-finalize.yml が Issue を閉じる。default branch を保護して
+  #              CI を必須チェックにしているプロジェクト向け（INSTALL.md「default branch の保護」）。
+  # coding-bot-finalize.yml も merge 時点のこの値を読む。
+  close: merge
+
+  # pr のときの、PR と Issue の紐付け。
+  #   refs   : PR の本文に `Refs #N` を書く（既定）。
+  #   closes : `Closes #N`。PR の merge で Issue が自動で閉じる。
+  # pr-merge はこの値に関わらず `Refs #N` を使う（finalize が done への移動を確かめてから閉じるため）。
+  pr_link: refs

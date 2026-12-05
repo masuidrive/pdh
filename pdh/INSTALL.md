@@ -1,0 +1,144 @@
+# PDHを導入・更新する
+
+Claude Code と Codex CLI に共通の `pdh` と `pdh-update` を配布する。初回も旧stage方式からの更新も、対象のプロジェクトのGitルートで次を実行する。既存の `pdh-update` からこの手順を開いた場合も同じである。
+
+```bash
+project=$(git rev-parse --show-toplevel)
+distribution=$(mktemp -d)
+git clone --single-branch --branch main https://github.com/masuidrive/pdh.git "$distribution/pdh"
+git -C "$distribution/pdh" rev-parse HEAD
+python3 "$distribution/pdh/install.py" --target "$project" --check
+python3 "$distribution/pdh/install.py" --target "$project"
+python3 "$distribution/pdh/install.py" --target "$project" --check
+git -C "$project" status --short
+```
+
+旧テンプレートの由来をGit履歴で照合するため、配布元は履歴を含めて取得する。適用前に表示された対象を読み、適用後の再検査で変更予定が空であることを確かめる。配布元の版と導入差分をプロジェクトのGitに記録する。製品の目的と完了条件は `product-brief.md`、製品の通常試験は `scripts/test-all.sh` に用意する。必要な開発環境やテスト用の接続先は各製品の手順に従う。
+
+## 導入後の配置
+
+配布元の指定コミットで追跡するファイルを、同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
+
+| 導入先 | 用途 |
+|---|---|
+| `pdh/skills/pdh/`、`pdh/skills/pdh-update/` | 両エンジンが使うスキルの原本 |
+| `.claude/skills/`、`.agents/skills/` | それぞれの `pdh` と `pdh-update` が原本を指す相対シンボリックリンク |
+| `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
+| `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
+| `ticket.sh` | 配布元の `integration/ticket.sh` を置く。PDH のテストを通した[上流](https://github.com/masuidrive/ticket.sh)の版の写しで、PDH は改変しない。写した上流の commit は `pdh/integration/ticket.sh.upstream` にある |
+| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
+| `.claude/settings.json`、`.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
+| `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
+| `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
+| `.pdh-config.json` | 製品側で管理する設定（任意）。[worker の役割ごとの engine・model・effort](scripts/README.md#役割ごとの割り当てを変える) |
+
+PDH の skill は `pdh` と `pdh-update` の2つである。インストーラーは実行のたびに、以前の stage 版が製品に置いたものを削除する。
+
+- `.claude/skills/` と `.agents/skills/` にある、ほかの `pdh-*`
+- `.claude/agents/pdh-*.md` と `.codex/agents/pdh-*.toml`
+- `PDH-AGENTS.md`、`.pdh-lock`、`.pdh-legacy/`、`docs/pdh-glossary.md`
+- `scripts/` の `check-pdh-ticket.sh`、`check-ticket-template-drift.sh`、`gen-codex-agents.sh`、`pdh-lock.sh`、`pdh-related-docs.sh`、`pdh-review-eval.sh`、`pdh-review-range.sh`、`pdh-review-tally.sh`、`pdh-session-hook.sh`、`pdh-stage-checklist.sh`
+- `scripts/checks/` の `pdh-stage-skill-sections.check`、`bin/pdh-stage-skill-sections.sh`、`required-pdh-files.check`、`required-pdh-source-files.check`
+
+製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
+
+配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意と完了の承認で止まって Issue で人に聞く。
+
+## Stop hook
+
+インストーラーは `.claude/settings.json` と `.codex/hooks.json` の `hooks.Stop` に、`pdh/scripts/pdh-stop-hook.py` を呼ぶ項目を1つ足す。ファイルが無ければ作る。製品が入れている設定とほかの hook は残し、すでに項目があれば足さない。足すときは JSON 全体を元の字下げで書き直す。コメント入りなど JSON として読めないファイルには足せないので、導入を止めてパスを表示する。
+
+hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の3つの場合に終了を止めて `status` の出力を agent に渡す。
+
+- 次が agent の番である。同じ発言への返答で3回まで止める。
+- worker の終了待ちである。回数は数えず、待ち始めてから2時間まで止める。
+- 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
+
+`current-ticket` のリンクが無い checkout で `status` が `tickets/` を探して見つけたチケット（`./ticket.sh start` の前のチケットと、元の checkout から見た start 済みのチケット）は、この会話が触ったチケットだけを調べる。触ったチケットとは、次のどれかに当たるチケットである。同じコマンドで代入した変数は値に置き換えて読み、here-document の本文は読まない。ファイルを読んだだけのチケットや、文に名前が出ただけのチケットは含めない。
+
+- この会話の PDH のコマンドが指定したチケット。`./ticket.sh start` と `--ticket-dir` の引数のほか、`cd` の絶対パスや Codex の `workdir` で入った候補の worktree も含む。
+- ファイルを書き込んだチケット。シェルのリダイレクトと `tee` の書き先、Claude Code の Write・Edit、Codex の apply_patch で書いたもの。
+- `./ticket.sh close` で閉じた、この会話のチケット。
+
+扱いは次のとおり。
+
+- 見つけたチケットが1件で、この会話がほかのチケットだけを触っているときは止めない。合意の前で止まったままの別件のチケットや、この会話のチケットを閉じたあとに残ったチケットがこれに当たる。
+- 見つけたチケットが2件以上で `status` が1つに決められないときは、触ったチケットが候補のうち1つだけなら、そのチケットを調べる。worktree で調べたときは、報告と依頼の記録もその worktree で読む。ほかのチケットだけを触っているときは止めない。
+- この会話が触ったチケットが1つも無いときは、見つけたチケットが1件ならそれを調べる。2件以上なら、会話ごとに1回だけ止めて `status` の候補を渡し、`status` の `next:` のとおりに作業中のチケットを指定して示すか、チケットの作業でなければそのまま終えるよう伝える。その会話では、触ったチケットができるまで、決められない終了をそのあとも通す。
+
+リンクが指すチケットは、この会話が何を触ったかによらず調べる。
+
+このほかに、`pdh.py next` が返した `<report>`（ステップが変わったことの報告）が会話に無いまま返答を終えようとしたら、誰の番でも1回だけ止めて、その本文を渡す。上の回数とは別に数え、そのあとの停止でも上の3つの判定は働く。報告は `status` を実行した checkout（start 済みのチケットならその worktree）の記録から読む。
+
+次のどれかなら何もしない。
+
+- この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。記録が無いか読めないときは、実行したものとして扱う。
+- 最後の返答に閉じていない `<request>` があり、その番号がチケットの記録に開いている依頼としてある。`id` があり、`</request>` で閉じてあり、中身が空でないものだけを数える。バッククォートで囲んだコードの中のものは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットがその checkout に無いときは、返答の `<request>` だけで通す。
+- 調べるチケットが無い。
+- subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
+- 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
+- hook か `status` が失敗した、または 20 秒で終わらなかった。
+
+「同じ発言への返答」は、入力の `stop_hook_active` が真であるか、前に止めてから10分以内であることで判定する。
+
+エンジンごとの違いは次のとおり。
+
+- Claude Code は、フォルダを信頼した会話と `claude -p` で hook を実行する。
+- Codex CLI は、信頼した project の、信頼した hook だけを実行する。hook の信頼は `~/.codex/config.toml` に `.codex/hooks.json` のパスごとに記録され、項目の中身が変わると、もう一度信頼するまで実行しない。`codex exec` はこのとき何も表示せずに飛ばす（codex-cli 0.166.0 で確認）。
+  - インストーラーは、`codex` が PATH にあれば、導入と更新のたびに、Codex の設定（`~/.codex/config.toml`）でこの project と PDH の Stop hook を信頼する。`codex app-server` に問い合わせ、Codex 自身に書かせる（project の信頼は起動時の確認と、hook の信頼は `/hooks` の画面と同じ記録）。hook の hash は Codex が返したものをそのまま渡す。製品のほかの hook は信頼しない。結果は `codex	…` の1行で表示する。`codex` が無ければ何も表示しない。信頼できなくても導入は終える。
+  - project を信頼すると、Codex はその project の `.codex/config.toml` と exec policy も読む。利用者が Codex の設定で `trust_level = "untrusted"` にした project は書き換えず、hook も信頼しない。このとき `codex	the PDH Stop hook is not trusted: …` を表示する。
+  - チケットの worktree で別に信頼する必要は無い。Codex は worktree でも元の checkout の `.codex/hooks.json` を読む（codex-cli 0.166.0 で確認）。
+
+外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。
+
+## `CLAUDE.md` と `AGENTS.md`
+
+インストーラーは製品の `CLAUDE.md` と `AGENTS.md` に何も足さない。agent は `pdh` スキルの説明文を読んでスキルを呼ぶ。
+
+以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。この3つしか入っていなかった `CLAUDE.md` と `AGENTS.md` は、ファイルごと消す。
+
+- 製品のルートの `pdh-flow.md`
+- `CLAUDE.md` の取り込みの行（`@pdh-flow.md`）
+- `AGENTS.md` に埋め込んだ同じ文。`<!-- pdh-workflow -->` と `<!-- /pdh-workflow -->` の印で囲んである
+
+製品が書き換えていたものは消さずに残し、次のように表示する。
+
+- `pdh-flow.md` を書き換えていた場合、`retain	pdh-flow.md` を1度表示する。ファイルと取り込みの行は製品のものとして残り、以後のインストーラーは触らない。
+- 印の中の文を書き換えていた場合、更新のたびに `note	AGENTS.md: …` を表示する。PDH はこの部分を読まない。要らなければ印ごと消す。
+
+stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。
+
+## start の直後に表示する状態
+
+`.ticket-config.yaml` に `post_start_command` が無ければ、インストーラーは次の行を足す。
+
+```yaml
+post_start_command: "python3 pdh/scripts/pdh.py status || true"
+```
+
+`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/README.md#今のステップと誰の番かを調べる) の出力が `Active ticket paths:` の前に出て、今のステップと誰の番かが分かる。人の返事つきの `first-agreement` が無いまま start すると、次のように出る。
+
+```text
+pdh-status: ticket=<名前> step=PDH-agree-scope waiting=human next=ask-human
+missing: 初回合意の記録が無い（AC への人間の返事）
+```
+
+あとに `next:`・`asked:`・`needs:`・`note:` の行が続く。これは知らせるだけで、start は止めない。`ticket.sh` は worktree を作った後にこの行を実行し、失敗しても start を続ける。`|| true` を付けているのは、人間の番（終了コード 10）のときに `ticket.sh` が準備の失敗として警告しないようにするためである。既にある worktree に戻る start と、`--no-worktree`・`--no-post-start` を付けた start では実行されない。
+
+製品が `post_start_command` を書いている場合、インストーラーは書き換えず、更新のたびに `note	.ticket-config.yaml keeps the project's post_start_command; …` を表示する。状態を表示するには、製品の行の末尾に `; python3 pdh/scripts/pdh.py status || true` を足す。表示しないままにするには、`post_start_command: ""` と書く。空の値には note も出ない。
+
+## 既知の移行手順
+
+新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot は stage 版の skill を前提にしていて、更新後の PDH では動かない。PDH の更新と同じ作業で bot も更新する。[stage 版の bot から更新する手順](github-bot/INSTALL.md#旧方式stage-版の-bot-から更新する)
+
+PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないので、`ready` を通らずに閉じたチケットは `pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
+
+worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。
+
+更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
+
+## プロジェクト固有のチェックが旧配置を前提にしているとき
+
+インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
+
+> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある4つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。GitHub coding-bot の入口（`.github/coding-bot/` と workflow）と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。

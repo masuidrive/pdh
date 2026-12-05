@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'f=\"$(git rev-parse --show-toplevel 2>/dev/null)/pdh/scripts/pdh-stop-hook.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null 2>&1 && exec python3 \"$f\"; exit 0'",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
