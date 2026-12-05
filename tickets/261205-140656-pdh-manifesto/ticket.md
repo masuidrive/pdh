@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "PDH 原則を書き、全員が最初に Brief と原則を読むようにする（GitHub #125。#124 をまとめた）"
 created_at: "2026-12-05T14:06:56Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-05T23:45:13Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
