@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "711d61ecb7cd4381fd2ede025a7c29e4b4f00535",
+      "request": "next:alternatives",
+      "request_sha256": "9a778c5063b53ce22c0b25e66771d391388fd18012a57b62e0eeff5f330612d9",
+      "started_at": "2026-12-05T14:12:42Z",
+      "ended_at": "2026-12-05T14:13:06Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261205-140656-pdh-manifesto/tmp/workers/alternatives-1",
+      "pdh_release": "19cce4c483e227cf1d8b8533948ff894815787d7",
+      "tree": "tickets/261205-140656-pdh-manifesto/tmp/workers/alternatives-1/tree",
+      "watched": {
+        "/Users/masuidrive/.claude/settings.json": "9c06920cda0bef2bd95ba99e61aa9c3a1be25548db2fdf7870281a50c0f5d2f0",
+        "/Users/masuidrive/.codex/config.toml": "11a2570e041eefe3d4040af76837993c1a0bcbc3ad05b1407ae6a5d4882e29aa"
+      },
+      "kind": "alternatives",
+      "ticket": "tickets/261205-140656-pdh-manifesto",
+      "base": null,
+      "source": "next",
+      "session": "01a2468c-cf35-7253-a2ed-d4521df0dd9f"
+    }
+  ]
+}
