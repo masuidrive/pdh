@@ -15,3 +15,5 @@
 - request | Q2 | open | human | PDH #125（PDH 宣言）: 製品で作業する agent と人に、Brief と宣言を最初に読ませる方法を決めてください。
 - request | Q3 | open | human | PDH #125（PDH 宣言）: 「走らせた1回の結果しか無く、決めるのを先送りしたくなる」場面を、宣言に入れるかを決めてください。
 - request | Q4 | open | human | PDH #125（PDH 宣言）: 完了条件（AC）と宣言の本文に合意してください。
+
+中断（12/05、AC の合意を待つ）: 基点は commit 4819423（Brief・scope・ac-check・ac-read を含む）。最後にしたのは、依頼者への問い4つを開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q130、Q2＝Q131、Q3＝Q132、Q4＝Q133（ファイルの名前と置き場所、製品への届け方、1回の結果の場面、AC の合意）。再開の一手: 返事を `pdh.py request close <記録の番号>` で残し、Q130〜Q132 がすべて推奨（1）で Q133=1 なら `- first-agreement | 4819423d79dfa8cff540adf9aced73f713ac1dc6 | <返事>` を書いて commit し、`./ticket.sh start 261205-140656-pdh-manifesto`。推奨と違う答えがあれば、scope.md と変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。
