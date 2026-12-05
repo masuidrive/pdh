@@ -12,3 +12,4 @@
 
 別の進め方（next --alternatives、読み手 alternatives-1、codex）: 3案（1 インストーラーに組み込む、2 製品への追記は利用者に任せる、3 作らない）。インストーラーが製品の CLAUDE.md・AGENTS.md に書く振る舞いは INSTALL.md に書いた導入の契約を変えるので回した。案1を推す案、案2をもう1つの選択肢として依頼者に聞く。案3は依頼者が 12/05 に決めた「全員読む」と合わないので選択肢にしない。案1の「先に読み込みを試す」は ac-check で済ませた（claude -p と codex exec の4回）。配布元の行のパスの指摘で AC の5つ目を直した。
 - request | Q1 | open | human | PDH #125（PDH 宣言）: 宣言のファイルの名前と置き場所を決めてください。
+- request | Q2 | open | human | PDH #125（PDH 宣言）: 製品で作業する agent と人に、Brief と宣言を最初に読ませる方法を決めてください。
