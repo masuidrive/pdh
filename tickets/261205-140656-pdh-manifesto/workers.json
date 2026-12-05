@@ -27,6 +27,33 @@
       "base": null,
       "source": "next",
       "session": "01a2468c-cf35-7253-a2ed-d4521df0dd9f"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "accb08616c598786364d0fd23a8ae00d6bf761ea",
+      "request": "next:ac-read",
+      "request_sha256": "44d39cc19f4c33b81f45aa335b971339583f2ba0bf95ea42581fd6c207d58d31",
+      "started_at": "2026-12-05T14:13:58Z",
+      "ended_at": "2026-12-05T14:16:20Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261205-140656-pdh-manifesto/tmp/workers/ac-read-1",
+      "pdh_release": "19cce4c483e227cf1d8b8533948ff894815787d7",
+      "tree": "tickets/261205-140656-pdh-manifesto/tmp/workers/ac-read-1/tree",
+      "watched": {
+        "/Users/masuidrive/.claude/settings.json": "9c06920cda0bef2bd95ba99e61aa9c3a1be25548db2fdf7870281a50c0f5d2f0",
+        "/Users/masuidrive/.codex/config.toml": "11a2570e041eefe3d4040af76837993c1a0bcbc3ad05b1407ae6a5d4882e29aa"
+      },
+      "kind": "ac-read",
+      "ticket": "tickets/261205-140656-pdh-manifesto",
+      "base": null,
+      "source": "next",
+      "session": "dfb5a833-9ab9-43a4-9f12-964447d4cc56"
     }
   ]
 }
