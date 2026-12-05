@@ -23,3 +23,4 @@
 - request | Q4 | closed | 要らなくなった: commit 4819423 の AC への合意は聞かない。Q1 の返事で名前とファイルが変わり（PDH 原則、PRINCIPLES.md）、AC の4つ目も依頼者が直す方を選んだ（会話の Q135=1）。直した AC の合意は新しい番号で聞く（依頼者との会話では Q133 のまま）
 
 再開（12/06）: 記録の Q1〜Q3 を依頼者の返事で閉じ、Q4 は要らなくなったので閉じた（Q1 で名前とファイルが変わり、AC の4つ目も依頼者が直す方を選んだ）。名前を「PDH 原則」、ファイルを配布元のルートの PRINCIPLES.md（製品では pdh/PRINCIPLES.md）に直した（ticket.md、scope.md、ac-check の行）。AC の4つ目を依頼者が選んだ文にし、その ac-check の行を、起動の処理（scripts/pdh_worker.py、scripts/spawn-worker.sh）と今の試験を開いて書き直した。12/05 の claude -p と codex exec の4回は走らせ直さず、CLI が起動した場所の CLAUDE.md・AGENTS.md を読む前提を確かめた記録として同じ行に残した。AC の3つ目と6つ目は名前のほかは変えていない。ac-read の行と、それより前の別の進め方・依頼・中断の行は、12/05 の版を読んだときの記録なので、古い名前（宣言、MANIFESTO.md）のまま残した。AC の読み手は合意の前に1回（pdh.py の決まり）なので、直した AC には起こさない。ac-read-1 の AC4 への指摘（何を聞くか、ファイルを開かなかったことを何で確かめるか）は、AC の4つ目が LLM の答えで合否を決めない形になったので当たらなくなった。
+- request | Q5 | open | human | PDH #125（PDH 原則）: 直した完了条件（AC）と原則の本文に合意してください。
