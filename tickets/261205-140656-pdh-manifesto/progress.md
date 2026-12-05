@@ -20,3 +20,4 @@
 - request | Q1 | closed | 配布元のルートに `PRINCIPLES.md` を置く（製品では `pdh/PRINCIPLES.md`）。名前は「PDH 原則」（Q1 の1の置き場所のまま、名前を変えた）
 - request | Q2 | closed | Q131=1（インストーラーが、製品の CLAUDE.md と AGENTS.md に1行を足す）
 - request | Q3 | closed | Q132=1（原則には入れず、pdh の repo の AGENTS.md に1行足す）
+- request | Q4 | closed | 要らなくなった: commit 4819423 の AC への合意は聞かない。Q1 の返事で名前とファイルが変わり（PDH 原則、PRINCIPLES.md）、AC の4つ目も依頼者が直す方を選んだ（会話の Q135=1）。直した AC の合意は新しい番号で聞く（依頼者との会話では Q133 のまま）
