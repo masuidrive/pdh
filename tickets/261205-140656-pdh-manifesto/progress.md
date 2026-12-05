@@ -27,3 +27,4 @@
 
 中断（12/06、直した AC の合意を待つ）: 基点は commit 0cefd26f6f3be5a58cdde1f94644c0f889d7c883（Brief・直した scope・ac-check・ac-read を含む）。最後にしたのは、直した AC の合意を聞く依頼 Q5 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q130、Q2＝Q131、Q3＝Q132、Q4＝Q133（12/05 の版への合意。要らなくなって閉じた）、Q5＝Q133（直した版への合意。依頼者には Q133 の聞き直しと伝えてある）。会話の Q134（名前）と Q135（AC の4つ目）は依頼者と話した agent が会話で聞いたもので、記録の番号は無い。返事の原文は Q1 と Q4 の返事に残した。再開の一手: 返事を `pdh.py request close Q5` で残し、Q133=1 なら `- first-agreement | 0cefd26f6f3be5a58cdde1f94644c0f889d7c883 | Q5（会話の Q133）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261205-140656-pdh-manifesto`。直す所があれば、scope.md と変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。
 - request | Q5 | closed | Q5（会話の Q133）=1: 「推奨」（この AC と原則の本文で合意する。実装を始める）
+- first-agreement | 0cefd26f6f3be5a58cdde1f94644c0f889d7c883 | Q5（会話の Q133）=1: 「推奨」
