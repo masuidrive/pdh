@@ -14,3 +14,4 @@
 - request | Q1 | open | human | PDH #125（PDH 宣言）: 宣言のファイルの名前と置き場所を決めてください。
 - request | Q2 | open | human | PDH #125（PDH 宣言）: 製品で作業する agent と人に、Brief と宣言を最初に読ませる方法を決めてください。
 - request | Q3 | open | human | PDH #125（PDH 宣言）: 「走らせた1回の結果しか無く、決めるのを先送りしたくなる」場面を、宣言に入れるかを決めてください。
+- request | Q4 | open | human | PDH #125（PDH 宣言）: 完了条件（AC）と宣言の本文に合意してください。
