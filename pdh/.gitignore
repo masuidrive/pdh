@@ -21,3 +21,11 @@ evals/private/
 scripts/board-check/node_modules/
 scripts/board-check/package.json
 scripts/board-check/package-lock.json
+
+# PDH-generated paths
+/current-ticket
+/current-ticket.md
+/current-note.md
+current-ticket.md
+current-note.md
+current-ticket

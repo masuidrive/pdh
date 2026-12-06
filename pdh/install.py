@@ -31,6 +31,9 @@ NEW_CLOSE = "bash pdh/scripts/pdh-ticket-ready.sh"
 UPSTREAM = "https://github.com/masuidrive/pdh/blob/"
 # The upstream ticket.sh of the commit recorded in integration/ticket.sh.upstream, unchanged; the release's tests ran on it.
 TICKET_SH = "integration/ticket.sh"
+# The upstream repository also uses PDH as a product. Ship only its distribution.
+PRODUCT_ONLY_DIRS = ("pdh/", "tickets/", ".claude/", ".agents/", ".codex/")
+PRODUCT_ONLY_FILES = {INSTALL_LOCK, ".ticket-config.yaml", "ticket.sh", "current_ticket", "scripts/test-all.sh"}
 KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]|$)")
 CONFIG_KEYS = (
     "default_content", "note_content", "ticket_files", "require_checklist_groups",
@@ -334,6 +337,8 @@ def release_files(release):
         mode, kind, oid = meta.split()
         name = os.fsdecode(raw_name)
         project_path(name)
+        if name in PRODUCT_ONLY_FILES or name.startswith(PRODUCT_ONLY_DIRS):
+            continue
         if kind != b"blob" or mode not in (b"100644", b"100755", b"120000"):
             raise ValueError(f"{name}: PDH releases must use ordinary tracked files or links")
         entries[name] = (mode, oid)

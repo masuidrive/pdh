@@ -953,6 +953,22 @@ worktree_copy_files:
         self.assertNotIn("legacy-pre-close", result.stdout)
 
     def test_installs_the_committed_git_snapshot_with_modes_and_links(self):
+        excluded_dirs = ("pdh/", "tickets/", ".claude/", ".agents/", ".codex/")
+        excluded_files = {".pdh-install.lock", ".ticket-config.yaml", "ticket.sh",
+                          "current_ticket", "scripts/test-all.sh"}
+        for name in sorted(excluded_files - {"current_ticket"}):
+            self.write(self.release / name, f"source project file: {name}\n")
+        (self.release / "current_ticket").symlink_to("current-ticket")
+        for directory in excluded_dirs:
+            self.write(self.release / directory / "product-only", "source project data\n")
+        for directory in (".claude", ".agents", ".codex"):
+            (self.release / directory / "product-link").symlink_to("product-only")
+
+        # These paths resemble the exclusions, but are part of the distribution.
+        for name in ("pdh-header.png", "claude/example.md", "codex/example.toml",
+                     "CLAUDE.md", "AGENTS.md", "product-brief.md"):
+            self.write(self.release / name, f"distributed file: {name}\n")
+        self.write(self.release / "tools/test-all.sh", "#!/bin/sh\nexit 0\n", 0o755)
         self.write(self.release / "tools/pdh-extra", "#!/bin/sh\nexit 0\n", 0o755)
         (self.release / "tools/pdh-link").symlink_to("pdh-extra")
         self.write(self.release / ".github/pdh-example.md", "downstream must get tracked files\n")
@@ -960,11 +976,13 @@ worktree_copy_files:
         self.write(self.release / "tools/pdh-extra", "local source edit\n")
         self.write(self.release / "tools/untracked", "untracked source data\n")
         self.install()
-        paths = self.run_git(self.release, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+        tracked = self.run_git(self.release, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+        paths = [name for name in tracked
+                 if name not in excluded_files and not name.startswith(excluded_dirs)]
         snapshot = self.project / "pdh"
-        observed = sorted(path.relative_to(snapshot).as_posix()
-                          for path in snapshot.rglob("*") if path.is_file() or path.is_symlink())
-        self.assertEqual(observed, sorted(paths))
+        observed = [path.relative_to(snapshot).as_posix()
+                    for path in snapshot.rglob("*") if path.is_file() or path.is_symlink()]
+        self.assertCountEqual(observed, paths)
         for name in paths:
             path = snapshot / name
             mode = self.run_git(self.release, "ls-tree", "HEAD", "--", name).split()[0]
@@ -978,7 +996,23 @@ worktree_copy_files:
         self.assertEqual(state["release"], self.run_git(self.release, "rev-parse", "HEAD").strip())
         self.assertFalse((snapshot / ".git").exists())
         self.assertFalse((snapshot / "install.lock").exists())
+        self.assertEqual(self.run_git(self.project, "diff", "HEAD", "--",
+                                      "tickets/", "product-brief.md", "scripts/test-all.sh"), "")
+        self.commit(self.project, "install the release")
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_constraint_a_product_file_outside_the_fixed_list_is_shipped(self):
+        """制約: docs/known-limits.md の「インストーラーが製品の `pdh/` に置かないのは」の行。"""
+        config = self.release / ".pdh-config.json"
+        self.write(config, '{"workers": {}}\n')
+        self.commit(self.release, "track the source project's worker configuration")
+
+        self.install()
+
+        installed = self.project / "pdh" / config.name
+        self.assertTrue(installed.is_file(), "the tracked .pdh-config.json should be shipped under pdh/")
+        self.assertEqual(installed.read_bytes(), config.read_bytes())
+        self.assertFalse((self.project / config.name).exists())
 
     def test_previous_shared_installation_removes_only_proven_old_distribution_paths(self):
         self.install_former(real_agents=True)
