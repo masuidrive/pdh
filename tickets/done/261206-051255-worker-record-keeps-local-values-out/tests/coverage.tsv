@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	worker start で起こした実装の worker（codex）の記録の欄の全体に watched・session が無く、request が repo の中の相対パス	auto	test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected
+C1	next で起こした実装の worker と差分の読み手の記録に watched・session が無く、repo の外の依頼ファイルでも、どの値にも絶対パスが無い	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C1	元の checkout から next と worker start を worktree に回したとき、request に元の checkout の絶対パスが入らない	auto	test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree
+C1	直す前の版と候補版で同じ手順（PM が Claude と Codex、読み手と実装の worker、repo の中と外の依頼）を回し、欄の差が watched・session だけで、候補版の値に絶対パスが無い	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C1	scripts/README.md の記録の説明を候補版のコードと照らす	manual	readme-record-fields
+C2	CODEX_HOME の config.toml を読み手が書き換えると wait が note を出し、Codex が足す project の信頼だけなら出さない	auto	test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told
+C2	CLAUDE_CONFIG_DIR・CODEX_HOME の無い製品で、読み手がホームの .claude/settings.json を書き換えると wait が note を出す（直す前の版と候補版）	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C2	2回目の再開（implement-2・diff-fix の review-2）と3回目の再開（implement-3・2回目の diff-fix の review-3）に、再開した回の CLI が別の id を出しても、最初の worker の id が渡る	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C2	前の worker の出力のディレクトリを消すと、実装の worker と diff-fix の読み手は前の会話を続けずに新しい会話で始め、読み手に Brief と AC が渡る	auto	test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations

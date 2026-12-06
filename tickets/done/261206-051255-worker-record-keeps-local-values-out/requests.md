@@ -48,3 +48,48 @@
 ## Q1 closed | human | 2026-12-06T07:34:42Z@50cc23af16fb38ce0c8aefeaa0eeb6da49902859 | PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id が入る件）: 完了条件（AC）と、閉じたあとにすることに合意してください。
     依頼者の返事「おすすめですすめて」（会話の Q149 に 1 を選んだ）。この AC と、閉じたあとにすることで合意した。公開済みの閉じたチケット2つは扱わない。
 
+## Q2 open | human | 2026-12-06T08:25:12Z#approval | PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id を書かない）: 対象の版 f2b57e9 で閉じることを承認してください。
+    PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id を書かない）: 対象の版 f2b57e9 で閉じることを承認してください。
+    
+    **このチケットで達成したこと**　対象は、PDH を入れた製品（インストーラーがチケットの `tmp/` を Git に無視させる）で、チケットの記録を commit して共有する人です。どれも候補版で試験を回して確かめました。worker は偽の claude・codex で、ユーザー名を含む偽のホームを HOME に渡し、`CLAUDE_CONFIG_DIR`・`CODEX_HOME` を外した使い捨ての製品で起こしました。
+    
+    - worker を起こして `wait` で受け取ったあとの `workers.json` に、`watched`（設定ファイルの絶対パスと SHA-256）と `session`（会話の id）が入らなくなりました。ほかの欄は直す前の版と同じです。依頼ファイルが repo の外や元の checkout にあるときの `request` は、絶対パスではなくファイル名になります（checkout の中なら今までどおり相対パス）。
+      - 確かめたこと: 直す前の版（c179762）と候補版を同じ製品に入れて同じ手順を回すチケットの試験で、4 人（PM が Claude のときと Codex のとき、読み手と実装の worker）とも、欄の差が `watched`・`session` だけで、候補版の値に絶対パスが無いことを照らしました。`next` で起こした worker と、元の checkout から worktree へ回した場合は、通常の試験（tests/gate）で照らしました。同じ試験を直す前の版で回すと、この点で 14 か所落ちます。
+    - 読み手が利用者の設定を書き換えたときの `wait` の note と、修正の差分の読み手（diff-fix）と2回目からの実装の worker が前の会話を続けることは、今までどおり働きます。設定の SHA-256 は出力のディレクトリの `watched.json` に、再開した worker が使った最初の会話の id は `session.txt` に置きます（どちらも Git が無視するチケットの `tmp/` の中）。3回目の再開にも最初の id が渡ります。
+      - 確かめたこと: 通常の試験で、2回目の CLI に別の id を出させても3回目に最初の id が渡ること、`CODEX_HOME` の `config.toml` とホームの `.claude/settings.json` を書き換えると note が出ることを照らしました。この部分は直す前の版でも同じ結果です。
+    - `scripts/README.md` の記録の説明を、この変更のとおりに直しました（コードと照らした）。
+    - 全体試験: 対象の版の製品（56e9dae と同じ）で `pdh.py test` が1回通りました（tests/gate 145 件、tests 93 件、github-bot と配布するスクリプトの検査。落ちたものは0件で、最後に `test-all: all checks passed`）。`pdh.py ready` も f2b57e9 で通りました。
+    
+    **利用者が確かめる方法**　チケットの worktree で `bash pdh/scripts/test-ticket-local.sh` を実行します。直す前の版と候補版を比べる試験が動き、`AC1 review-1: fields and paths` など4行と `AC2: Claude settings change reported on both revisions` が出れば成功です。AC ごとの観察は `tickets/261206-051255-worker-record-keeps-local-values-out/evidence.md` にあります。
+    
+    **背景と理由**　合意した AC（記録の Q1、会話の Q149=1）で実装し、差分の読み手、反例の読み手、全体試験、記録の照合まで進みました。記録にあるもの: `diff-review` の行（判定 accepted）、`counterexample` の行（判定 accepted）、AC の証拠 2 行、suite-pass、DONE で受け取った worker: implement-1（implement、codex）、review-1（diff-full、claude）、review-2（counterexample、claude）、閉じた依頼 Q1。閉じる（`./ticket.sh close`。手元の main へ squash merge し、push はしない）には、対象の版への明示の承認が要ります。作業はブランチ `features/261206-051255-worker-record-keeps-local-values-out`（worktree）にあり、手元だけです。
+    
+    読み手の指摘のうち、直さずに受け入れたもの（evidence.md に影響・回避・再判断の条件を書いた）:
+    
+    - 反例: チケットの `tmp/workers/` が消えたあと（`tmp/` を消した、worktree を作り直した、別の clone で続けた）は、合意どおり新しい会話で始めます。このとき新しい diff-fix の読み手には前の読み手の指摘が渡らず、前の指摘が直ったかを確かめる読み手がいません。`next` もそのことを出しません。会話を再開できないとき（再合意で AC が変わった、engine を変えた）は直す前の版でも同じなので、受け入れた制約として docs/known-limits.md に1行足し、起票の候補にしました。
+    - 差分: (1) 読み手が走っている途中に PDH を入れ替えると、その読み手には `watched.json` が無いので、設定の書き換えを知らせません。(2) 出力のディレクトリに書けないときは、エラーの文ではなく traceback で止まります（すぐ前の `prompt.md` の書き込みも同じ）。
+    
+    確かめていないこと:
+    
+    - 実物の claude・codex で、候補版が会話を再開すること（試験は偽の CLI）。この repo の閉じたチケットに残る実物の出力では、再開した回の claude・codex も最初の会話の id を出していました（直す前の版での観察）。
+    - このチケット自身の `workers.json` は、repo に入っている直す前の `pdh/` が書いたので、受け取るたびに PM が `watched` と `session` を消してから commit しました。
+    
+    起票の候補（今回は直さない。どれも直す前の版からある）:
+    
+    - 会話を再開できないときの新しい diff-fix の読み手に前の指摘が渡らず、`next` も再開しなかったことを出さない。
+    - チケットの `tmp/` を Git が無視しない製品で、linked worktree の `workers.json` の `dir`・`tree` が絶対パスになる。
+    - `scripts/README.md` の「再開するのは…」の条件に、読み手の `tree` があることと、再合意で AC が変わっていないことが書かれていない。
+    
+    閉じたあとにすること（合意済み）: 手元の main の squash commit を配布元にして、この repo の `pdh/` を入れ替え、手元の main に commit します（push はしない）。入れ替えるまでは、この repo で pdh を使うたびに、直す前の `pdh/` が `workers.json` にパスと会話の id を書きます。
+    
+    対象の版: f2b57e9e268fa7ac26ecec6f22b3c1bd2180e1b8
+    
+    1. (推奨) **対象の版 f2b57e9 で閉じることを承認する**。`./ticket.sh close` で閉じ、続けて閉じたあとにすること（この repo の `pdh/` の入れ替え）に進みます。合意した2つの AC を、直す前の版との違いまで試験で確かめた版です。これから PDH を入れる製品のすべてで、作業した人のホームのパスと会話の id が共有の記録に入らなくなり、Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」を、記録を消さずに防げるので推します。
+    
+    2. **差し戻す**。直してほしい所か、確かめてほしいことを書いてください。対応するステップに戻ります。
+    
+    **返し方**　`Q2=1` か、`Q2=2` と理由で答えてください。1 なら、返事と対象の版を `progress.md` の `approval` の行に残して閉じます。
+
+## Q2 closed | human | 2026-12-06T10:14:44Z@f79114ca65745409c0181248026a1ff9fcba6cd3 | PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id を書かない）: 対象の版 f2b57e9 で閉じることを承認してください。
+    Q2（会話の Q150）=1: 「おすすめ」。版 f2b57e9 でチケットを閉じる。チケットの tmp/workers/ が消えると、修正の差分の読み手が新しい会話で始まり、前の読み手の指摘が渡らないという制約（docs/known-limits.md の1行）も受け入れる。続けて依頼者が bot の環境ではファイルが引き継がれないことを尋ね、それを踏まえて閉じるかを聞いた会話の Q151 に「1」と答えた（版 f2b57e9 で閉じる。run をまたいだ diff-fix に前の指摘が渡らない件は、問題だけを書いて公開の repo に issue を立て、直す順番はあとで依頼者が決める）。./ticket.sh close で手元の main に入れ（push しない）、そのあと閉じたあとにすること（この repo の pdh/ の入れ替え）を行う。
+

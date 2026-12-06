@@ -1,0 +1,217 @@
+{
+  "rows": [
+    {
+      "test": "readme-record-fields",
+      "mode": "manual",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "217eac3 の scripts/README.md の記録の説明（221 行）を読み、候補版の scripts/pdh_worker.py と照らした。欄の一覧に watched と session が無く、依頼ファイルのパスは checkout の中なら相対パス、外ならファイル名と書いてあり、display(…, filename_only_outside=True)（start と pdh_next.py の --request）と同じ。設定のパスと SHA-256 は出力のディレクトリの watched.json に置き wait が読む、と書いてあり、launch（429〜430 行）が読み手のときに書き、retire_tree（225 行）が読む。会話の id は前の worker の出力（stdout.txt の session_id、stderr.txt の session id:）から読み、再開した worker は最初の id を session.txt に残す、と書いてあり、launch（424 行）と session_of（526 行）と同じ。git grep で scripts/・docs/・INSTALL.md・USAGE.md を探し、watched と session を workers.json の欄として書いた所はほかに無かった",
+      "mapping": [
+        [
+          "C1",
+          "scripts/README.md の記録の説明を候補版のコードと照らす",
+          "manual",
+          "readme-record-fields"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "runner": [
+        "bash",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_codex_worker_is_started_detached_and_its_result_is_collected",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_each_fix_goes_on_with_the_conversation_before_it\" />",
+      "mapping": [
+        [
+          "C1",
+          "next で起こした実装の worker と差分の読み手の記録に watched・session が無く、repo の外の依頼ファイルでも、どの値にも絶対パスが無い",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ],
+        [
+          "C2",
+          "2回目の再開（implement-2・diff-fix の review-2）と3回目の再開（implement-3・2回目の diff-fix の review-3）に、再開した回の CLI が別の id を出しても、最初の worker の id が渡る",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations",
+      "runner": [
+        "bash",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_codex_worker_is_started_detached_and_its_result_is_collected",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_missing_worker_output_starts_new_conversations\" />",
+      "mapping": [
+        [
+          "C2",
+          "前の worker の出力のディレクトリを消すと、実装の worker と diff-fix の読み手は前の会話を続けずに新しい会話で始め、読み手に Brief と AC が渡る",
+          "auto",
+          "test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree",
+      "runner": [
+        "bash",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_codex_worker_is_started_detached_and_its_result_is_collected",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_from_the_original_checkout_runs_in_the_worktree\" />",
+      "mapping": [
+        [
+          "C1",
+          "元の checkout から next と worker start を worktree に回したとき、request に元の checkout の絶対パスが入らない",
+          "auto",
+          "test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected",
+      "runner": [
+        "bash",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_codex_worker_is_started_detached_and_its_result_is_collected",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_codex_worker_is_started_detached_and_its_result_is_collected\" />",
+      "mapping": [
+        [
+          "C1",
+          "worker start で起こした実装の worker（codex）の記録の欄の全体に watched・session が無く、request が repo の中の相対パス",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "runner": [
+        "bash",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_codex_worker_is_started_detached_and_its_result_is_collected",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/gate-junit.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told\" />",
+      "mapping": [
+        [
+          "C2",
+          "CODEX_HOME の config.toml を読み手が書き換えると wait が note を出し、Codex が足す project の信頼だけなら出さない",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_ticket_local_sh",
+      "mode": "auto",
+      "sha": "217eac30810c2d171c52564e15b7d03d50bd7464",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_ticket_local_sh",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py",
+        "{junit}",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/test_ticket_local.py",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/test-ticket-local.sh",
+        "tickets/261206-051255-worker-record-keeps-local-values-out/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_ticket_local_sh\" />",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版と候補版で同じ手順（PM が Claude と Codex、読み手と実装の worker、repo の中と外の依頼）を回し、欄の差が watched・session だけで、候補版の値に絶対パスが無い",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C2",
+          "CLAUDE_CONFIG_DIR・CODEX_HOME の無い製品で、読み手がホームの .claude/settings.json を書き換えると wait が note を出す（直す前の版と候補版）",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ]
+      ]
+    }
+  ]
+}

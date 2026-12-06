@@ -38,7 +38,8 @@ case "${FAKE_MODE:-ok}" in
     printf '\n[projects."/elsewhere"]\ntrust_level = "trusted"\n' >> "$FAKE_WATCHED"
     printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"読んだ"}' ;;
   ok)
-    printf '%s\n' '{"type":"system","subtype":"init","session_id":"22222222-2222-2222-2222-222222222222"}' \
+    printf '{"type":"system","subtype":"init","session_id":"%s"}\n' "${FAKE_SESSION:-22222222-2222-2222-2222-222222222222}"
+    printf '%s\n' \
       '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}' \
       '{"type":"assistant","message":{"content":[{"type":"text","text":"読んだ結果を書く"}]}}' \
       '{"type":"result","subtype":"success","is_error":false,"result":"claude の結果"}' ;;
@@ -59,7 +60,7 @@ git rev-parse HEAD > "$FAKE_DIR/codex.head" 2>/dev/null
 cat > "$FAKE_DIR/codex.stdin.$n"
 out=""; previous=""
 for arg in "$@"; do [ "$previous" = -o ] && out="$arg"; previous="$arg"; done
-printf '%s\n' "session id: 11111111-1111-1111-1111-111111111111" codex "調べている途中の行" >&2
+printf '%s\n' "session id: ${FAKE_SESSION:-11111111-1111-1111-1111-111111111111}" codex "調べている途中の行" >&2
 case "${FAKE_MODE:-ok}" in
   ok) printf '%s\n' "${FAKE_RESULT:-codex の結果}" > "$out" ;;
   empty) ;;
@@ -255,9 +256,7 @@ class WorkerTest(unittest.TestCase):
             "name": "implement-1", "role": "implement", "engine": "codex", "model": None, "effort": "medium",
             "pm_engine": "claude", "commit": self.head, "request": "request.md",
             "request_sha256": hashlib.sha256(REQUEST.encode()).hexdigest(), "exit_code": 0, "state": "DONE",
-            "dir": ".git/pdh-workers/implement-1", "pdh_release": None,
-            # The id of the conversation Codex printed: the next worker of a ticket goes on with it.
-            "session": SESSION})
+            "dir": ".git/pdh-workers/implement-1", "pdh_release": None})
         self.assertRegex(self.record(name)["started_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertRegex(self.record(name)["ended_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(self.git("status", "--porcelain"), "")
