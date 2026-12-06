@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "645725868188986ec213884c3875910cc0c99be4",
+      "request": "next:ac-read",
+      "request_sha256": "c4ef3e468e2ef223b04bde09122a59a61eee278e4047a87672762cefd6377746",
+      "started_at": "2026-12-06T03:14:14Z",
+      "ended_at": "2026-12-06T03:16:43Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261206-030741-release-skips-repo-product-files/tmp/workers/ac-read-1",
+      "pdh_release": "27d3efca79e135b628e72aff384d0756407af61d",
+      "tree": "tickets/261206-030741-release-skips-repo-product-files/tmp/workers/ac-read-1/tree",
+      "watched": {
+        "/Users/masuidrive/.claude/settings.json": "9c06920cda0bef2bd95ba99e61aa9c3a1be25548db2fdf7870281a50c0f5d2f0",
+        "/Users/masuidrive/.codex/config.toml": "11a2570e041eefe3d4040af76837993c1a0bcbc3ad05b1407ae6a5d4882e29aa"
+      },
+      "kind": "ac-read",
+      "ticket": "tickets/261206-030741-release-skips-repo-product-files",
+      "base": null,
+      "source": "next",
+      "session": "cc3ca737-bafe-4150-ab41-396d9d111ff2"
+    }
+  ]
+}
