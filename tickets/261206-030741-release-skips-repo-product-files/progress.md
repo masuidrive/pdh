@@ -10,3 +10,4 @@
 - request | Q1 | open | human | PDH #126（pdh の repo の commit から入れると、製品に pdh/pdh/ ができる件）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 
 中断（12/06、AC の合意を待つ）: 基点は commit 64eb69f5ec6afb71c8290085a05bbae2f660d0d0（Brief・scope・ac-check・ac-read を含む）。最後にしたのは、AC と閉じたあとにすることへの合意を聞く依頼 Q1 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q144。再開の一手: 返事を `pdh.py request close Q1` で残し、Q144=1 なら `- first-agreement | 64eb69f5ec6afb71c8290085a05bbae2f660d0d0 | Q1（会話の Q144）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261206-030741-release-skips-repo-product-files`。直す所があれば、scope.md（と ticket.md の「閉じたあとにすること」）と、変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。
+- request | Q1 | closed | Q1（会話の Q144）=1: 「144=1」。この AC と、閉じたあとにすることで合意する。実装を始める。
