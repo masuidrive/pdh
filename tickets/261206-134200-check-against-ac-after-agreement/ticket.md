@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "合意のあとは AC に照らすだけにする: 差分と反例の読み手を AC に絞り、ステップの順番を変え、各ステップに Brief と AC を渡す（GitHub #120。#129 も一緒に閉じる）"
 created_at: "2026-12-06T13:42:00Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-06T14:14:41Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
