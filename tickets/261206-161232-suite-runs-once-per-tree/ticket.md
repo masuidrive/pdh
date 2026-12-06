@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "全体試験のコマンドを製品ごとに scripts/test-all.sh の1つにし、その結果を記録して使い回す。next は全体試験を worker として切り離して起こし、pdh.py test を消す（GitHub #113。#109 も一緒に閉じる）"
 created_at: "2026-12-06T16:12:32Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-06T16:32:36Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
