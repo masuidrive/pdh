@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	書き換えていない生成器で作った AGENTS.md に手で1行足した製品（rules あり・なし）、CLAUDE.md を直して作り直していない製品、AGENTS.md にだけ1行がある製品に入れ、note が0件、AGENTS.md と CLAUDE.md が前のバイト列に1行（無いものだけ）を足したものと一致し、commit したあとの --check が最新だけ	auto	tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions
+C1	生成器の出力と一致する製品（CLAUDE.local.md が別名のファイルへのリンク）は AC1 に入らず、今までどおり作り直されて生成器の --check が通る	auto	tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_local_instruction_link
+C1	生成器の出力と一致する製品（rules あり）は今までどおり作り直されて生成器の --check が通る	auto	tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules
+C1	基点と候補の配布元の install.py で、手で1行足した製品（rules あり・なし）に入れて note と2つのファイルと二度目の --check を比べる	manual	ticket-local-reproduce
+C2	生成器にコメントを足した製品、製品の外を取り込む製品、生成器の出力を変えた製品で note が1行だけ出て、作り直すと AGENTS.md にしか無い行が消えることと git diff AGENTS.md のことを書いている	auto	tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions
+C2	生成器にコメントを足した製品で note のとおり作り直し、手で足した行が消えて git diff AGENTS.md に - の行で出ることを note の文と比べる	manual	ticket-local-reproduce
+C3	INSTALL.md の節を migration.py と観察した動きと1文ずつ照らす	manual	install-md-section

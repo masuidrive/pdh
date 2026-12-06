@@ -129,6 +129,8 @@ def instruction_link_error(entry, destination, reason):
 
 def expanded(target, source, changed, stack=()):
     """Follow the same Markdown imports as the supported project generator."""
+    if source.name == "CLAUDE.local.md":
+        return ""
     source = source.resolve()
     if source.name == "CLAUDE.local.md":
         return ""
@@ -150,14 +152,16 @@ def expanded(target, source, changed, stack=()):
     return "".join(lines)
 
 
+def is_stage_generator(target):
+    script = target / "scripts/gen-agents-md.sh"
+    # Digest of the generator from the archived stage distribution.
+    return (not script.is_symlink() and script.is_file() and hashlib.sha256(script.read_bytes()).hexdigest()
+            == "d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e")
+
+
 def regenerate_stage_agents(target, claude, old_agents, new_claude, *, removing_entry):
-    if removing_entry:
-        script = target / "scripts/gen-agents-md.sh"
-        # Digest of the generator from the archived stage distribution.
-        if script.is_symlink() or not script.is_file() or hashlib.sha256(script.read_bytes()).hexdigest() != (
-            "d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e"
-        ):
-            raise ValueError("custom AGENTS generator: update its input and run it before installation")
+    if removing_entry and not is_stage_generator(target):
+        raise ValueError("custom AGENTS generator: update its input and run it before installation")
     header, separator, _ = old_agents.partition("\n\n")
     rules = sorted((target / ".claude/rules").glob("*.md"))
 
@@ -166,6 +170,10 @@ def regenerate_stage_agents(target, claude, old_agents, new_claude, *, removing_
                 + "".join("\n" + expanded(target, rule, changes) for rule in rules))
 
     if render({}) != old_agents:
+        if not removing_entry and is_stage_generator(target):
+            # The known generator's output already differed before installation.
+            # Keep the existing text and let the caller append the instruction if needed.
+            return old_agents
         raise ValueError("AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first")
     return render({claude: new_claude})
 
@@ -228,9 +236,10 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
                 if removing_entry:
                     raise
                 notes.append("AGENTS.md: PDH could not reproduce the project's generator output and appended "
-                             "the instruction to both CLAUDE.md and AGENTS.md where it was missing, so if the "
-                             "project checks AGENTS.md against its inputs, run bash scripts/gen-agents-md.sh "
-                             "and commit the result.")
+                             "the instruction to both CLAUDE.md and AGENTS.md where it was missing. "
+                             "Regenerating with bash scripts/gen-agents-md.sh will remove lines that exist "
+                             "only in AGENTS.md, including manual additions. Review the removed lines with "
+                             "git diff AGENTS.md before committing.")
     for path, text in original.items():
         new = with_read_brief(changed.get(path, text))
         if new != text:

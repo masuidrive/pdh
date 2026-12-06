@@ -115,7 +115,11 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 - `pdh-flow.md` を書き換えていた場合、`retain	pdh-flow.md` を1度表示する。ファイルと取り込みの行は製品のものとして残り、以後のインストーラーは触らない。
 - 印の中の文を書き換えていた場合、更新のたびに `note	AGENTS.md: …` を表示する。PDH はこの部分を読まない。要らなければ印ごと消す。
 
-stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。旧い取り込みの行がすでに無い場合は、現在の `CLAUDE.md` と `.claude/rules/*.md` を stage 版の手順で展開した結果を、`AGENTS.md` の最初の空行より後の本文と比べる。本文がバイト単位で一致すれば、製品の見出しを残し、案内を足した `CLAUDE.md` から `AGENTS.md` を作り直す。一致しなければ、各ファイルの末尾に案内を足し、製品が `AGENTS.md` と生成元を照らしている場合は `bash scripts/gen-agents-md.sh` で作り直して commit するように知らせる。
+stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。旧い取り込みの行がすでに無い場合は、現在の `CLAUDE.md` と `.claude/rules/*.md` を stage 版の手順で展開した結果を、`AGENTS.md` の最初の空行より後の本文と比べる。本文がバイト単位で一致すれば、製品の見出しを残し、案内を足した `CLAUDE.md` から `AGENTS.md` を作り直す。
+
+旧い取り込みの行（`@PDH-AGENTS.md` など）が無く、stage 版の生成器が未改変で、製品内のファイルだけで展開した結果が `AGENTS.md` の本文と違う場合は、案内が無いファイルの末尾に1行だけ足す。`AGENTS.md:` の note は出さない。
+
+旧い取り込みの行がすでに無い製品で、生成器を書き換えていて本文が一致しない場合や、製品の外にあるファイルを取り込む場合は、同じように案内を追記し、`AGENTS.md:` の note を1行出す。`bash scripts/gen-agents-md.sh` で作り直すと、手で書き足した行など、`AGENTS.md` にしか無い行が消える。コミットの前に `git diff AGENTS.md` で消える行を確かめる。
 
 ## start の直後に表示する状態
 

@@ -1,0 +1,119 @@
+{
+  "rows": [
+    {
+      "test": "install-md-section",
+      "mode": "manual",
+      "sha": "de87686f0caf1c62e5e820092a9e6c4c25cf8c6a",
+      "observation": "INSTALL.md の「CLAUDE.md と AGENTS.md」の節（de87686。2709960 から INSTALL.md と migration.py は変わっていない）を migration.py の regenerate_stage_agents・plan_migration と、試験で観察した動きと1文ずつ照らした。120 行: 旧い取り込みの行（@PDH-AGENTS.md など）が無く、生成器が未改変で、製品内のファイルだけで展開した結果が本文と違う場合は、案内が無いファイルの末尾に1行だけ足し、AGENTS.md: の note は出さない（AC1 と、removing_entry が偽で is_stage_generator が真のときに old_agents を返すコードと一致）。122 行: 旧い取り込みの行が無い製品で、生成器を書き換えて本文が一致しない場合や製品の外を取り込む場合は、案内を追記して AGENTS.md: の note を1行出し、作り直すと手で書き足した行など AGENTS.md にしか無い行が消えること、commit の前に git diff AGENTS.md で消える行を確かめることを書いている（AC2 と note の文と一致）。118 行の、本文が一致すれば作り直す説明は変わらず、コードと一致",
+      "mapping": [
+        [
+          "C3",
+          "INSTALL.md の節を migration.py と観察した動きと1文ずつ照らす",
+          "manual",
+          "install-md-section"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions",
+      "mode": "auto",
+      "sha": "de87686f0caf1c62e5e820092a9e6c4c25cf8c6a",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_keeps_custom_or_out_of_sync_generated_instructions\" />",
+      "mapping": [
+        [
+          "C1",
+          "書き換えていない生成器で作った AGENTS.md に手で1行足した製品（rules あり・なし）、CLAUDE.md を直して作り直していない製品、AGENTS.md にだけ1行がある製品に入れ、note が0件、AGENTS.md と CLAUDE.md が前のバイト列に1行（無いものだけ）を足したものと一致し、commit したあとの --check が最新だけ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions"
+        ],
+        [
+          "C2",
+          "生成器にコメントを足した製品、製品の外を取り込む製品、生成器の出力を変えた製品で note が1行だけ出て、作り直すと AGENTS.md にしか無い行が消えることと git diff AGENTS.md のことを書いている",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_local_instruction_link",
+      "mode": "auto",
+      "sha": "de87686f0caf1c62e5e820092a9e6c4c25cf8c6a",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_local_instruction_link",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_preserves_the_stage_generator_check_with_a_local_instruction_link\" />",
+      "mapping": [
+        [
+          "C1",
+          "生成器の出力と一致する製品（CLAUDE.local.md が別名のファイルへのリンク）は AC1 に入らず、今までどおり作り直されて生成器の --check が通る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_local_instruction_link"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules",
+      "mode": "auto",
+      "sha": "de87686f0caf1c62e5e820092a9e6c4c25cf8c6a",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_preserves_the_stage_generator_check_with_product_rules\" />",
+      "mapping": [
+        [
+          "C1",
+          "生成器の出力と一致する製品（rules あり）は今までどおり作り直されて生成器の --check が通る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local-reproduce",
+      "mode": "manual",
+      "sha": "de87686f0caf1c62e5e820092a9e6c4c25cf8c6a",
+      "observation": "チケットの tests/test-ticket-local.sh（pdh/scripts/test-ticket-local.sh から）を de87686 で回し、5行とも ok、終了コード 0。使い捨ての製品（stage 版の生成器 5bd6cf9 の写しで作った AGENTS.md に手で1行足して commit）に、配布元の clone の install.py で入れた。基点 1484b33: 終了コード 3 で、AGENTS.md: の note が出て（最後の行が実際の note の文であることも試験が確かめた）、note のとおり作り直すと手で足した行が消えた。候補 de87686: rules あり・なしとも note は出ず、AGENTS.md と CLAUDE.md は前のバイト列に1行と改行を足したものとバイト単位で一致し、commit したあとの install.py --check は PDH already up to date だけ。生成器にコメントを1行足した製品: note が1行出て、作り直すと AGENTS.md にしか無い行が消えることと commit の前に git diff AGENTS.md で確かめることを書いており、そのとおり作り直すと手で足した行が消え、git diff AGENTS.md にその行が - の行で出た",
+      "mapping": [
+        [
+          "C1",
+          "基点と候補の配布元の install.py で、手で1行足した製品（rules あり・なし）に入れて note と2つのファイルと二度目の --check を比べる",
+          "manual",
+          "ticket-local-reproduce"
+        ],
+        [
+          "C2",
+          "生成器にコメントを足した製品で note のとおり作り直し、手で足した行が消えて git diff AGENTS.md に - の行で出ることを note の文と比べる",
+          "manual",
+          "ticket-local-reproduce"
+        ]
+      ]
+    }
+  ]
+}

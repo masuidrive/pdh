@@ -1,0 +1,27 @@
+## 利用場面の試験計画
+
+- [x] 生成器を書き換えていない製品で手で書き足した AGENTS.md（AC1、`.claude/rules/db.md` あり）。利用者は製品の repo の既定のブランチで、stage 版の `scripts/gen-agents-md.sh`（5bd6cf9 の写しで sha256 が `d12a3147…`）で作った `AGENTS.md` の末尾に手で1行足して commit し、未 commit の変更が無い状態から、候補版の配布元を使って `python3 <配布元>/install.py --target <製品>` を実行する。導入の前の `AGENTS.md` と `CLAUDE.md` のバイト列を比べる相手にし、導入のあとの `AGENTS.md` が「前のバイト列 + 1行 + 改行」、`CLAUDE.md` が「前のバイト列 + 1行 + 改行」とバイト単位で一致し、標準出力に `note	AGENTS.md:` の行が無く、commit したあとの `install.py --check` の出力が「PDH already up to date」の1行だけであることを確かめる。`AGENTS.md:` の note が出る、手で足した行が消えるか動く、1行が2回入るか途中に入る、二度目の `--check` が何かを書き換えようとする、のどれかが見えれば失敗。既存の試験 `tests/test_install_minimal.py` の `test_install_keeps_custom_or_out_of_sync_generated_instructions` の manual edit の場面は今は note を1行求めているので、AC1 のとおりに書き直す
+  basis: 2709960 と de87686 で `test_install_keeps_custom_or_out_of_sync_generated_instructions` の manual edit の場面（AC1 のとおりに書き直した）が collect で通った。チケット試験でも、配布元の clone の install.py で同じ比べ（2つのファイルのバイト列、note なし、二度目の `--check` が最新だけ）が通り、基点 1484b33 では note が出た。5bd6cf9 の写しの sha256 が `d12a3147…` と同じことも測った
+- [x] 同じ場面を `.claude/rules/*.md` が無い製品でも試す（AC1 の「あってもなくても」）。比べる相手と失敗の見え方は上の行と同じ
+  basis: manual edit without rules の場面とチケット試験の `--no-rules` で、上と同じ比べが通った
+- [x] `CLAUDE.md` を直したあと生成器で作り直していない製品（`AGENTS.md` は手で直していない）でも、上と同じに note が出ず、1行が末尾に足されるだけになることを確かめる（AC1 の「本文が展開と違う製品」に入る、手で書き足したのとは別の作り方）。`AGENTS.md` が作り直されて `CLAUDE.md` の新しい行が入る、または note が出れば失敗
+  basis: stale after editing CLAUDE.md の場面で、note が0件、AGENTS.md は前のバイト列に1行を足しただけ（作り直されず、CLAUDE.md の新しい行は入らない）
+- [x] `AGENTS.md` にだけ手で1行（Brief を読む1行そのもの）を書き足し、`CLAUDE.md` にはその1行が無い製品で、`CLAUDE.md` の末尾にだけ1行が足され、`AGENTS.md` は1字も変わらず、note が出ないことを確かめる（AC1 の「1行が無いものの末尾にだけ」）。`AGENTS.md` に1行がもう1つ入る、または note が出れば失敗
+  basis: brief instruction only in AGENTS.md の場面で、note が0件、AGENTS.md は1字も変わらず、CLAUDE.md の末尾にだけ1行が足された
+- [x] AC1 と AC2 の境目: 生成器の末尾にコメントを1行足しただけの製品（sha256 が違い、出力は同じ）で手で1行書き足した場合と、書き換えていない生成器で `CLAUDE.md` が製品の外のファイルを取り込む場合は、`AGENTS.md:` の note が1行だけ出て、1行は両方のファイルの末尾に足され、ほかの行は変わらないことを確かめる。note が出ない、または2行以上出れば失敗（書き換えた生成器と外を取り込む製品は AC1 に入らない）
+  basis: manual edit with a generator comment と import outside the project の場面で、note が1行だけ出て、1行は両方のファイルの末尾に足され、ほかの行は変わらない（collect で通った）
+- [x] AC2 の note の文: 生成器の出力を書き換えた製品（既存の試験の different generated output の場面）と、上のコメントを足した生成器の場面で、note が1行で、`bash scripts/gen-agents-md.sh` で作り直すこと、作り直すと `AGENTS.md` にしか無い行（手で書き足した行など）が消えること、commit の前に `git diff AGENTS.md` で消える行を確かめること、の3つを書いていることを確かめる。比べる相手は、使い捨ての製品で note のとおり作り直したときに実際に起きること（手で足した行が消え、`git diff AGENTS.md` にその行が `-` の行として出る）。note が2行に分かれる、3つのどれかが欠ける、または note の言うことと作り直した結果が食い違えば失敗
+  basis: 3つの場面で note が1行で3つのことを書いていることを試験が照らし、チケット試験で note のとおり作り直すと手で足した行が消えて `git diff AGENTS.md` に `-` で出た（evidence.md の AC2 の行）
+- [x] 前から動いていた場面が変わらないこと: 書き換えていない生成器で本文が展開と一致する製品は今までどおり `AGENTS.md` が作り直されて生成器の `--check` が通る（`test_install_preserves_the_stage_generator_check_with_product_rules` ほか2つ）。`CLAUDE.md` に `@PDH-AGENTS.md` が残る製品で生成器を書き換えていれば導入が止まる（`test_install_keeps_the_stage_generator_check_when_removing_an_old_import`）。`@PDH-AGENTS.md` が残り、書き換えていない生成器で本文が展開と違う製品は、今までどおり「AGENTS.md differs from its inputs」で止まる（GitHub #130 の場面。このチケットでは変えない）。どれかの動きが変われば失敗
+  basis: 2709960 と de87686 で `test_install_preserves_the_stage_generator_check_*` の4つ（rules あり、コメントを足した生成器、見出しを変えた生成器、差し戻しで足した CLAUDE.local.md のリンク）と `test_install_keeps_the_stage_generator_check_when_removing_an_old_import` が collect で通った。`@PDH-AGENTS.md` が残り本文が違う製品で止まる道（#130）は `removing_entry` が真のとき今までどおり ValueError を投げるコードのままで、PM がチケットの tmp/reproduce-old-import.sh（起票のときに作った再現の手順）を 2709960 で回し、今までどおり「PDH installation stopped: AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first」で止まった
+- [x] 旧版で起きた失敗の再現: チケットの基点（初回合意の commit 1484b33）の配布元で、上の1つ目の場面に入れると `AGENTS.md:` の note が出て、note のとおり `bash scripts/gen-agents-md.sh` を実行すると手で足した行が消えること、候補版ではその note が出ないことを、同じ使い捨ての製品の作り方で比べる。基点で note が出なければ、場面の作り方が #127 と違うので試験の作り方を直す
+  basis: チケット試験で、基点 1484b33 の配布元では note が出て作り直すと手で足した行が消え（最後の行に実際の note の文が出た）、候補 2709960 と de87686 では同じ製品に note が出なかった（de87686 では、基点の行の最後が実際の note であることを試験が確かめる）
+- [x] `INSTALL.md` の「`CLAUDE.md` と `AGENTS.md`」の節を、候補版で観察した上の動き（書き換えていない生成器で本文が違えば知らせない。書き換えた生成器などで作り直せないときは知らせ、その知らせに消える行と `git diff AGENTS.md` のことがある）と1文ずつ照らす（AC3）。節に note を出す場面が今までどおり「一致しなければ知らせる」と書かれている、または消える行のことが書かれていなければ失敗
+  basis: INSTALL.md の120行と122行をコードと観察と照らし、一致した（observe の install-md-section、evidence.md の AC3 の行）。差分の読み手 review-1 の指摘で、旧い取り込みの行が無いという条件を書き足した版
+
+## 実装が依存する仮定
+
+- [x] 配られた stage 版の `gen-agents-md.sh` は1つの版だけで、その sha256 は `migration.py` の `d12a3147…` と同じ（`ac-check` で git の履歴を確かめた）。試験の使い捨ての製品に置く 5bd6cf9 の写しの sha256 がこの値と同じことを、試験を書く前に測る
+  basis: `git show 5bd6cf9:claude/templates/gen-agents-md.sh` の sha256 は d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e で、migration.py の値と同じ（PM が実装の前に測った）
+- [x] `migration.py` の `expanded` と stage 版の生成器の `expand` は、製品の中のファイルだけを取り込む `CLAUDE.md` と `.claude/rules/*.md` について同じ本文を作る（`test_install_preserves_the_stage_generator_check_with_product_rules` が、作り直した `AGENTS.md` が生成器の `--check` を通ることで確かめている）。違う本文を作る入力があれば、書き換えていない生成器の製品でも `AGENTS.md` が生成器の出力と同じなのに note を出さずに済ませる判断が誤るので、実装の前にこの試験が今の main で通ることを確かめる
+  basis: 実装の前に、今の main で `test_install_preserves_the_stage_generator_check_with_product_rules` が通ることを確かめた。差分の読み手 review-1 が、`CLAUDE.local.md` が別名のファイルへのリンクのとき `expanded` と生成器の本文が違う例を見つけ、implement-2 が `expanded` を生成器と同じ手順に直して試験を足した。そのほかの違い（非 UTF-8、`project_doc_max_bytes` など）は探していない。どちらも、生成器が失敗するか展開が止まる側に入り、生成器の出力と同じ AGENTS.md を note なしで済ませる誤りにはならない見込み（確かめていない）

@@ -289,6 +289,17 @@ class InstallerTest(unittest.TestCase):
         generator, own = self.prepare_generated_instructions()
         self.assert_install_preserves_generated_instructions(generator, own)
 
+    def test_install_preserves_the_stage_generator_check_with_a_local_instruction_link(self):
+        """CLAUDE.local.md が別名のファイルを指していても、導入後に生成元の検査が通る。"""
+        generator, own = self.prepare_generated_instructions()
+        own += "@CLAUDE.local.md\n"
+        self.write(self.project / "CLAUDE.md", own)
+        self.write(self.project / "notes.md", "ローカルの指示。\n")
+        (self.project / "CLAUDE.local.md").symlink_to("notes.md")
+        subprocess.run(["bash", str(generator)], check=True)
+        subprocess.run(["bash", str(generator), "--check"], check=True)
+        self.assert_install_preserves_generated_instructions(generator, own)
+
     def test_install_preserves_the_stage_generator_check_after_a_comment_edit(self):
         """生成器にコメントを足した製品でも、導入後に生成元の検査が通る。"""
         generator, own = self.prepare_generated_instructions()
@@ -320,36 +331,68 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual((self.project / "CLAUDE.md").read_bytes(), own.encode() + line)
 
     def test_install_keeps_custom_or_out_of_sync_generated_instructions(self):
-        """製品独自の生成器や、生成元と違う案内があっても導入できる。"""
-        generator, own = self.prepare_generated_instructions()
+        """制約: 生成器の出力を再現できないときは、案内を追記して note を出す。"""
+        generator, _ = self.prepare_generated_instructions()
         agents = self.project / "AGENTS.md"
+        claude = self.project / "CLAUDE.md"
         self.commit(self.project, "generate project instructions")
         initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
-        for change in ("different generated output", "manual edit"):
+        line = (READ_BRIEF + "\n").encode()
+        hand_edit = "製品の追記。\n".encode()
+        for change, expect_note in (
+            ("manual edit", False),
+            ("manual edit without rules", False),
+            ("stale after editing CLAUDE.md", False),
+            ("brief instruction only in AGENTS.md", False),
+            ("manual edit with a generator comment", True),
+            ("import outside the project", True),
+            ("different generated output", True),
+        ):
             with self.subTest(change=change):
                 self.run_git(self.project, "reset", "--hard", initial)
-                if change == "different generated output":
+                if change == "manual edit":
+                    agents.write_bytes(agents.read_bytes() + hand_edit)
+                elif change == "manual edit without rules":
+                    (self.project / ".claude/rules/db.md").unlink()
+                    subprocess.run(["bash", str(generator)], check=True)
+                    agents.write_bytes(agents.read_bytes() + hand_edit)
+                elif change == "stale after editing CLAUDE.md":
+                    claude.write_bytes(claude.read_bytes() + hand_edit)
+                elif change == "brief instruction only in AGENTS.md":
+                    agents.write_bytes(agents.read_bytes() + line)
+                elif change == "manual edit with a generator comment":
+                    generator.write_bytes(generator.read_bytes() + b"# project comment\n")
+                    agents.write_bytes(agents.read_bytes() + hand_edit)
+                elif change == "import outside the project":
+                    self.write(self.work / "outside.md", "Shared instruction.\n")
+                    claude.write_bytes(claude.read_bytes() + b"@../outside.md\n")
+                    subprocess.run(["bash", str(generator)], check=True)
+                elif change == "different generated output":
                     script = generator.read_text().replace(
                         '+ expand(root / "CLAUDE.md")',
                         '+ expand(root / "CLAUDE.md") + "製品の生成器が足す本文。\\n"', 1)
                     generator.write_text(script)
                     subprocess.run(["bash", str(generator)], check=True)
-                else:
-                    agents.write_bytes(agents.read_bytes() + "製品の追記。\n".encode())
-                before = agents.read_bytes()
+                before_agents = agents.read_bytes()
+                before_claude = claude.read_bytes()
                 self.commit(self.project, change)
 
                 result = self.install()
 
-                line = (READ_BRIEF + "\n").encode()
-                self.assertEqual(agents.read_bytes(), before + line)
-                self.assertEqual((self.project / "CLAUDE.md").read_bytes(), own.encode() + line)
-                notes = [row for row in result.stdout.splitlines() if row.startswith("note\t")]
-                self.assertEqual(len(notes), 1, result.stdout)
-                self.assertTrue(notes[0].startswith("note\tAGENTS.md: PDH could not reproduce"))
-                self.assertIn("appended the instruction to both CLAUDE.md and AGENTS.md", notes[0])
-                self.assertIn("run bash scripts/gen-agents-md.sh and commit the result", notes[0])
+                expected_agents = before_agents
+                if change != "brief instruction only in AGENTS.md":
+                    expected_agents += line
+                self.assertEqual(agents.read_bytes(), expected_agents)
+                self.assertEqual(claude.read_bytes(), before_claude + line)
                 self.assert_install_is_current()
+                notes = [row for row in result.stdout.splitlines() if row.startswith("note\t")]
+                self.assertEqual(len(notes), int(expect_note), result.stdout)
+                if expect_note:
+                    self.assertTrue(notes[0].startswith("note\tAGENTS.md: PDH could not reproduce"))
+                    self.assertIn("appended the instruction to both CLAUDE.md and AGENTS.md", notes[0])
+                    self.assertIn("bash scripts/gen-agents-md.sh", notes[0])
+                    self.assertIn("will remove lines that exist only in AGENTS.md", notes[0])
+                    self.assertIn("git diff AGENTS.md before committing", notes[0])
 
     def test_install_keeps_the_stage_generator_check_when_removing_an_old_import(self):
         """旧い入口を消すときは、生成器が書き換えられていれば導入を止める。"""
