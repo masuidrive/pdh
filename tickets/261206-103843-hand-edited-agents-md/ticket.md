@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "AGENTS.md を手で書き足した製品に、作り直すと書き足した分が消える note を出さない（GitHub #127）"
 created_at: "2026-12-06T10:38:43Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-06T11:21:22Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
