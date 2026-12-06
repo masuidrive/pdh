@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "worker の記録 workers.json に、起こした人のホームの絶対パスと engine の会話の id を書かない（GitHub #128）"
 created_at: "2026-12-06T05:12:55Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-06T07:34:56Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
