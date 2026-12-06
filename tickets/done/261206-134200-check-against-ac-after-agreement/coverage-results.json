@@ -1,0 +1,824 @@
+{
+  "rows": [
+    {
+      "test": "skill-and-docs",
+      "mode": "manual",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "3a4889d の skills/pdh/SKILL.md を AC9 の文と1文ずつ照らした。流れ図は agree、plan、build、verify、review、diff、ready の順で、戻り道4本（指摘を直す、約束を変える、AC に違反、反例で違反）が残り、review の箱は「AC の試験が見逃す違反を試す」、diff の箱は「差分のコードを AC に照らす」。ステップの節は PDH-verify-behavior、PDH-review-counterexample、PDH-review-change の順で、各節に目的・成果物・次へがあり、PDH-review-change の目的は「AC どおりにコードが書けているかを確かめ、試験が通っても残る誤りを見つける」、PDH-review-counterexample の目的は「AC の試験は通るのに AC を満たしていない場面が無いかを、利用者と同じ入口で確かめる」。PDH-verify-behavior の次へに「直した差分を PDH-review-change で読ませる」は無い。会話を引き継がない読み手は PDH-agree-scope の作業（Brief と AC の全文だけを読ませる）と PDH-review-change の作業（差分全体を読ませる）に残る。文字数は Python の len で 8,562（a6d914b は 8,586）。scripts/README.md は status の表が証拠、counterexample、diff-review の順で、next の表の ac-read・製品の差分・counterexample・diff-review の行、読み手の資料の段落、goal: の説明が候補版のコード（pdh_next.py の ASKS、material、previous_review_results、advance、main）と合う。docs/known-limits.md の pdh/ 更新と .pdh-config.json の2行は取り直しの順を証拠、反例、差分レビューと書き、#128 の行は消えた出力の指摘は届かず next が資料と note: に出すと書く（test_missing_worker_output_starts_new_conversations が見る動きと同じ）。README.md は、反例の読み手が試験が通っても完了条件を満たさない場面を選び、そのあと差分全体を読むと書く。git grep で「独立した読み手が差分を読む」「直した差分を」「差分が壊す」「利用者の失敗例」「diff-review の行から順」を探し、SKILL.md・scripts/README.md・docs/known-limits.md・README.md・USAGE.md・AGENTS.md には残っていない。tools/check-links.py と tools/fast-checks.sh が通った",
+      "mapping": [
+        [
+          "C9",
+          "SKILL.md・scripts/README.md・docs/known-limits.md・README.md を候補版の動きと1文ずつ照らす",
+          "manual",
+          "skill-and-docs"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "AC を書いて ac-check を commit し next で起こした ac-read の prompt.md に3つ目の項目（使う人と完成時の操作と結果の場面で AC が扱っていない場面）があり「AC を足す提案は要りません」が無い。ac-read の行を書く番の next と status の needs: に、AC に入れるか known-limits に書くかを合意のときに依頼者に選んでもらう、がある",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_changed_criteria_start_a_new_review_conversation\" />",
+      "mapping": [
+        [
+          "C2",
+          "再合意で AC が変わり新しい会話で起きた diff-fix の prompt.md が、先に前の指摘を1件ずつ確かめ、次に修正の差分が持ち込んだものだけを5つで探すよう頼む",
+          "auto",
+          "test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation"
+        ],
+        [
+          "C3",
+          "再合意で AC が変わった新しい会話の diff-fix の資料に、review-1 と review-2 の名前と result.md の中身が入り、渡していないことの note: は出ない",
+          "auto",
+          "test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C5",
+          "counterexample の prompt.md が、AC の試験は通るのに AC を満たしていない場面を1つ選び、AC の外を選ばず、選んだ場面・反する AC・同じ入口から試す手順・失敗の見え方を返すよう頼み、旧い文が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ],
+        [
+          "C6",
+          "証拠が無ければ PDH-verify-behavior、次に PDH-review-counterexample で反例の読み手、そのあと PDH-review-change で diff-full。diff-full の前の直しは diff-full が1回読み、diff-full のあとの直しは PDH-verify-behavior に戻り、counterexample は read-used で、取り直したあとに diff-fix が起きる",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_each_fix_goes_on_with_the_conversation_before_it\" />",
+      "mapping": [
+        [
+          "C2",
+          "前の会話を続ける diff-fix の prompt.md が、先に前の指摘を1件ずつ確かめ、次に修正の差分が持ち込んだものだけを5つで探すよう頼む",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ],
+        [
+          "C8",
+          "前の会話を続ける実装の worker（implement-2）の prompt.md にも依頼ファイルの中身、Brief の全文、AC の行が入る",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C6",
+          "修正の差分を2回読ませたあとの直しで人の番になり、人の返事と --allow-reread で1回だけ起きる",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_implementation_is_the_workers_and_the_request_items_are_returned\" />",
+      "mapping": [
+        [
+          "C8",
+          "next --request で起こした実装の worker の prompt.md に依頼ファイルの中身、Brief の全文、AC の行がこの順で入り、next と status の「依頼ファイルに書くもの」に Brief と scope.md が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved\" />",
+      "mapping": [
+        [
+          "C6",
+          "止めた実装のあとは、証拠を書く番から next が implement-stopped を返し、読み手を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_missing_worker_output_starts_new_conversations\" />",
+      "mapping": [
+        [
+          "C3",
+          "前の出力のディレクトリを消して新しい会話で起きた diff-fix の資料と next の note: に、review-1 の名前と、その指摘を渡していないことが出る",
+          "auto",
+          "test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_report_that_the_reply_carries_is_not_asked_for_again",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_report_that_the_reply_carries_is_not_asked_for_again",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_report_that_the_reply_carries_is_not_asked_for_again\" />",
+      "mapping": [
+        [
+          "C7",
+          "ステップが変わらない next と別の checkout の next では goal: が出ず、変わった next では出る",
+          "auto",
+          "test_pdh_status.NextTest::test_report_that_the_reply_carries_is_not_asked_for_again"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers\" />",
+      "mapping": [
+        [
+          "C6",
+          "全体試験で落ちて直したあと、証拠と反例を取り直してから差分の読み手が起きる",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_whole_diff_is_read_once_and_then_only_the_fix\" />",
+      "mapping": [
+        [
+          "C2",
+          "diff-full の prompt.md に5つの項目、返すもの（(3) は手順）、AC に無い使われ方を挙げない、新しい要件を足さないがあり「差分が壊す既存の使い方」が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ],
+        [
+          "C4",
+          "diff-full を受け取ったあとの next の needs: に、status と同じ (1)〜(5) の行があり、旧い文が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ],
+        [
+          "C6",
+          "差分の読み手の指摘で直すと PDH-verify-behavior に戻った報告が出て、証拠と counterexample を取り直したあとに diff-fix が起きる。読み手なしで diff-review の行を書き換えると status と ready が止まる",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ],
+        [
+          "C7",
+          "ステップが戻った next と変わった next の出力で、report: の直後の goal: の行に Brief の全文、AC の行、問いが出て、report: の中身と Stop hook の保留の文は Brief を含まない",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_evidence_and_counterexample_before_diff_review\" />",
+      "mapping": [
+        [
+          "C9",
+          "SKILL.md の流れ図の順と戻り道と箱の説明、節の順、各節の目的・成果物・次へ、読み手の2か所、文字数 8,586 以下",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_all_records_present_leaves_the_close_to_the_agent\" />",
+      "mapping": [
+        [
+          "C6",
+          "記録が今の版を覆えば status は PDH-close-ticket を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_diff_review_of_an_earlier_product",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_diff_review_of_an_earlier_product",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_diff_review_of_an_earlier_product\" />",
+      "mapping": [
+        [
+          "C6",
+          "diff-review のあとに製品を変えると PDH-verify-behavior が先に求められる",
+          "auto",
+          "test_pdh_status.StatusTest::test_diff_review_of_an_earlier_product"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C1",
+          "ac-read の行を書く番の status と next の needs: に新しい文があり「読み手の答えに合わせて AC を足さない」が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ],
+        [
+          "C4",
+          "diff-review の行を書く番の status の needs: に (1)〜(5) とそれ以外の指摘の扱いがあり、旧い文が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product\" />",
+      "mapping": [
+        [
+          "C6",
+          "再合意のあとも記録が今の版を覆えば ready が通り、製品を変えると PDH-verify-behavior に戻る",
+          "auto",
+          "test_pdh_status.StatusTest::test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "runner": [
+        "bash",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_all_records_present_leaves_the_close_to_the_agent",
+        "test_pdh_status.StatusTest.test_diff_review_of_an_earlier_product",
+        "test_pdh_status.StatusTest.test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_missing_worker_output_starts_new_conversations",
+        "test_pdh_status.NextTest.test_changed_criteria_start_a_new_review_conversation",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_report_that_the_reply_carries_is_not_asked_for_again",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_ticket_worktree_restore_and_normal_close\" />",
+      "mapping": [
+        [
+          "C6",
+          "worktree で start して ./ticket.sh close が pre_close_command の ready を通って閉じる",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_ticket_local_sh",
+      "mode": "auto",
+      "sha": "3a4889d5bc4803249be3e175599ba6ea65c51bea",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_ticket_local_sh",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/junit.py",
+        "{junit}",
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261206-134200-check-against-ac-after-agreement/tests/test_ticket_local.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_ticket_local_sh\" />",
+      "mapping": [
+        [
+          "C1",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C2",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C3",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C4",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C5",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C6",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C7",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C8",
+          "基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ]
+      ]
+    }
+  ]
+}

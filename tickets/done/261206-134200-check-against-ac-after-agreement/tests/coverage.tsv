@@ -1,0 +1,34 @@
+ac	scenario	kind	test
+C1	AC を書いて ac-check を commit し next で起こした ac-read の prompt.md に3つ目の項目（使う人と完成時の操作と結果の場面で AC が扱っていない場面）があり「AC を足す提案は要りません」が無い。ac-read の行を書く番の next と status の needs: に、AC に入れるか known-limits に書くかを合意のときに依頼者に選んでもらう、がある	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C1	ac-read の行を書く番の status と next の needs: に新しい文があり「読み手の答えに合わせて AC を足さない」が無い	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C2	diff-full の prompt.md に5つの項目、返すもの（(3) は手順）、AC に無い使われ方を挙げない、新しい要件を足さないがあり「差分が壊す既存の使い方」が無い	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C2	前の会話を続ける diff-fix の prompt.md が、先に前の指摘を1件ずつ確かめ、次に修正の差分が持ち込んだものだけを5つで探すよう頼む	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C2	再合意で AC が変わり新しい会話で起きた diff-fix の prompt.md が、先に前の指摘を1件ずつ確かめ、次に修正の差分が持ち込んだものだけを5つで探すよう頼む	auto	test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation
+C3	再合意で AC が変わった新しい会話の diff-fix の資料に、review-1 と review-2 の名前と result.md の中身が入り、渡していないことの note: は出ない	auto	test_pdh_status.NextTest::test_changed_criteria_start_a_new_review_conversation
+C3	前の出力のディレクトリを消して新しい会話で起きた diff-fix の資料と next の note: に、review-1 の名前と、その指摘を渡していないことが出る	auto	test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations
+C4	diff-review の行を書く番の status の needs: に (1)〜(5) とそれ以外の指摘の扱いがあり、旧い文が無い	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C4	diff-full を受け取ったあとの next の needs: に、status と同じ (1)〜(5) の行があり、旧い文が無い	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C5	counterexample の prompt.md が、AC の試験は通るのに AC を満たしていない場面を1つ選び、AC の外を選ばず、選んだ場面・反する AC・同じ入口から試す手順・失敗の見え方を返すよう頼み、旧い文が無い	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C6	証拠が無ければ PDH-verify-behavior、次に PDH-review-counterexample で反例の読み手、そのあと PDH-review-change で diff-full。diff-full の前の直しは diff-full が1回読み、diff-full のあとの直しは PDH-verify-behavior に戻り、counterexample は read-used で、取り直したあとに diff-fix が起きる	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C6	差分の読み手の指摘で直すと PDH-verify-behavior に戻った報告が出て、証拠と counterexample を取り直したあとに diff-fix が起きる。読み手なしで diff-review の行を書き換えると status と ready が止まる	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C6	修正の差分を2回読ませたあとの直しで人の番になり、人の返事と --allow-reread で1回だけ起きる	auto	test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide
+C6	diff-review のあとに製品を変えると PDH-verify-behavior が先に求められる	auto	test_pdh_status.StatusTest::test_diff_review_of_an_earlier_product
+C6	記録が今の版を覆えば status は PDH-close-ticket を返す	auto	test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent
+C6	再合意のあとも記録が今の版を覆えば ready が通り、製品を変えると PDH-verify-behavior に戻る	auto	test_pdh_status.StatusTest::test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product
+C6	全体試験で落ちて直したあと、証拠と反例を取り直してから差分の読み手が起きる	auto	test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers
+C6	止めた実装のあとは、証拠を書く番から next が implement-stopped を返し、読み手を起こさない	auto	test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved
+C6	worktree で start して ./ticket.sh close が pre_close_command の ready を通って閉じる	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C7	ステップが戻った next と変わった next の出力で、report: の直後の goal: の行に Brief の全文、AC の行、問いが出て、report: の中身と Stop hook の保留の文は Brief を含まない	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C7	ステップが変わらない next と別の checkout の next では goal: が出ず、変わった next では出る	auto	test_pdh_status.NextTest::test_report_that_the_reply_carries_is_not_asked_for_again
+C8	next --request で起こした実装の worker の prompt.md に依頼ファイルの中身、Brief の全文、AC の行がこの順で入り、next と status の「依頼ファイルに書くもの」に Brief と scope.md が無い	auto	test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned
+C8	前の会話を続ける実装の worker（implement-2）の prompt.md にも依頼ファイルの中身、Brief の全文、AC の行が入る	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C9	SKILL.md の流れ図の順と戻り道と箱の説明、節の順、各節の目的・成果物・次へ、読み手の2か所、文字数 8,586 以下	auto	test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review
+C9	SKILL.md・scripts/README.md・docs/known-limits.md・README.md を候補版の動きと1文ずつ照らす	manual	skill-and-docs
+C1	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C2	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C3	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C4	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C5	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C6	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C7	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C8	基点 5e5a607 の scripts で、足した・書き直した gate 試験 17 件が全部落ち、候補版で全部通る	auto	test_ticket_local.TicketTest::test_ticket_local_sh

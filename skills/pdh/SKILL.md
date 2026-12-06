@@ -21,13 +21,13 @@ flowchart TD
     agree["PDH-agree-scope<br/>ACを実物で確かめ、利用者に約束する結果を決める"]
     plan["PDH-plan-tests<br/>試す操作と期待結果を決める"]
     build["PDH-implement-change<br/>利用者の入口から動くようにする"]
-    diff["PDH-review-change<br/>独立した読み手が差分を読む"]
     verify["PDH-verify-behavior<br/>候補版で各ACを確かめる"]
-    review["PDH-review-counterexample<br/>独立した読み手が選んだ反例を試す"]
+    review["PDH-review-counterexample<br/>AC の試験が見逃す違反を試す"]
+    diff["PDH-review-change<br/>差分のコードを AC に照らす"]
     ready["PDH-check-readiness<br/>全体試験を通して提出可否を確かめる"]
     close["PDH-close-ticket<br/>人の承認を記録して閉じる"]
 
-    agree --> plan --> build --> diff --> verify --> review --> ready
+    agree --> plan --> build --> verify --> review --> diff --> ready
     diff -->|指摘を直す| build
     build -->|約束を変える必要がある| agree
     verify -->|実装がACに違反| build
@@ -42,7 +42,7 @@ flowchart TD
 
 新規の実装は `PDH-agree-scope` から始める。実行履歴についての質問なら、記録を読んで答える。
 
-**ステップ終了時の報告**　`next` が `report:` の行を返したら、先頭の `report: ` を除いて、`<report …>` から `</report>` までをそのまま会話に出す。`./ticket.sh close` が成功したら `<report finished="PDH-close-ticket" next="done">` を出す。
+**ステップ終了時の報告**　`next` が `report:` の行を返したら、先頭の `report: ` を除いて、`<report …>` から `</report>` までをそのまま会話に出す。`goal:` の問いも確かめる。`./ticket.sh close` が成功したら `<report finished="PDH-close-ticket" next="done">` を出す。
 
 ## 利用者からメッセージを受けたとき
 
@@ -80,17 +80,7 @@ flowchart TD
 
 **成果物**　利用者の入口から実行できる製品候補と、今回の変更で必要になった試験。製品と試験を commit し、観察する版を特定する。
 
-**次へ**　候補を `PDH-review-change` に渡す。元の AC を満たせる不具合は同じチケットで直す。外部仕様などで実現不能と分かったり、AC を変える方が製品目的に合うと分かったりしたら `PDH-agree-scope` に戻る。利用結果・許容する失敗の変更、未承認の費用や外部への影響は人に判断を求める。
-
-## PDH-review-change
-
-**目的**　試験では見つけにくい実装の誤りを、実装の経緯を知らない読み手が差分から見つける。
-
-**作業**　`next` が、実装時の会話を引き継がない読み手に、初回合意から候補版までの差分全体を読ませる。PM は指摘ごとに、直すか、直さない理由を決める。
-
-**成果物**　`evidence.md` の `## diff-review` の判定1行。
-
-**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope` に戻す。判定が `ok` または `accepted` になったら `PDH-verify-behavior` へ。
+**次へ**　候補を `PDH-verify-behavior` に渡す。元の AC を満たせる不具合は同じチケットで直す。外部仕様などで実現不能と分かったり、AC を変える方が製品目的に合うと分かったりしたら `PDH-agree-scope` に戻る。利用結果・許容する失敗の変更、未承認の費用や外部への影響は人に判断を求める。
 
 ## PDH-verify-behavior
 
@@ -103,17 +93,27 @@ flowchart TD
 
 **成果物**　AC ごとの証拠（`evidence.md` の1条件1行と、`tests/coverage.tsv` の対応付け）と、根拠を書いた `checklist.md`。[実行結果の収集と対応付け](../../USAGE.md#シナリオと実行結果)
 
-**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻し、直した差分を `PDH-review-change` で読ませる。実機や予算の制約で確かめられない条件は、候補版・必要な操作・観察したい結果を人に渡す。
+**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻す。実機や予算の制約で確かめられない条件は、候補版・必要な操作・観察したい結果を人に渡す。
 
 ## PDH-review-counterexample
 
-**目的**　AC の試験が通っても、実際には利用者が判断や操作を誤る場面が残っていないか確かめる。
+**目的**　AC の試験は通るのに AC を満たしていない場面が無いかを、利用者と同じ入口で確かめる。
 
 **作業**　`next` が、実装時の会話を引き継がない読み手に、試す場面を一つと、その操作で何が見えれば失敗かを選ばせる。PM はその場面を利用者と同じ入口で試す。
 
 **成果物**　`evidence.md` の `## counterexample` の判定1行と、AC を満たして残る制約を書いた製品の known-limits の行。再現できる制約には[見張りの試験](references/implementation.md#試験を選ぶ)を置く。
 
-**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope`、`unverified` は `PDH-verify-behavior` に戻す。既知の違反を解消し、判定が `ok` または `accepted` になったら `PDH-check-readiness` へ。
+**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope`、`unverified` は `PDH-verify-behavior` に戻す。判定が `ok` または `accepted` になったら `PDH-review-change` へ。
+
+## PDH-review-change
+
+**目的**　AC どおりにコードが書けているかを確かめ、試験が通っても残る誤りを見つける。
+
+**作業**　`next` が、実装時の会話を引き継がない読み手に、初回合意から候補版までの差分全体を読ませる。PM は指摘ごとに、直すか、直さない理由を決める。
+
+**成果物**　`evidence.md` の `## diff-review` の判定1行。
+
+**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope` に戻す。判定が `ok` または `accepted` になったら `PDH-check-readiness` へ。
 
 ## PDH-check-readiness
 
