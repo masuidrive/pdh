@@ -38,22 +38,27 @@
     "pdh/AGENTS.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "572540d1347018000d9a606c861848187ecc0bbd8693615b8002a478d6870c96"
+      "sha256": "7e235b1143077bf3d7b421e977d15c5a36e7f29c86584d2675750009b8229941"
     },
     "pdh/CLAUDE.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+      "sha256": "53243c8b39ab817ea45c7c4e809ece202e734676b416e2cfdd6b7e2501a3b9b7"
     },
     "pdh/INSTALL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "c0122013e5d1624c3b4c764da8aa95ed62ac534afea20bb33f602174556e655a"
+      "sha256": "24f60a00de3f6a3a1ee537b228da224ff09ab26b401d6b7e332d00ef64a58fc6"
+    },
+    "pdh/PRINCIPLES.md": {
+      "executable": false,
+      "kind": "file",
+      "sha256": "a5769241c6e27e7846e5bb1053ee27adca225043a02ef79f6e9b958d7567e0ea"
     },
     "pdh/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "fa43560e794d5ccc5eb4c0c84ef691fbc7859d6df4f5b0cdb9b20573b230a8eb"
+      "sha256": "d63c539f8183035de7e536b9173b15ea9cedfb8ed7220f2fb72362661f5ec762"
     },
     "pdh/USAGE.md": {
       "executable": false,
@@ -98,7 +103,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "bb01022e7b0214a00c56ae0637669521c0a0bf6dc2be585ef9d8cae8f969f1c7"
+      "sha256": "a0ac8ca5a2da31bfc3778a71c36b2e1f265958d094861a0c7488987d9f1ea775"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -328,7 +333,7 @@
     "pdh/install.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "711d4e9768a7c7f97939d0177121faee16137b12012a2badec2f3712ba9365ef"
+      "sha256": "39e8ec7eb8b29da2c004498ef1400303b3b002d7c2a7a24afbffdff88526cbf0"
     },
     "pdh/integration/.ticket-config.yaml": {
       "executable": false,
@@ -348,7 +353,7 @@
     "pdh/migration.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "258439e84e0df573190a8a6c2889826ae0d69237dae68659f6973c6d8d0d71c9"
+      "sha256": "a6ae44a9eb81b3f7a14e2a124007d8328647a5c49b39c365c09f32add8762369"
     },
     "pdh/pdh-header.png": {
       "executable": false,
@@ -358,7 +363,7 @@
     "pdh/product-brief.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "116397aca1cc7abfa2fb1bacfbe0fe653ebc1b5e85b6034fd418df1bfa76d4ac"
+      "sha256": "222faf8f4e7adc43952ee22ace08611be14740311d7dc32e389559c0c9551444"
     },
     "pdh/scripts/README.md": {
       "executable": false,
@@ -443,7 +448,7 @@
     "pdh/skills/pdh/SKILL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "92188044983f452f6aa5a245e25652a894ce8e14be663bd54462cfe6a70113d4"
+      "sha256": "aaa8dd4298f982a0845210cd050a4017852bdc2c8bde82d4dde0977258a013d1"
     },
     "pdh/skills/pdh/references/implementation.md": {
       "executable": false,
@@ -478,7 +483,7 @@
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "024766f4922a68562753fd4139cd5f7c9aa25b00122bb0d68601a02263261096"
+      "sha256": "a4a6d4af008c423851783a79b873675853cda68ad2b6df19e6f88283dfd79fb1"
     },
     "pdh/tests/scripts/coding_bot_branch_worktree_test.sh": {
       "executable": false,
@@ -533,12 +538,12 @@
     "pdh/tests/test_entry_migration.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "206febdaa99d1c7cb918b161c6235ff56fa9772457274e6e41a4534c5ea1a440"
+      "sha256": "3fef59758e167705d1d98dce28155ac61b7c55fdbe920660a43ab7059b042fa1"
     },
     "pdh/tests/test_install_minimal.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "5798d175f2a126abe42051e745d3596a8bf83da4c3157c63fe41e3598ddea7f0"
+      "sha256": "3ff6ac87a0c56639fce315abf75eec7f68218b77cee473a77ec55c5ed43c46a4"
     },
     "pdh/tests/test_relabel.py": {
       "executable": false,
@@ -621,7 +626,7 @@
       "sha256": "b9c56bfd0c4495641c45b8c87314b88c248d07f097bfddaafca13e9d077c1234"
     }
   },
-  "release": "19cce4c483e227cf1d8b8533948ff894815787d7",
+  "release": "27d3efca79e135b628e72aff384d0756407af61d",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

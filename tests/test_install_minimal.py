@@ -61,6 +61,8 @@ for t in "$tickets_dir"/*/ticket.md; do
   printf 'legacy ticket: %s\\n' "$d"
 done
 """
+READ_BRIEF = "作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。"
+
 # What the app-server of codex-cli 0.166.0 sends for initialize, hooks/list, config/read, and config/batchWrite.
 FAKE_CODEX = r"""
 import json, os, sys
@@ -179,7 +181,7 @@ class InstallerTest(unittest.TestCase):
         if real_agents:
             (self.project / ".agents/skills/pdh").mkdir(parents=True)
         subprocess.run([sys.executable, str(former / "install.py"), "--target", str(self.project)],
-                       check=True, capture_output=True)
+                       check=True, capture_output=True, env={**os.environ, "PATH": self.path_without_codex()})
         self.commit(self.project, "install the previous shared distribution")
 
     def ticket(self, *args, extra=None):
@@ -265,20 +267,275 @@ class InstallerTest(unittest.TestCase):
         self.commit(self.project, "relabel")
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
 
-    def test_fresh_install_leaves_the_projects_instructions_alone(self):
-        own = {"CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": "\nUse our test server.\n"}
+    def assert_install_is_current(self):
+        lock = json.loads((self.project / ".pdh-install.lock").read_text())
+        self.assertFalse({"CLAUDE.md", "AGENTS.md"} & lock["files"].keys())
+        self.commit(self.project, "install")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def prepare_generated_instructions(self):
+        generator = self.project / "scripts/gen-agents-md.sh"
+        generator.write_text(self.run_git(
+            ROOT, "show", "5bd6cf9:claude/templates/gen-agents-md.sh"))
+        own = "@product-brief.md\n使い捨てのデータベースで試験する。\n"
+        self.write(self.project / "CLAUDE.md", own)
+        self.write(self.project / ".codex/config.toml", "")
+        self.write(self.project / ".claude/rules/db.md", "テーブルは削除しない。\n")
+        subprocess.run(["bash", str(generator)], check=True)
+        return generator, own
+
+    def test_install_preserves_the_stage_generator_check_with_product_rules(self):
+        """旧い入口が消えたあとも、導入した AGENTS.md が生成元と一致する。"""
+        generator, own = self.prepare_generated_instructions()
+        self.assert_install_preserves_generated_instructions(generator, own)
+
+    def test_install_preserves_the_stage_generator_check_after_a_comment_edit(self):
+        """生成器にコメントを足した製品でも、導入後に生成元の検査が通る。"""
+        generator, own = self.prepare_generated_instructions()
+        generator.write_bytes(generator.read_bytes() + b"# project comment\n")
+        subprocess.run(["bash", str(generator), "--check"], check=True)
+        self.assert_install_preserves_generated_instructions(generator, own)
+
+    def test_install_preserves_the_stage_generator_check_with_a_custom_header(self):
+        """製品の見出しと本文を保ち、導入後も生成元の検査が通る。"""
+        generator, own = self.prepare_generated_instructions()
+        generator.write_text(generator.read_text().replace("手で直さない。", "製品の生成器。", 1))
+        subprocess.run(["bash", str(generator)], check=True)
+        subprocess.run(["bash", str(generator), "--check"], check=True)
+        self.assert_install_preserves_generated_instructions(generator, own)
+
+    def assert_install_preserves_generated_instructions(self, generator, own):
+        agents = self.project / "AGENTS.md"
+        before = agents.read_bytes()
+        self.commit(self.project, "generate project instructions")
+
+        self.install()
+        self.assert_install_is_current()
+
+        checked = subprocess.run(["bash", str(generator), "--check"], capture_output=True, text=True)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        line = (READ_BRIEF + "\n").encode()
+        self.assertEqual(agents.read_bytes().splitlines(keepends=True).count(line), 1)
+        self.assertEqual(agents.read_bytes().replace(line, b""), before)
+        self.assertEqual((self.project / "CLAUDE.md").read_bytes(), own.encode() + line)
+
+    def test_install_keeps_custom_or_out_of_sync_generated_instructions(self):
+        """製品独自の生成器や、生成元と違う案内があっても導入できる。"""
+        generator, own = self.prepare_generated_instructions()
+        agents = self.project / "AGENTS.md"
+        self.commit(self.project, "generate project instructions")
+        initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
+        for change in ("different generated output", "manual edit"):
+            with self.subTest(change=change):
+                self.run_git(self.project, "reset", "--hard", initial)
+                if change == "different generated output":
+                    script = generator.read_text().replace(
+                        '+ expand(root / "CLAUDE.md")',
+                        '+ expand(root / "CLAUDE.md") + "製品の生成器が足す本文。\\n"', 1)
+                    generator.write_text(script)
+                    subprocess.run(["bash", str(generator)], check=True)
+                else:
+                    agents.write_bytes(agents.read_bytes() + "製品の追記。\n".encode())
+                before = agents.read_bytes()
+                self.commit(self.project, change)
+
+                result = self.install()
+
+                line = (READ_BRIEF + "\n").encode()
+                self.assertEqual(agents.read_bytes(), before + line)
+                self.assertEqual((self.project / "CLAUDE.md").read_bytes(), own.encode() + line)
+                notes = [row for row in result.stdout.splitlines() if row.startswith("note\t")]
+                self.assertEqual(len(notes), 1, result.stdout)
+                self.assertTrue(notes[0].startswith("note\tAGENTS.md: PDH could not reproduce"))
+                self.assertIn("appended the instruction to both CLAUDE.md and AGENTS.md", notes[0])
+                self.assertIn("run bash scripts/gen-agents-md.sh and commit the result", notes[0])
+                self.assert_install_is_current()
+
+    def test_install_keeps_the_stage_generator_check_when_removing_an_old_import(self):
+        """旧い入口を消すときは、生成器が書き換えられていれば導入を止める。"""
+        generator, own = self.prepare_generated_instructions()
+        generator.write_bytes(generator.read_bytes() + b"# project comment\n")
+        self.write(self.project / "PDH-AGENTS.md", "以前の案内。\n")
+        claude = self.project / "CLAUDE.md"
+        claude.write_text(own + "@PDH-AGENTS.md\n")
+        subprocess.run(["bash", str(generator)], check=True)
+        self.commit(self.project, "generate project instructions with the old import")
+
+        result = self.install(expect=1)
+
+        self.assertIn("custom AGENTS generator", result.stderr)
+        self.assertEqual(self.run_git(self.project, "status", "--porcelain"), "")
+
+    def test_install_adds_the_line_to_an_ignored_instruction_link_target(self):
+        """Git が無視するリンク先に追記しても、製品の行とリンクは残る。"""
+        with (self.project / ".gitignore").open("a") as ignored:
+            ignored.write("/local.md\n")
+        own = "使い捨てのデータベースで試験する。\r\n\r\n改行なし".encode()
+        local = self.project / "local.md"
+        local.write_bytes(own)
+        link = self.project / "AGENTS.md"
+        link.symlink_to("local.md")
+        self.commit(self.project, "link to ignored instructions")
+        self.run_git(self.project, "check-ignore", "-q", "--", "local.md")
+
+        self.install()
+
+        self.assertEqual(link.readlink(), Path("local.md"))
+        self.assertEqual(local.read_bytes(), own + ("\r\n" + READ_BRIEF + "\r\n").encode())
+        self.assert_install_is_current()
+        self.run_git(self.project, "check-ignore", "-q", "--", "local.md")
+
+    def test_fresh_install_adds_one_line_and_keeps_the_projects_instructions(self):
+        """製品の行とリンクを保ち、案内が各ファイルで1回だけ読めることを確かめる。"""
+        claude = self.project / "CLAUDE.md"
+        agents = self.project / "AGENTS.md"
+        line = READ_BRIEF.encode()
+        initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
+        for link, already in ((None, False), (None, True), (claude, False), (agents, False)):
+            with self.subTest(link=link, already=already):
+                self.run_git(self.project, "reset", "--hard", initial)
+                own = {claude: "製品の手順\n\n改行なし".encode(), agents: "試験の手順\r\n\r\n".encode()}
+                if already:
+                    own[agents] += line + b"\r\n"
+                for path in own:
+                    path.unlink(missing_ok=True)
+                if link:
+                    del own[link]
+                    link.symlink_to(next(iter(own)).name)
+                for path, data in own.items():
+                    path.write_bytes(data)
+                self.commit(self.project, "product instructions")
+                self.install()
+                for path, data in own.items():
+                    ending = b"\r\n" if path == agents else b"\n"
+                    separator = b"" if data.endswith(b"\n") else ending
+                    expected = data if line in data.splitlines() else data + separator + line + ending
+                    self.assertEqual(path.read_bytes(), expected)
+                if link:
+                    self.assertTrue(link.is_symlink())
+                    self.assertEqual(link.readlink(), Path(next(iter(own)).name))
+                for path in (claude, agents):
+                    self.assertEqual(path.read_bytes().splitlines().count(line), 1)
+                self.assertFalse((self.project / "pdh-flow.md").exists())
+                self.assertFalse((self.project / "pdh/integration/pdh-flow.md").exists())
+                self.assertNotIn("pdh-flow.md", (self.project / ".pdh-install.lock").read_text())
+                self.assertIn(STATUS_AFTER_START + "\n", (self.project / ".ticket-config.yaml").read_text())
+                self.assert_install_is_current()
+
+    def test_fresh_install_adds_one_line_to_the_target_shared_by_instruction_links(self):
+        own = "製品の手順\r\n\r\n試験の手順".encode()
+        destination = self.project / "docs/agents.md"
+        destination.parent.mkdir()
+        destination.write_bytes(own)
+        links = {"AGENTS.md": Path("docs/agents.md"), "CLAUDE.md": Path("docs/claude.md"),
+                 "docs/claude.md": Path("agents.md")}
+        for name, link in links.items():
+            (self.project / name).symlink_to(link)
+        self.commit(self.project, "link to project instructions")
+
+        self.install()
+
+        self.assertEqual(destination.read_bytes(), own + ("\r\n" + READ_BRIEF + "\r\n").encode())
+        for name, link in links.items():
+            self.assertEqual((self.project / name).readlink(), link)
+        self.assert_install_is_current()
+
+    def test_fresh_install_creates_the_missing_target_of_an_instruction_link(self):
+        link = self.project / "AGENTS.md"
+        destination = Path("docs/agents.md")
+        link.symlink_to(destination)
+        self.commit(self.project, "link to future instructions")
+
+        self.install()
+
+        self.assertEqual(link.readlink(), destination)
+        self.assertEqual((self.project / destination).read_bytes(), (READ_BRIEF + "\n").encode())
+        self.assert_install_is_current()
+
+    def test_fresh_install_stops_before_writing_if_an_instruction_link_target_is_unusable(self):
+        link = self.project / "AGENTS.md"
+        outside = self.work / "agents.md"
+        outside.write_text("別の製品の手順\n")
+        directory = self.project / "docs"
+        directory.mkdir()
+        for destination, reason in ((outside, "target is outside the project"),
+                                    (directory, "target is not a regular file")):
+            with self.subTest(destination=destination):
+                link.unlink(missing_ok=True)
+                link.symlink_to(destination)
+                self.commit(self.project, "link to an unusable target")
+                before = sorted(path.name for path in self.project.iterdir())
+
+                result = self.install(expect=1)
+
+                self.assertIn("PDH installation stopped: AGENTS.md", result.stderr)
+                self.assertIn(str(destination.resolve()), result.stderr)
+                self.assertIn(reason, result.stderr)
+                self.assertIn(READ_BRIEF, result.stderr)
+                self.assertIn("point the link inside the project", result.stderr)
+                self.assertEqual(sorted(path.name for path in self.project.iterdir()), before)
+                self.assertEqual(self.run_git(self.project, "status", "--porcelain"), "")
+                self.assertEqual(link.readlink(), destination)
+                self.assertEqual(outside.read_text(), "別の製品の手順\n")
+
+    def test_fresh_install_leaves_an_external_instruction_with_the_line_in_place(self):
+        outside = self.work / "agents.md"
+        original = "別の製品の手順\n" + READ_BRIEF + "\n"
+        outside.write_text(original)
+        link = self.project / "AGENTS.md"
+        link.symlink_to(outside)
+        self.commit(self.project, "link to external instructions")
+
+        self.install()
+
+        self.assertEqual(link.readlink(), outside)
+        self.assertEqual(outside.read_text(), original)
+        self.assert_install_is_current()
+
+    def test_fresh_install_checks_uncommitted_and_shared_instruction_link_targets(self):
+        own = self.project / "docs/agents.md"
+        self.write(own, "製品の手順\n")
+        link = self.project / "AGENTS.md"
+        link.symlink_to("docs/agents.md")
+        self.commit(self.project, "link to project instructions")
+        updated = "作業中の手順\n"
+        own.write_text(updated)
+        result = self.install(expect=1)
+        self.assertIn("docs/agents.md: commit existing changes before installing", result.stderr)
+        self.assertEqual(own.read_text(), updated)
+        self.assertFalse((self.project / "pdh").exists())
+
+        link.unlink()
+        link.symlink_to("pdh/README.md")
+        self.commit(self.project, "link to a shared path")
+        result = self.install(expect=1)
+        self.assertIn("pdh/README.md: migration overlaps with a shared file", result.stderr)
+        self.assertFalse((self.project / "pdh").exists())
+
+        link.unlink()
+        self.commit(self.project, "remove the link")
+        self.install()
+        ticket = self.project / "ticket.sh"
+        original = ticket.read_bytes()
+        link.unlink()
+        link.symlink_to("ticket.sh")
+        self.commit(self.project, "link to the installed ticket script")
+        result = self.install(expect=1)
+        self.assertIn("ticket.sh: migration overlaps with a shared file", result.stderr)
+        self.assertEqual(ticket.read_bytes(), original)
+
+    def test_update_from_the_release_without_instructions(self):
+        own = {"CLAUDE.md": "製品の手順\n", "AGENTS.md": "試験の手順\n"}
         for name, text in own.items():
             self.write(self.project / name, text)
         self.commit(self.project, "product instructions")
-        installed = self.install().stdout
+        self.install_former(revision="19cce4c")
         for name, text in own.items():
-            self.assertNotIn(name, installed)
             self.assertEqual((self.project / name).read_text(), text)
-        self.assertFalse((self.project / "pdh-flow.md").exists())
-        self.assertFalse((self.project / "pdh/integration/pdh-flow.md").exists())
-        self.assertNotIn("pdh-flow.md", (self.project / ".pdh-install.lock").read_text())
-        self.assertIn(STATUS_AFTER_START + "\n", (self.project / ".ticket-config.yaml").read_text())
-        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+        self.install()
+        for name, text in own.items():
+            self.assertEqual((self.project / name).read_text(), text + READ_BRIEF + "\n")
+        self.assert_install_is_current()
 
     def test_update_takes_the_former_entry_out_and_keeps_the_projects_text(self):
         own = {"CLAUDE.md": "Use our disposable test database.\n", "AGENTS.md": "Use our test server.\n"}
@@ -291,20 +548,22 @@ class InstallerTest(unittest.TestCase):
         updated = self.install().stdout
         for name, text in own.items():
             self.assertIn(f"update\t{name}\n", updated)
-            self.assertEqual((self.project / name).read_text(), text)
+            self.assertEqual((self.project / name).read_text(), text + READ_BRIEF + "\n")
         self.assertIn("delete\tpdh-flow.md\n", updated)
         self.assertFalse((self.project / "pdh-flow.md").exists())
         self.assertNotIn("note\t", updated)
-        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+        self.assert_install_is_current()
 
-    def test_update_deletes_instruction_files_that_held_only_the_former_entry(self):
+    def test_update_keeps_instructions_that_held_only_the_former_entry(self):
         self.install_former(revision=ENTRY_RELEASE)
         self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n")
         updated = self.install().stdout
-        for name in ("CLAUDE.md", "AGENTS.md", "pdh-flow.md"):
-            self.assertIn(f"delete\t{name}\n", updated)
-            self.assertFalse((self.project / name).exists())
-        self.assertEqual(self.install().stdout, "PDH already up to date\n")
+        for name in ("CLAUDE.md", "AGENTS.md"):
+            self.assertIn(f"update\t{name}\n", updated)
+            self.assertEqual((self.project / name).read_text(), READ_BRIEF + "\n")
+        self.assertIn("delete\tpdh-flow.md\n", updated)
+        self.assertFalse((self.project / "pdh-flow.md").exists())
+        self.assert_install_is_current()
 
     def test_update_keeps_a_former_entry_the_project_rewrote(self):
         self.write(self.project / "AGENTS.md", "Use our test server.\n")
@@ -321,9 +580,9 @@ class InstallerTest(unittest.TestCase):
                 "released text and stays; PDH no longer reads it\n")
         self.assertIn(note, updated)
         self.assertEqual((self.project / "pdh-flow.md").read_text(), entry)
-        self.assertEqual((self.project / "AGENTS.md").read_text(), agents)
+        self.assertEqual((self.project / "AGENTS.md").read_text(), agents + READ_BRIEF + "\n")
         # The import stays with the file it reads.
-        self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n")
+        self.assertEqual((self.project / "CLAUDE.md").read_text(), "@pdh-flow.md\n\n" + READ_BRIEF + "\n")
         self.assertEqual(self.install().stdout, "PDH already up to date\n" + note)
 
     def test_start_before_the_agreement_says_that_the_person_has_not_answered(self):

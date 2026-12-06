@@ -5,6 +5,10 @@ description: Product Brief にある製品の利用場面を実装し、実際�
 
 # Brief の利用場面を完成させる
 
+全ては、Brief を最小のコストで実現するために作業する。
+
+[PDH 原則](../../PRINCIPLES.md)
+
 PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読み手・全体試験も `next` が始める。
 
 - 作業の前と再開のときは `python3 pdh/scripts/pdh.py status`、ステップの作業を終えたら `python3 pdh/scripts/pdh.py next` を実行し、出力の1行目と `next:`・`needs:` に従う。記録の行の形と書く内容は、その行を書く番に `needs:` が返す。

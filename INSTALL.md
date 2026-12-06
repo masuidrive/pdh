@@ -24,6 +24,7 @@ git -C "$project" status --short
 | `pdh/skills/pdh/`、`pdh/skills/pdh-update/` | 両エンジンが使うスキルの原本 |
 | `.claude/skills/`、`.agents/skills/` | それぞれの `pdh` と `pdh-update` が原本を指す相対シンボリックリンク |
 | `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
+| `pdh/PRINCIPLES.md` | PDH を使う人と agent が作業の前に読む原則 |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | 配布元の `integration/ticket.sh` を置く。PDH のテストを通した[上流](https://github.com/masuidrive/ticket.sh)の版の写しで、PDH は改変しない。写した上流の commit は `pdh/integration/ticket.sh.upstream` にある |
 | `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
@@ -93,9 +94,17 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 
 ## `CLAUDE.md` と `AGENTS.md`
 
-インストーラーは製品の `CLAUDE.md` と `AGENTS.md` に何も足さない。agent は `pdh` スキルの説明文を読んでスキルを呼ぶ。
+インストーラーは、新しく入れるときも更新するときも、製品のルートの `CLAUDE.md` と `AGENTS.md` に次の1行を足す。
 
-以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。この3つしか入っていなかった `CLAUDE.md` と `AGENTS.md` は、ファイルごと消す。
+> 作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。
+
+すでにこの行があれば足さない。ファイルが無ければ作る。製品が書いた行はそのまま残す。
+
+シンボリックリンクはリンクのまま残し、たどった先に書く。両方が同じファイルを指すときは1回だけ足す。製品のリポジトリ内でリンク先が無ければ、この1行だけのファイルを作る。
+
+リンク先が製品のリポジトリの外にあるか、ディレクトリなど通常のファイル以外を指す場合は、リンク先にこの1行があるときだけ導入を続ける。導入が止まったら、リンク先に1行を書いておくか、リンクを製品のリポジトリ内のファイルに向け直す。リンク先に未コミットの変更がある場合や、PDH が配布するファイルと書き込み先が重なる場合も導入は止まる。製品のリポジトリ内で Git が無視しているリンク先には、ファイルを Git に登録せず、案内の1行を足す。
+
+以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。以前の案内だけが入っていた `CLAUDE.md` と `AGENTS.md` には、Brief と PDH 原則を読む1行が残る。
 
 - 製品のルートの `pdh-flow.md`
 - `CLAUDE.md` の取り込みの行（`@pdh-flow.md`）
@@ -106,7 +115,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 - `pdh-flow.md` を書き換えていた場合、`retain	pdh-flow.md` を1度表示する。ファイルと取り込みの行は製品のものとして残り、以後のインストーラーは触らない。
 - 印の中の文を書き換えていた場合、更新のたびに `note	AGENTS.md: …` を表示する。PDH はこの部分を読まない。要らなければ印ごと消す。
 
-stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。
+stage 版の取り込みの行（`@PDH-AGENTS.md`）も消す。stage 版の `scripts/gen-agents-md.sh` が `AGENTS.md` を作っている製品では、行を消した `CLAUDE.md` から `AGENTS.md` を作り直す。旧い取り込みの行がすでに無い場合は、現在の `CLAUDE.md` と `.claude/rules/*.md` を stage 版の手順で展開した結果を、`AGENTS.md` の最初の空行より後の本文と比べる。本文がバイト単位で一致すれば、製品の見出しを残し、案内を足した `CLAUDE.md` から `AGENTS.md` を作り直す。一致しなければ、各ファイルの末尾に案内を足し、製品が `AGENTS.md` と生成元を照らしている場合は `bash scripts/gen-agents-md.sh` で作り直して commit するように知らせる。
 
 ## start の直後に表示する状態
 

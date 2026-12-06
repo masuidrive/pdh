@@ -370,6 +370,13 @@ def is_head_file(target, name, current):
             and not git_modified(target, name))
 
 
+def is_ignored_instruction_target(target, name):
+    if git(target, "check-ignore", "-q", "--", name, optional=True) is None or git_modified(target, name):
+        return False
+    return any(path.is_symlink() and path.resolve() == target / name
+               for path in (target / "CLAUDE.md", target / "AGENTS.md"))
+
+
 class Plan:
     def __init__(self, target):
         self.target = target
@@ -630,12 +637,14 @@ def build_plan(release, target):
                   or plan.changes.get(FORMER_ENTRY, (None, True))[1] is None)
     migration, notes = plan_migration(target, entry_gone, files)
     plan.notes.extend(notes)
+    # Project files such as CLAUDE.md and AGENTS.md stay outside the shared-file lock.
     for name, data in migration.items():
-        if name in files or name in (INSTALL_LOCK, config_name):
+        if name in files or name in ("ticket.sh", INSTALL_LOCK, config_name):
             raise ValueError(f"{name}: migration overlaps with a shared file")
         current = read_file(target, name)
         wanted = None if data is None else File(data, current.mode if current else 0o644)
-        if current and wanted != current and not is_head_file(target, name, current):
+        if (current and wanted != current and not is_head_file(target, name, current)
+                and not is_ignored_instruction_target(target, name)):
             raise ValueError(f"{name}: commit existing changes before installing")
         plan.add(name, wanted, current)
 

@@ -1,0 +1,806 @@
+{
+  "rows": [
+    {
+      "test": "test_ticket_local.TicketTest::test_ticket_local_sh",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_ticket_local_sh",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tickets/261205-140656-pdh-manifesto/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261205-140656-pdh-manifesto/tests/test_ticket_local.py",
+        "tickets/261205-140656-pdh-manifesto/tests/test-ticket-local.sh",
+        "tickets/261205-140656-pdh-manifesto/tests/make-release-copy.sh",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_ticket_local_sh\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意した引用と配布元・製品の PRINCIPLES.md をバイト単位で比べる",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C2",
+          "配布元と製品の SKILL.md の見出しのすぐ後の1文とリンクの行き先",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C3",
+          "写しから使い捨ての製品に新しく入れ、CLAUDE.md・AGENTS.md が1行で作られる",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C5",
+          "写しの --check が空、ルートと pdh/ の CLAUDE.md・AGENTS.md、README のリンク",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C6",
+          "AGENTS.md の節に合意した1行があり、古い文が無い",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ]
+      ]
+    },
+    {
+      "test": "tests.gate.test_pdh_worker.WorkerTest::test_claude_implementer_starts_in_the_product_root_with_expected_arguments",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.gate.test_pdh_worker.WorkerTest::test_claude_implementer_starts_in_the_product_root_with_expected_arguments",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.gate.test_pdh_worker.WorkerTest\" name=\"test_claude_implementer_starts_in_the_product_root_with_expected_arguments\" />",
+      "mapping": [
+        [
+          "C4",
+          "Claude の実装の worker の起動場所と引数",
+          "auto",
+          "tests.gate.test_pdh_worker.WorkerTest::test_claude_implementer_starts_in_the_product_root_with_expected_arguments"
+        ]
+      ]
+    },
+    {
+      "test": "tests.gate.test_pdh_worker.WorkerTest::test_claude_worker_reads_stdin_and_returns_the_last_event_as_the_result",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.gate.test_pdh_worker.WorkerTest::test_claude_worker_reads_stdin_and_returns_the_last_event_as_the_result",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.gate.test_pdh_worker.WorkerTest\" name=\"test_claude_worker_reads_stdin_and_returns_the_last_event_as_the_result\" />",
+      "mapping": [
+        [
+          "C4",
+          "Claude の読み手の起動場所と引数",
+          "auto",
+          "tests.gate.test_pdh_worker.WorkerTest::test_claude_worker_reads_stdin_and_returns_the_last_event_as_the_result"
+        ]
+      ]
+    },
+    {
+      "test": "tests.gate.test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.gate.test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.gate.test_pdh_worker.WorkerTest\" name=\"test_codex_worker_is_started_detached_and_its_result_is_collected\" />",
+      "mapping": [
+        [
+          "C4",
+          "Codex の実装の worker の起動場所と引数",
+          "auto",
+          "tests.gate.test_pdh_worker.WorkerTest::test_codex_worker_is_started_detached_and_its_result_is_collected"
+        ]
+      ]
+    },
+    {
+      "test": "tests.gate.test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.gate.test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.gate.test_pdh_worker.WorkerTest\" name=\"test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told\" />",
+      "mapping": [
+        [
+          "C4",
+          "Codex の読み手の起動場所と引数",
+          "auto",
+          "tests.gate.test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_entry_migration.ProjectEntrypointTest::test_file_that_the_other_one_links_to_keeps_the_new_instruction",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_entry_migration.ProjectEntrypointTest::test_file_that_the_other_one_links_to_keeps_the_new_instruction",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_entry_migration.ProjectEntrypointTest\" name=\"test_file_that_the_other_one_links_to_keeps_the_new_instruction\" />",
+      "mapping": [
+        [
+          "C3",
+          "片方がもう片方へのリンクならリンク先にだけ足す",
+          "auto",
+          "tests.test_entry_migration.ProjectEntrypointTest::test_file_that_the_other_one_links_to_keeps_the_new_instruction"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_entry_migration.ProjectEntrypointTest::test_generated_agents_file_follows_the_instructions_without_the_entry",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_entry_migration.ProjectEntrypointTest::test_generated_agents_file_follows_the_instructions_without_the_entry",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_entry_migration.ProjectEntrypointTest\" name=\"test_generated_agents_file_follows_the_instructions_without_the_entry\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: stage 版の生成した AGENTS.md",
+          "auto",
+          "tests.test_entry_migration.ProjectEntrypointTest::test_generated_agents_file_follows_the_instructions_without_the_entry"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_entry_migration.ProjectEntrypointTest::test_non_utf8_instructions_keep_their_bytes_and_a_missing_link_target_is_created",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_entry_migration.ProjectEntrypointTest::test_non_utf8_instructions_keep_their_bytes_and_a_missing_link_target_is_created",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_entry_migration.ProjectEntrypointTest\" name=\"test_non_utf8_instructions_keep_their_bytes_and_a_missing_link_target_is_created\" />",
+      "mapping": [
+        [
+          "C3",
+          "UTF-8 でないファイルのバイトを保ち、先の無いリンクの先を作る",
+          "auto",
+          "tests.test_entry_migration.ProjectEntrypointTest::test_non_utf8_instructions_keep_their_bytes_and_a_missing_link_target_is_created"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_entry_migration.ProjectEntrypointTest::test_project_text_that_only_looks_like_the_entry_stays",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_entry_migration.ProjectEntrypointTest::test_project_text_that_only_looks_like_the_entry_stays",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_entry_migration.ProjectEntrypointTest\" name=\"test_project_text_that_only_looks_like_the_entry_stays\" />",
+      "mapping": [
+        [
+          "C3",
+          "入口に似た製品の文は残して1行を足す",
+          "auto",
+          "tests.test_entry_migration.ProjectEntrypointTest::test_project_text_that_only_looks_like_the_entry_stays"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_entry_migration.ProjectEntrypointTest::test_released_entry_leaves_and_every_other_byte_stays",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_entry_migration.ProjectEntrypointTest::test_released_entry_leaves_and_every_other_byte_stays",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_entry_migration.ProjectEntrypointTest\" name=\"test_released_entry_leaves_and_every_other_byte_stays\" />",
+      "mapping": [
+        [
+          "C3",
+          "以前の入口を消し、ほかのバイトと1行が残る",
+          "auto",
+          "tests.test_entry_migration.ProjectEntrypointTest::test_released_entry_leaves_and_every_other_byte_stays"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_and_keeps_the_projects_instructions",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_and_keeps_the_projects_instructions",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_adds_one_line_and_keeps_the_projects_instructions\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: 製品の行・CRLF・末尾改行なし・1行がすでにある・両向きのリンク",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_and_keeps_the_projects_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_to_the_target_shared_by_instruction_links",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_to_the_target_shared_by_instruction_links",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_adds_one_line_to_the_target_shared_by_instruction_links\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: 2つのリンクが同じファイルを指す",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_one_line_to_the_target_shared_by_instruction_links"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_checks_uncommitted_and_shared_instruction_link_targets",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_checks_uncommitted_and_shared_instruction_link_targets",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_checks_uncommitted_and_shared_instruction_link_targets\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: リンク先の未 commit の変更と配布物との重なりで止まる",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_checks_uncommitted_and_shared_instruction_link_targets"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_creates_the_missing_target_of_an_instruction_link",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_creates_the_missing_target_of_an_instruction_link",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_creates_the_missing_target_of_an_instruction_link\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: 先の無いリンク",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_creates_the_missing_target_of_an_instruction_link"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_leaves_an_external_instruction_with_the_line_in_place",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_leaves_an_external_instruction_with_the_line_in_place",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_leaves_an_external_instruction_with_the_line_in_place\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: repo の外の先に1行がすでにある",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_leaves_an_external_instruction_with_the_line_in_place"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_stops_before_writing_if_an_instruction_link_target_is_unusable",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_stops_before_writing_if_an_instruction_link_target_is_unusable",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_stops_before_writing_if_an_instruction_link_target_is_unusable\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: repo の外やディレクトリを指すリンクで止まる",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_stops_before_writing_if_an_instruction_link_target_is_unusable"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_adds_the_line_to_an_ignored_instruction_link_target",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_adds_the_line_to_an_ignored_instruction_link_target",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_adds_the_line_to_an_ignored_instruction_link_target\" />",
+      "mapping": [
+        [
+          "C3",
+          "新しく入れる: Git が無視するファイルへのリンク先に1行を足し、リンクと製品の行が残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_adds_the_line_to_an_ignored_instruction_link_target"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_keeps_custom_or_out_of_sync_generated_instructions\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 本文の出力まで変えた生成器と手で書き足した AGENTS.md では、末尾に1行を足して note で知らせる（受け入れた制約の見張り）",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_keeps_custom_or_out_of_sync_generated_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_keeps_the_stage_generator_check_when_removing_an_old_import",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_keeps_the_stage_generator_check_when_removing_an_old_import",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_keeps_the_stage_generator_check_when_removing_an_old_import\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 以前の入口を消すときに生成器が書き換えられていれば、何も書かずに止まる",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_keeps_the_stage_generator_check_when_removing_an_old_import"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_after_a_comment_edit",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_after_a_comment_edit",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_preserves_the_stage_generator_check_after_a_comment_edit\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 生成器にコメントを足した製品でも、導入のあと生成元の検査が通る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_after_a_comment_edit"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_custom_header",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_custom_header",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_preserves_the_stage_generator_check_with_a_custom_header\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 生成器の出力の見出しを変えた製品でも、見出しを保って導入のあと生成元の検査が通る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_a_custom_header"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_preserves_the_stage_generator_check_with_product_rules\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: stage 版の生成した AGENTS.md と .claude/rules があり以前の入口が無い製品で、導入のあと生成元の検査が通る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_preserves_the_stage_generator_check_with_product_rules"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_from_the_release_without_instructions",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_from_the_release_without_instructions",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_from_the_release_without_instructions\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 19cce4c を入れた製品",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_from_the_release_without_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_keeps_a_former_entry_the_project_rewrote",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_keeps_a_former_entry_the_project_rewrote",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_keeps_a_former_entry_the_project_rewrote\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 書き換えた入口を残して1行を足す",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_keeps_a_former_entry_the_project_rewrote"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_keeps_instructions_that_held_only_the_former_entry",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_keeps_instructions_that_held_only_the_former_entry",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_keeps_instructions_that_held_only_the_former_entry\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 入口だけのファイルに1行が残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_keeps_instructions_that_held_only_the_former_entry"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_takes_the_former_entry_out_and_keeps_the_projects_text",
+      "mode": "auto",
+      "sha": "333de4a615c79ae49475ea5b867d23dadb17fa2b",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_takes_the_former_entry_out_and_keeps_the_projects_text",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration",
+        "tests.gate.test_pdh_worker"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261205-140656-pdh-manifesto/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_takes_the_former_entry_out_and_keeps_the_projects_text\" />",
+      "mapping": [
+        [
+          "C3",
+          "入れ替える: 以前の入口を消して1行を足す",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_takes_the_former_entry_out_and_keeps_the_projects_text"
+        ]
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # The entry as the last release with pdh-flow.md shipped it.
 ENTRY = subprocess.check_output(
     ["git", "show", "3554f6a33b818ae41510bdbc9f772f2400936ab9:integration/pdh-flow.md"], cwd=ROOT, text=True)
+READ_BRIEF = "作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。"
 STOP_GROUP = {"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]}
 
 
@@ -44,7 +45,8 @@ class ProjectEntrypointTest(unittest.TestCase):
 
                 plan, notes = entrypoints(project)
                 self.assertEqual((set(plan), notes), ({"AGENTS.md", "CLAUDE.md"}, []))
-                self.assertEqual(plan["CLAUDE.md"].decode(), own)
+                self.assertEqual(plan["CLAUDE.md"].decode(), own + READ_BRIEF + "\n")
+                self.assertEqual(plan["AGENTS.md"].decode().splitlines().count(READ_BRIEF), 1)
                 self.assertNotIn("Detailed PDH rules", plan["AGENTS.md"].decode())
                 self.assertIn("Use our disposable test database.", plan["AGENTS.md"].decode())
                 # The installer deletes the imported file in the same update.
@@ -54,7 +56,7 @@ class ProjectEntrypointTest(unittest.TestCase):
                 subprocess.run(["bash", str(generator), "--check"], check=True)
                 self.assertEqual(entrypoints(project), ({}, []))
 
-    def test_file_that_the_other_one_links_to_is_emptied_and_not_deleted(self):
+    def test_file_that_the_other_one_links_to_keeps_the_new_instruction(self):
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
             (project / "CLAUDE.md").write_text("@pdh-flow.md\n")
@@ -62,10 +64,10 @@ class ProjectEntrypointTest(unittest.TestCase):
             (project / "AGENTS.md").symlink_to("CLAUDE.md")
             plan, _ = entrypoints(project)
             # Deleting it would leave AGENTS.md pointing at nothing.
-            self.assertEqual(plan.get("CLAUDE.md"), b"")
+            self.assertEqual(plan.get("CLAUDE.md"), (READ_BRIEF + "\n").encode())
             self.assertNotIn("AGENTS.md", plan)
             (project / "AGENTS.md").unlink()
-            self.assertIsNone(entrypoints(project)[0]["CLAUDE.md"])
+            self.assertEqual(entrypoints(project)[0], dict.fromkeys(("CLAUDE.md", "AGENTS.md"), (READ_BRIEF + "\n").encode()))
 
     def test_released_entry_leaves_and_every_other_byte_stays(self):
         block = ENTRY.rstrip()
@@ -77,7 +79,7 @@ class ProjectEntrypointTest(unittest.TestCase):
             "@brief.md\n@pdh-flow.md\nOurs.\n": "@brief.md\nOurs.\n",
             "Ours.\n" + block + "\nMore of ours.": "Ours.\nMore of ours.",
             "@./PDH-AGENTS.md  \nOurs.\n": "Ours.\n",
-            # A file that held nothing else is emptied: CLAUDE.md links to it here, and deleting it would break the link.
+            # 以前の案内だけを持つリンク先には、新しい案内の1行が残る。
             "@pdh-flow.md\n\n": "",
             block + "\n": "",
         }
@@ -88,7 +90,8 @@ class ProjectEntrypointTest(unittest.TestCase):
                 (project / "CLAUDE.md").symlink_to("AGENTS.md")
                 plan, notes = entrypoints(project)
                 self.assertEqual(notes, [])
-                self.assertEqual(plan, {"AGENTS.md": after.encode()})
+                separator = "\n" if after and not after.endswith("\n") else ""
+                self.assertEqual(plan, {"AGENTS.md": (after + separator + READ_BRIEF + "\n").encode()})
 
     def test_project_text_that_only_looks_like_the_entry_stays(self):
         block = ENTRY.rstrip()
@@ -103,17 +106,20 @@ class ProjectEntrypointTest(unittest.TestCase):
                 project = Path(temp)
                 (project / "CLAUDE.md").write_text(text)
                 plan, notes = entrypoints(project, entry_gone)
-                self.assertEqual(plan, {})
+                self.assertEqual(plan, {"CLAUDE.md": (text + READ_BRIEF + "\n").encode(),
+                                        "AGENTS.md": (READ_BRIEF + "\n").encode()})
                 self.assertEqual(len(notes), noted)
                 if noted:
                     self.assertIn("CLAUDE.md: the block between the pdh-workflow markers differs", notes[0])
 
-    def test_instructions_without_a_trace_of_pdh_are_not_read(self):
+    def test_non_utf8_instructions_keep_their_bytes_and_a_missing_link_target_is_created(self):
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
             (project / "CLAUDE.md").write_bytes(b"\xff\xfe not UTF-8\n")
             (project / "AGENTS.md").symlink_to("missing.md")
-            self.assertEqual(entrypoints(project), ({}, []))
+            line = (READ_BRIEF + "\n").encode()
+            self.assertEqual(entrypoints(project),
+                             ({"CLAUDE.md": b"\xff\xfe not UTF-8\n" + line, "missing.md": line}, []))
 
     def test_only_session_start_commands_using_the_project_helper_are_moved(self):
         with tempfile.TemporaryDirectory() as temp:

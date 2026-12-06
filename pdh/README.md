@@ -2,7 +2,7 @@
 
 PDHは、coding agentが製品の利用場面を実装し、利用者と同じ入口で結果を確かめ、人がチケットを閉じてよいか判断するためのスキルと検収ツールです。
 
-[導入・pdh-updateの手順](INSTALL.md) · [スキル本文](skills/pdh/SKILL.md) · [チケット操作](USAGE.md)
+[導入・pdh-updateの手順](INSTALL.md) · [スキル本文](skills/pdh/SKILL.md) · [チケット操作](USAGE.md) · [PDH 原則](PRINCIPLES.md)
 
 ## チケットで何をするか
 

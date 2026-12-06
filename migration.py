@@ -1,4 +1,4 @@
-"""Take PDH's former entry out of a project's instructions, register its hooks, and rewrite former record labels."""
+"""Update a project's instructions, register PDH's hooks, and rewrite former record labels."""
 from pathlib import Path
 import hashlib
 import json
@@ -19,6 +19,7 @@ RELEASED_BLOCKS = {
     "44e107265b6d01682be98b0fd5c91d14605f3df3077453c25ea1bd2ae3f4cfbb",
 }
 PDH_TRACE = re.compile(rb"pdh-workflow|pdh-flow\.md|PDH-AGENTS\.md")
+READ_BRIEF = "作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。"
 IMPORT = re.compile(r"^@(\S+)")
 GENERATED = "<!-- この file は scripts/gen-agents-md.sh が CLAUDE.md から作る。"
 COMMAND = re.compile(r'("command"\s*:\s*)("(?:[^"\\]|\\.)*")')
@@ -94,11 +95,12 @@ def without_entry(text, name, entry_gone, notes):
     """Take out what earlier releases added to an instruction file. Every other byte stays."""
     def cut(pattern, keep=lambda match: False):
         # Earlier releases put their entry and one empty line above the project's text.
-        return re.sub(rf"\A(?:{pattern})[ \t]*\n\n?|^(?:{pattern})[ \t]*(?:\n|\Z)",
+        return re.sub(rf"\A(?:{pattern})[ \t]*\r?\n(?:\r?\n)?|^(?:{pattern})[ \t]*(?:\r?\n|\Z)",
                       lambda match: match[0] if keep(match) else "", text, flags=re.M | re.S)
 
     def edited(match):
-        if hashlib.sha256(match[0].strip().encode()).hexdigest() in RELEASED_BLOCKS:
+        block = match[0].strip().replace("\r\n", "\n")
+        if hashlib.sha256(block.encode("utf-8", "surrogateescape")).hexdigest() in RELEASED_BLOCKS:
             return False
         notes.append(f"{name}: the block between the pdh-workflow markers differs from every "
                      "released text and stays; PDH no longer reads it")
@@ -108,7 +110,21 @@ def without_entry(text, name, entry_gone, notes):
     # rewrote stays, and so does the line that imports it.
     names = "PDH-AGENTS" + ("|pdh-flow" if entry_gone else "")
     text = cut(rf"@(?:\./)?(?:{names})\.md")
-    return cut("<!-- pdh-workflow -->\n.*?<!-- /pdh-workflow -->", edited)
+    return cut("<!-- pdh-workflow -->\r?\n.*?<!-- /pdh-workflow -->", edited)
+
+
+def with_read_brief(text):
+    if READ_BRIEF in text.splitlines():
+        return text
+    newline = "\r\n" if "\r\n" in text else "\n"
+    separator = newline if text and not text.endswith("\n") else ""
+    return text + separator + READ_BRIEF + newline
+
+
+def instruction_link_error(entry, destination, reason):
+    return ValueError(f"{entry.name} -> {destination}: {reason}. "
+                      f"Add this line to the target or point the link inside the project "
+                      f"at a regular file: {READ_BRIEF}")
 
 
 def expanded(target, source, changed, stack=()):
@@ -118,7 +134,9 @@ def expanded(target, source, changed, stack=()):
         return ""
     if not source.is_relative_to(target) or source in stack:
         raise ValueError(f"invalid or circular project Markdown import: {source.name}")
-    text = changed[source] if source in changed else source.read_text()
+    if not source.is_file():
+        raise ValueError(f"expected a regular project Markdown file: {source.name}")
+    text = changed[source] if source in changed else source.read_bytes().decode("utf-8")
     lines = []
     for line in text.splitlines(keepends=True):
         match = IMPORT.match(line)
@@ -132,6 +150,26 @@ def expanded(target, source, changed, stack=()):
     return "".join(lines)
 
 
+def regenerate_stage_agents(target, claude, old_agents, new_claude, *, removing_entry):
+    if removing_entry:
+        script = target / "scripts/gen-agents-md.sh"
+        # Digest of the generator from the archived stage distribution.
+        if script.is_symlink() or not script.is_file() or hashlib.sha256(script.read_bytes()).hexdigest() != (
+            "d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e"
+        ):
+            raise ValueError("custom AGENTS generator: update its input and run it before installation")
+    header, separator, _ = old_agents.partition("\n\n")
+    rules = sorted((target / ".claude/rules").glob("*.md"))
+
+    def render(changes):
+        return (header + separator + expanded(target, claude, changes)
+                + "".join("\n" + expanded(target, rule, changes) for rule in rules))
+
+    if render({}) != old_agents:
+        raise ValueError("AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first")
+    return render({claude: new_claude})
+
+
 def plan_migration(target: Path, entry_gone: bool, shipped=()):
     """Return the files to write (None deletes one) and notes for the person who updates.
 
@@ -141,44 +179,65 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
     plan = {}
     notes = []
     changed = {}
+    original = {}
     claude = target / "CLAUDE.md"
     agents = target / "AGENTS.md"
     generated = (agents.is_file() and not agents.is_symlink()
                  and agents.read_bytes().startswith(GENERATED.encode()))
-    for path in (claude, agents):
-        # A project that never had PDH's entry keeps both files unread and unwritten.
-        if (path.is_symlink() or not path.is_file() or generated and path == agents
-                or not PDH_TRACE.search(path.read_bytes())):
+    for entry in (claude, agents):
+        linked = entry.is_symlink()
+        path = entry
+        if linked:
+            try:
+                path = entry.resolve(strict=True)
+            except FileNotFoundError:
+                path = entry.resolve()
+            except (OSError, RuntimeError) as error:
+                raise instruction_link_error(entry, entry.readlink(), str(error)) from error
+        if path in original:
             continue
-        text = path.read_text()
-        if (new := without_entry(text, path.name, entry_gone, notes)) != text:
-            changed[path] = new
-    if generated and claude in changed:
-        # The stage distribution generated AGENTS.md from CLAUDE.md and its imports.
-        script = target / "scripts/gen-agents-md.sh"
-        # Digest of the generator from the archived stage distribution.
-        if script.is_symlink() or hashlib.sha256(script.read_bytes()).hexdigest() != (
-            "d12a31476a23b4b45d37899b674468de9afe54e55d5685a1bf0f0433ed08832e"
-        ):
-            raise ValueError("custom AGENTS generator: update its input and run it before installation")
-        old_agents = agents.read_text()
-        header, separator, _ = old_agents.partition("\n\n")
-        rules = sorted((target / ".claude/rules").glob("*.md"))
 
-        def render(changes):
-            return (header + separator + expanded(target, claude, changes)
-                    + "".join("\n" + expanded(target, rule, changes) for rule in rules))
-
-        if render({}) != old_agents:
-            raise ValueError("AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first")
-        if (new := render(changed)) != old_agents:
-            changed[agents] = new
-    for path, value in changed.items():
-        # A file that held nothing but PDH's entry goes away with it, unless the other one is a link to it:
-        # that link would be left pointing at nothing.
-        other = agents if path == claude else claude
-        linked = other.is_symlink() and other.resolve() == path.resolve()
-        plan[path.name] = value.encode() if value or generated or linked else None
+        try:
+            regular = path.is_file()
+            data = path.read_bytes() if regular else b""
+        except OSError as error:
+            if linked:
+                raise instruction_link_error(entry, path, str(error)) from error
+            raise
+        text = data.decode("utf-8", "surrogateescape")
+        outside = not path.is_relative_to(target)
+        if outside or (path.exists() and not regular):
+            if linked and READ_BRIEF not in text.splitlines():
+                reason = "target is outside the project" if outside else "target is not a regular file"
+                raise instruction_link_error(entry, path, reason)
+            continue
+        original[path] = text
+        if path in (claude, agents) and not (generated and path == agents) and PDH_TRACE.search(data):
+            changed[path] = without_entry(text, path.name, entry_gone, notes)
+    if generated and claude in original:
+        claude_without_entry = changed.get(claude, original[claude])
+        removing_entry = claude_without_entry != original[claude]
+        new_claude = with_read_brief(claude_without_entry)
+        if new_claude != original[claude]:
+            try:
+                changed[agents] = regenerate_stage_agents(
+                    target, claude, original[agents], new_claude, removing_entry=removing_entry)
+            except (OSError, ValueError, RuntimeError):
+                # Removing an old import requires regeneration. Adding the line alone
+                # can still proceed when the project manages its generated file differently.
+                if removing_entry:
+                    raise
+                notes.append("AGENTS.md: PDH could not reproduce the project's generator output and appended "
+                             "the instruction to both CLAUDE.md and AGENTS.md where it was missing, so if the "
+                             "project checks AGENTS.md against its inputs, run bash scripts/gen-agents-md.sh "
+                             "and commit the result.")
+    for path, text in original.items():
+        new = with_read_brief(changed.get(path, text))
+        if new != text:
+            name = path.relative_to(target).as_posix()
+            if name in HOOK_FILES:
+                raise ValueError(f"{name}: migration overlaps with a shared file")
+            plan[name] = new.encode("utf-8", "surrogateescape")
 
     # Old stage and earlier shared releases used the project's scripts directory.
     for name in HOOK_FILES:
@@ -191,5 +250,7 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
     # The records and the project's own checks that still carry a former label, rewritten once. A ticket in a worktree
     # is not here: `pdh.py relabel` rewrites it there.
     for name, text in pdh_relabel.planned(target, skip=set(shipped)).items():
+        if name in plan:
+            raise ValueError(f"Two updates would write {name}")
         plan[name] = text.encode()
     return plan, notes

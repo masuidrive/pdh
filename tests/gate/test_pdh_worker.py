@@ -231,6 +231,7 @@ class WorkerTest(unittest.TestCase):
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
 
     def test_codex_worker_is_started_detached_and_its_result_is_collected(self):
+        """製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Codex の起動場所と引数を確かめる。"""
         name = self.start("implement")
         self.assertEqual(name, "implement-1")
         self.finish(name)
@@ -261,7 +262,16 @@ class WorkerTest(unittest.TestCase):
         self.assertRegex(self.record(name)["ended_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(self.git("status", "--porcelain"), "")
 
+    def test_claude_implementer_starts_in_the_product_root_with_expected_arguments(self):
+        """製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Claude の起動場所と引数を確かめる。"""
+        name = self.start("implement", pm="codex")
+        self.finish(name)
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(self.repo))
+        self.assertEqual(self.argv("claude.argv"), [
+            "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "medium"])
+
     def test_claude_worker_reads_stdin_and_returns_the_last_event_as_the_result(self):
+        """製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Claude の読み手の起動場所と引数を確かめる。"""
         name = self.start("review")
         self.finish(name)
         self.assertEqual(self.argv("claude.argv"), [
@@ -302,6 +312,7 @@ class WorkerTest(unittest.TestCase):
         self.assertFalse((self.run_dir(name) / "tree").exists())
         # The PM's checkout is not the reader's.
         self.assertEqual(self.git("status", "--porcelain"), "")
+        # 製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Codex の読み手の起動場所と引数を確かめる。
         # A Codex reader keeps the user's CODEX_HOME to log in, and gives its commands their own; an implementer does not.
         name = self.start("review", pm="codex")
         self.finish(name)
