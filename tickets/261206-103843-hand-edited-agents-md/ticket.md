@@ -42,6 +42,6 @@ stage 版の `scripts/gen-agents-md.sh` で `AGENTS.md` を作り、そのあと
 ## このチケットで扱わないこと
 
 - 生成器を書き換えた製品で、手で書き足した行と生成器の出力の違いを見分けること。製品の生成器を動かさない限り分からない。
-- `CLAUDE.md` に、インストーラーが消す以前の版の行（`@PDH-AGENTS.md` など）が残っていて、`AGENTS.md` を手で書き足した製品。導入が「run bash scripts/gen-agents-md.sh first」で止まり、そのとおりに作り直すと手で書き足した行が消える。#125 の前からの動き（起票の候補。`progress.md`）。
+- `CLAUDE.md` に、インストーラーが消す以前の版の行（`@PDH-AGENTS.md` など）が残っていて、`AGENTS.md` を手で書き足した製品。導入が「run bash scripts/gen-agents-md.sh first」で止まり、そのとおりに作り直すと手で書き足した行が消える。#125 の前からの動き（依頼者が GitHub の #130 に起票した）。
 - 生成器の見出しを持つ `AGENTS.md` があるのに `scripts/gen-agents-md.sh` を消した製品で、note が無いスクリプトを動かすよう書くこと（今の版からの動きで、手で書いた指示を失う場面ではない）。
 - `docs/known-limits.md` の #125 の行（本文の出力まで書き換えた生成器）の扱い。
