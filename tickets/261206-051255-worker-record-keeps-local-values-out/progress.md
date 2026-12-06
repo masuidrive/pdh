@@ -16,3 +16,4 @@
 - request | Q1 | open | human | PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id が入る件）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 
 中断（12/06、AC の合意を待つ）: 基点は commit c179762（Brief・scope・ac-check・ac-read を含む。完全な SHA は `git rev-parse c179762` で出す）。最後にしたのは、AC と閉じたあとにすることへの合意を聞く依頼 Q1 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q149。再開の一手: 返事を `pdh.py request close Q1` で残す。Q149=1 なら `- first-agreement | <c179762 の完全な SHA> | Q1（会話の Q149）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261206-051255-worker-record-keeps-local-values-out`。Q149=2 なら、依頼の 2 に書いた AC を scope.md に足し、その AC の `ac-check` の行を書いて commit し、その commit で first-agreement を記録する。直す所があれば、scope.md と変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。worker を受け取ったら、commit の前に workers.json のその項目から watched と session を消す（ticket.md の「このチケットの記録の書き方」）。
+- request | Q1 | closed | 依頼者の返事「おすすめですすめて」（会話の Q149 に 1 を選んだ）。この AC と、閉じたあとにすることで合意した。公開済みの閉じたチケット2つは扱わない。
