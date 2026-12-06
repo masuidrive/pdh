@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "bcc086d66d096a958026e933874717f855c5bea6",
+      "request": "next:ac-read",
+      "request_sha256": "7bb90b9244069b0a247b82375f2e4206b81884ec4c9986533044c7b1f416b63f",
+      "started_at": "2026-12-06T05:18:20Z",
+      "ended_at": "2026-12-06T05:20:08Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261206-051255-worker-record-keeps-local-values-out/tmp/workers/ac-read-1",
+      "pdh_release": "61c4ffbb8109b2ea4fbf35e228963a31d710960b",
+      "tree": "tickets/261206-051255-worker-record-keeps-local-values-out/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261206-051255-worker-record-keeps-local-values-out",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
