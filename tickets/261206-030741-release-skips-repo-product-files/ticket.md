@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "pdh の repo の commit から製品へ入れても、repo が製品として持つファイルを製品の pdh/ に置かない（GitHub #126）"
 created_at: "2026-12-06T03:07:41Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-06T03:41:31Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
