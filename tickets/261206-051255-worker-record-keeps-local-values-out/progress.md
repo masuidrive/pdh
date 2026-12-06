@@ -13,3 +13,4 @@
 このチケットの記録: この repo に入っている `pdh/`（直す前の版）が worker を起こすので、PM は `worker wait` で受け取ったあと、commit の前にその worker の項目から `watched` と `session` を消す（ticket.md の「このチケットの記録の書き方」）。ac-read-1 の項目から2つの欄を消した。
 
 起票の候補（12/06、AC を作るときに見つけた。前の版からの動きで、PDH を入れた製品では起きない）: チケットの `tmp/` を Git が無視しない製品では、worker の出力が `.git/pdh-workers/` に置かれる。linked worktree（`worktree_mode`）では Git ディレクトリが worktree の外にあるので、`workers.json` の `dir`・`tree` に、repo の外の絶対パス（ホームの下ならユーザー名を含む）が入る。インストーラーは `/tickets/*/tmp/` を無視させるので、製品がその行を消したときだけ起きる。チケットの tmp/reproduce-worktree.sh で、worktree で tickets/.gitignore を消してから読み手を起こし、dir と tree が `.git/worktrees/<名前>/pdh-workers/` の絶対パスになることを確かめた。
+- request | Q1 | open | human | PDH #128（worker の記録 workers.json に、起こした人のホームの絶対パスと会話の id が入る件）: 完了条件（AC）と、閉じたあとにすることに合意してください。
