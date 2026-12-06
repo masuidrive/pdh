@@ -135,8 +135,8 @@ def evidence_lines(argv):
     return 0
 
 
-STEPS = ("PDH-agree-scope", "PDH-plan-tests", "PDH-implement-change", "PDH-review-change", "PDH-verify-behavior",
-         "PDH-review-counterexample", "PDH-check-readiness", "PDH-close-ticket")
+STEPS = ("PDH-agree-scope", "PDH-plan-tests", "PDH-implement-change", "PDH-verify-behavior",
+         "PDH-review-counterexample", "PDH-review-change", "PDH-check-readiness", "PDH-close-ticket")
 COURSE = "経過（`<request>` の「背景」に写す。言えるのは記録があることまでで、済んだとは言わない）: "
 
 
@@ -367,7 +367,7 @@ def forms(key, work, agreed=None):
                 "`- ac-check | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
-                "読み手の答えに合わせて AC を足さない",
+                "Brief にあって AC が扱っていないと読み手が挙げた場面は、AC に入れるか known-limits に書くかを、合意を聞くときに依頼者に選んでもらう",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
@@ -379,7 +379,7 @@ def forms(key, work, agreed=None):
                 "実装が依存する未確認の仮定（外部 API の応答の形、既存データの状態、同時実行など）は1仮定1行で書き、"
                 "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
     if key == "product":
-        return [f"依頼ファイルに書くもの: 利用者が得る結果、担当範囲、Brief（{pdh.BRIEF}）と AC（{work}/scope.md）の場所。"
+        return ["依頼ファイルに書くもの: 利用者が得る結果、担当範囲。"
                 "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く",
                 f"依頼ファイルは `{work}/tmp/` の下に置く（Git の無視対象で、worker も読める。記録にはリポジトリからの相対パスが入る）",
                 SAME_ENGINE]
@@ -388,7 +388,11 @@ def forms(key, work, agreed=None):
                     "節の中はこの1行だけにする。前の判定の行は残さず、経緯は progress.md に書く"]
     if key == "diff-review":
         return template + ["判定は `ok`・`accepted`・`needs-fix`・`rescope` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
-                "直さない指摘は、利用者への影響から `accepted` か範囲外かを決める。範囲外の欠陥は、同じ欠陥のチケットを検索してから起票する"]
+                "(1)・(2) は直し、直す前の版で落ちて直したあとの版で通る試験を足す。"
+                "(3) は、添えられた手順で、初回合意の版で動き今の版で動かないことを確かめてから直す。"
+                "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする。"
+                "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"
+                "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする"]
     if key == "reread-limit":
         lines = []
         try:
@@ -1027,12 +1031,6 @@ def inspect(work, notes, context=None):
         # A counterexample is looked for once and the fix is then checked by the PM, so that reader need not cover the present product.
         reader_note(work, name, notes, read_this_product if name == "diff-review" else None)
 
-    # PDH-review-change
-    section_record("diff-review", "PDH-review-change",
-                   f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
-                   f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
-
     # PDH-verify-behavior
     step = "PDH-verify-behavior"
     try:
@@ -1063,6 +1061,12 @@ def inspect(work, notes, context=None):
                    f"`## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
                    "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、"
                    "`unverified` は PDH-verify-behavior に戻る", "counterexample")
+
+    # PDH-review-change
+    section_record("diff-review", "PDH-review-change",
+                   f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
+                   f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
+                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
 
     # PDH-check-readiness
     step = "PDH-check-readiness"
