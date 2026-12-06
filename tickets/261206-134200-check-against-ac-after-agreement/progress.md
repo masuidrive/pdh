@@ -17,3 +17,4 @@
 - request | Q1 | open | human | PDH #120（合意のあとは AC に照らすだけにする。#129 も一緒に閉じる）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 
 中断（12/06、AC の合意を待つ）: 基点は commit 5e5a607c5937682d81e013bb59b813821d4c0759（Brief・scope・ac-check・ac-read を含む）。最後にしたのは、AC と閉じたあとにすることへの合意を聞く依頼 Q1 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q159。再開の一手: 返事を `pdh.py request close Q1` で残す。Q159=1 なら `- first-agreement | 5e5a607c5937682d81e013bb59b813821d4c0759 | Q1（会話の Q159）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261206-134200-check-against-ac-after-agreement`。Q159=2 なら scope.md の3つ目の AC を消し、2つ目の AC の「前の読み手の会話を続けるときも新しい会話で起こすときも」を「前の読み手の会話を続けるときは」に変え、ac-check の行を合わせて commit し、その commit の SHA で `first-agreement` を記録して start する。直す所の指示なら、scope.md（と ticket.md の「閉じたあとにすること」）と変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。
+- request | Q1 | closed | 「1」（会話の Q159=1。この AC で合意する。#129 も一緒に閉じる）
