@@ -433,7 +433,7 @@ def main(argv):
             if not text.strip():
                 raise pdh_status.Failed("no-request", f"--{option} のファイルが空: {given}")
             setattr(args, option, text)
-            args.request_path = pdh_worker.display(path)
+            args.request_path = pdh_worker.display(path, filename_only_outside=True)
             setattr(args, f"{option}_file", str(path))
         located = pdh_status.locate(args.ticket_dir)
         code = pdh_status.unlocated(located, "pdh-next")

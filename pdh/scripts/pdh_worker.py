@@ -222,7 +222,8 @@ def retire_tree(worker, notes):
                      + (f"（HEAD {head.stdout.strip()[:12]}）" if head.stdout.strip() != worker.get("commit") else "")
                      + (": " + "、".join(files[:8]) + ("…" if len(files) > 8 else "") if files else "")
                      + "。その checkout は消した。チケットの作業ツリーには触れていない")
-    for path, digest in (worker.get("watched") or {}).items():
+    watched = json.loads(text(run_directory(worker) / "watched.json") or "{}")
+    for path, digest in watched.items():
         if settings_digest(Path(path)) != digest:
             notes.append(f"利用者の設定 {path} が、読み手を起こしたときから変わった（Codex が足す project の信頼の行は数えない）。"
                          "読み手か、同じ時間に動いたほかの CLI が書いた。内容を確かめる")
@@ -257,11 +258,11 @@ def places(ticket=None):
     return ROOT / ticket / RECORD, runs if ignored else private, git_dir
 
 
-def display(path):
+def display(path, *, filename_only_outside=False):
     try:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
-        return str(path)
+        return path.name if filename_only_outside else str(path)
 
 
 def read_record(path):
@@ -418,9 +419,15 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
         prompt = run / "prompt.md"
         # The conversation that goes on already holds the role's instructions.
         prompt.write_bytes(("" if resume else f"{INSTRUCTIONS[role]}\n").encode() + f"{CLOSING}\n\n".encode() + body)
+        resuming = []
+        if resume:
+            (run / "session.txt").write_text(resume["session"], encoding="utf-8")
+            resuming = ["--resume", resume["session"]]
         # The mark tells the product's Stop hook that this CLI is a worker, which ends when its reply does.
         environment, place, reading = {**os.environ, WORKER_MARK: name}, ROOT, {}
         if role != "implement":
+            watched = {str(path): settings_digest(path) for path in watched_settings()}
+            (run / "watched.json").write_text(json.dumps(watched), encoding="utf-8")
             try:
                 place = reader_tree(run, commit, resume and resume.get("tree") and absolute(resume["tree"]))
             except (WorkerError, OSError) as error:
@@ -428,8 +435,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
                 raise WorkerError(EX_UNAVAILABLE, f"読み手の checkout を作れなかった: {error}") from None
             if decision["engine"] == "claude":
                 environment["CODEX_HOME"] = str(run / "codex-home")  # Claude does not read it; the commands it runs do
-            reading = {"tree": display(place), "watched": {str(path): settings_digest(path) for path in watched_settings()}}
-        resuming = ["--resume", resume["session"]] if resume else []
+            reading = {"tree": display(place)}
         launched = subprocess.run(
             ["bash", str(SPAWN), *resuming, "--stdin", str(prompt), str(run), "--", *command(decision, run)],
             cwd=place, capture_output=True, text=True, check=False, env=environment)
@@ -443,7 +449,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             "request": request, "request_sha256": hashlib.sha256(body).hexdigest(),
             "started_at": timestamp(), "ended_at": None, "exit_code": None, "state": "RUNNING",
             "dir": display(run), "pdh_release": release(), **reading, **(extra or {}),
-            **({"session": resume["session"], "resumed": resume["name"]} if resume else {}),
+            **({"resumed": resume["name"]} if resume else {}),
         })
         write_record(record_path, record)
     started.update(name=name, dir=display(run), record=display(record_path))
@@ -462,7 +468,8 @@ def start(args):
                                  *(["--name", args.name] if args.name else []),
                                  *(["--pm-engine", args.pm_engine] if args.pm_engine else []),
                                  *(["--dry-run"] if args.dry_run else [])])
-    started = launch(args.role, body, display(request.resolve()), name=args.name, pm_engine=args.pm_engine,
+    started = launch(args.role, body, display(request.resolve(), filename_only_outside=True),
+                     name=args.name, pm_engine=args.pm_engine,
                      dry_run=args.dry_run)
     if args.dry_run:
         print(f"DRY-RUN {started['summary']}")
@@ -515,7 +522,10 @@ def run_directory(worker):
 
 
 def session_of(run, engine):
-    """The id of the conversation a worker held, read from what its CLI printed; None when it printed none."""
+    """Read the original conversation id saved on resume, or the id printed by the first worker's CLI."""
+    resumed = text(run / "session.txt")
+    if resumed:
+        return resumed
     if engine == "claude":
         for line in text(run / "stdout.txt").splitlines():
             try:
@@ -538,7 +548,7 @@ def continuing(role, worker, pm_engine=None):
         engine = decide(role, load_config(), pm_engine, os.environ)["engine"]
     except WorkerError:
         return None  # starting the worker says why
-    session = worker.get("session") or session_of(run_directory(worker), worker.get("engine"))
+    session = session_of(run_directory(worker), worker.get("engine"))
     # A reader goes on in a new checkout where its conversation's was; without that place it starts afresh.
     if worker.get("engine") != engine or not session or (role != "implement" and not worker.get("tree")):
         return None
@@ -688,15 +698,11 @@ def wait(args):
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
         ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
-        # The id of the conversation is kept, so that the next worker of the ticket can go on with it.
-        printed = session_of(run, worker["engine"])
         with Locked(git_dir, record_path):
             record = read_record(record_path)
             for entry in record["workers"]:
-                session = entry.get("session") or printed
-                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state"), entry.get("session")) != (
-                        code, state, session):
-                    entry.update(exit_code=code, state=state, ended_at=ended, **({"session": session} if session else {}))
+                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
+                    entry.update(exit_code=code, state=state, ended_at=ended)
                     write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress

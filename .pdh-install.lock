@@ -103,7 +103,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "d60abb70a27c682f249656cdf63c620919c33af4aace13acb79bd8e3dd94b8a6"
+      "sha256": "7766ffa8fc667b2c2c1cc1b8b5ce370593df544ffb2b11f6d2fcab1ee464796c"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -368,7 +368,7 @@
     "pdh/scripts/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "e392e690e8f1d98b7de52054992421d1a062244cb97c5ae82265111c07f0c96b"
+      "sha256": "336df2944e125b4512fa022f3ccc93f4f5296f8a08e9e4e4be49eebfcda804b1"
     },
     "pdh/scripts/check_ticket_name.py": {
       "executable": false,
@@ -408,7 +408,7 @@
     "pdh/scripts/pdh_next.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "54a63df9a35924ea23bb6a167e2e38ea8491d74c23bcfb6c6d01bdb68af2f3e4"
+      "sha256": "7157510ca4d3ace82a4be068a13b15419791710290ecf491a577fdbbdbb245fd"
     },
     "pdh/scripts/pdh_relabel.py": {
       "executable": false,
@@ -428,7 +428,7 @@
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "90465c3873d17432c3099a0f96124bc2efce1ba3d245cd67dac94645c28d5505"
+      "sha256": "be7577dd8520ff08015e7e777df87dd6d26641646f22bd90b235e9559fc5fe7b"
     },
     "pdh/scripts/spawn-worker.sh": {
       "executable": true,
@@ -473,7 +473,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "8e04c828c3b614676592e4f09cac68d992f398b419ae61e85ec53c50e873f642"
+      "sha256": "a349b1f5bed23f99e97f652be1d134d59012fdfe0fa480d0ea3e5b9f500cab18"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -483,7 +483,7 @@
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "a4a6d4af008c423851783a79b873675853cda68ad2b6df19e6f88283dfd79fb1"
+      "sha256": "f9883f7460a8506d70ef2ed782ac566562608277b648a002643475eed13a981a"
     },
     "pdh/tests/scripts/coding_bot_branch_worktree_test.sh": {
       "executable": false,
@@ -626,7 +626,7 @@
       "sha256": "b9c56bfd0c4495641c45b8c87314b88c248d07f097bfddaafca13e9d077c1234"
     }
   },
-  "release": "61c4ffbb8109b2ea4fbf35e228963a31d710960b",
+  "release": "ad898706b68081d8300e9bba83a77c4e001e6ea2",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

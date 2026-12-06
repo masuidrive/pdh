@@ -1155,7 +1155,8 @@ class NextTest(Fixture):
         # `next` does not wait here for a worker that may have ended at once; the tests of that ask for the wait.
         environment = {"PDH_NEXT_EARLY_SECONDS": "0", "PDH_WORKER": "",  # this suite may itself be run by a worker
                        "PATH": f"{self.fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.fake),
-                       "FAKE_MODE": mode, "CLAUDECODE": "1", "CODEX_THREAD_ID": "", "PDH_PM_ENGINE": "", **extra}
+                       "FAKE_MODE": mode, "FAKE_SESSION": "", "CLAUDECODE": "1", "CODEX_THREAD_ID": "",
+                       "PDH_PM_ENGINE": "", **extra}
         return environment
 
     def next(self, *args, mode="ok", **extra):
@@ -1602,9 +1603,10 @@ class NextTest(Fixture):
 
     def test_each_fix_goes_on_with_the_conversation_before_it(self):
         self.build("product", "review", "suite", "approval")
-        request = f"{WORK}/tmp/request.md"
+        request = self.fake / "request.md"
         self.write(request, "一覧の並び順を直す。\n")
         wait = "python3 pdh/scripts/pdh.py worker wait "
+        different_session = "33333333-3333-3333-3333-333333333333"
         # The first implementation and the first reading start conversations of their own.
         self.advance(WORKER, f"step=PDH-implement-change did=started-worker waiting=worker next={wait}implement-1", "--request", request)
         self.receive("implement-1")
@@ -1615,20 +1617,21 @@ class NextTest(Fixture):
         self.receive("review-1")
         self.assertNotIn("--resume", self.argv("claude.argv"))
         first = self.workers()[-1]
-        self.assertEqual((first["session"], first["tree"]), (CLAUDE_SESSION, f"{WORK}/tmp/workers/review-1/tree"))
+        self.assertEqual(first["tree"], f"{WORK}/tmp/workers/review-1/tree")
         # A fix goes on with the implementer's conversation: Codex is resumed with the id it printed.
         self.write(request, "読み手の指摘を直す。\n")
         output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}implement-2",
-                              "--request", request)
+                              "--request", request, FAKE_SESSION=different_session)
         self.assertIn("implement-1 の会話を再開した", output)
         prompt = self.receive("implement-2")
         self.assertEqual(self.argv("codex.argv.2")[:3], ["exec", "resume", SESSION])
         self.assertNotIn("あなたは実装の担当です", prompt)
-        self.assertEqual((self.workers()[-1]["resumed"], self.workers()[-1]["session"]), ("implement-1", SESSION))
+        self.assertEqual(self.workers()[-1]["resumed"], "implement-1")
         self.write("app.txt", "fixed\n")
         fixed = self.commit("Fix what the reader found")
         # The reader of the fix goes on with the reader before it, in a new checkout where that one's was.
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2",
+                     FAKE_SESSION=different_session)
         prompt = self.receive("review-2")
         argv = self.argv("claude.argv")
         self.assertEqual(argv[argv.index("--resume") + 1], CLAUDE_SESSION)
@@ -1643,7 +1646,79 @@ class NextTest(Fixture):
             self.assertNotIn(absent, prompt)
         self.assertEqual(self.workers()[-1]["resumed"], "review-1")
         self.assertFalse(tree.exists())
-        # A re-agreement changed the AC: the reader of the next fix starts afresh, with the Brief and the AC.
+        # The CLIs printed a different id on the second run. Both third runs still use the first id.
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}implement-3",
+                     "--request", request)
+        self.receive("implement-3")
+        with self.subTest(worker="implement-3", check="resume"):
+            self.assertEqual(self.argv("codex.argv.3")[:3], ["exec", "resume", SESSION])
+            self.assertEqual(self.workers()[-1]["resumed"], "implement-2")
+        self.write("app.txt", "fixed again\n")
+        self.commit("Fix once more")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-3")
+        self.receive("review-3")
+        argv = self.argv("claude.argv")
+        with self.subTest(worker="review-3", check="resume"):
+            self.assertIn("--resume", argv)
+            self.assertEqual(argv[argv.index("--resume") + 1], CLAUDE_SESSION)
+            self.assertEqual(self.workers()[-1]["resumed"], "review-2")
+
+        def values(entry):
+            if isinstance(entry, dict):
+                for value in entry.values():
+                    yield from values(value)
+            elif isinstance(entry, list):
+                for value in entry:
+                    yield from values(value)
+            elif isinstance(entry, str):
+                yield entry
+
+        for worker in self.workers():
+            with self.subTest(worker=worker["name"], check="fields"):
+                self.assertFalse({"watched", "session"} & worker.keys())
+            with self.subTest(worker=worker["name"], check="paths"):
+                for value in values(worker):
+                    self.assertFalse(Path(value).is_absolute(), value)
+                if worker["role"] == "implement":
+                    self.assertEqual(worker["request"], "request.md")
+
+    def test_missing_worker_output_starts_new_conversations(self):
+        self.build("product", "review", "suite", "approval")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step=PDH-implement-change did=started-worker waiting=worker next={wait}implement-1",
+                     "--request", request)
+        self.receive("implement-1")
+        self.write("app.txt", "after\n")
+        self.commit("Implement")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
+        self.receive("review-1")
+        for worker in self.workers():
+            shutil.rmtree(self.repo / worker["dir"])
+
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}implement-2",
+                     "--request", request)
+        implementation = self.receive("implement-2")
+        self.write("app.txt", "fixed\n")
+        self.commit("Fix what the reader found")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2")
+        reading = self.receive("review-2")
+        with self.subTest(role="implement"):
+            self.assertEqual(self.argv("codex.argv.2")[:2], ["exec", "--dangerously-bypass-approvals-and-sandbox"])
+            self.assertNotIn("resumed", self.workers()[-2])
+            self.assertIn("あなたは実装の担当です", implementation)
+        with self.subTest(role="review"):
+            self.assertNotIn("--resume", self.argv("claude.argv"))
+            self.assertNotIn("resumed", self.workers()[-1])
+            for expected in ("# Brief", f"- {CRITERION}", "前に差分を読んだ読み手の指摘を受けて"):
+                self.assertIn(expected, reading)
+
+    def test_changed_criteria_start_a_new_review_conversation(self):
+        self.build("review", "suite", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
+        self.receive("review-1")
         reworded = "利用者が結果を一覧で確認できる"
         self.write(f"{WORK}/scope.md", f"- {reworded}\n")
         self.write(f"{WORK}/progress.md", f"- ac-check | {reworded} | 一覧の画面 | 表示できる\n", append=True)
@@ -1653,8 +1728,8 @@ class NextTest(Fixture):
         self.commit("Record the re-agreement")
         self.write("app.txt", "fixed again\n")
         self.commit("Fix once more")
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-3")
-        prompt = self.receive("review-3")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2")
+        prompt = self.receive("review-2")
         self.assertNotIn("--resume", self.argv("claude.argv"))
         self.assertNotIn("resumed", self.workers()[-1])
         for expected in ("# Brief", f"- {reworded}", "前に差分を読んだ読み手の指摘を受けて"):
@@ -1844,7 +1919,8 @@ class NextTest(Fixture):
                                       "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", "request.md")
         self.assertIn(f"worktree {place} で next を実行した", output)
         record = json.loads((place / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
-        self.assertEqual(record[0]["request"], str(self.repo / "request.md"))
+        with self.subTest(entry="next"):
+            self.assertEqual(record[0]["request"], "request.md")
         self.assertFalse((self.repo / WORK / "workers.json").exists())
         deadline = time.monotonic() + 15
         while not (place / record[0]["dir"] / "rc.txt").exists():
@@ -1862,7 +1938,8 @@ class NextTest(Fixture):
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
         self.assertTrue(started.stdout.startswith("STARTED name=review-1 "), started.stdout)
         record = json.loads((place / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
-        self.assertEqual((record[1]["name"], record[1]["request"]), ("review-1", str(self.repo / "request.md")))
+        with self.subTest(entry="worker start"):
+            self.assertEqual((record[1]["name"], record[1]["request"]), ("review-1", "request.md"))
         deadline = time.monotonic() + 15
         while not (place / record[1]["dir"] / "rc.txt").exists():
             self.assertLess(time.monotonic(), deadline, "the worker did not end")
