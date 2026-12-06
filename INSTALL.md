@@ -17,7 +17,7 @@ git -C "$project" status --short
 
 ## 導入後の配置
 
-配布元の指定コミットで追跡するファイルを、同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
+配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh` を除き、残りを同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
 
 | 導入先 | 用途 |
 |---|---|

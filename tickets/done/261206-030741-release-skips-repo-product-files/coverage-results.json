@@ -1,0 +1,76 @@
+{
+  "rows": [
+    {
+      "test": "install-md-layout",
+      "mode": "manual",
+      "sha": "b8ab1ff3a9f578387e24fb35b9a9574460acd885",
+      "observation": "b8ab1ff の INSTALL.md の「導入後の配置」（20行）を読み、AC の1つ目の除く10種類と、install.py の PRODUCT_ONLY_DIRS・PRODUCT_ONLY_FILES（35〜36行）と比べた。20行は「配布元の指定コミットが追跡するファイルから、ルートを基準に pdh/、tickets/、.pdh-install.lock、.ticket-config.yaml、ticket.sh、current_ticket、.claude/、.agents/、.codex/、scripts/test-all.sh を除き、残りを同じ相対パス・内容・実行権限で製品の pdh/ に配置する」で、10種類が AC・install.py と同じで多くも少なくもない。INSTALL.md を「追跡」で検索すると当たるのは20行だけで、追跡するファイルを全部置くと読める文は残っていない。INSTALL.md と install.py は b080a76 から変わっていない",
+      "mapping": [
+        [
+          "C1",
+          "INSTALL.md の「導入後の配置」の除くパスを AC と install.py の一覧と比べる",
+          "manual",
+          "install-md-layout"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_ticket_local_sh",
+      "mode": "auto",
+      "sha": "b8ab1ff3a9f578387e24fb35b9a9574460acd885",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_ticket_local_sh",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tickets/261206-030741-release-skips-repo-product-files/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261206-030741-release-skips-repo-product-files/tests/test_ticket_local.py",
+        "tickets/261206-030741-release-skips-repo-product-files/tests/test-ticket-local.sh",
+        "tickets/261206-030741-release-skips-repo-product-files/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_ticket_local_sh\" />",
+      "mapping": [
+        [
+          "C1",
+          "候補版の commit の clone から新しく入れる場面と、19cce4c で入れた製品を入れ替える場面で、pdh/ の一覧・中身・mode と二度目の --check を照らす",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ],
+        [
+          "C2",
+          "候補版の clone を製品にして候補版の clone から入れ替え、pdh/ の一覧・中身・mode、lock の release、pdh/ と lock のほかに変わったパス、二度目の --check を照らす",
+          "auto",
+          "test_ticket_local.TicketTest::test_ticket_local_sh"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installs_the_committed_git_snapshot_with_modes_and_links",
+      "mode": "auto",
+      "sha": "b8ab1ff3a9f578387e24fb35b9a9574460acd885",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installs_the_committed_git_snapshot_with_modes_and_links",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installs_the_committed_git_snapshot_with_modes_and_links\" />",
+      "mapping": [
+        [
+          "C1",
+          "試験の中で組み立てた配布元（除く10種類と名前の近いファイルを追跡）から新しく入れ、pdh/ の一覧・中身・mode と二度目の --check を照らす",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installs_the_committed_git_snapshot_with_modes_and_links"
+        ]
+      ]
+    }
+  ]
+}

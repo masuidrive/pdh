@@ -12,3 +12,20 @@
 中断（12/06、AC の合意を待つ）: 基点は commit 64eb69f5ec6afb71c8290085a05bbae2f660d0d0（Brief・scope・ac-check・ac-read を含む）。最後にしたのは、AC と閉じたあとにすることへの合意を聞く依頼 Q1 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q144。再開の一手: 返事を `pdh.py request close Q1` で残し、Q144=1 なら `- first-agreement | 64eb69f5ec6afb71c8290085a05bbae2f660d0d0 | Q1（会話の Q144）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261206-030741-release-skips-repo-product-files`。直す所があれば、scope.md（と ticket.md の「閉じたあとにすること」）と、変えた AC の ac-check の行を直して commit し、もう一度合意を聞く。
 - request | Q1 | closed | Q1（会話の Q144）=1: 「144=1」。この AC と、閉じたあとにすることで合意する。実装を始める。
 - first-agreement | 64eb69f5ec6afb71c8290085a05bbae2f660d0d0 | Q1（会話の Q144）=1: 「144=1」
+
+試験が誤りを見つけることの確かめ（implement-1、38ca4fd）: `tests.test_install_minimal` の `test_installs_the_committed_git_snapshot_with_modes_and_links` は、直す前の `install.py`（393ce53）で `pdh/pdh/` などの余分なファイルを見つけて落ちた。`pdh` で始まる名前を全部除く誤りを入れると `pdh-header.png` が欠けて落ち、`.claude/` の代わりに `claude/` を除く誤りを入れると `.claude/` の混入と `claude/` のファイルの欠落で落ちた。2つとも戻すと、45件すべて通った（worker の結果の報告。PM は再実行していない）。
+
+確かめ（12/06、b080a76）: `pdh_coverage.py collect` で ticket test（1件）と `tests.test_install_minimal`（45件）を回し、すべて通った。ticket test の出力は、新しく入れると120パスで二度目の --check は変更なし、19cce4c で入れた製品の入れ替えで delete・retain なし、この repo の clone の入れ替えで pdh/ と lock のほかに変わったパスなし。INSTALL.md の20行を読み、除く10種類が AC・install.py と同じことを observe で残した。計画の仮定2つ（b080a76 の lock の files に10種類が無い、19cce4c が10種類を追跡していない）も確かめた。
+
+反例（読み手 review-2、70fdeb0）: 選んだ場面は、pdh の repo が `.pdh-config.json` を commit した版を配布元にして入れること。PM が `tmp/counterexample-review2.sh` で同じ入口から試した。候補版 70fdeb0 では `create	pdh/.pdh-config.json` が出て製品のルートには無く、二度目の --check は「PDH already up to date」だけ、製品の `pdh/.pdh-config.json` を書き換えて commit すると次の --check が「existing contents differ from the known installed version」で止まった（終了コード 1）。変更の前の版 393ce53 でも同じだった（`pdh/pdh/` も入る）。今の変更で壊したものではなく、AC（除くのは決め打ちの10種類だけ）を満たしたまま残る制約なので、docs/known-limits.md に1行書き、見張りの試験を置く（implement-2 に頼む）。完了の承認を求めるときに、この制約を見せる。
+
+起票の候補（12/06、review-2 が見つけた）: インストーラーが製品のファイルを消すとき、空になったディレクトリを作業ツリーに残す。ff485df で入れた製品（`pdh/pdh/` などがある）を候補版で入れ替えると、空の `pdh/pdh/`・`pdh/tickets/`・`pdh/.claude/` など37個が残った。Git は空のディレクトリを数えないので `git status` には出ない。`install.py` の `Plan.apply` が消すのはファイルだけという、変更の前からの動き。`pdh/pdh/` のできた commit から入れた製品の後始末はこのチケットで扱わない（ticket.md）。今のチケットでは直さない。
+
+見張りの試験（implement-2、ac6330b）: `test_constraint_a_product_file_outside_the_fixed_list_is_shipped` を足し、docs/known-limits.md に受け入れた制約の1行を足した。`install.py` の `PRODUCT_ONLY_FILES` に `.pdh-config.json` を一時的に足すと、足した試験だけが pdh/.pdh-config.json が作られないことで落ち、戻すと `tests.test_install_minimal` の46件がすべて通った（worker の報告。PM は再実行していない）。反例の手順を ac6330b でも回し、70fdeb0 と同じ結果だった。
+
+確かめ直し（12/06、b8ab1ff）: 見張りの試験と known-limits の行を足したので、`pdh_coverage.py collect` で ticket test（1件）と `tests.test_install_minimal`（46件）を回し直し、すべて通った。ticket test の出力は b080a76 と同じ。INSTALL.md の観察も取り直した（INSTALL.md と install.py は b080a76 から変わっていない）。
+- request | Q2 | open | human | PDH #126（pdh の repo の commit から入れると、製品に pdh/pdh/ ができる件）: 版 4c02a30 でチケットを閉じてよいか決めてください。
+
+中断（12/06、完了の承認を待つ）: 対象の版は 4c02a303307c71ee43f65a4795ae4c525b2a30e1（ready が通った。全体試験は 80593ce で通過し、違いは suite-pass の記録だけ）。最後にしたのは、完了の承認を聞く依頼 Q2 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q2＝会話の Q145。作業はチケットの worktree（ブランチ features/261206-030741-release-skips-repo-product-files）。再開の一手: 返事を `pdh.py request close Q2` で残し、Q145=1 なら `- approval | 4c02a303307c71ee43f65a4795ae4c525b2a30e1 | Q2（会話の Q145）=1: <依頼者の言葉>` を書いて commit し、worktree で `env -u OPENAI_API_KEY ./ticket.sh close` を実行する。閉じたあとに、ticket.md の「閉じたあとにすること」（main の squash commit からこの repo の pdh/ を入れ替えて commit）を行う。差し戻しなら、理由に対応するステップへ戻る（受けた制約を受け入れないなら、AC の再合意から）。
+- request | Q2 | closed | Q2（会話の Q145）=1: 「閉じる」。版 4c02a30 でチケットを閉じる。除くのは決め打ちの10種類だけという制約（docs/known-limits.md の1行）も受け入れる。./ticket.sh close で手元の main に入れ（push しない）、そのあと閉じたあとにすることを行う。
+- approval | 4c02a303307c71ee43f65a4795ae4c525b2a30e1 | Q2（会話の Q145）=1: 「閉じる」

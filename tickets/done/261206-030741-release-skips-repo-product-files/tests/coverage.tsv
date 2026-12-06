@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	試験の中で組み立てた配布元（除く10種類と名前の近いファイルを追跡）から新しく入れ、pdh/ の一覧・中身・mode と二度目の --check を照らす	auto	tests.test_install_minimal.InstallerTest::test_installs_the_committed_git_snapshot_with_modes_and_links
+C1	候補版の commit の clone から新しく入れる場面と、19cce4c で入れた製品を入れ替える場面で、pdh/ の一覧・中身・mode と二度目の --check を照らす	auto	test_ticket_local.TicketTest::test_ticket_local_sh
+C1	INSTALL.md の「導入後の配置」の除くパスを AC と install.py の一覧と比べる	manual	install-md-layout
+C2	候補版の clone を製品にして候補版の clone から入れ替え、pdh/ の一覧・中身・mode、lock の release、pdh/ と lock のほかに変わったパス、二度目の --check を照らす	auto	test_ticket_local.TicketTest::test_ticket_local_sh
