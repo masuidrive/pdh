@@ -13,3 +13,4 @@
 - request | Q1 | open | human | PDH #127（AGENTS.md を手で書き足した製品にも作り直しの note が出て、そのとおりにすると書き足した分が消える件）: 完了条件（AC）に合意してください。
 
 中断（12/06、AC の合意を待つ）: チケットは start していない（ブランチは main、手元だけ）。合意を求める版は commit 1484b330537886d554878cbbfb59abe2ffd6b0d7（Brief・scope・`ac-check` 3行・`ac-read` の行を含む）。そのあとの commit は記録だけ。最後にしたのは、`pdh.py status` が `waiting=human next=ask-human` を返したので、依頼 Q1 を開いたこと。記録の番号と依頼者との会話の番号は違い、記録の Q1＝会話の Q155。再開の一手: 返事を `pdh.py request close Q1` で残す。Q155=1 なら `- first-agreement | 1484b330537886d554878cbbfb59abe2ffd6b0d7 | Q1（会話の Q155）=1: <依頼者の言葉>` を書いて commit し、`./ticket.sh start 261206-103843-hand-edited-agents-md` で worktree に移って `PDH-plan-tests` へ進む。Q155=2 なら scope.md から AC の2つ目を外し、docs/known-limits.md に足す1行を ticket.md に書いて、外した版を合意の SHA にする（AC を外したので ac-check の行も外す）。Q155=3 なら直す所に従って AC を直し、合意を聞き直す。
+- request | Q1 | closed | Q1（会話の Q155）=1: 「1」。この AC で合意し、PM が start して試験の計画と実装に進む。
