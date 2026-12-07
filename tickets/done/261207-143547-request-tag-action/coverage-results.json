@@ -1,0 +1,568 @@
+{
+  "rows": [
+    {
+      "test": "fix-check",
+      "mode": "manual",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "反例の直しの前の scripts（c1e6123。直しの commit 1fe48b1 の親）を、チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=c1e6123 で渡し、この版の test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn を回すと、初回合意と完了承認の両方で取り下げのあとの status が waiting=agent next=write-record になって落ちた。直した版（3e06460 と 563076c。製品は同じ）では、反例の手順のあと両方の番で status が waiting=human・asked: none、next が waiting=human reason=needs-human を返し、試験が通った",
+      "mapping": [
+        [
+          "C5",
+          "反例の直しの前（c1e6123）の human_turn では、上の試験が agent の番で落ちる",
+          "manual",
+          "fix-check"
+        ]
+      ]
+    },
+    {
+      "test": "mutation-check",
+      "mode": "manual",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "この版（563076c）の製品のファイルを一時的に書き換え、チケットの test-ticket-local.sh を回してから git checkout で戻した。scripts/pdh_request.py の見出しの正規表現から closed を外すと、test_old_records の、前の版が閉じた記録を読む所で status・next・show・show Q1・Stop hook の2つの返答が前の版と食い違って落ちた。scripts/pdh-stop-hook.py の recorded_requests が open を開いていると読まないようにすると、前の版が開いた記録で Stop hook の2つの返答が食い違って落ちた。戻した版では通った",
+      "mapping": [
+        [
+          "C8",
+          "今の版の読み方を壊すと、上の試験が前の版との食い違いで落ちる",
+          "manual",
+          "mutation-check"
+        ]
+      ]
+    },
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "この版（563076c）の試験のまま、直す前の ede4398（main 8c30a87 と scripts・checks・skills が同じ）にして回した。gate はチケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=ede4398 を渡し、collect と同じ22件を回すと11件が落ちた（9件 failure、2件 error）: test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written（タグが action の無い <request id=\"Q1\"> と <request-close>）、test_update_replaces_the_body_and_subject_of_an_open_request、test_update_refuses_agreement_and_approval_requests_by_the_opening_reason の agreement と approval（update が無い）、test_cancel_leaves_agreement_and_approval_on_the_humans_turn の agreement と approval、test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn の agreement と approval、test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing、test_stop_hook_goes_by_the_recorded_request、test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide（cancel が無い）。通ったのは今までどおりを確かめる12件。Stop hook は ede4398 の scripts/pdh-stop-hook.py と migration.py を置いた写しで、この版の tests/test_stop_hook.py の29件を回すと、test_terminal_tags_end_the_wait_for_the_same_number の action=\"close\"・action=\"cancel\" の6つの場面（同じ番号の open の前・後・単独。前の形の <request-close> の3つは通る）と test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer が落ち、test_human_turn_is_held_once_until_the_reply_asks_the_human がエラーになった（close のタグを返事待ちと読んで通した）。文書はチケットの test_docs.py に DOCS_REVISION=ede4398 を渡すと、SKILL.md と README・INSTALL・USAGE の2件が落ち、github-bot の1件は通った。この版ではどれも通った",
+      "mapping": [
+        [
+          "C1",
+          "直す前の ede4398 では、タグの試験が action の無い <request id> と <request-close> で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の版では update が無く落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C3",
+          "直す前の版では update が無くエラーになる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C4",
+          "直す前の版ではタグが <request-close> で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C5",
+          "直す前の版では cancel が無く落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C7",
+          "直す前の hook では action=\"close\"・action=\"cancel\" を返事待ちと読んで落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C9",
+          "直す前の文書では SKILL.md と README・INSTALL・USAGE の試験が落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_readme_install_and_usage_write_the_same_form",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_docs.DocsTest::test_readme_install_and_usage_write_the_same_form",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_readme_install_and_usage_write_the_same_form\" />",
+      "mapping": [
+        [
+          "C9",
+          "README の「人への依頼と返事を残す」、INSTALL の「Stop hook」、USAGE の progress.md の行が同じ形を書く",
+          "auto",
+          "test_docs.DocsTest::test_readme_install_and_usage_write_the_same_form"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_skill_names_the_four_commands_and_shows_the_one_tag",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_docs.DocsTest::test_skill_names_the_four_commands_and_shows_the_one_tag",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_skill_names_the_four_commands_and_shows_the_one_tag\" />",
+      "mapping": [
+        [
+          "C9",
+          "SKILL.md の「質問と引き継ぎ」が4つのコマンドを書き、例が <request id=\"Q3\" action=\"open\"> と <request id=\"Q3\" action=\"close\"> で、<request-close> が無い",
+          "auto",
+          "test_docs.DocsTest::test_skill_names_the_four_commands_and_shows_the_one_tag"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_the_bot_is_not_changed",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_docs.DocsTest::test_the_bot_is_not_changed",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-143547-request-tag-action/tests/test_docs.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_the_bot_is_not_changed\" />",
+      "mapping": [
+        [
+          "C9",
+          "初回合意の版から github-bot/ が変わっていない",
+          "auto",
+          "test_docs.DocsTest::test_the_bot_is_not_changed"
+        ]
+      ]
+    },
+    {
+      "test": "test_old_records.OldRecordsTest::test_requests_written_by_the_old_version_are_read_as_the_old_version_reads_them",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_old_records.OldRecordsTest::test_requests_written_by_the_old_version_are_read_as_the_old_version_reads_them",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-143547-request-tag-action/tests/test_old_records.py"
+      ],
+      "sources": [
+        "tickets/261207-143547-request-tag-action/tests/test_old_records.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_old_records.OldRecordsTest\" name=\"test_requests_written_by_the_old_version_are_read_as_the_old_version_reads_them\" />",
+      "mapping": [
+        [
+          "C8",
+          "main 8c30a87 の pdh.py request が開いた・閉じた・browser-agent 宛てに開いた記録を、前の版と今の版の status・next・show・show 番号・Stop hook で読み、出力が同じ",
+          "auto",
+          "test_old_records.OldRecordsTest::test_requests_written_by_the_old_version_are_read_as_the_old_version_reads_them"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C5",
+          "読み直しの上限で開いた依頼（#reread-limit）を cancel しても、status と next は reason=reread-limit のままで、--allow-reread でも読み手が起きない",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_cancel_leaves_agreement_and_approval_on_the_humans_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "cancel は人間宛てに action=\"cancel\"、browser-agent 宛てに action=\"cancel\" to=\"browser-agent\" を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_cancel_leaves_agreement_and_approval_on_the_humans_turn"
+        ],
+        [
+          "C5",
+          "初回合意と完了承認の番の依頼を cancel: 1行目、タグ、cancelled の見出しと progress の行、commit、status と next は人の番で asked: none と request open の needs:、人の返事に数えない、番号なしの show に出ず show Q1 が取り下げと理由を出す",
+          "auto",
+          "test_pdh_status.RequestTest::test_cancel_leaves_agreement_and_approval_on_the_humans_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn\" />",
+      "mapping": [
+        [
+          "C5",
+          "返事で閉じた Q1 のあとに開いた Q2 を初回合意・完了承認の番で取り下げても、status と next は人の番で asked: none と request open の needs: を返し、Q1 の返事を反映する番にしない。人間以外の宛先の取り下げでは、新しい返事を反映する番のまま",
+          "auto",
+          "test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing\" />",
+      "mapping": [
+        [
+          "C1",
+          "browser-agent 宛ての cancel のタグ",
+          "auto",
+          "test_pdh_status.RequestTest::test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing"
+        ],
+        [
+          "C5",
+          "browser-agent 宛ての cancel の1行目は to=browser-agent で、理由の1行目をタグに返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing"
+        ],
+        [
+          "C6",
+          "閉じた依頼・取り下げた依頼への update・close・cancel は error=closed、無い番号 Q7 は error=no-request、どれも終了コード 2 で HEAD・git status・記録が変わらない",
+          "auto",
+          "test_pdh_status.RequestTest::test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written\" />",
+      "mapping": [
+        [
+          "C1",
+          "人間宛ての open は <request id=\"Q1\" action=\"open\">、browser-agent 宛ては action=\"open\" to=\"browser-agent\"、close は action=\"close\" のタグを返し、action の無いタグと <request-close> は出ない",
+          "auto",
+          "test_pdh_status.RequestTest::test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written"
+        ],
+        [
+          "C4",
+          "close は ## Q1 closed の見出しと progress の行で返事の全文を残し、action=\"close\" のタグに返事の1行目を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stop_hook_goes_by_the_recorded_request",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stop_hook_goes_by_the_recorded_request",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stop_hook_goes_by_the_recorded_request\" />",
+      "mapping": [
+        [
+          "C7",
+          "本物の記録で、最後の見出しが updated の依頼の action=\"update\" のタグは通し、cancelled の依頼の action=\"open\" のタグは記録に無いとして止める",
+          "auto",
+          "test_pdh_status.RequestTest::test_stop_hook_goes_by_the_recorded_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_update_refuses_agreement_and_approval_requests_by_the_opening_reason",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_update_refuses_agreement_and_approval_requests_by_the_opening_reason",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_update_refuses_agreement_and_approval_requests_by_the_opening_reason\" />",
+      "mapping": [
+        [
+          "C1",
+          "browser-agent 宛ての依頼の update は action=\"update\" to=\"browser-agent\" を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_update_refuses_agreement_and_approval_requests_by_the_opening_reason"
+        ],
+        [
+          "C3",
+          "初回合意（#human-agreement）と完了承認（#approval）の番に開いた依頼の update は error=reask、終了コード 2、cancel と新しい番号の open を返し、HEAD・git status・記録が変わらない。#question の依頼の update は通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_update_refuses_agreement_and_approval_requests_by_the_opening_reason"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_update_replaces_the_body_and_subject_of_an_open_request",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_update_replaces_the_body_and_subject_of_an_open_request",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_update_replaces_the_body_and_subject_of_an_open_request\" />",
+      "mapping": [
+        [
+          "C1",
+          "update は <request id=\"Q1\" action=\"update\">（browser-agent 宛ては to= が後ろに付く）を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_update_replaces_the_body_and_subject_of_an_open_request"
+        ],
+        [
+          "C2",
+          "実装の番に開いた依頼を --file と引数で update: {Q} の置き換え、件名（本文の1行目、--subject）、updated の見出しと progress の行、2つのファイルだけの commit、show の新しい本文、asked: open Q1",
+          "auto",
+          "test_pdh_status.RequestTest::test_update_replaces_the_body_and_subject_of_an_open_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "runner": [
+        "bash",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.SkillTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261207-143547-request-tag-action/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_evidence_and_counterexample_before_diff_review\" />",
+      "mapping": [
+        [
+          "C9",
+          "SKILL.md の文字数が 8,556 以下",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_human_turn_is_held_once_until_the_reply_asks_the_human",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_human_turn_is_held_once_until_the_reply_asks_the_human",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_human_turn_is_held_once_until_the_reply_asks_the_human\" />",
+      "mapping": [
+        [
+          "C7",
+          "人の番で、open と close を同じ返答に書いたら、聞いていないとして1回止める",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_human_turn_is_held_once_until_the_reply_asks_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer\" />",
+      "mapping": [
+        [
+          "C7",
+          "コードの中のタグは数えない。新しい形の close をコードの中に書いただけでは閉じない",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_reply_waiting_for_an_answer_stops",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_reply_waiting_for_an_answer_stops",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_reply_waiting_for_an_answer_stops\" />",
+      "mapping": [
+        [
+          "C7",
+          "返答の action=\"open\"・action=\"update\"・action の無い <request id>・ほかの action の値は返事待ちとして通す",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_reply_waiting_for_an_answer_stops"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_terminal_tags_end_the_wait_for_the_same_number",
+      "mode": "auto",
+      "sha": "563076c45598073d3f60f2ee737bf1ca3b4344cc",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_terminal_tags_end_the_wait_for_the_same_number",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-143547-request-tag-action/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261207-143547-request-tag-action/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_terminal_tags_end_the_wait_for_the_same_number\" />",
+      "mapping": [
+        [
+          "C7",
+          "同じ返答の action=\"close\"・action=\"cancel\"・<request-close> は、open の前でも後でも単独でもその番号を閉じたものと読む",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_terminal_tags_end_the_wait_for_the_same_number"
+        ]
+      ]
+    }
+  ]
+}

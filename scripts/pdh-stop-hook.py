@@ -40,6 +40,7 @@ SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
 OPENED = re.compile(r"<request(?=[\s>])([^>]*)>((?:(?!<request[\s>]).)*?)</request\s*>", re.S)
 CLOSED = re.compile(r"<request-close(?=[\s>])([^>]*)>")
 ID = re.compile(r'\bid="([^"]+)"')
+ACTION = re.compile(r'(?:^|\s)action="([^"]*)"')
 # What a session runs when it works on a ticket: `pdh.py`, or the start and the close of one.
 PDH_COMMAND = re.compile(r"(?<![\w.-])pdh\.py\b|\bticket\.sh[\s\"',\\]+(?:start|close)\b")
 TICKET_NAME = r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -65,16 +66,24 @@ CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
 def open_requests(message):
     """The ids of the <request> blocks in the reply that still wait for an answer.
 
-    A request counts with an id, a closing tag and a body, outside of code: a reply that only
-    names the tag, or quotes how to write one, asks nobody.
+    Outside of code, a request with an id, an end tag and a body counts unless the same reply
+    closes or cancels it.
     """
     prose = SPAN.sub("\0", FENCE.sub("\0", message))
     closed = {match[1] for attrs in CLOSED.findall(prose) if (match := ID.search(attrs))}
-    return {match[1] for attrs, body in OPENED.findall(prose)
-            if (match := ID.search(attrs)) and body.strip() and match[1] not in closed}
+    waiting = set()
+    for attrs, body in OPENED.findall(prose):
+        if not (number := ID.search(attrs)):
+            continue
+        action = ACTION.search(attrs)
+        if action and action[1] in ("close", "cancel"):
+            closed.add(number[1])
+        elif body.strip():
+            waiting.add(number[1])
+    return waiting - closed
 
 
-RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (open|closed) \| ", re.M)  # the headings `pdh.py request` writes into requests.md
+RECORDED = re.compile(r"^## (Q[1-9][0-9]*) (open|updated|closed|cancelled) \| ", re.M)
 
 
 def product_root(event):
@@ -103,7 +112,7 @@ def recorded_requests(root, output):
     state = {}
     for number, mark in RECORDED.findall(text):
         state[number] = mark
-    return {number for number, mark in state.items() if mark == "open"}
+    return {number for number, mark in state.items() if mark in ("open", "updated")}
 
 
 ASKED = re.compile(r"^asked: (open|none)\b", re.M)  # what `status` says the record holds of the human's turn

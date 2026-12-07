@@ -188,3 +188,62 @@
 ## Q3 closed | human | 2026-12-07T14:52:21Z@8c53def20f3a9b12dfbb9a2ded90bd754df465b9 | Q3. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 直した完了条件（AC）に合意してください。
     Q3（会話の Q291）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: Q290=2 で求めた直し（初回合意と完了承認の依頼への update を error=reask で断り、cancel して新しい番号で open するよう返す）が AC の2つ目に入り、known-limits の新しい行は無くなった。ほかの AC は依頼者が #140 で求めた形（action=open・update・close・cancel の1つのタグ）のとおり
 
+## Q4 open | human | 2026-12-07T15:51:07Z#approval | GitHub #140（依頼のタグを action の付いた1つの形にする）を閉じてよいか、承認をお願いします。
+    GitHub #140（依頼のタグを action の付いた1つの形にする）を閉じてよいか、承認をお願いします。
+    
+    ■ このチケットで達成したこと
+    PDH を入れた製品で、PM（agent）が `pdh.py request` で人や browser-agent に聞くとき、会話に出すタグが4つのコマンドで1つの形になりました。
+    - `open`・`update`・`close`・`cancel` のどれも `<request id="Q5" action="open">`…`</request>` の形を返し、`action` はコマンド名と同じです。人間以外の宛先なら、`action` のあとに `to="browser-agent"` などが付きます。`<request-close>` は出しません。
+    - `request update <番号>` で、開いている依頼の本文と件名を差し替えられます。番号の印の置き換えと件名の作り方は `open` と同じです。記録には `## Q5 updated` の見出しが付きます。ただし、初回合意と完了承認の依頼は `error=reask` で断り、`cancel` してから新しい番号で `open` するよう返します。
+    - `request cancel <番号>` で、返事が要らなくなった依頼を理由と一緒に取り下げられます。記録には `## Q5 cancelled` の見出しが付きます。取り下げた依頼は、開いている依頼にも人の返事にも数えません。合意や承認の依頼を取り下げると、人の番（`asked: none`）のまま `request open` を求めます。これまでのように、`close` で取り下げたせいで「人の返事を記録に反映していない」agent の番になることはありません。読み直しの上限で聞いた依頼を取り下げても、もう1回読ませる許可にはなりません。
+    - Stop hook は `action="close"`・`action="cancel"` をその番号を閉じたものとして読み、記録の最後の見出しが `updated` なら開いている、`cancelled` なら開いていないと読みます。入れ替える前の形（`action` の無い `<request id>`、`<request-close>`、`## Q5 open`・`## Q5 closed` の記録）も、今までどおり読みます。
+    - SKILL.md の「質問と引き継ぎ」、scripts/README.md、INSTALL.md の Stop hook、USAGE.md が、この形を書いています。
+    
+    ■ 利用者が確かめる方法
+    PDH を入れた使い捨ての製品で、チケットの実装の番に、次を順に打ちます。
+    1. `python3 pdh/scripts/pdh.py request open "表示順を選んでください。"` → 出力のタグが `<request id="Q1" action="open">` で始まる。
+    2. `python3 pdh/scripts/pdh.py request update Q1 "昇順か降順か選んでください。"` → `action="update"` のタグ。`request show Q1` が新しい本文を出す。
+    3. `python3 pdh/scripts/pdh.py request cancel Q1 "不要になった"` → `action="cancel"` のタグ。`request show` の一覧に Q1 が出ない。
+    初回合意を聞く番では、1 のあとに 2 を打つと `error=reask`（終了コード 2）で断られます。3 のあとの `pdh.py status` は `waiting=human` と `asked: none` を返します。
+    同じ確かめは、チケットの worktree で `bash tickets/261207-143547-request-tag-action/tests/gate-junit.sh <JUnit の出力先（絶対パス）> test_pdh_status.RequestTest` を打つと再実行できます。
+    
+    ■ AC ごとの確かめ方（どれも evidence.md の行。版は 563076c。そのあとの commit は記録だけ）
+    1. タグの形: 4つのコマンドと人間・browser-agent 宛ての出力が `action` の付いた形で、`action` の無いタグも `<request-close` も出ない（RequestTest の5件）。
+    2. update: 番号の印の置き換え、件名、`updated` の見出しと progress の行、2つのファイルだけの commit、show の新しい本文、`asked: open Q1` を確かめた。
+    3. 合意・承認の依頼の update の断り: 両方の番で `error=reask`・終了コード 2・聞き直し方の案内を確かめ、HEAD も記録も変わらなかった。理由の付かない依頼の update は通る。
+    4. close: `## Q1 closed` の記録と、返事の1行目を入れた `action="close"` のタグ。
+    5. cancel: 両方の番で人の番・`asked: none`・`request open` を確かめた。返事で閉じた依頼のあとに開いた依頼を取り下げる場面（反例の読み手が挙げたもの）でも、人の番に戻る。読み直しの上限の依頼を取り下げても、読み手は起きない。
+    6. 閉じた依頼・取り下げた依頼・無い番号への3つの操作: 9通りとも `error=closed` か `error=no-request`・終了コード 2 で、何も記録しない。
+    7. Stop hook: 偽の status を使う29件と、本物の記録を使う1件。
+    8. 前の版の記録: main 8c30a87 の `pdh.py request` が書いた open・closed の記録を、前の版と今の版の status・next・show・Stop hook で読み、出力が同じだった（チケットの試験）。
+    9. 文書: 4つの文書の形をチケットの試験で確かめた。SKILL.md は 8,492 文字（上限 8,556）。github-bot/ は変えていない。
+    足した・書き直した試験は、直す前の版（ede4398）の scripts・hook・文書では落ちることを確かめました。
+    
+    ■ レビューの指摘と扱い
+    - 反例の読み手: 人の返事で閉じた Q1 のあとに同じ番で開いた Q2 を取り下げると、合意・承認の番が人の番に戻らず、Q1 の返事を反映する agent の番になる、という指摘でした。再現しました。前の版には cancel が無いので、前の版からある振る舞いではありません。5つ目の AC の文に反するので直しました（scripts/pdh_status.py の human_turn。試験を1件足した）。
+    - 差分の全体を読む読み手: 指摘はありませんでした。
+    
+    ■ 全体試験
+    b537522（製品は今と同じ）で、`next` が起こした `bash scripts/test-all.sh` が終了コード 0 で通りました（最後の行は test-all: all checks passed）。
+    
+    ■ PM が決まりで選んだこと（progress.md に根拠の行があります）
+    - 前の版 8c30a87 との読み比べはチケットの試験に置き、製品の通常スイートには置かない（USAGE.md 121 行）。前の形の見出しを読み続けることは、製品の今までの試験が見張ります。
+    - 反例の直しは、初回合意と完了承認の番だけに効かせる（AC5 の文と、コードレビューの定義の (5)）。
+    - github-bot/ は変えない（AGENTS.md 24 行。bot は PDH_STOP_HOOK=off で動き、Issue のコメントをタグで囲まない）。
+    
+    ■ 未確認のことと、起票の候補（起票はしていません）
+    (a) update のあとの `request show` は最新の本文だけを出します。前の本文は requests.md にだけ残ります。
+    (b) PDH を前の版へ戻すと、前の版は `updated`・`cancelled` の見出しを読めず、取り下げた依頼を開いたままと読みます。
+    (c) 初回合意か完了承認の番に人間宛ての依頼を2つ開いておき、後の番号を取り下げてから前の番号に返事を受けると、status は返事を反映する agent の番ではなく、人の番（`asked: none`）を返します（観察済み）。番号の順で最後の依頼を選ぶ判定は前の版からあり、AC はこの順序の場面を書いていないので、直していません。Stop hook が1回止めて `request open` を求めますが、誤って閉じることにはなりません。
+    実際の Claude Code・Codex の会話で Stop hook を動かす確かめはしていません。試験の土台から hook を呼んで確かめました。
+    
+    ■ 対象の版
+    features/261207-143547-request-tag-action の 63ac9af60ae772f00cb37fad2c0e94439d199fd4
+    
+    ■ 返し方
+    Q4=1 この版で閉じてよい（推奨）。#140 で求めた形（action=open・update・close・cancel の1つのタグ）と、合意・承認の聞き直しの断りが、9つの AC のとおりに入っています。(a)(b)(c) は起票の候補として残ります。
+    Q4=2 差し戻す。直してほしいこと（AC のどれか、または (a)(b)(c) のどれを今回直すか）を添えてください。そのステップに戻ります。(a)(b)(c) を今回直すなら AC が増えるので、合意を聞き直します。
+
+## Q4 closed | human | 2026-12-07T15:52:34Z@7335d8dd8e7940eac41dcef15ab4788adac7ed93 | GitHub #140（依頼のタグを action の付いた1つの形にする）を閉じてよいか、承認をお願いします。
+    Q4（会話の Q292）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言い、#140 で <request action="open|update|close|cancel"> の形を求めた。監督が確かめたこと: update は理由の欄が human-agreement か approval の依頼を error=reask で断る（write_update）。Stop hook は action が close・cancel のタグを閉じたものと読み、requests.md の最後の見出しが open・updated なら開いていると読み、前の形の <request-close> と open・closed の見出しも読む。status の cancelled_followup は AC5 の反例の直しで、合意と承認の番だけに効く。(c) は返事を取り違えず聞き直す向きに働き、cancel は前の版に無かったので、起票の候補とする
+

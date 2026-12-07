@@ -268,14 +268,17 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
-    When the request for this turn was closed and nothing else has changed since, the answer leaves the agent
-    something to record, which makes it the agent's turn.
+    A closed request for this turn leaves the agent something to record while the work is unchanged.
+    For agreement and approval, a later cancelled request to the human leaves the turn with the human.
     """
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
     answered = [entry for entry in asked if entry["state"] == "closed" and entry["to"] == "human"]
     was_human, told = waiting == "human", "none"
     last = answered[-1] if answered else None
+    cancelled_followup = last is not None and key in ("human-agreement", "approval") and any(
+        entry["state"] == "cancelled" and entry["to"] == "human" and int(entry["id"][1:]) > int(last["id"][1:])
+        for entry in asked)
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
         needs = needs if was_human else [f"返事を待つあいだに進められる作業: {action}"]
@@ -283,7 +286,8 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
         told = "open " + "・".join(entry["id"] for entry in waiting_for)
-    elif was_human and key in REFLECT and last and last.get("reason") == key and settled(work, last, context):
+    elif (was_human and key in REFLECT and last and last.get("reason") == key
+          and not cancelled_followup and settled(work, last, context)):
         first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
         waiting = "agent"
         missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"

@@ -108,7 +108,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 次のどれかなら何もしない。
 
 - この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。記録が無いか読めないときは、実行したものとして扱う。
-- 最後の返答に閉じていない `<request>` があり、その番号がチケットの記録に開いている依頼としてある。`id` があり、`</request>` で閉じてあり、中身が空でないものだけを数える。バッククォートで囲んだコードの中のものは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットがその checkout に無いときは、返答の `<request>` だけで通す。
+- 最後の返答に `<request id="Q5" action="open">` や `<request id="Q5" action="update">` があり、`</request>` までの本文が空でなく、その番号の記録の最後の見出しが `open` か `updated` である。同じ返答に同じ番号の `action="close"`・`action="cancel"` があれば返事待ちに数えない。記録の `closed`・`cancelled` も返事待ちに数えない。更新前の `action` の無い `<request>` と `<request-close>` も引き続き読める。コードの中のタグは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットが無いときは返答のタグだけで判断する。
 - 調べるチケットが無い。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
 - 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。

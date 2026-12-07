@@ -45,7 +45,9 @@ parser.parse_args()
 """
 REQUEST = '確認をお願いします。\n\n<request id="Q3">\nQ3. 本番で実行してよいですか。\n</request>\n'
 ASK = "人に聞くことを"  # the advice of a stop that the hook holds on the human's turn
-ANSWERED = REQUEST + '\n<request-close id="Q3">\nQ3=1 を受け取った。\n</request-close>\n'
+CLOSED = '<request id="Q3" action="close">\nQ3=1 を受け取った。\n</request>'
+CANCELLED = '<request id="Q3" action="cancel">\n不要になった。\n</request>'
+LEGACY_CLOSED = '<request-close id="Q3">\nQ3=1 を受け取った。\n</request-close>'
 
 
 class StopHookTest(unittest.TestCase):
@@ -132,20 +134,27 @@ class StopHookTest(unittest.TestCase):
             self.assertIn("PDH-implement", self.stop(session_id=f"other-{value}", env={"PDH_STOP_HOOK": value}))
 
     def test_reply_waiting_for_an_answer_stops(self):
-        self.assertIsNone(self.stop(last_assistant_message=REQUEST))
-        self.assertIsNone(self.stop(last_assistant_message=ANSWERED + '<request id="Q4" to="browser-agent">\nQ4. 開いてください。\n</request>'))
+        for action in ("open", "update", "other", None):
+            with self.subTest(action=action):
+                request = REQUEST if action is None else REQUEST.replace('id="Q3"', f'id="Q3" action="{action}"')
+                self.assertIsNone(self.stop(last_assistant_message=request))
+        self.assertIsNone(self.stop(last_assistant_message=REQUEST + CLOSED +
+                                    '\n<request id="Q4" action="open" to="browser-agent">\nQ4. 開いてください。\n</request>'))
         # The body may quote code; only the tags must stand outside of it.
         self.assertIsNone(self.stop(last_assistant_message=(
-            '<request id="Q5">\nQ5. `pdh.py test` を実行してよいですか。\n```\nQ5=1\n```\n</request>')))
+            '<request id="Q5" action="open">\nQ5. `pdh.py test` を実行してよいですか。\n```\nQ5=1\n```\n</request>')))
         # Naming the tag before the request does not hide the request.
         self.assertIsNone(self.stop(last_assistant_message="返事が要るので <request> で聞きます。\n\n" + REQUEST))
-        # The status is asked for the ticket, whose record says whether the request is known; without such a ticket
-        # in this checkout the reply is let through as it is.
-        self.assertEqual(self.asked(), ["status"] * 4)
-        # A request that already has its answer is not a reason to stop.
-        self.assertIn("PDH-implement", self.stop(last_assistant_message=ANSWERED))
-        self.assertIn("PDH-implement", self.stop(
-            session_id="session-b", last_assistant_message='<request-close id="Q3">\n不要になった。\n</request-close>'))
+        self.assertEqual(self.asked(), ["status"] * 7)
+
+    def test_terminal_tags_end_the_wait_for_the_same_number(self):
+        opened = REQUEST.replace('id="Q3"', 'id="Q3" action="open"')
+        for index, terminal in enumerate((CLOSED, CANCELLED, LEGACY_CLOSED)):
+            for position, message in enumerate((opened + terminal, terminal + "\n" + opened, terminal)):
+                with self.subTest(terminal=terminal, position=position):
+                    reason = self.stop(session_id=f"terminal-{index}-{position}", last_assistant_message=message)
+                    self.assertIn("PDH-implement", reason or "", message)
+        self.assertEqual(self.asked(), ["status"] * 9)
 
     def test_reply_that_only_mentions_a_request_does_not_wait_for_an_answer(self):
         mentions = (
@@ -161,12 +170,14 @@ class StopHookTest(unittest.TestCase):
             '書き方の例です。\n\n~~~\n<request id="Q3">\nQ3. 例です。\n</request>\n~~~\n',
             '閉じていない fence の中です。\n\n```\n<request id="Q3">\nQ3. 例です。\n</request>\n',
             # Closed in prose, quoted open in code: nothing waits.
-            REQUEST + '\n<request-close id="Q3">\n受け取った。\n</request-close>\n`<request id="Q4">Q4. 例</request>`',
+            REQUEST + CLOSED + '\n`<request id="Q4" action="update">Q4. 例</request>`',
         )
         for number, message in enumerate(mentions):
             self.assertIn("PDH-implement", self.stop(session_id=f"session-{number}", last_assistant_message=message) or "", message)
         # A close that is only quoted leaves the request open.
         self.assertIsNone(self.stop(last_assistant_message=REQUEST + '\n閉じるときは `<request-close id="Q3">` と書きます。'))
+        self.assertIsNone(self.stop(last_assistant_message=REQUEST + "\n`" + CLOSED + "`"))
+        self.assertIsNone(self.stop(last_assistant_message=REQUEST + "\n```xml\n" + CANCELLED + "\n```"))
 
     def test_no_ticket_stops(self):
         self.assertIsNone(self.stop(code=12, waiting="none"))
@@ -220,7 +231,7 @@ class StopHookTest(unittest.TestCase):
         # The next prompt is asked again, and a reply with an open request is not.
         self.assertIn(ASK, self.stop(code=10, waiting="human"))
         self.assertIsNone(self.stop(code=10, waiting="human", stop_hook_active=True, last_assistant_message=REQUEST))
-        self.assertIn(ASK, self.stop(code=10, waiting="human", last_assistant_message=ANSWERED))
+        self.assertIn(ASK, self.stop(code=10, waiting="human", last_assistant_message=REQUEST + CLOSED))
         # Stops held on the agent's turn do not use up the one on the human's.
         self.assertIn("1/3", self.stop(session_id="session-b"))
         self.assertIn(ASK, self.stop(code=10, waiting="human", session_id="session-b", stop_hook_active=True))
