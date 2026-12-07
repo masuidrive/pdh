@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "096957ad171522550cd870e413dbf0884fc0313a",
+      "request": "next:ac-read",
+      "request_sha256": "62f12d522b9539b5cfe85df2037b7220a87aeddbfb1e35076a9c725c0fed3889",
+      "started_at": "2026-12-07T23:30:52Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261207-232814-skill-reattach-unread-records/tmp/workers/ac-read-1",
+      "pdh_release": "24e1fee04208e7674fde3ddb2f90de94b831b1e4",
+      "tree": "tickets/261207-232814-skill-reattach-unread-records/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261207-232814-skill-reattach-unread-records",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
