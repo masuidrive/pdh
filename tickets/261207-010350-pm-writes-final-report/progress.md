@@ -20,3 +20,9 @@
 - alternatives の読み手は起こしていない。作者が #115 のコメントで方針を3回決め直し、本文の「決めたこと」「変えること」に仕様を書いたため。alternatives の読み手は既定で PM と別の engine（codex）で起き、`~/.codex/config.toml` に書き込むことがあるので、この run では起こさない。依頼者が求めれば、合意の前に起こす
 - request | Q1 | open | human | PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: AC の読み手が挙げた、AC が扱っていない場面を、AC に入れるかを選んでください。
 - request | Q2 | open | human | PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 完了条件（AC）と、閉じたあとにすることに合意してください。
+## 中断の記録（AC の合意を待つ）
+
+- 基点: 4711273b（AC・ac-check・ac-read・workers.json を含む版）。依頼は Q1（AC の外の場面の扱い）と Q2（AC と閉じたあとにすることへの合意）を開いた。会話では Q1 を Q169、Q2 を Q170 として出す。
+- 最後に動いた場面: `pdh.py status --ticket-dir tickets/261207-010350-pm-writes-final-report` が `step=PDH-agree-scope waiting=human` を返した。T3（261206-161232-suite-runs-once-per-tree）が start 済みで worktree を持つので、この checkout の `status` と `next` には `--ticket-dir` を付ける。
+- 残る条件: 依頼者の返事。T3 を閉じて main に入れること。
+- 再開時の一手: 返事を `pdh.py request close Q1`・`Q2` で残す。Q1 が 2 かほかの扱い、Q2 が 2 か 3 なら scope.md と、変えた AC の ac-check の行を直して commit する。そのあと T3 を main に入れてから、`first-agreement` の行に、start の直前の main の HEAD（T3 の merge と、T3 の閉じたあとの `pdh/` の入れ替えのあと。scope.md・ac-check・ac-read の行はこの版と同じ）の完全 SHA を書いて commit し、`./ticket.sh start 261207-010350-pm-writes-final-report` する。T3 が入る前の commit を書くと、初回合意からの差分に T3 の変更が入り、`status` が実装のステップを飛ばす（`pdh_status.py` は `changed_paths(agreed, head)` を製品の差分として数える）。
