@@ -31,8 +31,9 @@
 
 - 記録の Q1 は人に出さずに取り下げた。依頼の本文に載せた AC2 の文の番号の印を `open` が Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 を印を書かない言い方に直した（意味は同じ）。`update`・`cancel` がまだ無いので `close` で残した。取り下げが返事として読まれる、このチケットが直す場面そのもの（`close` の直後の `status` は、scope.md を直していた作業ツリーでは人の番を返した）。
 - 記録の Q2（AC の合意）は、監督との会話では Q290 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q290.md`（git の外）。
-- 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q2）。再開の一手は、返事を `request close Q2` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
 - request | Q1 | closed | 取り下げ（返事ではない）: 依頼の本文に載せた AC2 の文の波かっこの印を open が番号 Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 をその印を書かない言い方に直し、次の番号で聞き直す。人には出していない
 - request | Q2 | open | human | Q2. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 完了条件（AC）に合意してください。
 - request | Q2 | closed | Q2（会話の Q290）=2: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。直すこと: 初回合意と完了承認の依頼（理由の欄が human-agreement か approval）への update は断り、cancel して新しい番号で open するよう返す。known-limits の1行は足さない。選んだ理由: (1) 古い本文への返事が新しい本文への返事として残る場面は、Brief の許せない失敗『合意していない AC で作られる』『承認していない版で閉じられる』に当たる。(2) 新しく受け入れる制約を known-limits に書けるのは依頼者が受け入れたときで（依頼者の 12/07 の Q260=1『許せる失敗には、依頼者が受け入れて known-limits に書く制約の範囲を書く』）、監督は受け入れられない。(3) 前の版には update が無く、合意と承認の依頼の中身を変えるには新しい番号が要ったので、この場面は起きなかった。前の版でできていたことを落とさない（依頼者のコードレビューの定義の3）。断る分岐は、記録にある理由の欄を見るだけで済む
 - request | Q3 | open | human | Q3. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 直した完了条件（AC）に合意してください。
+- 記録の Q3（直した AC の合意）は、監督との会話では Q291 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q291.md`（git の外）。
+- 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q3）。再開の一手は、返事を `request close Q3` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
