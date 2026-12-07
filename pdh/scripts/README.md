@@ -136,21 +136,25 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none>
 
 ```sh
 python3 pdh/scripts/pdh.py request open [<短い依頼>] [--file <質問のファイル|->] [--subject <件名>] [--to human|browser-agent|…] [--ticket-dir <DIR>]
+python3 pdh/scripts/pdh.py request update <番号> [<短い依頼>] [--file <質問のファイル|->] [--subject <件名>] [--ticket-dir <DIR>]
 python3 pdh/scripts/pdh.py request close <番号> [<短い返事>] [--file <返事のファイル|->] [--ticket-dir <DIR>]
+python3 pdh/scripts/pdh.py request cancel <番号> [<短い理由>] [--file <理由のファイル|->] [--ticket-dir <DIR>]
 python3 pdh/scripts/pdh.py request show [<番号>] [--ticket-dir <DIR>]
 ```
 
-- `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換え（選択肢を `{Q}=1` のように書いておける。番号の無い `Q=1` が本文にあると `note:` で知らせる）、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は `--subject`、無ければ本文の1行目です。
-- 初回合意を聞く番に Brief の差分があれば、人間宛ての依頼を開く `open` は、今回の本文か、開いているものと閉じたものを含む人間宛ての依頼1件の本文に、`needs:` に出た差分の全行が先頭の `-`・`+` も含めてそのまま入っているかを調べます。どの本文にも全行がそろわなければ `error=brief-diff`（終了コード 2）で断ります。番号は使われず、記録と commit は作られません。`detail:` に今回の本文に足す行が出ます。
-- `close` は返事か、要らなくなった理由を残し、`<request-close id="Q5">` を返します。無い番号は `error=no-request`、閉じた番号は `error=closed`、本文が空か `--file` を読めないときは `error=no-text`（`open` も同じ。どれも終了コード 2）で断ります。
+- `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換え（選択肢を `{Q}=1` のように書いておける。番号の無い `Q=1` が本文にあると `note:` で知らせる）、1行目に `pdh-request: ticket=<名前> id=Q5 state=open to=human` を、続けて会話にそのまま出せる `<request id="Q5" action="open">`…`</request>`（本文の先頭に `Q5. `）を返します。件名は本文の1行目です。`--file` を使う場合は `--subject` で指定できます。
+- 初回合意を聞く番に Brief の差分があれば、人間宛ての依頼を開く `open` は、今回の本文か、記録済みの人間宛ての依頼1件の本文に、`needs:` に出た差分の全行が先頭の `-`・`+` も含めてそのまま入っているかを調べます。どの本文にも全行がそろわなければ `error=brief-diff`（終了コード 2）で断ります。番号は使われず、記録と commit は作られません。`detail:` に今回の本文に足す行が出ます。
+- `update` は開いている依頼の本文と件名を差し替え、`open` と同じ規則で本文と件名の `{Q}` を置き換えます。件名は `--subject`、指定がなければ新しい本文の1行目です。初回合意か完了承認のために開いた依頼は `error=reask` で断ります。その場合は `cancel` で取り下げ、新しい番号を `open` で取って聞き直します。
+- `close` は返事を、`cancel` は取り下げの理由を記録します。タグに入るのは返事や理由の1行目です。取り下げた依頼は、開いている依頼にも人の返事にも数えません。
+- 4つのコマンドはすべて `<request id="Q5" action="…">`…`</request>` を返します。`action` はコマンド名と同じで、人間以外が宛先なら、その後ろに `to="browser-agent"` などが付きます。`update`・`close`・`cancel` は、無い番号を `error=no-request`、閉じた番号と取り下げた番号を `error=closed` で断ります。本文が空か `--file` を読めないときは `error=no-text` です。どれも終了コードは 2 です。
 - `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、今の番に `evidence.md` へ書く行の雛形を出します。証拠を書く番は、まだ行の無い AC ごとに `- AC の原文 | 今の commit | TODO: 観察を書く: …` の1行。差分レビューと反例確認の番は、判定の1行（`- TODO: 判定を書く: 候補 | 今の commit | … | … | TODO: 処置を書く。accepted なら impact: … / workaround: … / revisit: …`。節がまだ無ければ見出しつき）で、貼る場所と「節の中はこの1行だけにする」を標準エラーに出します。それぞれの番の `needs:` が案内します。`TODO:` で始まる欄が残っている行は、`status` が記録に数えません（`ready` は、判定の欄のほかは中身を見ていません）。
 - `python3 pdh/scripts/pdh.py relabel [--check]` は、前の版が日本語で書いた記録の印（`初回合意`・`## 差分レビュー`・判定の値・`requests.md` の見出し・`checklist.md` の `根拠:`・done の `## 独立検収`・`pdh/checks` の見出しなど）を今の ASCII の印に1回だけ書き換え、書き換えたファイルを `update\t<path>` で出します。2回目は何も変えません。表は [pdh_relabel.py](pdh_relabel.py) の1か所で、インストーラーも同じ表で製品の `tickets/` と `pdh/checks/` を書き換えます。古い印の行は数えず、`status` と `ready` は、古い印の行があれば relabel を案内する1行を出します。`pdh_relabel.py` の無い版で合意したチケットだけは、合意した版の `progress.md` をこの表で読み替えます。
-- `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と返事の全文を出します。
-- 全文は `tickets/<名前>/requests.md` に置きます。開くたび・閉じるたびに `## Q5 open | 宛先 | 時刻 | 件名`（閉じるときは `closed`）の見出しを足し、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には `- request | Q5 | open | 宛先 | 件名` と `- request | Q5 | closed | 返事の1行目` の1行を足します。`open` と `close` は、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は、全体試験を起こす前の検査と `ready` ではチケットの記録として扱います。
+- `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と、返事または取り下げ理由の全文を出します。
+- 全文は `tickets/<名前>/requests.md` に置きます。`## Q5 open | 宛先 | 時刻 | 件名` の形で操作ごとに見出しを足し、操作に応じて `open`・`updated`・`closed`・`cancelled` を使い、本文は4字下げでそのまま（改行、`|`、`<`、行頭の `- ` や `## ` を含めて）残します。`progress.md` には操作ごとに1行を足します。`open`・`updated` の後ろには宛先と件名、`closed`・`cancelled` の後ろには返事か理由の1行目を記録します。4つのコマンドは、この2つのファイルだけを自分で commit します（`git commit --only`。ほかの staged・未 commit の変更は巻き込まない。件名は `[<名前>] 依頼 Q5 を開く: 件名`）。会話が質問の直後に終わっても、次の会話や新しい clone に依頼が残ります。commit を断られたとき（sandbox の中など）は、`note: commit できなかった（理由）` を出し、2つのファイルを commit するよう返します。`progress.md` に PM の未 commit の変更があれば、同じ commit に入ります。`requests.md` は、全体試験を起こす前の検査と `ready` ではチケットの記録として扱います。
 - `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=human`（10）を返し、`missing:` に番号と件名を出します。ほかの宛先の依頼は番を変えません。記録から人の番のとき（初回合意、完了承認）は、`needs:` が `request open` で番号を取ることを返します。そのとき `status` は、返事を待つあいだに進められる作業を `needs:` に返します。`next` も、開いている依頼があれば人の番（10）を返し、返事に依存しない仕事は始めます（worker を起こしたときは 11）。
 - 人の番のとき、`status` は `next:` の次に `asked: open Q5`（人がまだ答えていない）か `asked: none` を出します。Stop hook は、`open` では止めません。`none` なら1回止めて `request open` を求めます。
-- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は、返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・worker を起こせる環境）を **agent の番**として返し、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。`next` も同じ判定をします。
-- `open` と `close` は、番号を取って書いて commit するまでを、チケットの lock（worker の記録と同じ `tmp/pdh-workers.lock`）の中で行います。同時に実行しても番号は重なりません。
+- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`reread-limit`・`stuck`。待っていなければ `question`）を、見出しの時刻に `#<語>` で残します。agent が書く欄ではありません。その依頼が閉じてあり、そのあと `requests.md` と `progress.md` のほかに何も変わっていないとき（閉じたときの commit を `@<SHA>` で残して比べる）、`status` は、返事を受けたあとに agent がすることが残る場合（初回合意・完了承認・worker を起こせる環境）を **agent の番**として返し、`next:` が「返事を記録に反映して進む」と、書く行の形を返します。初回合意・完了承認の番で、開いている人間宛ての依頼がなく、最後に閉じた人間宛ての依頼より後の番号の人間宛ての依頼を取り下げてあれば、人の番として `asked: none` と `request open` の案内を返します。`next` も同じ判定をします。
+- 4つのコマンドは、番号を取るか依頼の状態を調べてから commit するまでを、チケットの lock（worker の記録と同じ `tmp/pdh-workers.lock`）の中で行います。同時に実行しても番号は重なりません。
 - Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request open` を求めます。調べるチケットがその checkout に無いとき（チケットを作る前の質問など）は、今までどおり返答の `<request>` だけで通します。
 - 返事を書くのは agent なので、記録は人が答えた証明にはなりません。開いている依頼があっても、全体試験を起こす前の検査と `ready` は行います。
 

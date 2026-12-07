@@ -115,7 +115,7 @@ PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっ�
 ## チケットの中身
 
 - `scope.md` に、利用者の入口で確かめられる完了条件を書く。
-- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。人への依頼と返事は `pdh.py request open`／`close` が `- request | 番号 | open か closed | …` の1行を足し、全文を `requests.md` に置く。
+- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時の次の一手、人による完了承認を記録する。`pdh.py request open`／`update`／`close`／`cancel` は、`- request | 番号 | 状態 | …` の1行を足す。状態は順に `open`・`updated`・`closed`・`cancelled`。続く欄は、開く・更新する操作では宛先と件名、閉じる・取り下げる操作では返事か理由の1行目。全文を `requests.md` に置き、会話用に `<request id="Q5" action="…">`…`</request>` を返す。`action` はコマンド名と同じ。
 - `evidence.md` に、条件ごとの観察、差分レビューの結果、反例確認の結果を記録する。
 - `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は `- [-] 確認事項` とし、直下に半角スペース2個で字下げした `basis: …` を1行書く。確認済みなら観察と判断、対象外なら理由を書く。詳しい観察は evidence.md の該当箇所を指せる。記録を commit してから `ready` を実行する。
 - 再実行する ticket test は、実行できるコードとして `tests/` に保存する。チケットの worktree では `./current_ticket/tests/` から使える。実行可能な `tests/test-ticket-local.sh` を置けば、`./pdh/scripts/test-ticket-local.sh` が作業中のチケットを選んで実行する。チケット名を引数で渡せば完了済みのチケットも指定できる。専用スクリプト・実データ操作の結果は機微データを除いて `evidence.md` に残す。手動で足りる場合は手順も書く。close 後も検査する application test は製品の通常スイートに置く。

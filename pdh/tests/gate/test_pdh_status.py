@@ -31,7 +31,7 @@ BRIEF_AFTER = "# Brief\n\n新しい説明\n共通の説明\nQ1 追加の説明\n
 BRIEF_DIFF = ["-元の説明", "+新しい説明", "----", "+Q1 追加の説明"]
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
-ASKED = '<request id="Q1">\nQ1. 進めてよいですか。\n</request>'
+ASKED = '<request id="Q1" action="open">\nQ1. 進めてよいですか。\n</request>'
 # What `./ticket.sh new` writes: ticket.sh sets started_at on start and closed_at on close.
 TICKET = """---
 priority: 2
@@ -1347,7 +1347,7 @@ class RequestTest(Fixture):
         code, lines, output = self.request("open", "--file", "-", text=self.QUESTION + "\n")
         self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
         # The question comes back ready for the conversation.
-        self.assertEqual("\n".join(lines[1:-2]), f'<request id="Q1">\nQ1. {self.QUESTION}\n</request>')
+        self.assertEqual("\n".join(lines[1:-2]), f'<request id="Q1" action="open">\nQ1. {self.QUESTION}\n</request>')
         progress = (self.repo / WORK / "progress.md").read_text(encoding="utf-8")
         self.assertIn("- request | Q1 | open | human | この ／ 条件で `進めて` よいですか。\n", progress)
         self.assertEqual(self.text_of(self.request("show", "Q1")[1], "依頼"), self.QUESTION)
@@ -1361,24 +1361,161 @@ class RequestTest(Fixture):
                                            "--ticket-dir", WORK, cwd=clone)
         self.assertIn("Q2. 次の質問です。Q2=1 か Q2=2 で答えてください。", output)
         self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=browser-agent"), output)
-        self.assertIn('<request id="Q2" to="browser-agent">', output)
+        self.assertIn('<request id="Q2" action="open" to="browser-agent">\n'
+                      'Q2. 次の質問です。Q2=1 か Q2=2 で答えてください。\n</request>\n', output)
+        self.assertNotRegex(output, r'<request id="Q2"(?! action=)|<request-close')
         # Closing keeps the whole answer; the opening stays in the file, so the history shows both.
         answer = self.repo / WORK / "tmp/answer.md"
         self.write(f"{WORK}/tmp/answer.md", self.ANSWER + "\n")
         code, lines, output = self.request("close", "Q1", "--file", str(answer))
         self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=closed to=human"), output)
-        self.assertIn('<request-close id="Q1">\nQ1=1\n</request-close>', output)
+        self.assertIn('<request id="Q1" action="close">\nQ1=1\n</request>\n', output)
+        self.assertNotRegex(output, r'<request id="Q1"(?! action=)|<request-close')
         self.assertIn("人が答えた証明にはならない", output)
         shown = self.request("show", "Q1")[1]
         self.assertEqual((self.text_of(shown, "依頼"), self.text_of(shown, "返事")), (self.QUESTION, self.ANSWER))
         stored = (self.repo / WORK / "requests.md").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"^## Q1 (?:open|closed) \| human \| ", stored, re.M)), 2)
         self.assertIn("- request | Q1 | closed | Q1=1\n", (self.repo / WORK / "progress.md").read_text(encoding="utf-8"))
-        # A number that is not there, or is closed already, is refused.
-        for number, word in (("Q1", "closed"), ("Q7", "no-request")):
-            code, lines, output = self.request("close", number, "もう一度")
-            self.assertEqual((code, lines[0]), (2, f"pdh-request: ticket={NAME} id={number} state=none error={word}"), output)
         self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=0")
+
+    def request_records(self):
+        return (self.git("rev-parse", "HEAD"), self.git("status", "--porcelain"),
+                *((self.repo / WORK / name).read_bytes() for name in ("requests.md", "progress.md")))
+
+    def assert_request_commit(self, before):
+        self.assertNotEqual(self.git("rev-parse", "HEAD"), before)
+        self.assertEqual(set(self.git("diff", "--name-only", before, "HEAD").splitlines()),
+                         {f"{WORK}/requests.md", f"{WORK}/progress.md"})
+
+    def test_update_replaces_the_body_and_subject_of_an_open_request(self):
+        self.build("product")
+        self.request("open", "更新前の質問。")
+        before = self.git("rev-parse", "HEAD")
+        path = f"{WORK}/tmp/update.md"
+        self.write(path, "表示順を選んでください。\n{Q}=1 新しい順\n")
+        code, lines, output = self.request("update", "Q1", "--file", path)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(lines[0], f"pdh-request: ticket={NAME} id=Q1 state=open to=human", output)
+        self.assertIn('<request id="Q1" action="update">\nQ1. 表示順を選んでください。\nQ1=1 新しい順\n</request>\n', output)
+        self.assertNotRegex(output, r'<request id="Q1">|<request-close')
+        self.assert_request_commit(before)
+        records = (self.repo / WORK / "requests.md").read_text()
+        self.assertRegex(records, r"\n## Q1 updated \| human \| [^|]+ \| 表示順を選んでください。\n"
+                                  r"    表示順を選んでください。\n    Q1=1 新しい順\n")
+        self.assertIn("- request | Q1 | updated | human | 表示順を選んでください。\n",
+                      (self.repo / WORK / "progress.md").read_text())
+        _, shown, output = self.request("show", "Q1")
+        self.assertIn("subject: 表示順を選んでください。", shown)
+        self.assertEqual(self.text_of(shown, "依頼"), "表示順を選んでください。\nQ1=1 新しい順")
+        self.assertNotIn("更新前の質問。", output)
+        status = self.expect("PDH-implement-change", "human", HUMAN, "開いている依頼: Q1 表示順を選んでください。")
+        self.assertIn("\nasked: open Q1\n", status)
+        code, _, output = self.request("update", "Q1", "昇順か降順か。", "--subject", "{Q} 表示順")
+        self.assertEqual(code, 0, output)
+        self.assertIn("subject: Q1 表示順", self.request("show", "Q1")[1])
+        self.assertEqual(self.text_of(self.request("show", "Q1")[1], "依頼"), "昇順か降順か。")
+
+    def test_update_refuses_agreement_and_approval_requests_by_the_opening_reason(self):
+        for omit, reason in (("agreement", "human-agreement"), ("approval", "approval")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(omit)
+                self.request("open", "これで進めてよいですか。")
+                self.assertIn(f"#{reason} |", (self.repo / WORK / "requests.md").read_text())
+                before = self.request_records()
+                code, lines, output = self.request("update", "Q1", "もう一度確認してください。")
+                self.assertEqual((code, lines[0]), (FAILED, f"pdh-request: ticket={NAME} id=Q1 state=none error=reask"), output)
+                self.assertIn("request cancel Q1", output)
+                self.assertIn("request open", output)
+                self.assertIn("新しい番号", output)
+                self.assertEqual(self.request_records(), before)
+                self.request("open", "時刻を返してください。", "--to", "browser-agent")
+                code, _, output = self.request("update", "Q2", "最後の時刻を返してください。")
+                self.assertEqual(code, 0, output)
+                self.assertIn('<request id="Q2" action="update" to="browser-agent">', output)
+
+    def test_cancel_leaves_agreement_and_approval_on_the_humans_turn(self):
+        for omit, step in (("agreement", "PDH-agree-scope"), ("approval", "PDH-close-ticket")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(omit)
+                self.request("open", "これで進めてよいですか。")
+                before = self.git("rev-parse", "HEAD")
+                code, lines, output = self.request("cancel", "Q1", "AC を直して聞き直す\n理由の補足")
+                self.assertEqual(code, 0, output)
+                self.assertEqual(lines[0], f"pdh-request: ticket={NAME} id=Q1 state=cancelled to=human", output)
+                self.assertIn('<request id="Q1" action="cancel">\nAC を直して聞き直す\n</request>\n', output)
+                self.assertNotRegex(output, r'<request id="Q1">|<request-close')
+                self.assert_request_commit(before)
+                records = (self.repo / WORK / "requests.md").read_text()
+                self.assertRegex(records, r"\n## Q1 cancelled \| human \| [^|]+ \| これで進めてよいですか。\n"
+                                          r"    AC を直して聞き直す\n    理由の補足\n")
+                self.assertIn("- request | Q1 | cancelled | AC を直して聞き直す\n",
+                              (self.repo / WORK / "progress.md").read_text())
+                status = self.expect(step, "human", HUMAN, "完了の承認" if omit == "approval" else "初回合意")
+                self.assertIn("\nasked: none\n", status)
+                self.assertRegex(status, r"(?m)^needs: .*request open")
+                self.assertNotIn("人の返事（Q1", status)
+                advanced = self.pdh("next")
+                self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+                self.assertIn("waiting=human", advanced.stdout.splitlines()[0])
+                self.assertNotIn("人の返事（Q1", advanced.stdout)
+                self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=0")
+                _, shown, output = self.request("show", "Q1")
+                self.assertIn("state=cancelled", shown[0])
+                self.assertEqual(self.text_of(shown, "取り下げ"), "AC を直して聞き直す\n理由の補足")
+
+    def test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn(self):
+        for omit, step, missing in (("agreement", "PDH-agree-scope", "初回合意"),
+                                    ("approval", "PDH-close-ticket", "完了の承認")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(omit)
+                self.request("open", "これで進めてよいですか。")
+                self.request("close", "Q1", "AC1 の確かめ方を先に説明してほしい")
+                self.request("open", "説明を足しました。これで進めてよいですか。")
+                status = self.expect(step, "human", HUMAN, "開いている依頼: Q2")
+                self.assertIn("\nasked: open Q2\n", status)
+                code, _, output = self.request("cancel", "Q2", "説明に誤りがあったので取り下げて聞き直す")
+                self.assertEqual(code, 0, output)
+                status = self.expect(step, "human", HUMAN, missing)
+                self.assertIn("\nasked: none\n", status)
+                self.assertRegex(status, r"(?m)^needs: .*request open")
+                self.assertNotIn("人の返事（Q1", status)
+                advanced = self.pdh("next")
+                self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+                self.assertIn("waiting=human", advanced.stdout.splitlines()[0])
+                self.assertNotIn("人の返事（Q1", advanced.stdout)
+                self.assertIn("止まる前に、人に聞くことを書いてください", self.stop() or "")
+
+                # A newer answer can be reflected even after a request to another recipient is cancelled.
+                self.request("open", "説明を直しました。これで進めてよいですか。")
+                self.request("close", "Q3", "Q3=1 進めてよい")
+                self.request("open", "表示を確認してください。", "--to", "browser-agent")
+                code, _, output = self.request("cancel", "Q4", "確認済み")
+                self.assertEqual(code, 0, output)
+                self.expect(step, "agent", AGENT, "人の返事（Q3: Q3=1 進めてよい）を記録に反映していない")
+
+    def test_mutations_refuse_closed_cancelled_and_missing_requests_without_writing(self):
+        self.build("product")
+        self.request("open", "質問一。")
+        self.request("open", "質問二。", "--to", "browser-agent")
+        self.request("close", "Q1", "返事")
+        path = f"{WORK}/tmp/cancel.md"
+        self.write(path, "作業が済んだため。\n補足\n")
+        code, lines, output = self.request("cancel", "Q2", "--file", path)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(lines[0], f"pdh-request: ticket={NAME} id=Q2 state=cancelled to=browser-agent", output)
+        self.assertIn('<request id="Q2" action="cancel" to="browser-agent">\n作業が済んだため。\n</request>', output)
+        for number, word in (("Q1", "closed"), ("Q2", "closed"), ("Q7", "no-request")):
+            for command in ("update", "close", "cancel"):
+                with self.subTest(number=number, command=command):
+                    before = self.request_records()
+                    code, lines, output = self.request(command, number, "もう一度")
+                    self.assertEqual((code, lines[0]), (FAILED, f"pdh-request: ticket={NAME} id={number} state=none error={word}"),
+                                     output)
+                    self.assertEqual(self.request_records(), before)
 
     def test_request_commits_its_own_two_files_and_nothing_else(self):
         # A conversation that ends right after the question must leave it for the next one, in a new clone too.
@@ -1498,7 +1635,15 @@ class RequestTest(Fixture):
         self.request("close", "Q1", "Q1=1")
         self.request("open", "一覧の先頭の時刻を返してください。", "--to", "browser-agent")
         self.assertIn("waiting=agent", self.stop())
-        self.assertIsNone(self.stop(last_assistant_message='<request id="Q2" to="browser-agent">\nQ2. 時刻を返してください。\n</request>'))
+        self.assertIsNone(self.stop(last_assistant_message='<request id="Q2" action="open" to="browser-agent">\nQ2. 時刻を返してください。\n</request>'))
+        code, lines, output = self.request("update", "Q2", "最後の時刻を返してください。")
+        self.assertEqual(code, 0, output)
+        self.assertIsNone(self.stop(last_assistant_message="\n".join(lines[1:4])))
+        self.request("open", "これで進めてよいですか。")
+        code, _, output = self.request("cancel", "Q3", "確認が済んだため。")
+        self.assertEqual(code, 0, output)
+        reason = self.stop(last_assistant_message='<request id="Q3" action="open">\nQ3. これで進めてよいですか。\n</request>')
+        self.assertIn("pdh.py request open", reason or "")
 
 
 class NextTest(Fixture):
@@ -2309,6 +2454,15 @@ class NextTest(Fixture):
         fix("fourth")
         self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 3 回読ませたが")
         self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human", "--allow-reread")
+        self.assertEqual(len(self.workers()), 5)
+        self.request("open", "もう1回読ませますか。")
+        self.assertIn("#reread-limit |", (self.repo / WORK / "requests.md").read_text().split("## Q3 open")[1])
+        code, _, output = self.request("cancel", "Q3", "Q3=1 もう1回読ませる、という選択肢を取り下げる。")
+        self.assertEqual(code, 0, output)
+        status = self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 3 回読ませたが")
+        self.assertIn("\nasked: none\n", status)
+        for args in ((), ("--allow-reread",)):
+            self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human", *args)
         self.assertEqual(len(self.workers()), 5)
 
     def test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs(self):

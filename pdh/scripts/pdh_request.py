@@ -1,8 +1,9 @@
 """Keep what somebody was asked and what came back in the ticket, so that the next conversation can read it.
 
-`request open` gives the next number and stores the question; `request close` stores the answer;
-`request show` reads them back. The text is kept as written, line breaks included, in the
-ticket's requests.md. progress.md gets one line for each opening and closing.
+`request open` gives the next number and stores the question; `request update` replaces it;
+`request close` stores the answer; `request cancel` stores the reason for withdrawing it.
+`request show` reads the text back. The text is kept as written in requests.md, with one
+line in progress.md per change.
 
 The answer is written by the agent. The record does not prove that a human gave it.
 """
@@ -18,9 +19,8 @@ import pdh_status
 FILE = "requests.md"
 ENTRY = "python3 pdh/scripts/pdh.py request"
 HUMAN = "human"
-# One heading for each opening and each closing; the text below it is indented by four spaces, so that
-# nothing in a question or an answer can be read as a heading or as a record line.
-HEADING = re.compile(r"^## (Q[1-9][0-9]*) (open|closed) \| ([^|]*) \| ([^|]*) \| (.*)$")
+# Text below each heading is indented so that it cannot be read as a heading or record line.
+HEADING = re.compile(r"^## (Q[1-9][0-9]*) (open|updated|closed|cancelled) \| ([^|]*) \| ([^|]*) \| (.*)$")
 INDENT = "    "
 FAILED = 2
 
@@ -49,13 +49,19 @@ def load(work):
                 found[number] = {"id": number, "to": to, "subject": subject, "opened": moment, "body": text,
                                  "reason": reason or None,
                                  "state": "open", "answer": None, "closed": None}
-            elif number in found:
+            elif number not in found:
+                continue
+            elif state == "updated":
+                found[number].update(subject=subject, body=text)
+            elif state == "closed":
                 found[number].update(state="closed", answer=text, closed=moment, closed_at=at or None)
+            else:
+                found[number].update(state="cancelled", cancellation=text, cancelled=moment)
         elif text is not None:
             text.append(line[len(INDENT):] if line.startswith(INDENT) else line.strip())
     for entry in found.values():
-        for key in ("body", "answer"):
-            if entry[key] is not None:
+        for key in ("body", "answer", "cancellation"):
+            if entry.get(key) is not None:
                 entry[key] = "\n".join(entry[key]).rstrip("\n")
     return list(found.values())
 
@@ -111,30 +117,40 @@ def closing_lines(work, refused):
             "（sandbox の中なら、commit を外で実行する許可を通す）。commit しないと、次の会話にこの依頼が残らない"]
 
 
-def given(args, name):
-    """The text of a question or an answer: a file, standard input, or the one argument."""
+def given(args):
+    """The text from a file, standard input, or the positional argument."""
     if args.file is not None:
         try:
             text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
         except (OSError, ValueError) as error:
             raise Refused("no-text", f"--file を読めない: {args.file}: {error}") from None
     else:
-        text = getattr(args, name) or ""
+        text = args.body or ""
     text = text.replace("\r\n", "\n").strip("\n")
     if not text.strip():
         raise Refused("no-text", "本文が空。--file <ファイル>（- で標準入力）か、引数で渡す")
     return text
 
 
-def tagged(number, to, body):
-    """The question as it goes into the conversation."""
+def first_line(body):
+    return next(line for line in body.split("\n") if line.strip())
+
+
+def question(number, body, subject):
+    subject = subject or re.sub(r"^Q[0-9]+\.\s*", "", first_line(body))
+    return body.replace("{Q}", number), one_line(subject).replace("{Q}", number)
+
+
+def tagged(number, action, to, body):
+    """The request as it goes into the conversation."""
     attribute = "" if to == HUMAN else f' to="{to}"'
-    lead = "" if body.startswith(f"{number}. ") else f"{number}. "
-    return f'<request id="{number}"{attribute}>\n{lead}{body}\n</request>'
+    if action in ("open", "update") and not body.startswith(f"{number}. "):
+        body = f"{number}. {body}"
+    return f'<request id="{number}" action="{action}"{attribute}>\n{body}\n</request>'
 
 
 class Serial:
-    """One opening or closing at a time: the number is taken, the files are written and committed under the ticket's lock."""
+    """Take the number or check its state, write and commit under the ticket's lock."""
 
     def __init__(self, work):
         import pdh_worker
@@ -150,15 +166,13 @@ class Serial:
 
 def opened(args, located):
     work = located.work
-    body = given(args, "subject")
+    body = given(args)
     with Serial(work):
         return write_opening(args, located, body)
 
 
 def write_opening(args, located, body):
     work = located.work
-    first = next(line for line in body.split("\n") if line.strip())
-    subject = one_line(args.subject if args.file is not None and args.subject else re.sub(r"^Q[0-9]+\.\s*", "", first))
     recorded = load(work)
     numbers = [int(entry["id"][1:]) for entry in recorded]
     number = f"Q{max(numbers, default=0) + 1}"
@@ -178,10 +192,11 @@ def write_opening(args, located, body):
                                for entry in recorded if entry["to"] == HUMAN):
             detail = "\ndetail: ".join(["合意の依頼に次の Brief の差分の行を足す", *missing])
             raise Refused("brief-diff", detail)
-    body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)
+    subject = (args.subject or args.body) if args.file is not None else None
+    body, subject = question(number, body, subject)
     store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
-    print(tagged(number, to, body))
+    print(tagged(number, "open", to, body))
     if unnumbered:
         print(f"note: 本文に番号の無い `Q=…` がある。返し方は `{number}=1` の形で書く（質問のファイルには `{{Q}}=1` と書けば、"
               "open が番号に置き換える）。会話に出す `<request>` では、番号を入れて直す")
@@ -203,27 +218,48 @@ def find(work, number):
     return entry
 
 
-def closed(args, located):
+def change(args, located):
     work = located.work
     with Serial(work):
-        return write_closing(args, work)
+        entry = find(work, args.id)
+        if entry["state"] == "closed":
+            raise Refused("closed", f"{args.id} は {entry['closed']} に閉じてある。返事は {ENTRY} show {args.id} で読む")
+        if entry["state"] == "cancelled":
+            raise Refused("closed", f"{args.id} は取り下げてある。理由は {ENTRY} show {args.id} で読む")
+        if args.command == "update":
+            return write_update(work, entry, args)
+        return write_ending(work, entry, args)
 
 
-def write_closing(args, work):
-    entry = find(work, args.id)
-    if entry["state"] == "closed":
-        raise Refused("closed", f"{args.id} は {entry['closed']} に閉じてある。返事は {ENTRY} show {args.id} で読む")
-    answer = given(args, "answer")
-    first = one_line(next(line for line in answer.split("\n") if line.strip()))
-    store(work, args.id, "closed", entry["to"], entry["subject"], answer, first)
-    print(f"pdh-request: ticket={Path(work).name} id={args.id} state=closed to={entry['to']}")
-    print(f'<request-close id="{args.id}">\n{first}\n</request-close>')
-    refused = committed(work, f"[{Path(work).name}] 依頼 {args.id} を閉じる: {first}")
-    print("next: 上の `<request-close>` を会話に出す")
+def write_update(work, entry, args):
+    number, to = entry["id"], entry["to"]
+    if entry["reason"] in ("human-agreement", "approval"):
+        raise Refused("reask", f"{ENTRY} cancel {number} で取り下げ、{ENTRY} open で新しい番号を取って聞き直す")
+    body, subject = question(number, given(args), args.subject)
+    store(work, number, "updated", to, subject, body, f"{to} | {subject}")
+    report_change(work, number, "update", "open", to, body, f"更新する: {subject}")
+    return 0
+
+
+def write_ending(work, entry, args):
+    number, to = entry["id"], entry["to"]
+    body = given(args)
+    first = one_line(first_line(body))
+    state, verb = ("closed", "閉じる") if args.command == "close" else ("cancelled", "取り下げる")
+    store(work, number, state, to, entry["subject"], body, first)
+    report_change(work, number, args.command, state, to, first, f"{verb}: {first}")
+    if state == "closed":
+        print("note: 返事を書くのは agent なので、この記録は人が答えた証明にはならない")
+    return 0
+
+
+def report_change(work, number, action, state, to, body, summary):
+    print(f"pdh-request: ticket={Path(work).name} id={number} state={state} to={to}")
+    print(tagged(number, action, to, body))
+    refused = committed(work, f"[{Path(work).name}] 依頼 {number} を{summary}")
+    print("next: 上の `<request>` を会話に出す")
     for line in closing_lines(work, refused):
         print(line)
-    print("note: 返事を書くのは agent なので、この記録は人が答えた証明にはならない")
-    return 0
 
 
 def shown(args, located):
@@ -243,6 +279,9 @@ def shown(args, located):
     if entry["answer"] is not None:
         print(f"--- 返事（{entry['closed']}）---")
         print(entry["answer"])
+    if entry["state"] == "cancelled":
+        print(f"--- 取り下げ（{entry['cancelled']}）---")
+        print(entry["cancellation"])
     return 0
 
 
@@ -250,21 +289,23 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py request", description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     opening = commands.add_parser("open", help="次の番号を取り、依頼を記録する")
-    opening.add_argument("subject", nargs="?", help="短い依頼の文。長い依頼は --file で渡す")
-    opening.add_argument("--subject", dest="subject_option", metavar="件名", help="--file の本文の1行目の代わりに使う件名")
+    opening.add_argument("body", nargs="?", metavar="本文", help="短い依頼の文。長い依頼は --file で渡す")
     opening.add_argument("--to", default=HUMAN, help="宛先。既定は human（人間。依頼者）。例 browser-agent")
-    closing = commands.add_parser("close", help="依頼を閉じ、返事か、要らなくなった理由を記録する")
-    closing.add_argument("id", metavar="番号")
-    closing.add_argument("answer", nargs="?", help="短い返事。長い返事は --file で渡す")
-    showing = commands.add_parser("show", help="開いている依頼の一覧か、番号を付けて依頼と返事の全文を出す")
+    updating = commands.add_parser("update", help="開いている依頼の本文と件名を差し替える")
+    closing = commands.add_parser("close", help="依頼を閉じ、返事を記録する")
+    cancelling = commands.add_parser("cancel", help="依頼を取り下げ、理由を記録する")
+    for command in (updating, closing, cancelling):
+        command.add_argument("id", metavar="番号")
+        command.add_argument("body", nargs="?", metavar="本文", help="短い本文。長いときは --file で渡す")
+    for command in (opening, updating):
+        command.add_argument("--subject", metavar="件名", help="本文の1行目の代わりに使う件名")
+    showing = commands.add_parser("show", help="開いている依頼の一覧か、番号を付けて依頼と返事・取り下げ理由の全文を出す")
     showing.add_argument("id", nargs="?", metavar="番号")
-    for command in (opening, closing, showing):
+    for command in (opening, updating, closing, cancelling, showing):
         command.add_argument("--ticket-dir", metavar="DIR", help="チケット。既定は status と同じ決め方")
-    for command in (opening, closing):
+    for command in (opening, updating, closing, cancelling):
         command.add_argument("--file", metavar="FILE", help="本文のファイル。- で標準入力")
     args = parser.parse_args(argv)
-    if args.command == "open" and args.file is not None:
-        args.subject = args.subject_option or args.subject
     name = "none"
     try:
         located = pdh_status.locate(args.ticket_dir)
@@ -284,7 +325,7 @@ def main(argv):
                     following_file = index > 0 and argv[index - 1] == "--file" and item != "-"
                     forwarded.append(str(Path(item).resolve()) if following_file else item)
             return pdh_status.elsewhere(located, "request", forwarded)
-        return {"open": opened, "close": closed, "show": shown}[args.command](args, located)
+        return {"open": opened, "update": change, "close": change, "cancel": change, "show": shown}[args.command](args, located)
     except Refused as refused:
         number = getattr(args, "id", None) or "none"
         print(f"pdh-request: ticket={name} id={number} state=none error={refused.word}")
