@@ -106,93 +106,9 @@ def recorded_requests(root, output):
     return {number for number, mark in state.items() if mark == "open"}
 
 
-REPORTED = re.compile(r"<report(?=\s)[^>]*>")
-FINISHED = re.compile(r'\bfinished="([^"]+)"')
-NUMBER = re.compile(r'\bn="([0-9]+)"')
 ASKED = re.compile(r"^asked: (open|none)\b", re.M)  # what `status` says the record holds of the human's turn
 MOVED = re.compile(r"^moved-worktree: (.+)$", re.M)  # `status` names the worktree of the started ticket where it ran
 
-
-def assistant_texts(transcript):
-    """What the agent wrote to the conversation, as far as the transcript names a report."""
-    if not isinstance(transcript, str) or not transcript:
-        return
-    try:
-        with open(transcript, "rb") as lines:
-            for line in lines:
-                if b"<report" not in line:
-                    continue
-                try:
-                    entry = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(entry, dict):
-                    continue
-                payload = entry.get("payload")
-                if isinstance(payload, dict):
-                    # Codex CLI: a message sent to the user in the middle of a turn is a call of its message tool
-                    # and an event, not a message of the assistant.
-                    if payload.get("type") == "function_call" and str(payload.get("name", "")).startswith("send_message_to_user"):
-                        try:
-                            sent = json.loads(payload.get("arguments") or "{}")
-                        except (TypeError, ValueError):
-                            sent = {}
-                        if isinstance(sent, dict) and isinstance(sent.get("message"), str):
-                            yield sent["message"]
-                        continue
-                    item = payload.get("item")
-                    if isinstance(item, dict) and item.get("type") == "AgentMessage":
-                        for block in item.get("content") if isinstance(item.get("content"), list) else ():
-                            if isinstance(block, dict) and isinstance(block.get("text"), str):
-                                yield block["text"]
-                        continue
-                message = entry.get("message") if entry.get("type") == "assistant" else payload
-                if not isinstance(message, dict) or (entry.get("type") != "assistant" and message.get("role") != "assistant"):
-                    continue
-                for block in message.get("content") if isinstance(message.get("content"), list) else ():
-                    if isinstance(block, dict) and isinstance(block.get("text"), str):
-                        yield block["text"]
-    except OSError:
-        return
-
-
-def unreported(event, root, asking=False, ticket=None):
-    """The reports that `pdh.py next` returned and the conversation does not show, as the reason to hold; else None.
-
-    `next` leaves them in the ticket's uncommitted tmp/, in the checkout where it ran. Each has a number, which the
-    report carries, so that leaving the same step twice makes two reports. Held once: the second stop lets them go.
-    """
-    texts = None
-    reasons = []
-    for path in ([root / "tickets" / ticket / "tmp/pdh-reports.json"] if ticket else []):
-        try:
-            state = json.loads(path.read_text(encoding="utf-8"))
-            pending = [entry for entry in state.get("pending", []) if isinstance(entry, dict) and entry.get("text")]
-        except (OSError, ValueError, AttributeError):
-            continue
-        if not pending:
-            continue
-        if texts is None:
-            message = event.get("last_assistant_message")
-            texts = [*assistant_texts(event.get("transcript_path")), message if isinstance(message, str) else ""]
-            tags = [tag for text in texts for tag in REPORTED.findall(SPAN.sub("\0", FENCE.sub("\0", text)))]
-            shown = {(number[1] if (number := NUMBER.search(tag)) else None, name[1])
-                     for tag in tags if (name := FINISHED.search(tag))}
-        left = [] if state.get("held") else [
-            entry for entry in pending
-            if (str(entry["n"]) if "n" in entry else None, entry.get("finished")) not in shown]
-        state["pending"], state["held"] = left, bool(left)
-        try:
-            path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        except OSError:
-            continue  # without the mark this would hold at every stop
-        reasons += [str(entry["text"]) for entry in left]
-    if not reasons:
-        return None
-    return ("PDH: ステップが変わったことを、まだ人に伝えていません。次の `<report>` を、タグの `n=` も含めてそのまま会話に出してから"
-            "続けてください（複数あれば、まとめて出します）。"
-            + ("人への質問が返答の最後に来るように、`<report>` を先に、`<request>` を最後に書いてください。" if asking else "")
-            + "\n\n" + "\n\n".join(reasons))
 
 
 def shell_commands(entry):
@@ -462,17 +378,8 @@ def decide(event):
     if code not in (AGENT_TURN, HUMAN_TURN, WORKER_WAIT) or not output.startswith("pdh-status:"):
         forget(path)
         return None
-    # A step that changed is told to the human, whoever's turn it is: held once, apart from the counts below.
-    # `next` ran in the original checkout before `./ticket.sh start` and runs in the worktree after it: both are asked.
-    # The worktree where the status was asked holds the records, whether the hook or `status` itself went there.
+    # Read requests where status examined the ticket.
     root = place or record_root(event, output)
-    roots = list(dict.fromkeys((root, product_root(event))))
-    # Only the ticket that the status is about: what another ticket or a broken-off conversation left is not this one's to say.
-    about = re.match(r"pdh-status: ticket=(\S+)", output)
-    reports = [found for found in (unreported(event, where, bool(asked), about[1] if about else None) for where in roots) if found]
-    report = reports[0] + "".join("\n\n" + more.split("\n\n", 1)[1] for more in reports[1:]) if reports else None
-    if report:
-        return hold(report)
     told = ASKED.search(output)
     told = told[1] if told else None
     if code == HUMAN_TURN and told == "open":

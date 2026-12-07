@@ -9,7 +9,6 @@ It says which record exists and at which commit something was run. It never says
 """
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import sys
@@ -238,13 +237,6 @@ def product_changed(since, context):
     return bool(pdh.product_paths(pdh.changed_paths(since, context["head"]) - context["allowed"]))
 
 
-def scratch(work):
-    runs = pdh_worker.places(work)[1]
-    directory = runs.parent if runs.name == "workers" else runs
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory
-
-
 def suite_pass(work, head, detail):
     pdh.atomic_text(pdh.ROOT / work / "suite-pass", f"{head}\n")
     return Outcome("agent", None, f'git add {work}/suite-pass && git commit -m "Record suite-pass"', did="ran-test",
@@ -421,60 +413,6 @@ def advance(args, located, unmet, context, notes):
     return Outcome("agent", "needs-pm", needs=unmet.action)
 
 
-REPORTS = "pdh-reports.json"  # in the ticket's ignored tmp/: the step `next` last saw, and reports not yet seen in the conversation
-
-
-def report(work, step, missing, context, outcome):
-    """The report to put before the human when the step the records give has changed since the last run, else None.
-
-    The file is not a record: it is left uncommitted, and the Stop hook reads it to ask for a report that the reply lacks.
-    """
-    path = scratch(work) / REPORTS
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-        state = state if isinstance(state, dict) else {}
-    except (OSError, ValueError):
-        state = {}
-    # The ticket's other checkouts: `next` runs in the original one before `./ticket.sh start` and in the worktree
-    # after it. The number of a report goes on through the ticket, and so does the step that was seen last.
-    inherited = False
-    try:
-        others = []
-        for place, _ in pdh_status.worktrees():
-            other = place / work / "tmp" / REPORTS
-            if place.resolve() != pdh.ROOT.resolve() and other.is_file():
-                seen = json.loads(other.read_text(encoding="utf-8"))
-                if isinstance(seen, dict):
-                    others.append((other.stat().st_mtime, seen))
-        if others:
-            highest = max(int(seen.get("count", 0)) for _, seen in others)
-            if highest > int(state.get("count", 0)):
-                state["count"], inherited = highest, True
-            if "step" not in state:
-                state["step"], inherited = max(others, key=lambda item: item[0])[1].get("step"), True
-    except (OSError, ValueError, TypeError):
-        pass
-    previous, block = state.get("step"), None
-    if previous in pdh_status.STEPS and previous != step:
-        back = pdh_status.STEPS.index(step) < pdh_status.STEPS.index(previous)
-        count = state["count"] = int(state.get("count", 0)) + 1
-        block = [f'<report finished="{previous}" next="{step}" n="{count}">',
-                 f"pdh.py next を commit {context.get('head')} で実行した。記録から求めたステップが {previous} から {step} に"
-                 + ("戻った" if back else "変わった") + f"。次に欠けている記録: {missing}",
-                 *([f"今回: {outcome.done}"] if outcome.done else []),
-                 *pdh_status.course(work, context), "</report>"]
-        state["pending"] = [*(entry for entry in state.get("pending", []) if isinstance(entry, dict)),
-                            {"finished": previous, "next": step, "n": count, "text": "\n".join(block)}]
-        state.pop("held", None)
-    if previous != step or inherited:
-        state["step"] = step
-        try:
-            path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        except OSError:
-            pass  # the report is still returned; only the hook's reminder is lost
-    return block
-
-
 def main(argv):
     parser = argparse.ArgumentParser(prog="pdh.py next", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR", help="ticket directory; defaults to the target of current-ticket")
@@ -527,11 +465,16 @@ def main(argv):
             outcome = outcome or advance(args, located, unmet, context, notes)
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
+        needs = []
+        if not first and outcome.waiting != "worker":
+            needs = pdh_status.forms(unmet.key, located.work, context.get("agreed"))
+            if unmet.key == "approval":
+                needs += pdh_status.approval_needs(located.work, context)
         reflected = None
         if outcome.waiting == "human" and not first:
             # The same judgment as `status`: an answer that leaves the agent something to record is the agent's turn.
             reflected = pdh_status.human_turn(located.work, "human", missing, outcome.needs or "",
-                                              pdh_status.human_course(located.work, context), notes, context, unmet.key)
+                                              [], notes, context, unmet.key)
             if reflected[0] == "agent":
                 outcome.waiting, outcome.reason, outcome.needs, missing = "agent", "answered", reflected[2], reflected[1]
     except pdh_status.Failed as failed:
@@ -554,22 +497,17 @@ def main(argv):
     waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
-    # The report comes first: a reader of the top of the output must not miss it.
-    block = report(located.work, step, missing, context, outcome)
-    if block:
-        for line in block:
-            print(f"report: {line}")
-        for line in goal_sections(located.work).splitlines():
-            print(f"goal: {line}")
-        print("goal: このステップでしたことは、Brief と AC のどの行に向かっていたか。"
-              "どの行にも向かっていないものは、消すか、known-limits か別のチケットの候補に回す")
+    for line in goal_sections(located.work).splitlines():
+        print(f"goal: {line}")
+    print("goal: このステップでしたことは、Brief と AC のどの行に向かっていたか。"
+          "どの行にも向かっていないものは、消すか、known-limits か別のチケットの候補に回す")
     if outcome.done:
         print(f"did: {outcome.done}")
     print(f"missing: {missing}")
     if outcome.needs:
         print(f"needs: {outcome.needs}")
     if not first and outcome.waiting != "worker":
-        for line in pdh_status.forms(unmet.key, located.work, context.get("agreed")):
+        for line in needs:
             print(f"needs: {line}")
         if reflected and outcome.waiting == "human":
             extra = reflected[3]

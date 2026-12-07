@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SPAWN = Path(__file__).resolve().with_name("spawn-worker.sh")
 ENTRY = "python3 pdh/scripts/pdh.py worker"
 CONFIG = ".pdh-config.json"
-CONFIG_KEYS = {"pm_engine", "workers", "order_check"}
+CONFIG_KEYS = {"pm_engine", "workers", "order_check", "prompts"}
 # What the entry does with a start that is out of the flow's order: refuse it, or start it and say so.
 ORDER_CHECKS = ("refuse", "warn")
 RECORD = "workers.json"
@@ -82,16 +82,34 @@ def git(*args, check=True):
     return result.stdout.strip()
 
 
-def load_config():
+def read_config(*, check_keys=False):
     path = ROOT / CONFIG
-    if not path.exists():
-        return {}
     try:
         config = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError as error:
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
         raise WorkerError(EX_CONFIG, f"{CONFIG}: JSON として読めない: {error}") from error
-    if not isinstance(config, dict) or set(config) - CONFIG_KEYS:
+    if check_keys and (not isinstance(config, dict) or set(config) - CONFIG_KEYS):
         raise WorkerError(EX_CONFIG, f"{CONFIG}: 使えるキーは {', '.join(sorted(CONFIG_KEYS))}")
+    return config if isinstance(config, dict) else {}
+
+
+def report_prompt(config):
+    """Validate the prompts section and return the report override, if present."""
+    prompts = config.get("prompts", {})
+    if not isinstance(prompts, dict) or set(prompts) - {"report"}:
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: prompts に書けるのは report")
+    if "report" not in prompts:
+        return None
+    report = prompts["report"]
+    if not isinstance(report, list) or not report or any(not isinstance(line, str) or not line for line in report):
+        raise WorkerError(EX_CONFIG, f"{CONFIG}: prompts.report は空でない文字列の配列")
+    return report
+
+
+def load_config():
+    config = read_config(check_keys=True)
     if "pm_engine" in config and config["pm_engine"] not in ENGINES:
         raise WorkerError(EX_CONFIG, f"{CONFIG}: pm_engine は {' / '.join(ENGINES)}")
     if config.get("order_check", ORDER_CHECKS[0]) not in ORDER_CHECKS:
@@ -108,6 +126,7 @@ def load_config():
             # Each CLI validates the value itself; this only keeps it one plain argument.
             if key in entry and not (isinstance(entry[key], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]*", entry[key])):
                 raise WorkerError(EX_CONFIG, f"{CONFIG}: workers.{role}.{key} は空白を含まない文字列")
+    report_prompt(config)
     return config
 
 

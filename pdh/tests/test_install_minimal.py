@@ -295,6 +295,19 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
 
+    def test_installs_and_updates_the_default_report_prompt(self):
+        relative = Path("scripts/report-prompt.txt")
+        self.install()
+        installed = self.project / "pdh" / relative
+        self.assertEqual(installed.read_bytes(), (self.release / relative).read_bytes())
+        self.commit(self.project, "Install PDH")
+        changed = "更新後のデフォルトのプロンプト。\n"
+        self.write(self.release / relative, changed)
+        self.commit(self.release, "Update the report prompt")
+        self.install()
+        self.assertEqual(installed.read_text(encoding="utf-8"), changed)
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
     def test_update_rewrites_the_former_labels_of_the_records_once(self):
         self.install()
         self.commit(self.project, "install PDH")

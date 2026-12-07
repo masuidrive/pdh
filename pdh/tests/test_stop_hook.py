@@ -450,24 +450,17 @@ class StopHookTest(unittest.TestCase):
             path = self.transcript(*entries, name=f"{name}.jsonl")
             self.assertIn("1/3", self.stop(env=found, session_id=f"linked-{name}", transcript_path=path) or "", name)
 
-    def test_reports_and_requests_are_read_in_the_worktree_the_hook_asked(self):
-        # As in a PM's conversation of a real run: after `./ticket.sh start` the conversation stops in the original
-        # checkout, whose status cannot choose; `next` ran in the worktree and left its reports there.
+    def test_requests_are_read_in_the_worktree_the_hook_asked(self):
         mine, other = "261203-234535-split-pdh-status", "261203-234509-readme-typo"
         place, started = self.several_with_a_started_one(mine, other)
-        self.pending(self.product, 1, name=mine)
-        self.pending(place, 2, 3, name=mine)
-        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="{}">\n本文 {}\n</report>'
         ran = self.transcript(self.claude(f"./ticket.sh start {mine} 2>&1 | tail -15"),
                               self.claude(f"W={place} && cd $W && python3 pdh/scripts/pdh.py next 2>&1"))
-        reason = self.stop(code=13, env=started, transcript_path=ran, last_assistant_message=said.format(1, 1) + said.format(2, 2))
-        self.assertIn("本文 3", reason)
-        self.assertNotIn("本文 2", reason)
-        self.assertEqual(self.asked(), ["status", "worktree status"])
-        # A request that the worktree's record holds open lets the stop through; the original checkout's record has none.
         (self.product / "tickets" / mine).mkdir(parents=True, exist_ok=True)
-        (place / "tickets" / mine / "requests.md").write_text("## Q3 open | human\n\nQ3. 本番で実行してよいですか。\n")
-        self.assertIsNone(self.stop(code=13, env=started, session_id="session-r", transcript_path=ran, last_assistant_message=REQUEST))
+        work = place / "tickets" / mine
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "requests.md").write_text("## Q3 open | human\n\nQ3. 本番で実行してよいですか。\n")
+        self.assertIsNone(self.stop(code=13, env=started, transcript_path=ran, last_assistant_message=REQUEST))
+        self.assertEqual(self.asked(), ["status", "worktree status"])
 
     def test_human_turn_goes_by_what_the_record_says_was_asked(self):
         def human(asked, **event):
@@ -480,79 +473,31 @@ class StopHookTest(unittest.TestCase):
         self.assertIn(ASK, human("none", session_id="session-d"))
         self.assertIsNone(human("none", session_id="session-d", stop_hook_active=True))
 
-    def pending(self, root, *numbers, name="261201-090000-sample"):
-        path = root / "tickets" / name / "tmp/pdh-reports.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"step": "PDH-verify-behavior", "pending": [
-            {"finished": "PDH-review-change", "next": "PDH-verify-behavior", "n": number,
-             "text": f'<report finished="PDH-review-change" next="PDH-verify-behavior" n="{number}">\n本文 {number}\n</report>'}
-            for number in numbers]}))
-        return path
-
-    def test_report_held_once_leaves_the_other_counts_as_they_are(self):
-        self.pending(self.product, 1)
-        reason = self.stop(code=11, waiting="worker")
-        self.assertIn('<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">', reason)
-        # The reply carries the report now; the worker is still running, so the stop is still held.
-        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">\n本文 1\n</report>'
-        reason = self.stop(code=11, waiting="worker", stop_hook_active=True, last_assistant_message=said)
-        self.assertIn("worker の終了を待っています", reason)
-        # The same on the agent's turn: the hold for the report is not one of the three.
-        self.pending(self.product, 2)
-        self.assertIn("本文 2", self.stop(session_id="session-b"))
-        self.assertIn("1/3", self.stop(session_id="session-b", stop_hook_active=True))
-
-    def test_reports_are_read_where_the_status_was_run_and_told_apart_by_their_number(self):
-        worktree = self.product.parent / "worktree"
-        self.pending(worktree, 1, 2)
-        output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
-                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n"
-                  f"moved-worktree: {worktree}\n")
-        # The same step was left twice; the report of the first time is in the reply, the second is not.
-        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="1">\n本文 1\n</report>'
-        reason = self.stop(env={"FAKE_OUTPUT": output}, last_assistant_message=said)
-        self.assertIn("本文 2", reason)
-        self.assertNotIn("本文 1", reason)
-
-    def test_report_that_codex_sent_with_its_message_tool_counts_as_shown(self):
-        said = '<report finished="PDH-review-change" next="PDH-verify-behavior" n="{}">\n本文\n</report>'
-        # Codex CLI records a message sent to the user in the middle of a turn as a tool call and as an event,
-        # not as a message of the assistant.
-        call = {"type": "response_item", "payload": {"type": "function_call", "status": "completed",
-                                                     "name": "send_message_to_user_async",
-                                                     "arguments": json.dumps({"message": said.format(1)}, ensure_ascii=False)}}
-        event = {"type": "event_msg", "payload": {"type": "item_completed", "item": {
-            "type": "AgentMessage", "content": [{"type": "Text", "text": said.format(2)}], "phase": "final_answer"}}}
-        ran = {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": "python3 pdh/scripts/pdh.py next"}}
-        self.pending(self.product, 1, 2, 3)
-        reason = self.stop(transcript_path=self.transcript(ran, call, event))
-        self.assertIn("本文 3", reason)
-        self.assertNotIn("本文 1", reason)
-        self.assertNotIn("本文 2", reason)
-
-    def test_report_asked_for_beside_a_request_goes_before_it(self):
-        self.pending(self.product, 1)
-        reason = self.stop(code=10, waiting="human", last_assistant_message=REQUEST)
-        self.assertIn("本文 1", reason)
-        self.assertIn("`<report>` を先に、`<request>` を最後に書いてください", reason)
+    def test_pending_report_from_an_older_version_does_not_affect_stopping(self):
+        work = self.product / "tickets/261201-090000-sample"
+        (work / "tmp").mkdir(parents=True)
+        (work / "requests.md").write_text("## Q3 open | human\n\nQ3. 本番で実行してよいですか。\n")
+        path = work / "tmp/pdh-reports.json"
+        previous = json.dumps({"step": "PDH-close-ticket", "count": 1, "pending": [
+            {"finished": "PDH-check-readiness", "next": "PDH-close-ticket", "n": 1,
+             "text": '<report finished="PDH-check-readiness" next="PDH-close-ticket" n="1">本文</report>'}]})
+        path.write_text(previous)
+        ran = self.transcript(self.claude("python3 pdh/scripts/pdh.py next"))
+        status = STATUS.format(waiting="human") + "\nasked: open Q3\n"
+        self.assertIsNone(self.stop(code=10, env={"FAKE_OUTPUT": status}, transcript_path=ran))
+        self.assertEqual(path.read_text(), previous)
+        reason = self.stop(session_id="agent", transcript_path=ran)
+        self.assertIn(STATUS.format(waiting="agent"), reason)
+        self.assertIn("1/3", reason)
+        self.assertNotIn("<report", reason)
+        self.assertNotIn("まだ人に伝えていません", reason)
+        self.assertEqual(path.read_text(), previous)
 
     def test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn(self):
         (self.product / "tickets/261201-090000-sample").mkdir(parents=True)
         self.assertIn("pdh.py request open", self.stop(last_assistant_message=REQUEST))
         # Written a second time, it is still not a question the record knows: the turn is counted as the agent's.
         self.assertIn("1/3", self.stop(last_assistant_message=REQUEST, stop_hook_active=True))
-
-    def test_report_left_in_the_checkout_before_the_start_is_asked_for_after_it(self):
-        # `next` ran in the original checkout before `./ticket.sh start` and in the worktree after it.
-        worktree = self.product.parent / "worktree"
-        self.pending(self.product, 1)
-        self.pending(worktree, 2)
-        output = (STATUS.format(waiting="agent") + "\nnote: この checkout に current-ticket のリンクが無いので、"
-                  f"tickets/261201-090000-sample を start した worktree {worktree} で status を実行した。next: のコマンドと記録の編集は、その worktree で行う\n"
-                  f"moved-worktree: {worktree}\n")
-        reason = self.stop(env={"FAKE_OUTPUT": output})
-        self.assertIn("本文 1", reason)
-        self.assertIn("本文 2", reason)
 
     def test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise(self):
         reason = self.stop()
