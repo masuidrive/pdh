@@ -23,3 +23,4 @@
 - `checks/verify-coverage.sh` を引数なしで打つと、`$1: unbound variable` で終了コード 1（verify-checklist.sh と同じ型。main 6375771 の使い捨ての clone で再現）。引数1つなら `$2` で同じことが起きると読み手が見ている（試していない）。
 - `tools/test-all.sh` の最後の `bash -n` のループは、追跡している .sh を消して index に載せる前に回すと、`bash: <パス>: No such file or directory`（終了コード 127）で全体試験を落とす（main 6375771 の使い捨ての clone で再現。原因は1行で分かる）。
 - `tools/check-links.py` は、追跡している .md のパスに壊れたシンボリックリンクがあると FileNotFoundError、ディレクトリがあると IsADirectoryError の traceback で落ちる。index に載せる前もあとも同じ（main 6375771 の使い捨ての clone で再現。ac-read-1 の指摘から）。
+- request | Q1 | open | human | PDH GitHub issue 141（check-links.py と verify-checklist.sh が、原因の分からない誤りで落ちる）: 完了条件（AC）に合意してください。
