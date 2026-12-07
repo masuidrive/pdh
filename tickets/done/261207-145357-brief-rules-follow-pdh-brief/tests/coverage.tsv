@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	候補の brief.md の9・10行が選んだ2文で、ほかの行と、ルートの product-brief.md・SKILL.md・写しの pdh/ が初回合意から変わらない	auto	test_ticket.TicketTest::test_ac1_rules_have_the_chosen_sentences_and_nothing_else_changes
+C1	test-shared-gate と同じ写し方の SkillTest が、候補で通り、brief.md だけ古い文に戻すと落ちる	auto	test_ticket.TicketTest::test_skill_test_passes_on_the_candidate_and_fails_with_the_old_sentences
+C2	候補を新しく入れた製品で、pdh/・.claude・.agents の brief.md が新しい2文だけを持ち、2回目の --check が最新だけ	auto	test_ticket.TicketTest::test_ac2_fresh_install_reads_only_the_new_sentences
+C2	660cf4c を入れた製品を候補に入れ替えると、--check が brief.md の update を出し、3か所が新しい2文だけになり、2回目の --check が最新だけ	auto	test_ticket.TicketTest::test_ac2_update_from_the_agreed_main_reads_only_the_new_sentences
+C2	導入した brief.md が配布元と同じバイト列（新しく入れたとき）	auto	tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide
+C2	brief.md の無い版から入れ替えると brief.md が配布元と同じバイト列で置かれ、2回目の --check が最新だけ	auto	tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once

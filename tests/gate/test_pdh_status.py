@@ -53,8 +53,8 @@ class SkillTest(unittest.TestCase):
         agree = skill.split("## PDH-agree-scope", 1)[1].split("\n## ", 1)[0]
         work = next(line for line in agree.splitlines() if line.startswith("**作業**"))
         self.assertIn("](references/brief.md)", work)
-        for sentence in ("Brief を作るときは許せない失敗・許せる費用・外部制約と、製品の判断が変わる具体例も書く。",
-                         "許せる失敗は、起きてよい頻度と1回の損失を数字で書く。", "実装手順は開発文書に置く。"):
+        for sentence in ("Brief を作るときは許せない失敗・許せる失敗・費用・外部制約と、製品の判断が変わる具体例も書く。",
+                         "許せる失敗には、依頼者が受け入れて known-limits に書く制約の範囲を書く。", "実装手順は開発文書に置く。"):
             self.assertIn(sentence, rules)
             self.assertNotIn(sentence, agree)
         skill_anchors = re.findall(r"\]\(../../USAGE\.md#([^)]*)\)", agree)

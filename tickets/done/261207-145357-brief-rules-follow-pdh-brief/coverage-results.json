@@ -1,0 +1,152 @@
+{
+  "rows": [
+    {
+      "test": "test_ticket.TicketTest::test_ac1_rules_have_the_chosen_sentences_and_nothing_else_changes",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_ac1_rules_have_the_chosen_sentences_and_nothing_else_changes",
+      "runner": [
+        "bash",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_ac1_rules_have_the_chosen_sentences_and_nothing_else_changes\" />",
+      "mapping": [
+        [
+          "C1",
+          "候補の brief.md の9・10行が選んだ2文で、ほかの行と、ルートの product-brief.md・SKILL.md・写しの pdh/ が初回合意から変わらない",
+          "auto",
+          "test_ticket.TicketTest::test_ac1_rules_have_the_chosen_sentences_and_nothing_else_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_ac2_fresh_install_reads_only_the_new_sentences",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_ac2_fresh_install_reads_only_the_new_sentences",
+      "runner": [
+        "bash",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_ac2_fresh_install_reads_only_the_new_sentences\" />",
+      "mapping": [
+        [
+          "C2",
+          "候補を新しく入れた製品で、pdh/・.claude・.agents の brief.md が新しい2文だけを持ち、2回目の --check が最新だけ",
+          "auto",
+          "test_ticket.TicketTest::test_ac2_fresh_install_reads_only_the_new_sentences"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_ac2_update_from_the_agreed_main_reads_only_the_new_sentences",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_ac2_update_from_the_agreed_main_reads_only_the_new_sentences",
+      "runner": [
+        "bash",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_ac2_update_from_the_agreed_main_reads_only_the_new_sentences\" />",
+      "mapping": [
+        [
+          "C2",
+          "660cf4c を入れた製品を候補に入れ替えると、--check が brief.md の update を出し、3か所が新しい2文だけになり、2回目の --check が最新だけ",
+          "auto",
+          "test_ticket.TicketTest::test_ac2_update_from_the_agreed_main_reads_only_the_new_sentences"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_skill_test_passes_on_the_candidate_and_fails_with_the_old_sentences",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_skill_test_passes_on_the_candidate_and_fails_with_the_old_sentences",
+      "runner": [
+        "bash",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_skill_test_passes_on_the_candidate_and_fails_with_the_old_sentences\" />",
+      "mapping": [
+        [
+          "C1",
+          "test-shared-gate と同じ写し方の SkillTest が、候補で通り、brief.md だけ古い文に戻すと落ちる",
+          "auto",
+          "test_ticket.TicketTest::test_skill_test_passes_on_the_candidate_and_fails_with_the_old_sentences"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_install_ships_the_brief_guide",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_brief_guide_once"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_ships_the_brief_guide\" />",
+      "mapping": [
+        [
+          "C2",
+          "導入した brief.md が配布元と同じバイト列（新しく入れたとき）",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once",
+      "mode": "auto",
+      "sha": "18d9522f06719e006f1f1f8a3279f463484a118f",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-145357-brief-rules-follow-pdh-brief/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_install_ships_the_brief_guide",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_brief_guide_once"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_adds_the_brief_guide_once\" />",
+      "mapping": [
+        [
+          "C2",
+          "brief.md の無い版から入れ替えると brief.md が配布元と同じバイト列で置かれ、2回目の --check が最新だけ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once"
+        ]
+      ]
+    }
+  ]
+}
