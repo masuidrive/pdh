@@ -15,3 +15,9 @@
 
 読み手の checkout の作業ツリーの中身を変えるだけで、DB のスキーマも、外部が使う API・CLI の契約も変えない（`needs:` が `--alternatives` を求めるのは、それらを変えるときだけ）。
 - request | Q1 | open | human | Q1. PDH #135（読み手の checkout にチケットの記録が入っていて、資料から外した記録を読み手が読める）: 完了条件（AC）に合意してください。
+
+## 依頼の番号
+
+- 記録の Q1（AC への合意）は、監督との会話では Q250 として出す。会話に出す形は `tmp/Q250.md`（チケットの tmp/。Git の無視対象）。
+
+中断（12/07、AC の合意を待つ）: 基点は commit 4780c54（Brief・scope・ac-check・ac-read・ac-read-1 の workers.json・依頼 Q1 を含む。AC の版は 5abfd0e と同じ scope.md）。最後にしたのは、AC への合意を聞く依頼 Q1（会話の Q250）を開いたこと。再開の一手: 返事を `python3 pdh/scripts/pdh.py request close Q1 --ticket-dir tickets/261207-124351-reader-checkout-hides-records` で残す。Q250=1 なら `- first-agreement | <AC の最後の版の完全な SHA> | Q1（会話の Q250）=1: <返事>` を書いて commit し、`./ticket.sh start 261207-124351-reader-checkout-hides-records` で worktree に移る。Q250=2 なら、返事に沿って scope.md と ac-check の行を直し、もう一度合意を聞く。
