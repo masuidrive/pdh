@@ -14,3 +14,4 @@
 ## 別の進め方（`--alternatives`）を回さない理由
 
 読み手の checkout の作業ツリーの中身を変えるだけで、DB のスキーマも、外部が使う API・CLI の契約も変えない（`needs:` が `--alternatives` を求めるのは、それらを変えるときだけ）。
+- request | Q1 | open | human | Q1. PDH #135（読み手の checkout にチケットの記録が入っていて、資料から外した記録を読み手が読める）: 完了条件（AC）に合意してください。
