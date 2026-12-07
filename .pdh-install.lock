@@ -115,6 +115,11 @@
       "kind": "file",
       "sha256": "d18452fb744a631391bb595c290b33a287c73cc839f7d88767e0bcec30e5a4b6"
     },
+    "pdh/docs/target-shape.md": {
+      "executable": false,
+      "kind": "file",
+      "sha256": "bed03685b5c1fca1395385dd43729105ab3234cfda612008fdc9e3277cee33d3"
+    },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
       "kind": "file",
@@ -656,7 +661,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "33ef06babf1227f5a65d3d9a19828f609e0f3036",
+  "release": "2aa3a50628c6f9ecb15f531303e08b9e95788fe6",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
