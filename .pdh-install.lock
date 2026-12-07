@@ -113,12 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "d18452fb744a631391bb595c290b33a287c73cc839f7d88767e0bcec30e5a4b6"
-    },
-    "pdh/docs/target-shape.md": {
-      "executable": false,
-      "kind": "file",
-      "sha256": "bed03685b5c1fca1395385dd43729105ab3234cfda612008fdc9e3277cee33d3"
+      "sha256": "e32918dc9d67981936f28dce1ee037d138bc3bc2506c4da9b285ed6c0f711540"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -413,7 +408,7 @@
     "pdh/scripts/pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "538906c907ecea00bc6d188fe264a02bfe331cf6771eded7198791252baa144b"
+      "sha256": "66c351cb05e5d8f5197121dc3d1ab5f19d9969854be3f7d9ec2662cbf8213bb6"
     },
     "pdh/scripts/pdh_coverage.py": {
       "executable": false,
@@ -443,7 +438,7 @@
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "50ec9508896ec8aad3eedbfbc56bfbd201cad7a2ee3cbeeaecace9ba55757c6b"
+      "sha256": "263acc0222b62c9f716fb436a57ef894fabbc713a5a2c2139430536c1e0efc43"
     },
     "pdh/scripts/report-prompt.txt": {
       "executable": false,
@@ -493,7 +488,7 @@
     "pdh/tests/gate/test_pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "7248552cbdc857c2f3754f2af79fb56f43fff75cfbddafb4faaf62f74162d7df"
+      "sha256": "2d74f58a12a9aa02e547388634a649245026c72de0899d17892298b56dea4bb8"
     },
     "pdh/tests/gate/test_pdh_coverage.py": {
       "executable": false,
@@ -503,7 +498,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "686ecb0382026c6a87aa1cc6db8dde8453d4e470d2c2141814c16091480256f9"
+      "sha256": "9bd2f31f9b9b10f4ebdb667fef6cfe3c978413d8b0ee928687d72ce0e6f3b3f7"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -661,7 +656,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "2aa3a50628c6f9ecb15f531303e08b9e95788fe6",
+  "release": "aa84cd129af24145c40a268b6da35e6e4062c40f",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

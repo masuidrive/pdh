@@ -313,26 +313,53 @@ except (pdh.GateError, OSError) as error:
 
     def test_suite_preserves_shebang_options_only_when_the_shebang_is_used(self):
         script = self.repo / "scripts/test-all.sh"
-        shebang = "#!/bin/bash -e\n"
         body = COUNT_SUITE + 'echo "test A: fail"; false\necho "test B: ok"\n'
-        script.write_text(shebang + body)
         script.chmod(0o755)
-        self.commit("Set errexit through the shebang")
-        direct = ["./scripts/test-all.sh"]
+        records = self.repo / ".git/pdh-suite"
+        for options, shell in (("-e", "bash"), ("-e", "sh"), ("-eu", "bash")):
+            with self.subTest(options=options, shell=shell):
+                shebang = f"#!/bin/bash {options}\n"
+                command = [shell, "scripts/test-all.sh"]
+                script.write_text(shebang + body)
+                self.commit("Set errexit through the shebang")
+                original = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+                self.assertEqual((original.returncode, original.stdout, original.stderr),
+                                 (0, "test A: fail\ntest B: ok\n", ""))
 
-        def run_direct():
-            result = subprocess.run(direct, cwd=self.repo, capture_output=True, text=True, timeout=10)
-            self.assertEqual((result.returncode, result.stdout, result.stderr), (1, "test A: fail\n", ""))
+                script.write_text(shebang + SUITE_HEADER + "\n" + body)
+                self.commit("Add the suite helper")
+                runs = self.suite_runs()
+                manual = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+                self.assertEqual((manual.returncode, manual.stdout, manual.stderr),
+                                 (original.returncode, original.stdout, original.stderr))
+                saved = list(records.glob("*.txt"))
+                direct = subprocess.run(["./scripts/test-all.sh"], cwd=self.repo,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual((saved, direct.returncode, direct.stdout, direct.stderr),
+                                 ([], 1, "test A: fail\n", ""))
+                self.assertEqual(self.suite_runs(), runs + 2)
+                self.assertEqual(list(records.glob("*.txt")), [])
+            for path in records.glob("*.txt"):
+                path.unlink()
 
-        run_direct()
-        self.assertEqual(self.suite(), ["test A: fail", "test B: ok"])
-        script.write_text(shebang + SUITE_HEADER + "\n" + body)
-        self.commit("Add the suite helper")
-        for _ in range(2):
-            run_direct()
-            self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
-        self.assertEqual(self.suite_runs(), 4)
-        self.assertEqual(self.suite(), ["test A: fail", "test B: ok"])
+    def test_suite_records_and_reuses_success_when_shebang_errexit_is_active(self):
+        script = self.repo / "scripts/test-all.sh"
+        script.write_text("#!/bin/bash -e\n" + SUITE_HEADER + "\n" + COUNT_SUITE + 'echo "suite ran"\n')
+        script.chmod(0o755)
+        head = self.commit("Use errexit in a passing suite")
+        records = self.repo / ".git/pdh-suite"
+        for command in (["./scripts/test-all.sh"], ["bash", "-e", "scripts/test-all.sh"]):
+            with self.subTest(command=command):
+                runs = self.suite_runs()
+                result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "suite ran\n", ""))
+                saved = list(records.glob("*.txt"))
+                self.assertEqual(len(saved), 1)
+                reused = self.suite()
+                self.assertTrue(reused[0].startswith("Suite passed at "))
+                self.assert_reused(reused, head)
+                self.assertEqual(self.suite_runs(), runs + 1)
+                saved[0].unlink()
 
     def test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash(self):
         script = self.repo / "scripts/test-all.sh"
