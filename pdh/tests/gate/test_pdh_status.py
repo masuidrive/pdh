@@ -233,6 +233,12 @@ class Fixture(unittest.TestCase):
         result = self.pdh("status", *args)
         return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
 
+    def assert_filing_needs(self, lines):
+        filing = [line for line in lines if line.startswith("needs: ") and "起票" in line]
+        self.assertTrue(filing, lines)
+        for line in filing:
+            self.assertIn("pdh/skills/pdh-file-issue/SKILL.md", line)
+
     def expect(self, step, waiting, code, missing, *args):
         returncode, lines, output = self.status(*args)
         self.assertTrue(lines[0].startswith(f"pdh-status: ticket={NAME} step={step} waiting={waiting} next="), output)
@@ -335,6 +341,8 @@ class StatusTest(Fixture):
                 self.assertIn(f"step={step} ", lines[0], output)
                 for text in expected:
                     self.assertIn(text, output)
+                if omit in (("review",), ("counterexample",)):
+                    self.assert_filing_needs(lines)
                 for old in ("読み手の答えに合わせて AC を足さない", "利用者への影響から `accepted` か範囲外かを決める"):
                     self.assertNotIn(old, output)
                 if "ac-check" in omit:
@@ -1994,6 +2002,7 @@ class NextTest(Fixture):
         self.assertIn("AC ごとの証拠と `counterexample` の行を今の版で取り直してから、", output)
         diff_needs, = [line for line in self.status()[1] if line.startswith("needs: (1)・(2)")]
         self.assertIn(diff_needs, output)
+        self.assert_filing_needs(output.splitlines())
         self.assertNotIn("利用者への影響から `accepted` か範囲外かを決める", output)
         self.assertEqual(len(self.workers()), 1)
         self.write("app.txt", "fixed\n")
@@ -2231,9 +2240,11 @@ class NextTest(Fixture):
         output = self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 2 回読ませたが、今の製品を読んだ読み手の記録が無い")
         self.assertIn(f"needs: 残っている指摘: 最後の読み手 review-4 の結果は {WORK}/tmp/workers/review-4/result.md", output)
         self.assertIn("直す／`accepted` にする／範囲外として起票する／もう1回読ませる", output)
+        self.assert_filing_needs(output.splitlines())
         self.assertIn("request open", output)
         output = self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human")
         self.assertIn("review-4", output)
+        self.assert_filing_needs(output.splitlines())
         self.assertEqual(len(self.workers()), 4)
         # The flag alone is not the human's answer.
         self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human", "--allow-reread")
@@ -2287,6 +2298,7 @@ class NextTest(Fixture):
         output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
         self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る", output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
+        self.assert_filing_needs(output.splitlines())
 
         self.write("app.txt", "before the first review\n")
         before_review = self.commit("Fix the counterexample before the whole diff is read")

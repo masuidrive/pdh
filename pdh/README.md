@@ -14,7 +14,7 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 
 | ディレクトリ | 何があるか |
 | --- | --- |
-| [skills/](skills/) | 開発を進める `pdh` と、導入済みの PDH を更新する `pdh-update` の指示書。 |
+| [skills/](skills/) | 開発を進める `pdh`、導入済みの PDH を更新する `pdh-update`、バグを起票する `pdh-file-issue` の指示書。 |
 | [integration/](integration/) | 導入先のプロジェクト直下に置くファイルの原本。チケットの設定（`.ticket-config.yaml`）と、PDH のテストを通した上流の `ticket.sh` の写し（改変しない。写した commit は `ticket.sh.upstream`）。 |
 | [scripts/](scripts/README.md) | 製品のテストを実行し、結果をチケットに記録して、完了条件を満たしたか確認するスクリプト。CI や coding-bot での起こし方は[人のいない環境で動かす](scripts/README.md#人のいない環境で動かすcicoding-bot)。 |
 | [checks/](checks/) | チケット名やチェックリスト、完了条件とテスト結果の対応など、各チケットに共通する検査。 |

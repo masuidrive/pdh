@@ -509,7 +509,7 @@ def retire_former_assets(plan, assets, installed):
 SKILL_ALIASES = {
     f".{engine}/skills/{skill}": File(f"../../pdh/skills/{skill}".encode(), 0, True)
     for engine in ("claude", "agents")
-    for skill in ("pdh", "pdh-update")
+    for skill in ("pdh", "pdh-update", "pdh-file-issue")
 }
 
 
