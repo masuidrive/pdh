@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "SKILL.md の token 数と、要約のあとに Claude Code が付け直す長さを確かめて known-limits に書き、読まれない記録の文（時間の予算・中断の記録）を消す・縮める（GitHub issue 118・119・117）"
 created_at: "2026-12-07T23:28:14Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T23:42:23Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
