@@ -16,3 +16,4 @@
 ## 別の進め方（`--alternatives`）を回さない理由
 
 このチケットは文書を1つ足すだけで、DB のスキーマも、外部が使う API・CLI の契約も変えない（`needs:` が `--alternatives` を求めるのは、それらを変えるときだけ）。
+- request | Q1 | open | human | PDH #131（目指す形の表）: 文書だけのこのチケットの AC を、PDH-verify-behavior でどう確かめるかを選んでください。
