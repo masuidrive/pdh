@@ -1,1 +1,2 @@
 - request | Q1 | open | human | PDH #136（Brief の書き方と pdh 自身の Brief の食い違い）: 書き方の決まり（brief.md）と pdh 自身の Brief のどちらに合わせるか、食い違ったまま理由を書くかを選んでください。
+- request | Q1 | closed | Q1（会話の Q260）=1: 依頼者の答え（依頼者の言葉「260=1」、2026-12-07）。会話の 1 は PM の下書き（tmp/Q260.md）の 2 にあたる。決まりを pdh 自身の Brief に合わせる: `skills/pdh/references/brief.md` の2文を「Brief を作るときは許せない失敗・許せる失敗・費用・外部制約と、製品の判断が変わる具体例も書く。」と「許せる失敗には、依頼者が受け入れて known-limits に書く制約の範囲を書く。」に変え、その文を確かめている試験も直す。pdh 自身の `product-brief.md` と `skills/pdh/SKILL.md` は変えない（監督が写した答えの読み方）。
