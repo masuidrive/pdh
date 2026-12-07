@@ -104,6 +104,18 @@ class SkillTest(unittest.TestCase):
         self.assertIn("PM が `next` の `needs:` にある記録を読み", close)
         self.assertIn("プロンプトに沿って完了承認の依頼", close)
 
+    def test_skill_records_choices_when_the_rules_determine_the_answer(self):
+        skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
+        questions = skill.split("## 質問と引き継ぎ", 1)[1].split("\n## ", 1)[0]
+        item = next(line for line in questions.splitlines() if line.startswith("- 聞く必要があるか。"))
+        self.assertNotIn("決めたことと根拠を伝える", item)
+        for requirement in ("依頼", "Brief", "PDH 原則", "`AGENTS.md`", "記録（前の返事を含む）",
+                            "今の振る舞い", "調べれば分かる事実",
+                            "答えが1つに決まるなら、聞かずに選び",
+                            "選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書く",
+                            "聞くのは、それでも答えが1つに決まらないときと、本人しか知らない値や事情だけ"):
+            self.assertIn(requirement, item)
+
 
 class Fixture(unittest.TestCase):
     def setUp(self):
@@ -282,6 +294,18 @@ class Fixture(unittest.TestCase):
         self.assertEqual(decision["decision"], "block")
         return decision["reason"]
 
+    def assert_ac_read_needs(self, output):
+        needs = [line for line in output.splitlines() if line.startswith("needs: ")]
+        for old in ("依頼者に選んでもらう", "読み手の答えに合わせて AC を足さない"):
+            self.assertFalse(any(old in line for line in needs), needs)
+        [reading] = [line for line in needs if line.startswith("needs: `- ac-read | ")]
+        for requirement in ("Brief にあって AC が扱っていないと読み手が挙げた場面",
+                            "依頼を果たすのに要る場面だけを AC に入れ",
+                            "ほかは AC に入れずに known-limits に書くか起票の候補にする",
+                            "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き",
+                            "依頼者への問いにはしない"):
+            self.assertIn(requirement, reading)
+
 
 class StatusTest(Fixture):
     def test_all_records_present_leaves_the_close_to_the_agent(self):
@@ -304,7 +328,7 @@ class StatusTest(Fixture):
                 (("ac-check", "agreement"), "PDH-agree-scope",
                  ("needs: `- ac-check | AC の原文 | 開いて確かめたもの | 結果`", "`未確認`",
                   "needs: `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置`",
-                  "AC に入れるか known-limits に書くかを、合意を聞くときに依頼者に選んでもらう", "next --alternatives <依頼の原文のファイル>")),
+                  "next --alternatives <依頼の原文のファイル>")),
                 (("agreement",), "PDH-agree-scope",
                  ("`- first-agreement | 完全SHA | 人の明示回答`", "needs: 回答の欄には、python3 pdh/scripts/pdh.py request close で残した返事と同じ質問番号と、本人が選んだ内容を書く")),
                 (("checklist",), "PDH-plan-tests",
@@ -348,9 +372,9 @@ class StatusTest(Fixture):
                 if "ac-check" in omit:
                     result = self.pdh("next")
                     self.assertEqual(result.returncode, AGENT, result.stdout + result.stderr)
-                    needs = [line for line in result.stdout.splitlines() if line.startswith("needs: ")]
-                    self.assertTrue(any("AC に入れるか known-limits に書くかを、合意を聞くときに依頼者に選んでもらう" in line for line in needs), needs)
-                    self.assertFalse(any("読み手の答えに合わせて AC を足さない" in line for line in needs), needs)
+                    for command, shown in (("status", output), ("next", result.stdout)):
+                        with self.subTest(command=command):
+                            self.assert_ac_read_needs(shown)
                 # Only the step at hand is explained.
                 limit = 8 if "approval" in omit else 7
                 self.assertLessEqual(sum(line.startswith("needs: ") for line in lines), limit, output)
@@ -1643,10 +1667,9 @@ class NextTest(Fixture):
         self.assertNotIn("一覧の画面と保存の処理", prompt)
         output = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=write-record")
         self.assertIn(f"結果は {WORK}/tmp/workers/ac-read-1/result.md", output)
-        for shown in (output, self.status()[2]):
-            needs = [line for line in shown.splitlines() if line.startswith("needs: ")]
-            self.assertTrue(any("AC に入れるか known-limits に書くかを、合意を聞くときに依頼者に選んでもらう" in line for line in needs), needs)
-            self.assertFalse(any("読み手の答えに合わせて AC を足さない" in line for line in needs), needs)
+        for command, shown in (("next", output), ("status", self.status()[2])):
+            with self.subTest(command=command):
+                self.assert_ac_read_needs(shown)
         self.assertEqual(len(self.workers()), 1)
         # Another way of proceeding is asked for once, with the request as the human wrote it.
         output = self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
@@ -1659,7 +1682,17 @@ class NextTest(Fixture):
         self.write(f"{WORK}/progress.md", "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n", append=True)
         agreed = self.commit("Record the reading")
         output = self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=needs-human next=ask-human")
-        self.assertIn("今回やらないこと", output)
+        code, lines, status = self.status()
+        self.assertEqual(code, HUMAN, status)
+        self.assertIn("waiting=human", lines[0], status)
+        for prefix, shown in (("needs: ", output), ("next: ", status)):
+            with self.subTest(prefix=prefix):
+                [action] = [line for line in shown.splitlines()
+                            if line.startswith(prefix) and "誰が何をできるようになるか" in line]
+                for item in ("AC の全文", "今回やらないこと", "確かめられなかった前提", "PM が決まりで選んだこと",
+                             "`progress.md`", "`ac-read` の行の処置の欄", "選んだことを書いた行",
+                             "AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたか"):
+                    self.assertIn(item, action)
         self.assertNotIn("note: `ac-read` の行はあるが、", output)
         # No implementation before the human's answer, through `next` or through the entry itself.
         self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=out-of-order next=ask-human",
