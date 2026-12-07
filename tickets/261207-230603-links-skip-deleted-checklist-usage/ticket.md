@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "check-links.py を index に載せる前に消した .md で落とさず、verify-checklist.sh を引数なしで打つと使い方を出す（GitHub issue 141）"
 created_at: "2026-12-07T23:06:03Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T23:12:11Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
