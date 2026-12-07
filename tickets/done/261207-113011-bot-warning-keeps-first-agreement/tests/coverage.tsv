@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	gate・final・push の違反の行が AC の文字列で始まり、stderr に command not found が無いことを、広げた gate の試験が数えて通る	auto	test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures
+C1	配布スクリプトの試験が通る	auto	test_ticket_local.TicketTest::test_distributed_scripts_pass
+C1	4つの入口の文と stderr を main 4c6eb24 と比べて読む	manual	entrances-repro
+C1	製品の行を初回合意の版に戻すと、広げた検査が語の抜けか command not found で落ちる	manual	mutation-check
+C2	hook を置くときの stderr と、置いた hook と push の出力の取り消し方を、広げた gate の試験が数えて通る	auto	test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures
+C2	hook を置く入口と push の出力を main 4c6eb24 と比べて読む	manual	entrances-repro
+C2	run-action.sh の行を初回合意の版に戻すと、広げた検査が落ちる	manual	mutation-check
+C3	全体試験の中の配布スクリプトの試験の出力に command not found が無い	auto	test_ticket_local.TicketTest::test_no_command_not_found_in_the_output
+C3	候補版の全体試験の出力の first-agreement: command not found を数える	manual	full-suite-output

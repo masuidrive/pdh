@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "GitHub の bot が出す警告と push を断る文に first-agreement の語を残し、command not found を出さない（GitHub issue 133）"
 created_at: "2026-12-07T11:30:11Z"
 started_at: 2026-12-07T11:40:03Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T12:30:00Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

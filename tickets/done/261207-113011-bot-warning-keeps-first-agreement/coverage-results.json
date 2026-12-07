@@ -1,0 +1,139 @@
+{
+  "rows": [
+    {
+      "test": "entrances-repro",
+      "mode": "manual",
+      "sha": "e6241da2074c7008c08fc532c5817fb3ec9ec0b4",
+      "observation": "使い捨ての repo で、bot の run を始めた版（合意も完了条件も無い）から、scope.md と first-agreement の行を同じ commit に入れた場面を作り、チケットの tests/reproduce.sh で bot の入口を4つ動かした（e6241da、製品は e7832b0 と同じ）。gate: 終了コード 1、stdout は「完了条件の合意: 260101-000000-issue-1 に `first-agreement` を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。」、stderr は空。hook を置く（run-action.sh から抜き出した install_pdh_pre_push_hook）: stderr は空、置いた hook の7行目は「新しい commit で取り消してから（`first-agreement` の行を消す、…」で、gate を呼ぶ行には pdh-hooks.sh の場所と start の SHA が入っていた。push: 断られ（終了コード 1）、出力（agent が読む）は gate と同じ違反の行と「（`first-agreement` の行を消す、…」の取り消し方で、command not found は無い。final（gh は偽物）: 最終レポートの「### ⚠ 人の確認より先に進んだ記録があります」の節に「- 完了条件の合意: 260101-000000-issue-1 に `first-agreement` を記録していますが、…」が1行、stderr（Actions の log にあたる）は pdh-hooks の3行の log だけで command not found は無い。比べた相手: main 4c6eb24 で同じ手順を回すと、4つの入口すべてで語が「に  を」「（ の行を消す」と抜け、gate・final・push の stderr に pdh-hooks.sh: line 145、hook を置くときに install.sh: line 27 の first-agreement: command not found が出た",
+      "mapping": [
+        [
+          "C1",
+          "4つの入口の文と stderr を main 4c6eb24 と比べて読む",
+          "manual",
+          "entrances-repro"
+        ],
+        [
+          "C2",
+          "hook を置く入口と push の出力を main 4c6eb24 と比べて読む",
+          "manual",
+          "entrances-repro"
+        ]
+      ]
+    },
+    {
+      "test": "full-suite-output",
+      "mode": "manual",
+      "sha": "1fdbf3f373d3a830ff0e6c9cf0be4e74e2b04b17",
+      "observation": "候補版 e7832b0（製品と試験はこの版と同じ。違いは tickets/ の下だけ）の worktree で bash scripts/test-all.sh を回し、出力をファイルに取った。終了コード 0、最後の行は test-all: all checks passed、出力164行。first-agreement: command not found の行は0行で、command not found を含む行も0行だった。その中の tools/test-distributed-scripts.sh の部分は SUMMARY: coding-bot branch worktree: 50 checks, 0 failures と SUMMARY: pdh-hooks gate: 55 checks, 0 failures。比べた相手: main 4c6eb24 で tools/test-distributed-scripts.sh を回すと、同じ2つの試験のところで install.sh: line 27: first-agreement: command not found が1行ずつ、計2行出た（GitHub #133 の本文では 2aa3a50 の全体試験で2回）",
+      "mapping": [
+        [
+          "C3",
+          "候補版の全体試験の出力の first-agreement: command not found を数える",
+          "manual",
+          "full-suite-output"
+        ]
+      ]
+    },
+    {
+      "test": "mutation-check",
+      "mode": "manual",
+      "sha": "e6241da2074c7008c08fc532c5817fb3ec9ec0b4",
+      "observation": "広げた tests/scripts/pdh_hooks_gate_test.sh（e7832b0、製品は e6241da と同じ）を、配布の形の写し（tools/test-distributed-scripts.sh と同じ置き方）で、製品の2行だけを初回合意 b37e165 の版に戻して回した。両方を戻す: 55 checks, 15 failures（gate の4場面で stderr の line 145 first-agreement: command not found と「に  を」の語の抜け、final の節の行が0件と stderr のエラー、hook を置くときの install.sh: line 27 のエラー、置いた hook と push の出力に取り消し方の「`first-agreement` の行を消す」が0件、push の違反の行が0件と出力のエラー）。pdh-hooks.sh だけ戻す: 12 failures（gate・final・push の語の抜けと stderr）。run-action.sh だけ戻す: 3 failures（hook を置くときの stderr、置いた hook と push の出力の取り消し方）。どの落ち方も意図した理由（語の抜けか command not found）だった。直した版では 55 checks, 0 failures",
+      "mapping": [
+        [
+          "C1",
+          "製品の行を初回合意の版に戻すと、広げた検査が語の抜けか command not found で落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C2",
+          "run-action.sh の行を初回合意の版に戻すと、広げた検査が落ちる",
+          "manual",
+          "mutation-check"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_distributed_scripts_pass",
+      "mode": "auto",
+      "sha": "e6241da2074c7008c08fc532c5817fb3ec9ec0b4",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_distributed_scripts_pass",
+      "runner": [
+        "python3",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/junit.py",
+        "{junit}",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py",
+        "tests/scripts/pdh_hooks_gate_test.sh"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_distributed_scripts_pass\" />",
+      "mapping": [
+        [
+          "C1",
+          "配布スクリプトの試験が通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_distributed_scripts_pass"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures",
+      "mode": "auto",
+      "sha": "e6241da2074c7008c08fc532c5817fb3ec9ec0b4",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures",
+      "runner": [
+        "python3",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/junit.py",
+        "{junit}",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py",
+        "tests/scripts/pdh_hooks_gate_test.sh"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_gate_test_runs_the_widened_checks_without_failures\" />",
+      "mapping": [
+        [
+          "C1",
+          "gate・final・push の違反の行が AC の文字列で始まり、stderr に command not found が無いことを、広げた gate の試験が数えて通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures"
+        ],
+        [
+          "C2",
+          "hook を置くときの stderr と、置いた hook と push の出力の取り消し方を、広げた gate の試験が数えて通る",
+          "auto",
+          "test_ticket_local.TicketTest::test_gate_test_runs_the_widened_checks_without_failures"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_local.TicketTest::test_no_command_not_found_in_the_output",
+      "mode": "auto",
+      "sha": "e6241da2074c7008c08fc532c5817fb3ec9ec0b4",
+      "observation": "JUnit pass: test_ticket_local.TicketTest::test_no_command_not_found_in_the_output",
+      "runner": [
+        "python3",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/junit.py",
+        "{junit}",
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py"
+      ],
+      "sources": [
+        "tickets/261207-113011-bot-warning-keeps-first-agreement/tests/test_ticket_local.py",
+        "tests/scripts/pdh_hooks_gate_test.sh"
+      ],
+      "junit": "<testcase classname=\"test_ticket_local.TicketTest\" name=\"test_no_command_not_found_in_the_output\" />",
+      "mapping": [
+        [
+          "C3",
+          "全体試験の中の配布スクリプトの試験の出力に command not found が無い",
+          "auto",
+          "test_ticket_local.TicketTest::test_no_command_not_found_in_the_output"
+        ]
+      ]
+    }
+  ]
+}

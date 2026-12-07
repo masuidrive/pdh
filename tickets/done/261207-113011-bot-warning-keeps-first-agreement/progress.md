@@ -28,3 +28,23 @@
 - 記録の Q1（AC の合意）は、監督との会話では Q240 として出す。
 - request | Q1 | closed | Q1（会話の Q240）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: AC は #133 の起きること（2か所のバッククォートが実行される）を直すのに要るものだけで、同じ型の別の所（run-action.sh の blocker、smoke の4か所）は起票の候補に回している（依頼者の決まり『この issue の起きることを直すのに要るものだけを AC に入れる』）
 - first-agreement | b37e165fa1881e1cbe9fee2d9bbb3c2e1a96eb49 | Q1（会話の Q240）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: AC は #133 の起きること（2か所のバッククォートが実行される）を直すのに要るものだけで、同じ型の別の所（run-action.sh の blocker、smoke の4か所）は起票の候補に回している（依頼者の決まり『この issue の起きることを直すのに要るものだけを AC に入れる』）
+
+## 実装時の試験
+
+- GitHub #133 の回帰試験を `bash tools/test-distributed-scripts.sh` で実行した。`pdh-hooks.sh` 145行目と `run-action.sh` 66行目が修正前の状態では、gate・最終レポート・push の警告から `first-agreement` が抜け、生成した hook と push 出力から取り消し案内が抜けた。gate・final・hook の設置・push の出力で `first-agreement: command not found` も検出し、55件中15件が失敗した。2行のバッククォートをエスケープした版では55件すべてが通り、配布スクリプト試験と `bash tools/check-github-bot.sh` が終了コード 0 を返した。
+- PM が確かめ直した（12/07）: 広げた `tests/scripts/pdh_hooks_gate_test.sh` を、配布の形の写しで製品の2行だけ初回合意 b37e165 の版に戻して回した。両方を戻すと 55 checks のうち15件、`pdh-hooks.sh` だけで12件（gate・final・push の語の抜けと stderr の `line 145: first-agreement: command not found`）、`run-action.sh` だけで3件（hook を置くときの stderr の `install.sh: line 27`、置いた hook と push の出力の取り消し方）が落ちた。直した版では 0 failures。
+- 反例の読み手（review-1、2d7a02c）は AC の反例を見つけなかった。挙げた形（同じ run で合意と close をして hook 越しに push）を PM が試し、違反の2行と取り消し方の文に語が残り、command not found が無いことを見た。読み手の指摘で訂正: `run-action.sh` 879行目の `blocker` のエラーは、862〜887行目のブロックが `2>/dev/null` で捨てるので Actions の log には出ない（agent に渡す文から語が抜けるのは同じ）。前に「毎 run で `blocker: command not found` を出し」と書いたのは誤り。起票の候補に、engine が失敗した run では `final` が呼ばれず、hook が push を断っていても Issue に警告の節が出ないこと（前からある動き）を足す。
+- 差分の読み手（review-2、71c83bf）は指摘なし。参考に挙げた `pdh/github-bot/` の古い2行は、閉じたあとの入れ替えで替わるので、このチケットでは触らない。
+- request | Q2 | open | human | Q2. PDH #133（GitHub の bot の警告と、push を断る文から `first-agreement` の語が抜け、`command not found` が出る）: 候補版 f2f580d を閉じてよいか、完了を承認してください。
+- 記録の Q2（完了の承認）は、監督との会話では Q241 として出す。
+- request | Q2 | closed | Q2（会話の Q241）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。監督が確かめたこと: 製品の変更は run-action.sh と pdh-hooks.sh のバッククォートを1か所ずつ \` にしただけ。候補版の worktree で tools/test-distributed-scripts.sh が rc 0 で通り、出力に command not found の行は0
+- approval | f2f580de8b6b017143463558efbd8fde14919d32 | Q2（会話の Q241）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。監督が確かめたこと: 製品の変更は run-action.sh と pdh-hooks.sh のバッククォートを1か所ずつ \` にしただけ。候補版の worktree で tools/test-distributed-scripts.sh が rc 0 で通り、出力に command not found の行は0
+
+## 結果（候補版 f2f580d、完了の承認は記録の Q2）
+
+- `github-bot/pdh-hooks.sh` の145行目と `github-bot/.github/coding-bot/run-action.sh` の66行目で、`first-agreement` を囲むバッククォートを `\`` にした。gate の違反の文（push の出力と Issue の最終レポート）と、hook の取り消し方の文に語が残り、`command not found` が出ない。
+- `tests/scripts/pdh_hooks_gate_test.sh` を、違反の文の先頭、gate・final・hook を置くとき・push の stderr、取り消し方の文を数えるように広げた（32 から 55 checks）。直す前の2行に戻すと15件落ちる。
+- 全体試験は通り、出力に `first-agreement: command not found` は無い。AC ごとの証拠と読み手の判定（反例 ok、差分 ok）は `evidence.md` にある。
+- bot を導入済みの製品は、`pdh-update` のあと `github-bot/INSTALL.md` の「5. 更新」で `.github/coding-bot/` を置き直すまで、古い文のまま。
+- 扱わなかったこと（起票の候補）: `run-action.sh` の879行目の `` `blocker` ``（agent に渡す文から語が抜ける）、`tools/smoke-github-bot.sh` の54・60行目の4か所、engine が失敗・時間切れになった run では `final` が呼ばれず Issue に警告の節が出ないこと、同じ型の誤りを防ぐ検査が無いこと。
+- 承認のあとで結果を `ticket.md` に足したら、`ticket.md` は証拠を取った版と照らすファイルなので、status が PDH-verify-behavior に戻った。新しい commit で戻し、結果はこのファイルに書いた。

@@ -142,7 +142,7 @@ gate_check() {  # $1=run 開始時の SHA  $2=調べる SHA  $3=push|final  $4=i
     git show "$head:$path" 2>/dev/null | grep -q '^- first-agreement | ' || continue
     ticket_file_at "$start" "$name" progress.md | grep -q '^- first-agreement | ' && continue
     ticket_file_at "$start" "$name" scope.md | grep -q '^- [^[:space:]]' && continue
-    printf '%s\n' "完了条件の合意: $name に `first-agreement` を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。"
+    printf '%s\n' "完了条件の合意: $name に \`first-agreement\` を記録していますが、完了条件（scope.md）はこの run より前に push されていません。人は完了条件を見ていません。"
     found=1
   done < <(git diff --no-renames --name-only "$start" "$head" -- 'tickets/*/progress.md')
 
