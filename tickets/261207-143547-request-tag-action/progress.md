@@ -37,3 +37,4 @@
 - request | Q3 | open | human | Q3. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 直した完了条件（AC）に合意してください。
 - 記録の Q3（直した AC の合意）は、監督との会話では Q291 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q291.md`（git の外）。
 - 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q3）。再開の一手は、返事を `request close Q3` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
+- request | Q3 | closed | Q3（会話の Q291）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: Q290=2 で求めた直し（初回合意と完了承認の依頼への update を error=reask で断り、cancel して新しい番号で open するよう返す）が AC の2つ目に入り、known-limits の新しい行は無くなった。ほかの AC は依頼者が #140 で求めた形（action=open・update・close・cancel の1つのタグ）のとおり

@@ -185,3 +185,6 @@
     
     返事を受けたら合意を記録し、`./ticket.sh start` で作業用の worktree を作って実装に入ります。
 
+## Q3 closed | human | 2026-12-07T14:52:21Z@8c53def20f3a9b12dfbb9a2ded90bd754df465b9 | Q3. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 直した完了条件（AC）に合意してください。
+    Q3（会話の Q291）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: Q290=2 で求めた直し（初回合意と完了承認の依頼への update を error=reask で断り、cancel して新しい番号で open するよう返す）が AC の2つ目に入り、known-limits の新しい行は無くなった。ほかの AC は依頼者が #140 で求めた形（action=open・update・close・cancel の1つのタグ）のとおり
+
