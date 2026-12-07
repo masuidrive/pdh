@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "7c6eddcb7928187e4f32d99b3734cd7d464fee76",
+      "request": "next:alternatives",
+      "request_sha256": "3d826998749d2d973e0243a3564daf96c9a6d204cadf20c176d2cbbf705ec9a2",
+      "started_at": "2026-12-07T14:37:58Z",
+      "ended_at": "2026-12-07T14:38:55Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261207-143547-request-tag-action/tmp/workers/alternatives-1",
+      "pdh_release": "473c4c2761dd8fb5c47920c20c4f1f40bc774f1a",
+      "tree": "tickets/261207-143547-request-tag-action/tmp/workers/alternatives-1/tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261207-143547-request-tag-action",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
