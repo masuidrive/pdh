@@ -19,3 +19,4 @@
 
 - alternatives の読み手は起こしていない。作者が #115 のコメントで方針を3回決め直し、本文の「決めたこと」「変えること」に仕様を書いたため。alternatives の読み手は既定で PM と別の engine（codex）で起き、`~/.codex/config.toml` に書き込むことがあるので、この run では起こさない。依頼者が求めれば、合意の前に起こす
 - request | Q1 | open | human | PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: AC の読み手が挙げた、AC が扱っていない場面を、AC に入れるかを選んでください。
+- request | Q2 | open | human | PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 完了条件（AC）と、閉じたあとにすることに合意してください。
