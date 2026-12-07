@@ -1,0 +1,218 @@
+{
+  "rows": [
+    {
+      "test": "mutation-check",
+      "mode": "manual",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "381940d の docs/target-shape.md から壊した写しを8つ作り（tmp/mutants-3/）、TARGET_SHAPE で tests/test_target_shape.py に渡した。部品の R14 の行を消す: test_ac2_parts と test_ac4_costs が落ちた。P5 の Brief の行を空にする: test_ac1_brief_lines が落ちた。記録の目指す形を15から16にする: test_ac4_costs が落ちた。issue #99 の行を消す: test_ac5_issues が落ちた。diff-full（R54）の案を無くすにする: test_ac3_proposals・test_ac4_costs・test_ac6_agents_md が落ちた。R53 の満たす AC から P3 を消す（P3 の行は R53 を挙げたまま）: test_ac3_proposals が落ちた。R23 の無くすの残りで満たす行を空にする: test_ac3_proposals が落ちた。R69 の無くすの残りで満たす行を空にする: test_ac3_proposals が落ちた。8つとも落ち、通った写しは無かった。直した文書のままでは6つとも通った。部品の中身と当てた P の食い違いは試験では見つけられないので、pm-p-mapping-review で照らした。",
+      "mapping": [
+        [
+          "C1",
+          "壊した写しで AC1 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C2",
+          "壊した写しで AC2 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C3",
+          "壊した写しで AC3 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C4",
+          "壊した写しで AC4 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C5",
+          "壊した写しで AC5 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ],
+        [
+          "C6",
+          "壊した写しで AC6 の試験が落ちる",
+          "manual",
+          "mutation-check"
+        ]
+      ]
+    },
+    {
+      "test": "pm-p-mapping-review",
+      "mode": "manual",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "PM が docs/target-shape.md の P の表33行と部品の表71行をすべて読み、当て方が疑わしい行は「どこにあるか」の実物を集計元 53a13ca で開いて照らした（SKILL.md の53〜64行と136〜150行、pdh_next.py の ONCE・ROLE・ASKS、pdh_worker.py の34〜50行、pdh-stop-hook.py の request の扱い、checks/check-headers.sh と checks/ticket-name.sh の冒頭、skills/pdh-file-issue/SKILL.md の32行、product-brief.md の3〜13行）。食い違いは2件で、どちらも直した: (1) alternatives の読み手 R53 は ASKS で既存データの移行と外部 API・CLI の契約を戻す難しさを返させるのに P3・P4 が無かった（implement-3、e5cb05a）。(2) 反例の読み手 review-1 の指摘: SKILL.md の「## worker を起こす」（R69）は138行で .pdh-config.json による役割ごとの engine の選び方を書き P28 に当たるのに、なしだった（implement-4、84fb729）。そのあとの文書の変更は、作業の順番を提案した段落を消しただけ（implement-5、3b36aff）で、表の中身は変わっていない。今の版でほかに、その部品がしていないことのための P や、している P の抜けは見つからなかった。",
+      "mapping": [
+        [
+          "C1",
+          "P の文と当てた部品が食い違わないことを PM が実物で確かめる",
+          "manual",
+          "pm-p-mapping-review"
+        ],
+        [
+          "C2",
+          "部品に当てた P が、その部品のしていることと食い違わないことを PM が実物で確かめる",
+          "manual",
+          "pm-p-mapping-review"
+        ],
+        [
+          "C3",
+          "P ごとの満たす部品が、部品の働きと食い違わないことを PM が実物で確かめる",
+          "manual",
+          "pm-p-mapping-review"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac1_brief_lines",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac1_brief_lines",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac1_brief_lines\" />",
+      "mapping": [
+        [
+          "C1",
+          "Brief の3〜13行目ごとに P か取らない理由があり、P に行番号があり、P の文に部品の名前が入っていない",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac1_brief_lines"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac2_parts",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac2_parts",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac2_parts\" />",
+      "mapping": [
+        [
+          "C2",
+          "部品の一覧（流れ図、RECORDS、記録の行と節、検査、ROLE と全体試験、SKILL.md の節）が1行ずつあり、P か なしと場所がある",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac2_parts"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac3_proposals",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac3_proposals",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac3_proposals\" />",
+      "mapping": [
+        [
+          "C3",
+          "案と満たす AC、残りで満たす行、まとめない理由のつながりが決まりどおり",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac3_proposals"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac4_costs",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac4_costs",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac4_costs\" />",
+      "mapping": [
+        [
+          "C4",
+          "コストの7つの数が、集計元の commit で数え直した数と一致する",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac4_costs"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac5_issues",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac5_issues",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac5_issues\" />",
+      "mapping": [
+        [
+          "C5",
+          "issue の表が、取った日時つきで保存した開いている issue の一覧と1行ずつ一致する",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac5_issues"
+        ]
+      ]
+    },
+    {
+      "test": "test_target_shape.TargetShapeTest::test_ac6_agents_md",
+      "mode": "auto",
+      "sha": "381940d377bc3380d972ccbbbd8e703ec423b449",
+      "observation": "JUnit pass: test_target_shape.TargetShapeTest::test_ac6_agents_md",
+      "runner": [
+        "python3",
+        "tickets/261207-055855-target-shape-table/tests/junit.py",
+        "{junit}",
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "sources": [
+        "tickets/261207-055855-target-shape-table/tests/test_target_shape.py"
+      ],
+      "junit": "<testcase classname=\"test_target_shape.TargetShapeTest\" name=\"test_ac6_agents_md\" />",
+      "mapping": [
+        [
+          "C6",
+          "AGENTS.md が残すと決めている行の P・印・案と、ステップと節の案の一致",
+          "auto",
+          "test_target_shape.TargetShapeTest::test_ac6_agents_md"
+        ]
+      ]
+    }
+  ]
+}

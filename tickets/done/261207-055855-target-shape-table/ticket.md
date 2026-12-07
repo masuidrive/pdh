@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "pdh の部品ごとに満たす AC を書き、無くす部品とまとめる部品の候補を表にする（目指す形の表。GitHub #131）"
 created_at: "2026-12-07T05:58:55Z"
 started_at: 2026-12-07T06:14:32Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T08:05:59Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

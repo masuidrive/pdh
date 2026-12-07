@@ -1,0 +1,16 @@
+ac	scenario	kind	test
+C1	Brief の3〜13行目ごとに P か取らない理由があり、P に行番号があり、P の文に部品の名前が入っていない	auto	test_target_shape.TargetShapeTest::test_ac1_brief_lines
+C1	壊した写しで AC1 の試験が落ちる	manual	mutation-check
+C1	P の文と当てた部品が食い違わないことを PM が実物で確かめる	manual	pm-p-mapping-review
+C2	部品の一覧（流れ図、RECORDS、記録の行と節、検査、ROLE と全体試験、SKILL.md の節）が1行ずつあり、P か なしと場所がある	auto	test_target_shape.TargetShapeTest::test_ac2_parts
+C2	壊した写しで AC2 の試験が落ちる	manual	mutation-check
+C2	部品に当てた P が、その部品のしていることと食い違わないことを PM が実物で確かめる	manual	pm-p-mapping-review
+C3	案と満たす AC、残りで満たす行、まとめない理由のつながりが決まりどおり	auto	test_target_shape.TargetShapeTest::test_ac3_proposals
+C3	壊した写しで AC3 の試験が落ちる	manual	mutation-check
+C3	P ごとの満たす部品が、部品の働きと食い違わないことを PM が実物で確かめる	manual	pm-p-mapping-review
+C4	コストの7つの数が、集計元の commit で数え直した数と一致する	auto	test_target_shape.TargetShapeTest::test_ac4_costs
+C4	壊した写しで AC4 の試験が落ちる	manual	mutation-check
+C5	issue の表が、取った日時つきで保存した開いている issue の一覧と1行ずつ一致する	auto	test_target_shape.TargetShapeTest::test_ac5_issues
+C5	壊した写しで AC5 の試験が落ちる	manual	mutation-check
+C6	AGENTS.md が残すと決めている行の P・印・案と、ステップと節の案の一致	auto	test_target_shape.TargetShapeTest::test_ac6_agents_md
+C6	壊した写しで AC6 の試験が落ちる	manual	mutation-check
