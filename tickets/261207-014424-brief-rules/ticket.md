@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "Brief を作るときと変えるときの決まりを、PM が読む文書に置き、合意を聞く番で Brief の差分を status と next が出す（GitHub #123）"
 created_at: "2026-12-07T01:44:24Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T03:24:36Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
