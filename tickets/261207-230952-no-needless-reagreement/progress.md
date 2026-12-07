@@ -16,3 +16,4 @@
 
 - 履歴の書き換え（rebase、squash など）で合意を聞いた版が消えたときの `first-agreement` の行の案内: 直す前の版は `re-agreement` の行の記録を案内し、記録しても `check_tree` が同じ誤りで止まる。このチケットの版は SHA を直すよう案内するが、直す先が無い（AC の読み手 ac-read-1 の (6)）
 - 書き違えた SHA を最初の合意として書いた `re-agreement` の行が、`first-agreement` の行の SHA を直したあとに `expected re-agreement | <直した SHA> | …` で止まり、`status` と `next` は再合意を案内する。直す前の版の案内どおりに `re-agreement` の行を記録したチケットにだけ起きる（AC の読み手 ac-read-1 の (9)）
+- request | Q1 | open | human | Q1. PDH #142（合意の前の `missing:` と、合意の行の SHA の誤りで、`status` と `next` が要らない再合意を案内する）: 完了条件（AC）と、閉じたあとにすることに合意してください。
