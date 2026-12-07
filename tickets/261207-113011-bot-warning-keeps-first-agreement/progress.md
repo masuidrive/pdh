@@ -21,3 +21,4 @@
 - 製品の `pdh/github-bot/` は配布元の `github-bot/` と同じ中身の写しで、閉じたあとの入れ替えで替わる。このチケットでは配布元の `github-bot/` を直す。
 - 読み手（ac-read-1）の指摘 (6)（bot を導入済みの製品は、自分で `.github/coding-bot/` を置き直すまで直らない）は、AC に入れず、known-limits にも書かない。PM が選んだ。監督の決まり「AC の読み手が挙げた『AC が扱っていない場面』は、この issue の起きることを直すのに要るものだけを AC に入れる」と、Brief（`product-brief.md`）の10行目「AC に要る以上のコードを書かれる」・12行目「今のチケットの中で直すのは、満たしていない AC と、今のチケットの変更で壊したものだけ」による。製品の bot の更新のしかた（`pdh-update` のあと `pdh/github-bot/` から `.github/coding-bot/` へ反映する）は `github-bot/INSTALL.md` の「5. 更新」とルートの `INSTALL.md` の「導入後の配置」の節に既にあり、新しく受け入れる制約ではない。完了の報告で、bot を使う製品はこの手順で置き直すと伝える。
 - 上の「起票の候補として報告に並べる」の決まりの元も、Brief の10行目と12行目。
+- request | Q1 | open | human | Q1. PDH #133（GitHub の bot の警告と、push を断る文から `first-agreement` の語が抜け、`command not found` が出る）: 完了条件（AC）に合意してください。
