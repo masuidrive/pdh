@@ -1,0 +1,505 @@
+{
+  "rows": [
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=a901fa0 を渡し、試験はこの版（6318d08）のまま scripts・checks・skills を直す前の a901fa0 にして、足した試験と今までの全体試験の試験10件を回した。落ちたのは直しを確かめる8件: NextTest の worker の4通り（ヘルパーあり・なし、実行権限あり・なし）はどれも rc.txt が 0 で stdout に test B: ok まで出た（期待は bash -e scripts/test-all.sh と同じ 1 と test A: fail だけ）。test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit は、手で打った bash scripts/test-all.sh の記録を next が使い did=ran-test で suite-pass を書いた。GateTest の test_suite_preserves_shebang_options_only_when_the_shebang_is_used の3つの subTest（-e と bash、-e と sh、-eu と bash）は、.git/pdh-suite に記録が残った。通ったのは今までどおりを確かめる4件: test_suite_worker_preserves_success_without_shebang_errexit（#!/bin/bash で途中の false のあと echo の本体は rc 0 で suite-pass を書く）、test_suite_runs_and_then_the_approval_is_the_humans（exit 3 と exit 0）、test_suite_reuses_a_manual_success_and_writes_the_current_head、test_suite_records_and_reuses_success_when_shebang_errexit_is_active。直した版では同じ10件がすべて通った（collect の結果）。先頭の行で -e を渡していない3つの試験は、直す前と直した後で同じ結果",
+      "mapping": [
+        [
+          "C1",
+          "足した試験を直す前の a901fa0 の scripts で回すと、worker の4通りが rc 0 と test B で落ち、-e を渡していない試験は前後で同じ",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の a901fa0 の scripts では、手で bash と sh で打った回の記録が残り、next がそれを使って suite-pass を書いた",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_is_not_run_again_for_the_same_tree_and_environment\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ tree と環境の2回目は回さず1行で終わる今の使い回しは変わらない",
+          "auto",
+          "test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_preserves_dash_errexit_and_leaves_no_record\" />",
+      "mapping": [
+        [
+          "C2",
+          "#!/bin/sh の本体を dash -e で回すと2回とも rc 1 で記録が無い（今までどおり）",
+          "auto",
+          "test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_preserves_shebang_options_only_when_the_shebang_is_used\" />",
+      "mapping": [
+        [
+          "C2",
+          "ヘルパーの1行がある #!/bin/bash -e と -eu の本体を bash と sh で回すと、足す前と同じ rc 0 と出力で記録が無く、そのあとの ./scripts/test-all.sh は本体を回して rc 1",
+          "auto",
+          "test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_records_and_reuses_success_when_shebang_errexit_is_active\" />",
+      "mapping": [
+        [
+          "C2",
+          "通る #!/bin/bash -e の本体は ./scripts/test-all.sh と bash -e scripts/test-all.sh の回で記録され、そのあとは本体を回さず Suite passed を出す",
+          "auto",
+          "test_pdh.GateTest::test_suite_records_and_reuses_success_when_shebang_errexit_is_active"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash\" />",
+      "mapping": [
+        [
+          "C2",
+          "実行権限の無い #!/bin/sh の本体を dash で回すと記録され2回目は1行（先頭の行に -e が無いので今までどおり）",
+          "auto",
+          "test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_reuses_a_manual_success_and_writes_the_current_head\" />",
+      "mapping": [
+        [
+          "C2",
+          "#!/usr/bin/env bash の本体を bash で回した記録は今までどおり残り、next が使う",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_runs_and_then_the_approval_is_the_humans\" />",
+      "mapping": [
+        [
+          "C1",
+          "先頭の行が #!/usr/bin/env bash の本体の exit 3 と exit 0 は、前の版と同じく test-failed と suite-pass になる",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験の番で手で bash scripts/test-all.sh を打ったあとの next は、記録を使わずに worker を起こし、worker は rc 1",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_preserves_success_without_shebang_errexit\" />",
+      "mapping": [
+        [
+          "C1",
+          "先頭の行が #!/bin/bash（-e なし）で途中の false のあと echo の本体は、前の版と同じく worker が rc 0 で suite-pass を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission\" />",
+      "mapping": [
+        [
+          "C1",
+          "#!/bin/bash -e・途中の false・最後の echo、ヘルパーの1行あり、実行権限あり: next の worker は bash -e と ./scripts/test-all.sh と同じ rc 1 で test A だけを出し、next は suite-pass を書かず exit 1 と pdh-workers/suite-1 を返し、記録は無い",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ本体、ヘルパーの1行あり、実行権限なし",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ本体、ヘルパーの1行なし、実行権限なし",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+      "mode": "auto",
+      "sha": "6318d086acc6c421578e8eeb1781a3dbbee4e8a2",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+      "runner": [
+        "bash",
+        "tickets/261207-100254-suite-keeps-shebang-errexit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_records_and_reuses_success_when_shebang_errexit_is_active",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ本体、ヘルパーの1行なし、実行権限あり",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission"
+        ]
+      ]
+    }
+  ]
+}

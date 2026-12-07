@@ -2344,6 +2344,73 @@ class NextTest(Fixture):
         self.write("scripts/test-all.sh", "#!/usr/bin/env bash\n" + header + COUNT_SUITE + body)
         self.commit("Configure the suite")
 
+    def check_suite_worker_uses_shebang_errexit(self, *, helper, mode):
+        header = SUITE_HEADER + "\n" if helper else ""
+        self.write("scripts/test-all.sh", "#!/bin/bash -e\n" + header +
+                   'echo "test A: fail"; false\necho "test B: ok"\n')
+        (self.repo / "scripts/test-all.sh").chmod(mode)
+        self.commit("Configure a suite that relies on shebang errexit")
+        self.build("suite", "approval")
+
+        manual = subprocess.run(["bash", "-e", "scripts/test-all.sh"], cwd=self.repo,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual((manual.returncode, manual.stdout), (1, "test A: fail\n"))
+        if mode == 0o755:
+            direct = subprocess.run(["./scripts/test-all.sh"], cwd=self.repo,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual((direct.returncode, direct.stdout), (manual.returncode, manual.stdout))
+
+        self.start_suite("suite-1")
+        waited = self.pdh("worker", "wait", "suite-1", "--seconds", "8", env=self.environment())
+        self.assertIn(waited.returncode, (0, 1), waited.stdout + waited.stderr)
+        code, lines, output = self.next()
+        run = self.repo / ".git/pdh-workers/suite-1"
+        self.assertEqual(((run / "rc.txt").read_text().strip(), (run / "stdout.txt").read_text()),
+                         (str(manual.returncode), manual.stdout), output)
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("reason=test-failed", lines[0])
+        self.assertIn("exit 1", output)
+        self.assertIn("pdh-workers/suite-1", output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+        self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+
+    def test_suite_worker_uses_shebang_errexit_with_helper_and_execute_permission(self):
+        self.check_suite_worker_uses_shebang_errexit(helper=True, mode=0o755)
+
+    def test_suite_worker_uses_shebang_errexit_with_helper_without_execute_permission(self):
+        self.check_suite_worker_uses_shebang_errexit(helper=True, mode=0o644)
+
+    def test_suite_worker_uses_shebang_errexit_without_helper_with_execute_permission(self):
+        self.check_suite_worker_uses_shebang_errexit(helper=False, mode=0o755)
+
+    def test_suite_worker_uses_shebang_errexit_without_helper_or_execute_permission(self):
+        self.check_suite_worker_uses_shebang_errexit(helper=False, mode=0o644)
+
+    def test_suite_worker_preserves_success_without_shebang_errexit(self):
+        self.write("scripts/test-all.sh", '#!/bin/bash\necho "test A: fail"; false\necho "test B: ok"\n')
+        self.commit("Configure a suite without shebang errexit")
+        self.build("suite", "approval")
+        head = self.git("rev-parse", "HEAD")
+        self.start_suite("suite-1")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        code, _, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("exit 0", output)
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+
+    def test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit(self):
+        self.write("scripts/test-all.sh", "#!/bin/bash -e\n" + SUITE_HEADER + "\n" +
+                   'echo "test A: fail"; false\necho "test B: ok"\n')
+        self.commit("Configure a suite that relies on shebang errexit")
+        self.build("suite", "approval")
+        manual = subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.repo,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual((manual.returncode, manual.stdout), (0, "test A: fail\ntest B: ok\n"))
+        output = self.start_suite("suite-1")
+        self.assertNotIn("全体試験の記録を使用した", output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+        self.wait_suite("suite-1", 1, "FAILED", 1)
+
     def test_suite_reuses_a_manual_success_and_writes_the_current_head(self):
         self.configure_counting_suite()
         self.build("suite", "approval")

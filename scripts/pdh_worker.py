@@ -476,12 +476,15 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
 
 def launch_suite(ticket, head, agreed, record_path, record):
     """Start the command through the same detached supervisor as the CLI workers."""
+    import pdh
+
     runs = record_path.parent
     names = {entry.get("name") for entry in record["workers"]}
     name = next(f"suite-{number}" for number in itertools.count(1)
                 if f"suite-{number}" not in names and not (runs / f"suite-{number}").exists())
     run = runs / name
-    launched = subprocess.run(["bash", str(SPAWN), str(run), "--", "bash", "scripts/test-all.sh"],
+    options = ["-e"] if pdh.suite_shebang_errexit(ROOT / pdh.SUITE) else []
+    launched = subprocess.run(["bash", str(SPAWN), str(run), "--", "bash", *options, pdh.SUITE],
                               cwd=ROOT, capture_output=True, text=True, check=False)
     if launched.returncode:
         raise WorkerError(EX_UNAVAILABLE, f"全体試験を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")

@@ -493,6 +493,18 @@ SUITE_ENV = "scripts/test-env.sh"
 SUITE_FORMAT = "pdh-suite-result 1"
 
 
+def suite_shebang_errexit(script):
+    try:
+        with script.open("rb") as source:
+            first_line = source.readline()
+    except OSError:
+        return False
+    if not first_line.startswith(b"#!"):
+        return False
+    return any(word.startswith(b"-") and not word.startswith(b"--") and b"e" in word
+               for word in first_line[2:].split())
+
+
 def suite_environment():
     """Return the suite variables and their description for the cache key."""
     described = [f"platform: {platform.system()} {platform.machine()}"]
@@ -607,8 +619,9 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
             if commit and os.environ.get("PDH_SUITE_RERUN") != "1":
                 print(f"Suite passed at {commit}. Result kept in {display(path)}.")
                 return 0
+            can_record = "e" in flags or not suite_shebang_errexit(Path(arguments[0]))
             status = run_body()
-            if status == 0 and suite_result("HEAD", described) == path:
+            if status == 0 and can_record and suite_result("HEAD", described) == path:
                 atomic_text(path, f"{SUITE_FORMAT}\n{head}\n")
             return status
     except (GateError, OSError, ValueError) as error:
