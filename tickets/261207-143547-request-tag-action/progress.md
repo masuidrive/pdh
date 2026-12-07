@@ -26,7 +26,8 @@
 
 ## 依頼の番号
 
-- 記録の Q1（AC の合意）は、監督との会話では Q290 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q290.md`（git の外）。
-- 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q1）。再開の一手は、返事を `request close Q1` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
+- 記録の Q1 は人に出さずに取り下げた。依頼の本文に載せた AC2 の文の番号の印を `open` が Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 を印を書かない言い方に直した（意味は同じ）。`update`・`cancel` がまだ無いので `close` で残した。取り下げが返事として読まれる、このチケットが直す場面そのもの（`close` の直後の `status` は、scope.md を直していた作業ツリーでは人の番を返した）。
+- 記録の Q2（AC の合意）は、監督との会話では Q290 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q290.md`（git の外）。
+- 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q2）。再開の一手は、返事を `request close Q2` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
 - request | Q1 | closed | 取り下げ（返事ではない）: 依頼の本文に載せた AC2 の文の波かっこの印を open が番号 Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 をその印を書かない言い方に直し、次の番号で聞き直す。人には出していない
 - request | Q2 | open | human | Q2. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 完了条件（AC）に合意してください。
