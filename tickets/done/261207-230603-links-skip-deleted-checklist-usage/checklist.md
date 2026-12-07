@@ -1,0 +1,16 @@
+## 利用場面の試験計画
+
+- [x] AC1（index に載せる前に消した .md）: 配布元で PDH を直す人が、候補版の commit を使い捨ての clone にし、追跡している .md を作業ツリーの外へ `mv` して、`git add` する前に `python3 tools/check-links.py` を打つ。消すファイルは3通り（どこからもリンクされていない `tickets/done/` の下の .md、ほかのファイルからリンクされている `USAGE.md`、`mv` で別の名前に変えた `README.md`）。照合する別の事実は、同じ作業ツリーで `git add -- <パス>` して消したこと（名前を変えたときは新しい名前も）を index に載せてから打った出力。標準出力・標準エラー・終了コードを3つとも控えて比べ、traceback が出るか、1文字でも違えば失敗。リンクされていないものは `<数> files, all intra-repo links resolve` と終了コード 0、USAGE.md は `link target does not exist` の行と終了コード 1 が出なければ失敗。
+  basis: d49956a の clone で test_repo.py の4件（反例の読み手 review-1 の、別のディレクトリへ移す場面を含む）が通った（evidence.md の AC1 の行）。名前を変える場面は、どこからもリンクされていない README.md では前後と元の結果が同じになり見分けられないので、リンクされている USAGE.md を USAGE-renamed.md に変える場面に替えた。直す前の 6375771 では4件とも traceback で落ちる。
+- [x] AC1 の常設の試験: 通常の全体試験（`python3 -B -m unittest discover -s tests`）で、一時の git repo に候補版の `tools/check-links.py` を写し、追跡している .md を消して index に載せる前と後の出力と終了コードを比べる試験を置く。直す前の `tools/check-links.py`（main 6375771）を同じ試験で動かすと traceback で落ちることを確かめ、何も判定していない試験でないことを示す。
+  basis: worker が tests/test_check_links.py を置いた（bc04bf9）。d49956a で通り、6375771 の tools/check-links.py と組み合わせると4つの subTest がすべて traceback で落ちた。差分の読み手 review-2 の指摘1で、名前に空白と非 ASCII を含む .md を外さない試験を足した（23e11cb）。直しの前の 65ce98e の tools/check-links.py では 0 files で通ってしまい落ちる。
+- [x] AC2（引数なしの verify-checklist.sh）: 候補版の commit を配布元にして、使い捨ての製品に `install.py` で PDH を入れ（codex を PATH から外し、`OPENAI_API_KEY` を外す）、製品のルートで `PDH_PHASE` を付けずに `bash pdh/checks/verify-checklist.sh` を打つ。照合する別の事実は、同じ製品で引数なしの `bash pdh/checks/ticket-name.sh` の出力の形（標準出力が空、標準エラーが `Usage: ` で始まる1行、終了コード 2）。標準出力が空で、標準エラーがちょうど `Usage: bash pdh/checks/verify-checklist.sh TICKET_DIR` の1行、終了コード 2 でなければ失敗。`$1: unbound variable` が出ても失敗。
+  basis: d49956a を install.py で入れた製品で test_product.py の引数なしの2件が通った（evidence.md の AC2 の行）。直す前の 6375771 を入れた製品では unbound variable と終了コード 1 で落ちる。Codex の config.toml の sha256 は install.py の前後で変わっていない。
+- [x] AC2（`PDH_PHASE=test`）: 同じ製品のルートで `PDH_PHASE=test bash pdh/checks/verify-checklist.sh` を引数なしで打つ。標準出力も標準エラーも空で終了コード 0 でなければ失敗（直す前の版と同じ）。
+  basis: test_product.py の test_no_arguments_in_the_test_phase_does_nothing が d49956a で通った。
+- [x] AC2（引数を渡したときの動きを変えない）: 同じ製品で、直す前（main 6375771）と候補版の `verify-checklist.sh` に、同じチケットのディレクトリを渡して打ち、標準出力・標準エラー・終了コードを比べる。チケットは4通り（`checklist.md` が無い、`- [ ]` の行が残る、根拠の行が無い、正しく書けて commit 済み）。引数は pdh が渡す形（チケットのパスと合意の SHA の2つ）と1つの両方。1つでも違えば失敗。既存の gate 試験（`tests/gate/test_pdh.py`・`tests/gate/test_pdh_status.py` の checklist の場面）も全体試験の中で通る。
+  basis: test_product.py の test_arguments_behave_as_before が d49956a で通った（4つのチケット × 引数1つと2つ × PDH_PHASE なしと ready の16通りで同じ。正しく書いたものだけ終了コード 0）。gate の test_ready_checks_each_qualitative_decision_without_repeating_the_suite も通った。test_pdh_status.py を含む gate 試験の全体は全体試験で回る。
+- [x] AC2 の常設の試験: 通常の全体試験（`tools/test-shared-gate.sh` が回す `tests/gate/`、または `tests/` の試験）で、引数なしの `verify-checklist.sh` の標準出力・標準エラー・終了コードと、`PDH_PHASE=test` のときの終了コード 0 を確かめる試験を置く。直す前の `checks/verify-checklist.sh` で動かすと落ちることを確かめる。
+  basis: worker が tests/gate/test_pdh.py に test_verify_checklist_without_arguments を置いた（bc04bf9）。gate-junit.sh で d49956a の checks/ では通り、GATE_SCRIPTS_REVISION=6375771 では unbound variable で落ちた。
+- [-] 全体試験: 候補版で `pdh.py next` が起こす `bash scripts/test-all.sh` が通る。
+  basis: 全体試験は PDH-check-readiness で next が回し、通った版を suite-pass に記録するので、この checklist では扱わない。

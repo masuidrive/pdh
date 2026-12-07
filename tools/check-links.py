@@ -15,6 +15,7 @@ links are written for the layout of a *consuming* project, where paths like
 `docs/product-delivery-hierarchy.md` resolve but do not exist here.
 """
 
+import os
 import pathlib
 import re
 import subprocess
@@ -87,12 +88,14 @@ def links(path: pathlib.Path):
 
 
 def main() -> int:
-    tracked = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "--cached", "--others",
+    listing = subprocess.run(
+        ["git", "-C", str(REPO), "ls-files", "-z", "--cached", "--others",
          "--exclude-standard", "*.md"],
-        capture_output=True, text=True, check=True,
-    ).stdout.split()
-    files = [f for f in tracked if not f.startswith(SKIP_PREFIXES)]
+        capture_output=True, check=True,
+    ).stdout
+    tracked = os.fsdecode(listing).split("\0")[:-1]
+    # The index can still list paths removed from the working tree.
+    files = [f for f in tracked if not f.startswith(SKIP_PREFIXES) and os.path.lexists(REPO / f)]
 
     anchor_cache = {}
 

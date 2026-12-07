@@ -1,0 +1,15 @@
+ac	scenario	kind	test
+C1	この版の clone で、どこからもリンクされていない .md を作業ツリーの外へ移し、index に載せる前と後の check-links.py を比べる。同じで traceback が無く、終了コード 0 と、元より1つ少ない files の数	auto	test_repo.RepoScenarioTest::test_unlinked_md_removed_before_staging
+C1	この版の clone で、リンクされている USAGE.md を作業ツリーの外へ移し、index に載せる前と後を比べる。同じで、標準出力は空、標準エラーは USAGE.md を指す link target does not exist の行だけ、終了コード 1	auto	test_repo.RepoScenarioTest::test_linked_md_removed_before_staging
+C1	この版の clone で、USAGE.md を mv で USAGE-renamed.md に変え、index に載せる前と、消したことだけを index に載せたあとを比べる。結果は消したときと同じ形	auto	test_repo.RepoScenarioTest::test_linked_md_renamed_before_staging
+C1	反例の読み手 review-1 の場面: USAGE.md を docs/USAGE.md へ移し、index に載せる前と、消したことだけを index に載せたあと（移した先は追跡していないまま）を比べる。同じで、移した先の切れたリンクの行と USAGE.md を指す行が出て終了コード 1	auto	test_repo.RepoScenarioTest::test_linked_md_moved_to_another_directory_before_staging
+C1	一時の git repo で、リンクの有無と、消す・名前を変えるの4通りについて、index に載せる前と後の出力と終了コードが具体の期待値と同じ（常設の試験）	auto	test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result
+C1	差分の読み手 review-2 の指摘1: 名前に空白と非 ASCII を含む追跡中の a b.md・資料.md は外さずに調べ、切れたリンクの行を出して終了コード 1（常設の試験。直す前の 65ce98e では 0 files で通ってしまい落ちる）	auto	test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names
+C1	直す前の版（main 6375771）では、上の試験が index に載せる前の回の traceback で落ちる	manual	old-version
+C2	この版を install.py で入れた使い捨ての製品のルートで、PDH_PHASE なしで引数なしの verify-checklist.sh が (2, 空, Usage の1行)	auto	test_product.ProductTest::test_no_arguments_prints_usage
+C2	同じ製品で、引数なしの ticket-name.sh も (2, 空, Usage で始まる1行) で、同じ形	auto	test_product.ProductTest::test_no_arguments_has_the_shape_of_ticket_name
+C2	同じ製品で、PDH_PHASE=test の引数なしは (0, 空, 空)	auto	test_product.ProductTest::test_no_arguments_in_the_test_phase_does_nothing
+C2	同じ製品で、checklist.md が無い・未チェック・根拠なし・正しく commit 済みの4つのチケットに、引数1つと2つ、PDH_PHASE なしと ready で打ち、直す前の版の verify-checklist.sh と出力・終了コードが同じ	auto	test_product.ProductTest::test_arguments_behave_as_before
+C2	製品の配置（tools/test-shared-gate.sh と同じ）で、引数なしの verify-checklist.sh が (2, 空, Usage の1行)、PDH_PHASE=test で (0, 空, 空)（常設の試験）	auto	test_pdh.GateTest::test_verify_checklist_without_arguments
+C2	引数を渡す ready の checklist の検査が今までどおり通る（既存の常設の試験）	auto	test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite
+C2	直す前の版（main 6375771）では、引数なしの試験が unbound variable で落ちる	manual	old-version

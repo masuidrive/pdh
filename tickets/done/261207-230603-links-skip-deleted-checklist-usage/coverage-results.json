@@ -1,0 +1,338 @@
+{
+  "rows": [
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "bee86a9a37874e85e50650ef63ae4535d8ae2155",
+      "observation": "直す前の版で同じ試験を回した。main 6375771（初回合意の版と同じ製品）: test_repo.py（REVISION=6375771 で clone）は4件とも index に載せる前の回が FileNotFoundError の traceback で落ちた。test_product.py（REVISION=6375771 の PDH を install.py で入れた製品）は引数なしの1件が (1, 空, pdh/checks/verify-checklist.sh: line 6: $1: unbound variable) で落ち、ほかの3件は通った。tests/test_check_links.py の消す・名前を変える試験を 6375771 の tools/check-links.py と組み合わせると4つの subTest がすべて traceback で落ちた。gate-junit.sh に GATE_SCRIPTS_REVISION=6375771 を渡すと test_verify_checklist_without_arguments が unbound variable で落ちた。直しの前の 65ce98e（bc04bf9 の tools/check-links.py）: 名前に空白と非 ASCII を含む .md の試験が、切れたリンクがあるのに 0 files で通ってしまい落ちた。置いた試験は、直す前のコードの誤りを見分ける",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版（main 6375771）では、上の試験が index に載せる前の回の traceback で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の版（main 6375771）では、引数なしの試験が unbound variable で落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_checks_tracked_files_with_spaces_and_non_ascii_names\" />",
+      "mapping": [
+        [
+          "C1",
+          "差分の読み手 review-2 の指摘1: 名前に空白と非 ASCII を含む追跡中の a b.md・資料.md は外さずに調べ、切れたリンクの行を出して終了コード 1（常設の試験。直す前の 65ce98e では 0 files で通ってしまい落ちる）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_unstaged_deletion_or_rename_matches_staged_result\" />",
+      "mapping": [
+        [
+          "C1",
+          "一時の git repo で、リンクの有無と、消す・名前を変えるの4通りについて、index に載せる前と後の出力と終了コードが具体の期待値と同じ（常設の試験）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "runner": [
+        "bash",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_verify_checklist_without_arguments",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/gate-junit.sh",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_checks_each_qualitative_decision_without_repeating_the_suite\" />",
+      "mapping": [
+        [
+          "C2",
+          "引数を渡す ready の checklist の検査が今までどおり通る（既存の常設の試験）",
+          "auto",
+          "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_verify_checklist_without_arguments",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_pdh.GateTest::test_verify_checklist_without_arguments",
+      "runner": [
+        "bash",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_verify_checklist_without_arguments",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/gate-junit.sh",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_verify_checklist_without_arguments\" />",
+      "mapping": [
+        [
+          "C2",
+          "製品の配置（tools/test-shared-gate.sh と同じ）で、引数なしの verify-checklist.sh が (2, 空, Usage の1行)、PDH_PHASE=test で (0, 空, 空)（常設の試験）",
+          "auto",
+          "test_pdh.GateTest::test_verify_checklist_without_arguments"
+        ]
+      ]
+    },
+    {
+      "test": "test_product.ProductTest::test_arguments_behave_as_before",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_product.ProductTest::test_arguments_behave_as_before",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_product.ProductTest\" name=\"test_arguments_behave_as_before\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ製品で、checklist.md が無い・未チェック・根拠なし・正しく commit 済みの4つのチケットに、引数1つと2つ、PDH_PHASE なしと ready で打ち、直す前の版の verify-checklist.sh と出力・終了コードが同じ",
+          "auto",
+          "test_product.ProductTest::test_arguments_behave_as_before"
+        ]
+      ]
+    },
+    {
+      "test": "test_product.ProductTest::test_no_arguments_has_the_shape_of_ticket_name",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_product.ProductTest::test_no_arguments_has_the_shape_of_ticket_name",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_product.ProductTest\" name=\"test_no_arguments_has_the_shape_of_ticket_name\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ製品で、引数なしの ticket-name.sh も (2, 空, Usage で始まる1行) で、同じ形",
+          "auto",
+          "test_product.ProductTest::test_no_arguments_has_the_shape_of_ticket_name"
+        ]
+      ]
+    },
+    {
+      "test": "test_product.ProductTest::test_no_arguments_in_the_test_phase_does_nothing",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_product.ProductTest::test_no_arguments_in_the_test_phase_does_nothing",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_product.ProductTest\" name=\"test_no_arguments_in_the_test_phase_does_nothing\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ製品で、PDH_PHASE=test の引数なしは (0, 空, 空)",
+          "auto",
+          "test_product.ProductTest::test_no_arguments_in_the_test_phase_does_nothing"
+        ]
+      ]
+    },
+    {
+      "test": "test_product.ProductTest::test_no_arguments_prints_usage",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_product.ProductTest::test_no_arguments_prints_usage",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_product.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_product.ProductTest\" name=\"test_no_arguments_prints_usage\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版を install.py で入れた使い捨ての製品のルートで、PDH_PHASE なしで引数なしの verify-checklist.sh が (2, 空, Usage の1行)",
+          "auto",
+          "test_product.ProductTest::test_no_arguments_prints_usage"
+        ]
+      ]
+    },
+    {
+      "test": "test_repo.RepoScenarioTest::test_linked_md_moved_to_another_directory_before_staging",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_repo.RepoScenarioTest::test_linked_md_moved_to_another_directory_before_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_repo.RepoScenarioTest\" name=\"test_linked_md_moved_to_another_directory_before_staging\" />",
+      "mapping": [
+        [
+          "C1",
+          "反例の読み手 review-1 の場面: USAGE.md を docs/USAGE.md へ移し、index に載せる前と、消したことだけを index に載せたあと（移した先は追跡していないまま）を比べる。同じで、移した先の切れたリンクの行と USAGE.md を指す行が出て終了コード 1",
+          "auto",
+          "test_repo.RepoScenarioTest::test_linked_md_moved_to_another_directory_before_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_repo.RepoScenarioTest::test_linked_md_removed_before_staging",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_repo.RepoScenarioTest::test_linked_md_removed_before_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_repo.RepoScenarioTest\" name=\"test_linked_md_removed_before_staging\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、リンクされている USAGE.md を作業ツリーの外へ移し、index に載せる前と後を比べる。同じで、標準出力は空、標準エラーは USAGE.md を指す link target does not exist の行だけ、終了コード 1",
+          "auto",
+          "test_repo.RepoScenarioTest::test_linked_md_removed_before_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_repo.RepoScenarioTest::test_linked_md_renamed_before_staging",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_repo.RepoScenarioTest::test_linked_md_renamed_before_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_repo.RepoScenarioTest\" name=\"test_linked_md_renamed_before_staging\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、USAGE.md を mv で USAGE-renamed.md に変え、index に載せる前と、消したことだけを index に載せたあとを比べる。結果は消したときと同じ形",
+          "auto",
+          "test_repo.RepoScenarioTest::test_linked_md_renamed_before_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_repo.RepoScenarioTest::test_unlinked_md_removed_before_staging",
+      "mode": "auto",
+      "sha": "d49956aa568c3ae9e3d2a3646080649f8b87979e",
+      "observation": "JUnit pass: test_repo.RepoScenarioTest::test_unlinked_md_removed_before_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py",
+        "{junit}",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py"
+      ],
+      "sources": [
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/test_repo.py",
+        "tickets/261207-230603-links-skip-deleted-checklist-usage/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_repo.RepoScenarioTest\" name=\"test_unlinked_md_removed_before_staging\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、どこからもリンクされていない .md を作業ツリーの外へ移し、index に載せる前と後の check-links.py を比べる。同じで traceback が無く、終了コード 0 と、元より1つ少ない files の数",
+          "auto",
+          "test_repo.RepoScenarioTest::test_unlinked_md_removed_before_staging"
+        ]
+      ]
+    }
+  ]
+}
