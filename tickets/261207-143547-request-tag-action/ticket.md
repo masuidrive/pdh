@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "依頼のタグを request の action 属性（open・update・close・cancel）の1つの形にし、update と cancel を記録できるようにする（GitHub issue 140）"
 created_at: "2026-12-07T14:35:47Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T14:52:34Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
