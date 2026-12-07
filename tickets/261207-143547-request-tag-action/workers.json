@@ -22,6 +22,28 @@
       "ticket": "tickets/261207-143547-request-tag-action",
       "base": null,
       "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "67146a30198212fc36370ee8740563a12b75b3ce",
+      "request": "next:ac-read",
+      "request_sha256": "c970b0f2f77c64613dd7e13888e7a68c53f386b0a567a079c5285d0e3f62856f",
+      "started_at": "2026-12-07T14:39:24Z",
+      "ended_at": "2026-12-07T14:41:42Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261207-143547-request-tag-action/tmp/workers/ac-read-1",
+      "pdh_release": "473c4c2761dd8fb5c47920c20c4f1f40bc774f1a",
+      "tree": "tickets/261207-143547-request-tag-action/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261207-143547-request-tag-action",
+      "base": null,
+      "source": "next"
     }
   ]
 }
