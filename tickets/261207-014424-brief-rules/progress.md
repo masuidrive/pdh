@@ -26,3 +26,4 @@
 - request | Q5 | open | human | PDH #123（Brief を作るときと変えるときの決まり）: 決まりを置く場所と、合意の前に変えた Brief を依頼者に見せる仕組みを選んでください。
 - request | Q6 | open | human | PDH #123（Brief を作るときと変えるときの決まり）: brief.md に移す「許せる失敗は、起きてよい頻度と1回の損失を数字で書く」を、そのまま残すかを選んでください。
 - request | Q7 | open | human | PDH #123（Brief を作るときと変えるときの決まり）: AC の読み手が挙げた、AC が扱っていない場面を、AC に入れるかを選んでください。
+- request | Q8 | open | human | PDH #123（Brief を作るときと変えるときの決まり）: 完了条件（AC）に合意してください。
