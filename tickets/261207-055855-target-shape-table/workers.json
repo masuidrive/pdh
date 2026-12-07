@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "cae926098854314ffab0de1a11a05bb672b94fc8",
+      "request": "next:ac-read",
+      "request_sha256": "d35a728c48bc7796d15ffcdaa0927d5a3f4886dec2cadfed0b7f176ab01add81",
+      "started_at": "2026-12-07T06:03:14Z",
+      "ended_at": "2026-12-07T06:04:55Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261207-055855-target-shape-table/tmp/workers/ac-read-1",
+      "pdh_release": "33ef06babf1227f5a65d3d9a19828f609e0f3036",
+      "tree": "tickets/261207-055855-target-shape-table/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261207-055855-target-shape-table",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
