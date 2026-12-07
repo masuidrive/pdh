@@ -525,6 +525,137 @@ class InstallerTest(unittest.TestCase):
         self.assertIn("custom AGENTS generator", result.stderr)
         self.assertEqual(self.run_git(self.project, "status", "--porcelain"), "")
 
+    def test_install_removes_the_stage_instructions_from_edited_agents(self):
+        generator, own = self.prepare_generated_instructions()
+        claude = self.project / "CLAUDE.md"
+        agents = self.project / "AGENTS.md"
+        stage = self.project / "PDH-AGENTS.md"
+        instructions = self.run_git(ROOT, "show", "5bd6cf9:docs/PDH-AGENTS.md").encode()
+        entry = b"@PDH-AGENTS.md\n"
+        brief = (READ_BRIEF + "\n").encode()
+        addition = "Codex だけが読む指示。\n".encode()
+        self.commit(self.project, "prepare stage generator")
+        initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
+
+        for change in ("appended line", "without rules", "edited line", "stale CLAUDE.md",
+                       "no final newline in PDH-AGENTS.md", "import removed"):
+            with self.subTest(change=change):
+                self.run_git(self.project, "reset", "--hard", initial)
+                if change == "without rules":
+                    (self.project / ".claude/rules/db.md").unlink()
+                stage.write_bytes(instructions.rstrip(b"\n") if change == "no final newline in PDH-AGENTS.md"
+                                  else instructions)
+                claude.write_bytes(own.encode() + entry)
+                subprocess.run(["bash", str(generator)], check=True)
+                self.commit(self.project, "generate AGENTS.md with stage instructions")
+
+                expected_claude = own.encode() + brief
+                if change in ("appended line", "without rules"):
+                    generated = self.run_git(self.project, "rev-parse", "HEAD").strip()
+                    self.install()
+                    self.assertEqual(claude.read_bytes(), expected_claude)
+                    expected_claude = claude.read_bytes()
+                    self.commit(self.project, "install with unedited AGENTS.md")
+                    self.run_git(self.project, "reset", "--hard", generated)
+                if change == "edited line":
+                    agents.write_bytes(agents.read_bytes().replace(own.splitlines()[1].encode(),
+                                                                   addition.rstrip(b"\n"), 1))
+                elif change == "stale CLAUDE.md":
+                    claude.write_bytes(claude.read_bytes() + addition)
+                    expected_claude = own.encode() + addition + brief
+                else:
+                    agents.write_bytes(agents.read_bytes() + addition)
+                if change == "import removed":
+                    claude.write_bytes(own.encode())
+
+                # The generator adds a newline to an import even if the source lacks it.
+                before_agents = agents.read_bytes()
+                self.assertEqual(before_agents.count(instructions), 1)
+                expected_agents = before_agents.replace(instructions, b"", 1) + brief
+                self.commit(self.project, change)
+
+                result = self.install()
+
+                self.assertEqual(agents.read_bytes(), expected_agents)
+                self.assertEqual(claude.read_bytes(), expected_claude)
+                self.assertFalse(stage.exists())
+                self.assertNotIn("note\tAGENTS.md:", result.stdout)
+                self.assert_install_is_current()
+
+    def test_install_keeps_edited_agents_without_a_note_when_the_removed_import_is_unreadable(self):
+        generator, own = self.prepare_generated_instructions()
+        claude = self.project / "CLAUDE.md"
+        agents = self.project / "AGENTS.md"
+        stage = self.project / "PDH-AGENTS.md"
+        self.write(stage, self.run_git(ROOT, "show", "5bd6cf9:docs/PDH-AGENTS.md"))
+        claude.write_text(own + "@PDH-AGENTS.md\n")
+        subprocess.run(["bash", str(generator)], check=True)
+
+        claude.write_text(own)
+        before_agents = agents.read_bytes() + "Codex だけが読む指示。\n".encode()
+        agents.write_bytes(before_agents)
+        stage.write_bytes(b"\xff\n")
+        self.commit(self.project, "remove the old import and edit generated instructions")
+
+        result = self.install()
+
+        brief = (READ_BRIEF + "\n").encode()
+        self.assertEqual(agents.read_bytes(), before_agents + brief)
+        self.assertEqual(claude.read_bytes(), own.encode() + brief)
+        self.assertNotIn("note\tAGENTS.md:", result.stdout)
+
+    def test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated(self):
+        generator, own = self.prepare_generated_instructions()
+        claude = self.project / "CLAUDE.md"
+        agents = self.project / "AGENTS.md"
+        addition = "Codex だけが読む指示。\n".encode()
+        self.commit(self.project, "prepare stage generator")
+        initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
+
+        for entry, edit in (("PDH-AGENTS.md", "annotated heading"),
+                            ("pdh-flow.md", "appended line only"),
+                            ("PDH-AGENTS.md", "demoted heading")):
+            with self.subTest(entry=entry, edit=edit):
+                self.run_git(self.project, "reset", "--hard", initial)
+                if entry == "pdh-flow.md":
+                    self.install_former(revision=ENTRY_RELEASE)
+                else:
+                    instructions = self.run_git(ROOT, "show", "5bd6cf9:docs/PDH-AGENTS.md")
+                    self.write(self.project / entry, instructions)
+                    claude.write_text(own + f"@{entry}\n")
+                    subprocess.run(["bash", str(generator)], check=True)
+                subprocess.run(["bash", str(generator), "--check"], check=True)
+                self.assertIn(f"@{entry}", claude.read_text().splitlines())
+                before = agents.read_bytes()
+                if entry == "PDH-AGENTS.md":
+                    heading = instructions.splitlines()[0].encode()
+                    self.assertIn(heading, before)
+                    edited_heading = b"#" + heading if edit == "demoted heading" else heading + "（製品の注）".encode()
+                    before = before.replace(heading, edited_heading, 1)
+                agents.write_bytes(before + addition)
+                self.commit(self.project, "edit generated AGENTS.md")
+
+                result = self.install(expect=1)
+
+                self.assertEqual(self.run_git(self.project, "status", "--porcelain"), "")
+                message, = result.stderr.splitlines()
+                self.assertTrue(message.startswith("PDH installation stopped: AGENTS.md differs from its inputs"))
+                self.assertIn("Run bash scripts/gen-agents-md.sh to regenerate it", message)
+                self.assertIn("will remove lines that exist only in AGENTS.md", message)
+                self.assertIn("git diff AGENTS.md to review the removed lines, then commit", message)
+                self.assertIn("After installing PDH, restore the lines you want to keep in AGENTS.md", message)
+
+                subprocess.run(["bash", str(generator)], check=True)
+                diff = self.run_git(self.project, "diff", "--", "AGENTS.md")
+                self.assertIn("-" + addition.decode().rstrip("\n"), diff.splitlines())
+                self.commit(self.project, "regenerate AGENTS.md")
+                self.install()
+                self.assertFalse((self.project / entry).exists())
+                before_restore = agents.read_bytes()
+                self.assertNotIn(addition, before_restore)
+                agents.write_bytes(before_restore + addition)
+                self.assert_install_is_current()
+
     def test_install_adds_the_line_to_an_ignored_instruction_link_target(self):
         """Git が無視するリンク先に追記しても、製品の行とリンクは残る。"""
         with (self.project / ".gitignore").open("a") as ignored:
