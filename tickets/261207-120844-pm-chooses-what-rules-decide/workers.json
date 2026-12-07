@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "6183c957a1cab234e69cd25ee763382580c22c31",
+      "request": "next:ac-read",
+      "request_sha256": "480dce76be0b9749dd5a3443916d303560df5b23a1eff5df4520e58c64937e62",
+      "started_at": "2026-12-07T12:09:13Z",
+      "ended_at": "2026-12-07T12:11:07Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261207-120844-pm-chooses-what-rules-decide/tmp/workers/ac-read-1",
+      "pdh_release": "aa84cd129af24145c40a268b6da35e6e4062c40f",
+      "tree": "tickets/261207-120844-pm-chooses-what-rules-decide/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261207-120844-pm-chooses-what-rules-decide",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
