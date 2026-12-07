@@ -1,0 +1,9 @@
+## 完了条件
+
+- `skills/pdh-file-issue/SKILL.md` があり、導入と PDH の入れ替え（どちらも `install.py`）で、製品に `pdh/skills/pdh-file-issue/SKILL.md` が置かれ、`.claude/skills/pdh-file-issue` と `.agents/skills/pdh-file-issue` に、`pdh` と `pdh-update` と同じ形でそれを指すリンクが置かれる。入れ替えはこのリンクを消さない。frontmatter は `name: pdh-file-issue` で、`description` は、今のチケットで直さないバグを見つけたときと、バグの起票を頼まれたときに使い、今の依頼の作業を始めるためにチケットを作るとき（PDH-agree-scope の起票）には使わない、と書いている。
+- `skills/pdh-file-issue/SKILL.md` は、起票先を次のとおり書いている。repo の `origin` が GitHub の repo なら、その repo の GitHub の issue に起票する。`gh` で issue を作れないときは、作れなかったことと本文を人に渡す。`origin` が GitHub の repo でなければ、default branch の checkout で `USAGE.md` の「起票・再開・完了」の1のとおり `./ticket.sh new` で起票し、`ticket.md` に本文を書いて commit する。
+- `skills/pdh-file-issue/SKILL.md` は、起票の前に、同じバグがすでに起票されていないかを起票先の開いている issue（`origin` が GitHub の repo でなければ、`tickets/` の閉じていないチケットの `ticket.md`）から探し、あれば新しく起票せずに、そのバグに今回の発生を足す（GitHub の issue にはコメントで、チケットには `ticket.md` の「頻度」の節に1行足して commit する）と書いている。
+- `skills/pdh-file-issue/SKILL.md` は、起票の本文を次の3つの見出しで書くと書いている。「起きること」: 誰が、何をすると、何が起き、本来は何が起きるはずか。「頻度」: どんな条件で起きるかと、観察した発生を1回1行（日付、観察した版、何をして何が起きたか）。どれくらいの割合で起きるかを書くなら、見込みは見込みと書く。「1回の損失」: 1回起きると、使う人が何を失うか（待ち時間、やり直す作業、失うデータ、確かめていないのに完了と言われる、など）を、分かる範囲で量で書く。見込みは見込みと書く。
+- `skills/pdh-file-issue/SKILL.md` は、起票の本文に、今のコードを調べた結果（原因の見立て、関係するファイルと行）と直し方を書かないと書き、その理由（作業を始めるころにはコードが変わっていて、調べた中身も直し方も古くなる。調べるのは作業を始めるとき）を書いている。
+- `pdh.py status` と `pdh.py next` が出す `needs:` の行のうち「起票」を含む行（今は、差分レビューの番の「known-limits に書くか起票の候補にする」で終わる行、反例の番の「範囲外の欠陥は」を含む行、読み直しの上限の番の「範囲外として起票する」を含む行の3つ）のどれにも、`pdh/skills/pdh-file-issue/SKILL.md` のパスが入っている。
+- 配るスキルを挙げている文書の所（`INSTALL.md` の冒頭の「`pdh` と `pdh-update` を配布する」、導入後の配置の表の `pdh/skills/` の行と `.claude/skills/`・`.agents/skills/` の行、「PDH の skill は `pdh` と `pdh-update` の2つである」、旧配置を前提にしたチェックを直す依頼文の `pdh/skills/{pdh,pdh-update}/SKILL.md` と「4つのリンク」、`README.md` の `skills/` の行、`tools/check-github-bot.sh` の「導入先には pdh と pdh-update 以外の skill が無い」のコメント）が、`pdh-file-issue` も挙げ、数を書いている所は3つ（リンクは6つ）になっている。
