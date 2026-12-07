@@ -21,3 +21,4 @@
 - 記録の Q1（AC への合意）は、監督との会話では Q250 として出す。会話に出す形は `tmp/Q250.md`（チケットの tmp/。Git の無視対象）。
 
 中断（12/07、AC の合意を待つ）: 基点は commit 4780c54（Brief・scope・ac-check・ac-read・ac-read-1 の workers.json・依頼 Q1 を含む。AC の版は 5abfd0e と同じ scope.md）。最後にしたのは、AC への合意を聞く依頼 Q1（会話の Q250）を開いたこと。再開の一手: 返事を `python3 pdh/scripts/pdh.py request close Q1 --ticket-dir tickets/261207-124351-reader-checkout-hides-records` で残す。Q250=1 なら `- first-agreement | <AC の最後の版の完全な SHA> | Q1（会話の Q250）=1: <返事>` を書いて commit し、`./ticket.sh start 261207-124351-reader-checkout-hides-records` で worktree に移る。Q250=2 なら、返事に沿って scope.md と ac-check の行を直し、もう一度合意を聞く。
+- request | Q1 | closed | Q1（会話の Q250）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/07 に『並行してできるならぜんぶやっといて』と言った。選んだ理由: 読み手に渡す資料（prompt.md）と git は前と同じで、読み手の仕事に要るものは減らない。git から読める道は残るが、それを塞ぐには読み手が使う差分の取り方まで変えることになるので、known-limits に書いて受け入れる（依頼者の決め方『何を保証したいかを先に書き、それが仕組みで成り立つかを考えて決める』。保証するのは作業ツリーに記録が無いことまで）
