@@ -1,0 +1,1 @@
+- request | Q1 | open | human | PDH #136（Brief の書き方と pdh 自身の Brief の食い違い）: 書き方の決まり（brief.md）と pdh 自身の Brief のどちらに合わせるか、食い違ったまま理由を書くかを選んでください。
