@@ -28,3 +28,7 @@
 - 再開時の一手: 返事を `pdh.py request close Q1`・`Q2` で残す。Q1 が 2 かほかの扱い、Q2 が 2 か 3 なら scope.md と、変えた AC の ac-check の行を直して commit する。そのあと T3 を main に入れてから、`first-agreement` の行に、start の直前の main の HEAD（T3 の merge と、T3 の閉じたあとの `pdh/` の入れ替えのあと。scope.md・ac-check・ac-read の行はこの版と同じ）の完全 SHA を書いて commit し、`./ticket.sh start 261207-010350-pm-writes-final-report` する。T3 が入る前の commit を書くと、初回合意からの差分に T3 の変更が入り、`status` が実装のステップを飛ばす（`pdh_status.py` は `changed_paths(agreed, head)` を製品の差分として数える）。
 - request | Q1 | closed | Q1（会話の Q169）=1（推奨）: S1 は AC に入れ（デフォルトのプロンプトに AC ごとの確かめの1行を足す。今の scope.md の形）、S3・S4・S5 は AC にも known-limits にも書かない。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者の言葉: 前の夜「これから寝ます。その間にpmになるべく推奨で進めておいて、朝判断して必要なら手戻りしたい。」、朝「勝手に進めてもらうことになってなかった？」、朝「選択肢がないなら今回は聞かないで進めて。難しいのはきいてもいいけど」。監督の Claude が推奨の 1 を選んだ。依頼者はあとで確かめ、必要なら戻す
 - request | Q2 | closed | Q2（会話の Q170）=1（推奨）: この AC（4711273 の版。Q1=1 の形）と、閉じたあとにすることで合意する。`goal:` は `next` のたびに出す（3つ目の AC のまま）。依頼者が自分で答えた（監督が選んだのではない）。依頼者の返事: 「1」
+
+## 合意
+
+- first-agreement | 5931b19305f3be07a7b782e5d9b32f64ac9a6cea | Q2（会話の Q170）=1: 依頼者が自分で答えた（返事「1」）。この AC と閉じたあとにすることで合意し、goal: は next のたびに出す。Q1（会話の Q169）=1 は監督の Claude が推奨を選んだもの（依頼者はあとで確かめ、必要なら戻す）。この SHA は T3 の 68ca1b1 と pdh/ の入れ替え cd07b5b のあとの main の HEAD で、scope.md・ac-check・ac-read の行は依頼で見せた 4711273 の版と同じ
