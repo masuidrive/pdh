@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "test": "install-md-section",
+      "mode": "manual",
+      "sha": "e4802d1a6aa16da9dfdf0076a79f8138c2a8bb9e",
+      "observation": "INSTALL.md の「CLAUDE.md と AGENTS.md」の節の 152〜162 行を、migration.py の regenerate_stage_agents と plan_migration、チケット試験、および試験 test_install_removes_the_stage_instructions_from_edited_agents・test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated・test_install_keeps_edited_agents_without_a_note_when_the_removed_import_is_unreadable で観察した動きと、e4802d1 で1文ずつ照らした。152 行: stage 版から更新するとき、取り込みの行と PDH-AGENTS.md を消し、本文が展開と一致すれば作り直す（一致する製品は今までどおり作り直され、生成器の --check が通る試験がある）。154 行: 本文が一致せず生成器が未改変なら、PDH-AGENTS.md の展開（改行で終わらなければ改行を1つ足す）を探す。行の頭から始まり、そのままの形で1回だけあれば、そこを消してほかの行を残す。入口を先に消していても、PDH-AGENTS.md が残っていれば同じにする。末尾に1行を足し、note は出さない。AC1・AC2 の観察と、見出しの行頭に # を足した製品が止まる観察と一致する。156 行: 見つけられず旧い取り込みの行が残ると、書き換える前に止める。作り直すと AGENTS.md にしか無い行が消えること、git diff AGENTS.md で確かめて commit すること、入れたあとで書き戻すことを書く。AC3 の観察と止まったときの文と一致する。158 行: 入口が無く見つけられなければ、末尾に1行だけ足し note を出さない（#127 の扱い。PDH-AGENTS.md を展開できない製品も同じで、試験 test_install_keeps_edited_agents_without_a_note_when_the_removed_import_is_unreadable と test_install_keeps_custom_or_out_of_sync_generated_instructions が通る）。160 行: 生成器を書き換えた製品などの note（変わらない）。162 行: commit したあとの --check は変更の予定が空で、PDH already up to date になる（観察と一致）",
+      "mapping": [
+        [
+          "C4",
+          "INSTALL.md の節を migration.py と観察した動きと1文ずつ照らす",
+          "manual",
+          "install-md-section"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated",
+      "mode": "auto",
+      "sha": "e4802d1a6aa16da9dfdf0076a79f8138c2a8bb9e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated",
+      "runner": [
+        "python3",
+        "tickets/261207-131315-stage-import-keeps-hand-lines/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated\" />",
+      "mapping": [
+        [
+          "C3",
+          "手順書の中を手で直した製品（見出しの後ろに注を足した製品、見出しの行頭に # を足した製品）と入口が @pdh-flow.md の製品で、作業ツリーを変えずに1行の文で止まり、文に作り直すと消える行・git diff AGENTS.md・commit・入れたあとの書き戻しがあり、文のとおりにすると導入が終わり --check が最新だけ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents",
+      "mode": "auto",
+      "sha": "e4802d1a6aa16da9dfdf0076a79f8138c2a8bb9e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents",
+      "runner": [
+        "python3",
+        "tickets/261207-131315-stage-import-keeps-hand-lines/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_removes_the_stage_instructions_from_edited_agents\" />",
+      "mapping": [
+        [
+          "C1",
+          "入口が残り、AGENTS.md の手順書の外を手で書き足した・手で直した・CLAUDE.md を直して作り直していない製品（rules あり・なし、PDH-AGENTS.md が改行で終わらない製品）に入れ、AGENTS.md が前から手順書の1か所を除き末尾に1行足したもの、CLAUDE.md が手で書き足していない製品の結果と一致し、PDH-AGENTS.md が消え、note が無く、commit したあとの --check が最新だけ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents"
+        ],
+        [
+          "C2",
+          "入口の行を先に手で消した製品（PDH-AGENTS.md は残る）に入れ、AGENTS.md が1つ目と同じに手順書を除いたもの、CLAUDE.md が手で消したあとの末尾に1行足したもの、PDH-AGENTS.md が消え、note が無く、--check が最新だけ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local-reproduce",
+      "mode": "manual",
+      "sha": "e4802d1a6aa16da9dfdf0076a79f8138c2a8bb9e",
+      "observation": "チケット試験 tests/test-ticket-local.sh（tests/reproduce.sh）を e4802d1 で回した（製品は 5016164 と同じ）。使い捨ての製品（stage 版の生成器と 5bd6cf9 の PDH-AGENTS.md を置き、CLAUDE.md に @PDH-AGENTS.md を残して生成器で作った AGENTS.md の末尾に手で1行足したもの）に、配布元の clone の install.py（利用者の入口）で入れた。基点 49c4396 では、ac1 が「AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first」で止まり、文のとおり作り直すと手で足した行が消えた。ac2（入口を手で消して commit）は導入が終わり、AGENTS.md に手順書（pdh-pm）が残った。ac3-inside（手順書の中の pdh-pm の行を手で直した）、ac3-flow（3554f6a を入れて @pdh-flow.md を取り込む製品）、ac3-heading（手順書の見出しの行頭に # を1字足した。反例 review-1）は、同じ文で止まった（5つとも rc=3）。候補では、ac1・ac1-norules・ac2 で導入が終わった。AGENTS.md は「前から PDH-AGENTS.md の中身の1か所を除き、末尾に1行足したもの」と、CLAUDE.md は「入口の行を消し、末尾に1行足したもの」と、それぞれバイト単位で一致した。PDH-AGENTS.md は消え、AGENTS.md: の note は無く、commit したあとの --check は変更の予定を出さずに PDH already up to date を出した。ac3-inside・ac3-flow・ac3-heading は rc=1 で止まり、作業ツリーは変わらなかった。止まったときの1行には、bash scripts/gen-agents-md.sh、remove lines that exist only in AGENTS.md、git diff AGENTS.md、commit、After installing PDH, restore the lines があった。文のとおり作り直すと、git diff AGENTS.md に手で足した行が - で出た。commit して入れると導入が終わり、手で足した行を書き戻して commit すると、--check は変更の予定を出さなかった（6つとも rc=0）。試験は codex を PATH から外して回し、Codex の設定ファイルの sha256 は前後で同じだった",
+      "mapping": [
+        [
+          "C1",
+          "基点と候補の配布元の install.py で、入口が残り手で1行足した製品（rules あり・なし）に入れて、止まるか、2つのファイルのバイト列と note と二度目の --check を比べる",
+          "manual",
+          "ticket-local-reproduce"
+        ],
+        [
+          "C2",
+          "基点では入口を手で消した製品の AGENTS.md に手順書が残り、候補では消えて1つ目と同じになることを比べる",
+          "manual",
+          "ticket-local-reproduce"
+        ],
+        [
+          "C3",
+          "基点と候補で、手順書の中を直した製品（pdh-pm の行に注を足した製品、見出しの行頭に # を足した製品）と 3554f6a から入れた @pdh-flow.md の製品に入れ、止まったときの文と、文のとおりにしたあとの導入と --check を比べる",
+          "manual",
+          "ticket-local-reproduce"
+        ]
+      ]
+    }
+  ]
+}

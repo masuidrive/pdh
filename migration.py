@@ -169,13 +169,27 @@ def regenerate_stage_agents(target, claude, old_agents, new_claude, *, removing_
         return (header + separator + expanded(target, claude, changes)
                 + "".join("\n" + expanded(target, rule, changes) for rule in rules))
 
-    if render({}) != old_agents:
-        if not removing_entry and is_stage_generator(target):
-            # The known generator's output already differed before installation.
-            # Keep the existing text and let the caller append the instruction if needed.
+    if render({}) == old_agents:
+        return render({claude: new_claude})
+
+    if removing_entry or is_stage_generator(target):
+        try:
+            instructions = expanded(target, target / "PDH-AGENTS.md", {})
+        except (OSError, ValueError, RuntimeError):
+            instructions = ""
+        if instructions:
+            if not instructions.endswith("\n"):
+                instructions += "\n"
+            block = re.compile(r"^" + re.escape(instructions), re.M)
+            match = block.search(old_agents)
+            if match and not block.search(old_agents, match.start() + 1):
+                return old_agents[:match.start()] + old_agents[match.end():]
+        if not removing_entry:
             return old_agents
-        raise ValueError("AGENTS.md differs from its inputs; run bash scripts/gen-agents-md.sh first")
-    return render({claude: new_claude})
+    raise ValueError("AGENTS.md differs from its inputs. Run bash scripts/gen-agents-md.sh to regenerate it. "
+                     "This will remove lines that exist only in AGENTS.md, including manual additions. "
+                     "Use git diff AGENTS.md to review the removed lines, then commit the regenerated file. "
+                     "After installing PDH, restore the lines you want to keep in AGENTS.md.")
 
 
 def plan_migration(target: Path, entry_gone: bool, shipped=()):
@@ -231,8 +245,8 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
                 changed[agents] = regenerate_stage_agents(
                     target, claude, original[agents], new_claude, removing_entry=removing_entry)
             except (OSError, ValueError, RuntimeError):
-                # Removing an old import requires regeneration. Adding the line alone
-                # can still proceed when the project manages its generated file differently.
+                # Without an old import in CLAUDE.md, appending the line can still proceed
+                # when the project manages its generated file differently.
                 if removing_entry:
                     raise
                 notes.append("AGENTS.md: PDH could not reproduce the project's generator output and appended "

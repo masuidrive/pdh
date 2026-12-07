@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	入口が残り、AGENTS.md の手順書の外を手で書き足した・手で直した・CLAUDE.md を直して作り直していない製品（rules あり・なし、PDH-AGENTS.md が改行で終わらない製品）に入れ、AGENTS.md が前から手順書の1か所を除き末尾に1行足したもの、CLAUDE.md が手で書き足していない製品の結果と一致し、PDH-AGENTS.md が消え、note が無く、commit したあとの --check が最新だけ	auto	tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents
+C1	基点と候補の配布元の install.py で、入口が残り手で1行足した製品（rules あり・なし）に入れて、止まるか、2つのファイルのバイト列と note と二度目の --check を比べる	manual	ticket-local-reproduce
+C2	入口の行を先に手で消した製品（PDH-AGENTS.md は残る）に入れ、AGENTS.md が1つ目と同じに手順書を除いたもの、CLAUDE.md が手で消したあとの末尾に1行足したもの、PDH-AGENTS.md が消え、note が無く、--check が最新だけ	auto	tests.test_install_minimal.InstallerTest::test_install_removes_the_stage_instructions_from_edited_agents
+C2	基点では入口を手で消した製品の AGENTS.md に手順書が残り、候補では消えて1つ目と同じになることを比べる	manual	ticket-local-reproduce
+C3	手順書の中を手で直した製品（見出しの後ろに注を足した製品、見出しの行頭に # を足した製品）と入口が @pdh-flow.md の製品で、作業ツリーを変えずに1行の文で止まり、文に作り直すと消える行・git diff AGENTS.md・commit・入れたあとの書き戻しがあり、文のとおりにすると導入が終わり --check が最新だけ	auto	tests.test_install_minimal.InstallerTest::test_install_explains_how_to_restore_edits_when_agents_must_be_regenerated
+C3	基点と候補で、手順書の中を直した製品（pdh-pm の行に注を足した製品、見出しの行頭に # を足した製品）と 3554f6a から入れた @pdh-flow.md の製品に入れ、止まったときの文と、文のとおりにしたあとの導入と --check を比べる	manual	ticket-local-reproduce
+C4	INSTALL.md の節を migration.py と観察した動きと1文ずつ照らす	manual	install-md-section
