@@ -23,3 +23,8 @@
 - GitHub の bot への影響: 無し。`github-bot/` は変えない。PM が選んだ。AGENTS.md 24行目、`github-bot/_pdh.md` 12行目、bot は engine を `PDH_STOP_HOOK=off` で起こす（`github-bot/.github/coding-bot/run-action.sh` 1015〜1018行）ことによる。
 - 別の進め方（alternatives-1、commit 7c6eddc の AC）は4案を返した。採ったのは4（今の AC のまま、読み取り側もそろえて4つのコマンドの出力を `action` 付きにする）。1（作らない）・2（`cancel` だけ足して `update` とタグの統一を外す）・3（`update`・`cancel` を先に入れ、タグの統一を次の変更にする）は、依頼者が求めた「`<request action="open">` の形」と「action=update, close, cancel」の一部を外すので採らない（GitHub #140 の依頼者の言葉）。PM が選んだ。読み手が確かめた、前の版の PDH は新しい `updated`・`cancelled` の見出しを読めない（前の版へ戻すと、依頼の本文に見出しが混ざり開いたままと読む）ことは AC に入れない。Brief の外部制約（13行目）は「入れる」と「新しいバージョンに入れ替える」で、前の版へ戻す場面は無いため。起票の候補として報告に並べる。
 - request | Q1 | open | human | Q1. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 完了条件（AC）に合意してください。
+
+## 依頼の番号
+
+- 記録の Q1（AC の合意）は、監督との会話では Q290 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q290.md`（git の外）。
+- 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q1）。再開の一手は、返事を `request close Q1` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
