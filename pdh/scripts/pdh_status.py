@@ -28,6 +28,7 @@ FAILED = 2
 MOVED = "moved-worktree"
 APPROVAL = "- approval | 対象の版の完全SHA | 人の返事"
 INITIAL = "- first-agreement | 完全SHA | 人の明示回答"
+BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
 APPROVAL_BY_MERGE = "pr-merge"
@@ -304,6 +305,23 @@ def settled(work, entry, context):
     return not since - {f"{work}/requests.md", f"{work}/progress.md"}
 
 
+def brief_diff_lines(work):
+    """The changed Brief lines since the parent of the ticket's first commit."""
+    try:
+        commits = pdh.git("log", "--format=%H", "--reverse", "--", work).decode().splitlines()
+        if not commits:
+            return []
+        parents = pdh.git("show", "-s", "--format=%P", commits[0]).decode().split()
+        base = parents[0] if parents else pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
+        patch = pdh.git("diff", "--no-color", "--no-ext-diff", "--no-textconv",
+                        base, "HEAD", "--", pdh.BRIEF).decode("utf-8")
+    except (OSError, pdh.GateError, UnicodeError):
+        return []
+    # File headers precede the first hunk. A removed Markdown divider, for example, begins with four hyphens.
+    hunks = patch.partition("\n@@ ")[2].partition("\n")[2]
+    return [line for line in hunks.replace("\r\n", "\n").split("\n") if line.startswith(("-", "+"))]
+
+
 def forms(key, work, agreed=None):
     """What the PM writes for the record that is missing: the form of the line and what goes into it.
 
@@ -320,7 +338,12 @@ def forms(key, work, agreed=None):
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
-        return [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit"]
+        needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit"]
+        changed = brief_diff_lines(work)
+        if changed:
+            needs.extend([f"合意の依頼に、下の Brief の差分の行を文字を変えずに入れ、変えた理由も書く。決まりは `{BRIEF_GUIDE}` を読む",
+                          *changed])
+        return needs
     if key == "checklist":
         return ["行の形は `- [ ] 試す操作…`。見出しと空行のほかに地の文を書かない（verify-checklist.sh が止める）。"
                 "どこで作業し、どんな状態を引き継いで始めるかも、この行の中に書く",

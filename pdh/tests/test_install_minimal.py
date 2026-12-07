@@ -295,6 +295,32 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
 
+    def assert_installed_brief_guide(self):
+        guide = Path("skills/pdh/references/brief.md")
+        expected = (ROOT / guide).read_bytes()
+        for directory in ("pdh", ".claude", ".agents"):
+            with self.subTest(directory=directory):
+                self.assertEqual((self.project / directory / guide).read_bytes(), expected)
+
+    def test_fresh_install_ships_the_brief_guide(self):
+        self.install()
+        self.assert_installed_brief_guide()
+
+    def test_update_adds_the_brief_guide_once(self):
+        guide = Path("skills/pdh/references/brief.md")
+        (self.release / guide).unlink()
+        self.commit(self.release, "Release without the Brief guide")
+        self.install()
+        self.assertFalse((self.project / "pdh" / guide).exists())
+        self.commit(self.project, "Install the release without the guide")
+
+        shutil.copyfile(ROOT / guide, self.release / guide)
+        self.commit(self.release, "Release the Brief guide")
+        self.assertIn(f"create\tpdh/{guide}\n", self.install("--check").stdout)
+        self.install()
+        self.assert_installed_brief_guide()
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
     def test_installs_and_updates_the_default_report_prompt(self):
         relative = Path("scripts/report-prompt.txt")
         self.install()

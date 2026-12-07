@@ -159,10 +159,10 @@ def write_opening(args, located, body):
     work = located.work
     first = next(line for line in body.split("\n") if line.strip())
     subject = one_line(args.subject if args.file is not None and args.subject else re.sub(r"^Q[0-9]+\.\s*", "", first))
-    numbers = [int(entry["id"][1:]) for entry in load(work)]
+    recorded = load(work)
+    numbers = [int(entry["id"][1:]) for entry in recorded]
     number = f"Q{max(numbers, default=0) + 1}"
     unnumbered = re.search(r"(?<![A-Za-z0-9{])Q=[0-9]", body)  # a choice written before the number was known
-    body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)  # the number is not known while the question is written
     to = one_line(args.to)
     turn, context = None, {}
     if to == HUMAN:
@@ -171,6 +171,14 @@ def write_opening(args, located, body):
         except Exception:  # the question is recorded even when the ticket cannot be judged
             turn = None
     reason = turn["key"] if turn and turn["waiting"] == "human" else "question" if to == HUMAN else None
+    if reason == "human-agreement":
+        changed = pdh_status.brief_diff_lines(work)
+        missing = [line for line in changed if line not in body]
+        if missing and not any(all(line.replace("{Q}", entry["id"]) in entry["body"] for line in changed)
+                               for entry in recorded if entry["to"] == HUMAN):
+            detail = "\ndetail: ".join(["合意の依頼に次の Brief の差分の行を足す", *missing])
+            raise Refused("brief-diff", detail)
+    body, subject = body.replace("{Q}", number), subject.replace("{Q}", number)
     store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
     print(tagged(number, to, body))

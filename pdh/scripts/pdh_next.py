@@ -343,7 +343,8 @@ def advance(args, located, unmet, context, notes):
             if earlier:
                 return used("ac-read", earlier[-1], "progress.md に `ac-read` の行を書いて commit する")
             if read(pdh.BRIEF) is None:
-                return Outcome("agent", "needs-pm", needs=f"{pdh.BRIEF} を書いて commit する")
+                return Outcome("agent", "needs-pm",
+                               needs=f"{pdh_status.BRIEF_GUIDE} を読み、{pdh.BRIEF} を書いて commit する")
             return start_worker("ac-read", located, material("ac-read", work, head), "next:ac-read")
 
     if key == "product":
