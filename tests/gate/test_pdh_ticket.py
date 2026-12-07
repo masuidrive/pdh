@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_pdh import COUNT_SUITE, SUITE_HEADER
+
 
 ROOT = Path(__file__).resolve().parents[2]
 TICKET = "261125-120000-pdh-close"
@@ -46,7 +48,7 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
         self.run_command(base, "git", "config", "commit.gpgsign", "false")
         for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py",
-                     "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py",
+                     "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py", "pdh/scripts/pdh_request.py", "pdh/scripts/spawn-worker.sh",
                      "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
                      "pdh/scripts/pdh-prose.txt",
                      "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
@@ -61,7 +63,9 @@ class TicketIntegrationTest(unittest.TestCase):
         (base / "current_ticket").symlink_to((ROOT / "current_ticket").readlink())
         self.write(base, ".git/info/exclude", ".post-start\n")
         self.write(base, "product-brief.md", "# Brief\n")
-        self.write(base, "scripts/test-all.sh", "exit 0\n")
+        with (base / ".gitignore").open("a", encoding="utf-8") as ignore:
+            ignore.write("/current-ticket\n/current-ticket.md\n/current-note.md\n")
+        self.write(base, "scripts/test-all.sh", "#!/usr/bin/env bash\n" + SUITE_HEADER + "\n" + COUNT_SUITE)
         self.commit(base, "Set up isolated PDH")
         return base
 
@@ -135,8 +139,8 @@ class TicketIntegrationTest(unittest.TestCase):
             )
 
             self.write(worktree, WORK / "checklist.md", "- [ ] 確認する。\n")
-            revision = self.commit(worktree, "Add a repeatable ticket test")
-            self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "test", str(WORK), agreed)
+            self.write(worktree, "app.txt", "The product shows a result.\n")
+            revision = self.commit(worktree, "Implement a result and add a repeatable ticket test")
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
                              "一覧の表示", "一覧に結果の名前が表示された")
             self.write(worktree, table, header + "C1\t一覧を開く\tmanual\t一覧の表示\n")
@@ -157,15 +161,42 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(worktree, WORK / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
             self.write(worktree, WORK / "progress.md",
                        f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- テスト用の完了承認 | {revision}\n")
-            self.commit(worktree, "Record checklist and simulated human approval")
+            tested = self.commit(worktree, "Record the checklist")
+            environment = {**os.environ, "PDH_WORKER": ""}
+            next_command = [sys.executable, "pdh/scripts/pdh.py", "next"]
+            started = subprocess.run(next_command, cwd=worktree, env=environment,
+                                     capture_output=True, text=True, timeout=10)
+            self.assertEqual(started.returncode, 11, started.stdout + started.stderr)
+            self.assertIn("waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1", started.stdout)
+            self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "worker", "wait", "suite-1",
+                             "--seconds", "10", env=environment)
+            output = self.run_command(worktree, *next_command, env=environment)
+            self.assertIn(f"git add {WORK}/suite-pass", output)
+            self.assertEqual((worktree / WORK / "suite-pass").read_text().strip(), tested)
+            suite_runs = Path(self.run_command(worktree, "git", "rev-parse", "--path-format=absolute",
+                                               "--git-path", "suite-runs").strip())
+            self.assertEqual(suite_runs.read_text().splitlines(), ["run"])
+            self.run_command(worktree, "git", "add", str(WORK / "suite-pass"))
+            self.run_command(worktree, "git", "commit", "-qm", "Record suite-pass")
             misleading_env = dict(os.environ, TICKET_NAME="wrong-ticket", TICKET_DIR="wrong-directory",
                                   TICKET_FILE="wrong-file", TICKET_BRANCH="wrong-branch")
             for place in (worktree, base):
                 code, shown = self.status(place)
                 self.assertEqual(code, 10, shown)
                 self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
+            approval = self.run_command(worktree, "git", "rev-parse", "HEAD").strip()
+            with (worktree / WORK / "progress.md").open("a", encoding="utf-8") as progress:
+                progress.write(f"- approval | {approval} | Q2=1 閉じてよい\n")
+            self.commit(worktree, "Record simulated human approval")
             closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
             self.assertIn("Evidence and full suite recorded", closed)
+            self.assertEqual(self.run_command(base, "git", "status", "--porcelain"), "")
+            reused = self.run_command(base, "bash", "scripts/test-all.sh").splitlines()
+            self.assertEqual(len(reused), 1, reused)
+            self.assertIn(tested, reused[-1])
+            self.assertIn(".git/pdh-suite/", reused[-1])
+            self.assertEqual(suite_runs.read_text().splitlines(), ["run"])
+            self.assertFalse((base / ".git/suite-runs").exists())
             self.assertFalse((base / "tickets/done" / TICKET / "decision.json").exists())
             self.assertEqual(self.status(base)[0], 12)
             self.assertEqual(
@@ -191,10 +222,6 @@ class TicketIntegrationTest(unittest.TestCase):
         temporary_root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
             base = self.make_base(temporary)
-            # The installer puts the ticket links into the product's .gitignore.
-            with (base / ".gitignore").open("a", encoding="utf-8") as ignore:
-                ignore.write("/current-ticket\n/current-ticket.md\n/current-note.md\n")
-            self.commit(base, "Ignore the ticket links")
             base_before = self.run_command(base, "git", "rev-parse", "HEAD")
             bot = Path(temporary) / "bot"
             self.run_command(base, "git", "worktree", "add", "-qb", "agent/issue-7", str(bot))
@@ -214,7 +241,8 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertTrue((bot / "current_ticket").is_dir())
 
             revision = self.run_command(bot, "git", "rev-parse", "HEAD").strip()
-            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "test", str(work), agreed)
+            self.run_command(bot, "bash", "scripts/test-all.sh")
+            self.write(bot, work / "suite-pass", revision + "\n")
             self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(work),
                              "一覧の表示", "一覧に結果の名前が表示された")
             self.write(bot, work / "tests/coverage.tsv",
@@ -260,7 +288,8 @@ class TicketIntegrationTest(unittest.TestCase):
 
             def record():
                 revision = self.run_command(worktree, "git", "rev-parse", "HEAD").strip()
-                self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "test", str(WORK), agreed)
+                self.run_command(worktree, "bash", "scripts/test-all.sh")
+                self.write(worktree, WORK / "suite-pass", revision + "\n")
                 self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
                                  "一覧の表示", "一覧に結果の名前が表示された")
                 self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))

@@ -12,9 +12,9 @@
 bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
 ```
 
-`pdh.py test` と `ready` でも実際のチケットパスを同じ方法で検査する。日時は実在する日付・時刻かを調べる。作成時にその時計がUTCを指していたかは名前からは確認できない。
+`ready` でも実際のチケットパスを同じ方法で検査する。日時は実在する日付・時刻かを調べる。作成時にその時計がUTCを指していたかは名前からは確認できない。
 
-例外が必要なら `tickets/ignore.md` にディレクトリ名だけを1行1件で書く（例 `- export-report`）。英字の大小も含めて完全一致した名前だけが命名検査を通る。例外の追加は commit してから `test`・`ready` を実行する。パスやワイルドカードでの一括指定はできない。合意・試験・証拠は例外のチケットでも通常どおり検査する。
+例外が必要なら `tickets/ignore.md` にディレクトリ名だけを1行1件で書く（例 `- export-report`）。英字の大小も含めて完全一致した名前だけが命名検査を通る。例外の追加は commit する。全体試験を起こす前の `pdh.py next` の検査と `ready` は、commit された例外を読む。パスやワイルドカードでの一括指定はできない。合意・試験・証拠は例外のチケットでも通常どおり検査する。
 
 ## 起票・再開・完了
 
@@ -26,9 +26,9 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。`test` と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空だと `test` と `ready` は止まる。この欄が入る前の PDH で合意したチケットは `- first-agreement | 完全SHA` のまま通る。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。全体試験を起こす前の `pdh.py next` の検査と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空なら、どちらの検査も止まる。この欄が入る前の PDH で合意したチケットは `- first-agreement | 完全SHA` のまま通る。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `first-agreement` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
-4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは、チケットの相対パスと初回合意の完全 SHA を `pdh.py test` と `ready` に渡す。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
+4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは `scripts/test-all.sh` を使う。前の版は、その版の worktree を作り、そこで同じコマンドを実行する。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
 
 PDH を更新したあとは、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行し、書き換えた記録を commit する。
 
@@ -63,7 +63,7 @@ PDH を更新したあとは、作業中のチケットの worktree で `python3
 
 ## チェックスクリプト
 
-チケットごとのACと観察結果は製品の `tickets/<名前>/` に残す。全チケットに共通する機械検査は [pdh/checks/](checks/) 直下の `*.sh` に1規則ずつ置いて commit する。`pdh.py test` と `ready` は、リポジトリ直下からファイル名順に各スクリプトを1回実行する。呼び出しは `bash pdh/checks/<名前>.sh "$WORK" "$AGREED"`。環境変数 `PDH_PHASE` は呼び出したコマンド（`test` または `ready`）。第1引数は対象チケットの相対パス、第2引数は最初に合意した完全なコミットSHA。成功は終了値0、失敗は理由を標準エラーに出して非0で終了し、その段階で判定を止める。
+チケットごとのACと観察結果は製品の `tickets/<名前>/` に残す。全チケットに共通する機械検査は [pdh/checks/](checks/) 直下の `*.sh` に1規則ずつ置いて commit する。全体試験を起こす前の `pdh.py next` と `ready` は、リポジトリ直下からファイル名順に各スクリプトを1回実行する。呼び出しは `bash pdh/checks/<名前>.sh "$WORK" "$AGREED"`。環境変数 `PDH_PHASE` は全体試験の前なら `test`、完了確認なら `ready`。第1引数は対象チケットの相対パス、第2引数は最初に合意した完全なコミットSHA。成功は終了値0、失敗は理由を標準エラーに出して非0で終了し、その段階で判定を止める。
 
 各スクリプトの先頭に次の2行をこの順で書く。shebang（`#!/usr/bin/env bash` など）を使う場合はその直後に置く。
 

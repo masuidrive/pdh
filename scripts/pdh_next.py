@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 
@@ -246,25 +245,70 @@ def scratch(work):
     return directory
 
 
-def tail(text, count=12):
-    return [line for line in text.splitlines() if line.strip()][-count:]
-
-
-def run_suite(work, context, notes):
-    log = scratch(work) / "next-test.log"
-    result = subprocess.run([sys.executable, "-B", pdh.__file__, "test", work, context["agreed"]], cwd=pdh.ROOT,
-                            check=False, capture_output=True, text=True,
-                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
-    log.write_text(result.stdout + result.stderr, encoding="utf-8")
-    shown = pdh_worker.display(log)
-    if result.returncode:
-        notes += [f"test: {line}" for line in tail(result.stdout + result.stderr)]
-        return Outcome("agent", "test-failed", did="ran-test",
-                       done=f"commit {context['head']} で pdh.py test を実行し、exit {result.returncode} で止まった。出力は {shown}",
-                       needs=f"上の理由を直して commit し、{NEXT} をもう一度実行する")
+def suite_pass(work, head, detail):
+    pdh.atomic_text(pdh.ROOT / work / "suite-pass", f"{head}\n")
     return Outcome("agent", None, f'git add {work}/suite-pass && git commit -m "Record suite-pass"', did="ran-test",
-                   done=f"commit {context['head']} で pdh.py test を実行し、exit 0 で終わった。{work}/suite-pass に記録がある。出力は {shown}",
+                   done=f"{detail}。{work}/suite-pass に {head} を書いた",
                    needs=f"{work}/suite-pass を commit し、{NEXT} をもう一度実行する")
+
+
+def suite_turn(located, unmet, context):
+    """Start or receive the suite under one lock, even if HEAD has moved to an earlier step."""
+    work = located.work
+    _, _, git_dir = pdh_worker.places(work)
+    record_path = git_dir / "pdh-workers" / pdh_worker.RECORD
+    if unmet.key != "suite" and not record_path.is_file():
+        return None
+    with pdh_worker.Locked(git_dir, record_path):
+        record = pdh_worker.read_record(record_path)
+        pending = next((entry for entry in record["workers"] if entry.get("role") == "suite"
+                        and entry.get("ticket") == work and entry.get("state") == "RUNNING"), None)
+        if not pending and unmet.key != "suite":
+            return None
+        head = pdh.git("rev-parse", "HEAD").decode().strip()
+        if pending:
+            name = pending["name"]
+            if pdh_worker.observed(pending) == "RUNNING":
+                return Outcome("worker", "worker-running", pdh_status.wait_command(located, name))
+            run = pdh_worker.run_directory(pending)
+            rc = pdh_worker.text(run / "rc.txt").strip()
+            if head != pending["commit"]:
+                outcome = Outcome("agent", "head-changed", NEXT,
+                                  needs=f"全体試験の worker を起こしたときから HEAD が変わった（{pending['commit']} → {head}）")
+            elif rc == "0":
+                try:
+                    checked, _, _ = pdh.check_tree(work, pending["agreed"])
+                    if checked != head:
+                        raise pdh.GateError("全体試験の worker を起こしたときから HEAD が変わった")
+                    outcome = suite_pass(work, head, f"commit {head} の全体試験が exit 0 で終わった。出力は {pdh.display(run)}")
+                except pdh.GateError as error:
+                    outcome = Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
+            else:
+                end = f"exit {rc}" if rc else "終了コードなし"
+                outcome = Outcome("agent", "test-failed", did="ran-test",
+                                  done=f"commit {head} の全体試験が {end} で止まった。出力は {pdh.display(run)}",
+                                  needs=f"出力を確認し、{NEXT} をもう一度実行する")
+            pending.update(state="DONE" if rc == "0" else "FAILED", exit_code=int(rc) if rc else None,
+                           ended_at=pdh_worker.timestamp())
+            pdh_worker.write_record(record_path, record)
+            return outcome
+
+        try:
+            with pdh.ticket_validation("test", work, context["agreed"]) as (_, checked, _, _, _):
+                if checked != head or head != context["head"]:
+                    raise pdh.GateError("全体試験の前の検査中に HEAD が変わった")
+                _, described = pdh.suite_environment()
+                result = pdh.suite_result(head, described)
+                commit = pdh.passed_result(result)
+                if commit and os.environ.get("PDH_SUITE_RERUN") != "1" and not pdh.suite_dirty():
+                    return suite_pass(work, head, f"commit {commit} の全体試験の記録を使用した。記録は {pdh.display(result)}")
+                worker = pdh_worker.launch_suite(work, head, context["agreed"], record_path, record)
+        except pdh.GateError as error:
+            return Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
+        wait = pdh_status.wait_command(located, worker["name"])
+        return Outcome("worker", None, wait, did="started-worker",
+                       done=f"commit {head} の全体試験を worker {worker['name']} で起こした",
+                       needs=f"{wait} を実行する。RUNNING（75）が返ったら同じコマンドをもう一度実行する")
 
 
 def advance(args, located, unmet, context, notes):
@@ -363,9 +407,6 @@ def advance(args, located, unmet, context, notes):
         base = context["agreed"]
         return start_worker("counterexample", located, material("counterexample", work, head, base),
                             "next:counterexample", base)
-
-    if key == "suite":
-        return run_suite(work, context, notes)
 
     if key == "ready":
         return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する")
@@ -482,7 +523,8 @@ def main(argv):
             outcome = Outcome(waiting, "worker-running" if waiting == "worker" else "result-unreceived", action,
                               needs="worker の結果を受け取ってから、" + NEXT + " をもう一度実行する")
         else:
-            outcome = advance(args, located, unmet, context, notes)
+            outcome = (None if args.request is not None or args.alternatives else suite_turn(located, unmet, context))
+            outcome = outcome or advance(args, located, unmet, context, notes)
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
         reflected = None

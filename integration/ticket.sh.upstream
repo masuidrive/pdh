@@ -1,5 +1,5 @@
 # integration/ticket.sh is ticket.sh of this upstream commit, unchanged.
-# tools/update-ticket-sh.sh rewrites both files; run tools/test-all.sh before committing them.
+# tools/update-ticket-sh.sh rewrites both files; run scripts/test-all.sh before committing them.
 repository: masuidrive/ticket.sh
 commit: 261c8fe1796783eb21beaca1f13a121b4f28b854
 sha256: ca9b4a925987b05fa79750ebb311aa85f008c673c863fe572b6b90d0050b9b4f

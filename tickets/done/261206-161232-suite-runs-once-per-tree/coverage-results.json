@@ -1,0 +1,1283 @@
+{
+  "rows": [
+    {
+      "test": "docs",
+      "mode": "manual",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "944a2b7 の4つの文書を git grep した。skills/pdh/SKILL.md・INSTALL.md・USAGE.md・scripts/README.md に「pdh.py test」と「--at」は0件、USAGE.md と scripts/README.md に pdh.py の `test` を指す書き方も0件（PDH_PHASE の値の test は残る）。scripts/ が前に付かない test-all.sh は4つの文書と pdh の repo の入口（AGENTS.md、test-all.yml、update-ticket-sh.sh、ticket.sh.upstream）で0件。前の版はその版の worktree を作って同じコマンドを打つ、と4つとも書く。scripts/README.md の58行の status の表は初回合意の版と同じ「suite-pass が今の版を覆い、pdh.py ready が通る / PDH-check-readiness / agent」。SKILL.md は 8,556 文字（9ef2672 は 8,562）。docs/known-limits.md の39行 (a)、41行 (b)、42行 (c) はどれも「 / 」で6つの欄（今の行と同じ）",
+      "mapping": [
+        [
+          "C1",
+          "4つの文書・pdh の repo の全体試験の入口・known-limits の (a)(b)(c) を git grep と文字数で確かめる",
+          "manual",
+          "docs"
+        ]
+      ]
+    },
+    {
+      "test": "removed-command",
+      "mode": "manual",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "944a2b7 で python3 scripts/pdh.py test <チケット> <初回合意の SHA> と python3 scripts/pdh.py test --at HEAD <チケット> を打った。どちらも「invalid choice: test (choose from ready)」の使い方の誤りで exit 2。git grep で scripts・skills・checks・github-bot・README.md・INSTALL.md・USAGE.md・AGENTS.md に「pdh.py test」は0件（docs/known-limits.md の (c) の1件だけ）。worker wait の既定は --seconds 150 のまま",
+      "mapping": [
+        [
+          "C9",
+          "候補版の scripts/pdh.py で旧コマンドを打ち、文書と scripts を git grep する",
+          "manual",
+          "removed-command"
+        ]
+      ]
+    },
+    {
+      "test": "repo-suite-check",
+      "mode": "manual",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "944a2b7 の pdh の repo で、AGENTS.md の末尾に「`bash tools/test-all.sh` を実行する」の行を足して bash scripts/test-all.sh を打つと、tools/test-all.sh の最初の段（install.check_suite_commands）が「AGENTS.md:25: 全体試験には scripts/test-all.sh を使う」を出して exit 1 で止まった。git checkout で戻して同じ段を打つと exit 0。scripts/test-all.sh の2行目は \"$(dirname \"$0\")/../scripts\" から pdh.suite_entry を呼ぶ（pdh/ の写しではなく repo の scripts/pdh.py）。その行の ../scripts を ../pdh/scripts にした文字列は INSTALL.md の1行と grep -xF で一致。check_suite_commands は「Run bash tools/test-all.sh.」で止まり、myscripts/test-all.sh・tools/test-all.sh.bak・e2e-test-all.sh では止まらない",
+      "mapping": [
+        [
+          "C2",
+          "pdh の repo の AGENTS.md に bash tools/test-all.sh を足すと scripts/test-all.sh が AGENTS.md の行を出して止まり、戻すと通る",
+          "manual",
+          "repo-suite-check"
+        ],
+        [
+          "C3",
+          "pdh の repo の scripts/test-all.sh の2行目が repo の scripts から pdh.suite_entry を呼ぶ",
+          "manual",
+          "repo-suite-check"
+        ]
+      ]
+    },
+    {
+      "test": "shell-options",
+      "mode": "manual",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "反例（review-1）の手順を 944a2b7 の scripts で打ち直した。#!/bin/bash -e で途中に false がある scripts/test-all.sh は、1行を足す前は ./scripts/test-all.sh が rc=1、bash scripts/test-all.sh が rc=0。INSTALL.md の1行を足して commit したあとも ./scripts/test-all.sh は2回とも「test A: fail」だけで rc=1、.git/pdh-suite に記録は0件、bash scripts/test-all.sh は rc=0 のまま（6b397d0 では足したあとの ./scripts/test-all.sh が rc=0 で記録が残った）。実行権限の無い #!/bin/sh の scripts/test-all.sh（1行つき）を dash scripts/test-all.sh で打つと本体が回って rc=0、2回目は1行で終わり本体の実行は1回（141eb63 では Permission denied で rc=1）",
+      "mapping": [
+        [
+          "C5",
+          "反例の手順（#!/bin/bash -e）と、実行権限の無い本体を dash で起こす手順を、直す前と後で比べる",
+          "manual",
+          "shell-options"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_constraint_a_direct_test_runner_does_not_supply_a_suite_record\" />",
+      "mapping": [
+        [
+          "C1",
+          "known-limits (a): 別のコマンドで回した全体試験は記録されず、scripts/test-all.sh は回る",
+          "auto",
+          "test_pdh.GateTest::test_constraint_a_direct_test_runner_does_not_supply_a_suite_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_constraint_a_zsh_only_suite_body_fails_under_sh",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_constraint_a_zsh_only_suite_body_fails_under_sh",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_constraint_a_zsh_only_suite_body_fails_under_sh\" />",
+      "mapping": [
+        [
+          "C1",
+          "known-limits: bash 以外で起こした本体は sh で動き、zsh だけの構文は止まって記録しない（zsh がある所で回る）",
+          "auto",
+          "test_pdh.GateTest::test_constraint_a_zsh_only_suite_body_fails_under_sh"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_constraint_the_previous_suite_command_is_a_usage_error\" />",
+      "mapping": [
+        [
+          "C1",
+          "known-limits (c): 旧コマンドは使い方の誤りで終わる",
+          "auto",
+          "test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error"
+        ],
+        [
+          "C9",
+          "pdh.py test と pdh.py test --at HEAD は exit 2 の使い方の誤りで suite-pass を作らない",
+          "auto",
+          "test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_dirty_product_neither_uses_nor_writes_a_record\" />",
+      "mapping": [
+        [
+          "C5",
+          "tickets/ の外の追跡中のファイルの変更と未追跡のファイルがあると記録があっても回り記録しない。tickets/ の中だけの変更では使い回す",
+          "auto",
+          "test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_failed_suite_keeps_its_status_and_leaves_no_record",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_failed_suite_keeps_its_status_and_leaves_no_record",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_failed_suite_keeps_its_status_and_leaves_no_record\" />",
+      "mapping": [
+        [
+          "C5",
+          "set -e で止まる全体試験と exit 3 で終わる全体試験は終了コード 1 と 3 のまま、2回とも回り記録が無い",
+          "auto",
+          "test_pdh.GateTest::test_failed_suite_keeps_its_status_and_leaves_no_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_checks_each_qualitative_decision_without_repeating_the_suite\" />",
+      "mapping": [
+        [
+          "C8",
+          "ready は全体試験を回し直さずに記録を照合する",
+          "auto",
+          "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_release_suite_entry_records_the_result_of_the_body",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_release_suite_entry_records_the_result_of_the_body",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_release_suite_entry_records_the_result_of_the_body\" />",
+      "mapping": [
+        [
+          "C3",
+          "pdh の repo の scripts/test-all.sh と scripts/pdh.py を写した repo で、本体を回したあと2回目は1行で終わる",
+          "auto",
+          "test_pdh.GateTest::test_release_suite_entry_records_the_result_of_the_body"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_is_not_run_again_for_the_same_tree_and_environment\" />",
+      "mapping": [
+        [
+          "C4",
+          "同じ tree と環境の2回目は回さず commit と記録の場所の1行で終わり、PDH_SUITE_RERUN=1・tickets/ の外の commit・test-env.sh の値とファイルの中身の違いで回り、チケットの tests/ だけの commit では回らない",
+          "auto",
+          "test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_preserves_dash_errexit_and_leaves_no_record\" />",
+      "mapping": [
+        [
+          "C5",
+          "#!/bin/sh の本体を dash -e で起こすと、2回とも終了コード 1 で記録が無い",
+          "auto",
+          "test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_preserves_shebang_options_only_when_the_shebang_is_used\" />",
+      "mapping": [
+        [
+          "C5",
+          "#!/bin/bash -e の本体に1行を足しても、./scripts/test-all.sh は2回とも終了コード 1 で記録が無く、bash scripts/test-all.sh は足す前と同じ",
+          "auto",
+          "test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run\" />",
+      "mapping": [
+        [
+          "C5",
+          "回しているあいだに tickets/ の中だけを commit した回は記録され次は回らない。tickets/ の外を commit した回は記録されない",
+          "auto",
+          "test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash\" />",
+      "mapping": [
+        [
+          "C5",
+          "実行権限の無い #!/bin/sh の本体を dash で起こすと回って 0 で、2回目は1行で終わる",
+          "auto",
+          "test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ticket_tests_retain_suite_pass_but_require_fresh_evidence\" />",
+      "mapping": [
+        [
+          "C8",
+          "ready はチケットの試験だけの変更なら suite-pass を保ち、AC ごとの証拠を求める",
+          "auto",
+          "test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_worktrees_share_passes_unless_their_environment_differs",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh.GateTest::test_worktrees_share_passes_unless_their_environment_differs",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_worktrees_share_passes_unless_their_environment_differs\" />",
+      "mapping": [
+        [
+          "C6",
+          "git worktree の checkout で残した記録を元の checkout で使い回し、逆も同じで、test-env.sh が checkout のパスを出すと使い回さない",
+          "auto",
+          "test_pdh.GateTest::test_worktrees_share_passes_unless_their_environment_differs"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_does_not_cover_a_different_head\" />",
+      "mapping": [
+        [
+          "C8",
+          "worker が走るあいだに tickets/ の外を commit すると next は head-changed を返し suite-pass を書かず、次の next が新しい HEAD で suite-2 を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_implementation_is_the_workers_and_the_request_items_are_returned\" />",
+      "mapping": [
+        [
+          "C9",
+          "実装の番の status と next の needs: が、全体試験は最後の版で pdh.py next が回すので変更に関わる試験に絞るよう書かせる",
+          "auto",
+          "test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks\" />",
+      "mapping": [
+        [
+          "C7",
+          "scope.md の無断の変更、tickets/ の外の未追跡のファイル、PDH_PHASE=test で落ちる検査のそれぞれで next は理由を返し全体試験も worker も起こさず、直すと worker を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_reuses_a_manual_success_and_writes_the_current_head\" />",
+      "mapping": [
+        [
+          "C7",
+          "PM が scripts/test-all.sh で通したあとチケットの記録だけを commit すると next は全体試験を起こさず suite-pass に今の HEAD を書いて commit のコマンドを返す",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_runs_and_then_the_approval_is_the_humans\" />",
+      "mapping": [
+        [
+          "C8",
+          "ヘルパーを呼ばない scripts/test-all.sh の worker が exit 3 で終わると next は suite-pass を書かず終了コードと出力の場所を返し、exit 0 の worker のあとは suite-pass を書き、承認のあと close の番になる",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers\" />",
+      "mapping": [
+        [
+          "C9",
+          "全体試験の番の next の出力に pdh.py test が無く、実装と差分の読み手の prompt.md が、全体試験は pdh.py next が回すので自分では回さないと頼む",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_keeps_running_after_the_callers_group_is_killed\" />",
+      "mapping": [
+        [
+          "C7",
+          "記録が無いとき next はその場で待たずに exit 11 と waiting=worker と worker wait suite-1 を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed"
+        ],
+        [
+          "C8",
+          "worker が走るあいだ worker wait は RUNNING（75）、status と next は waiting=worker で、全体試験は1回だけ。next を起こしたシェルの process group を SIGKILL しても最後まで走り rc.txt が残り、そのあとの next が suite-pass に HEAD を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_no_suite_pass",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_no_suite_pass",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_no_suite_pass\" />",
+      "mapping": [
+        [
+          "C8",
+          "ready は commit された suite-pass が無いと止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_no_suite_pass"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "runner": [
+        "bash",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_constraint_the_previous_suite_command_is_a_usage_error",
+        "test_pdh.GateTest.test_suite_is_not_run_again_for_the_same_tree_and_environment",
+        "test_pdh.GateTest.test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+        "test_pdh.GateTest.test_suite_preserves_shebang_options_only_when_the_shebang_is_used",
+        "test_pdh.GateTest.test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash",
+        "test_pdh.GateTest.test_suite_preserves_dash_errexit_and_leaves_no_record",
+        "test_pdh.GateTest.test_constraint_a_zsh_only_suite_body_fails_under_sh",
+        "test_pdh.GateTest.test_failed_suite_keeps_its_status_and_leaves_no_record",
+        "test_pdh.GateTest.test_dirty_product_neither_uses_nor_writes_a_record",
+        "test_pdh.GateTest.test_worktrees_share_passes_unless_their_environment_differs",
+        "test_pdh.GateTest.test_release_suite_entry_records_the_result_of_the_body",
+        "test_pdh.GateTest.test_constraint_a_direct_test_runner_does_not_supply_a_suite_record",
+        "test_pdh.GateTest.test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+        "test_pdh.GateTest.test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+        "test_pdh_status.StatusTest.test_no_suite_pass",
+        "test_pdh_status.NextTest.test_implementation_is_the_workers_and_the_request_items_are_returned",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_ticket_worktree_restore_and_normal_close\" />",
+      "mapping": [
+        [
+          "C6",
+          "同梱の ticket.sh で next の worker が回した全体試験のあと approval を書いて close し、base の checkout で scripts/test-all.sh を打つと回らず、1行にチケットの worktree で通った commit と .git/pdh-suite/ が出る",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ],
+        [
+          "C8",
+          "./ticket.sh close は commit された suite-pass が今の版を覆うかを ready で数えて通る",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_rejects_other_suite_commands_without_writing_anything",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check\" />",
+      "mapping": [
+        [
+          "C3",
+          "scripts/test-all.sh の無い製品に入れると2行目がヘルパーの雛形ができ、INSTALL.md の1行と同じで、commit の前後とも案内を1行出して 1 で終わり記録は無く、次の --check は空",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_rejects_other_suite_commands_without_writing_anything",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update\" />",
+      "mapping": [
+        [
+          "C3",
+          "ヘルパーを呼ばない scripts/test-all.sh は導入と更新で1バイトも変わらず note に足す1行が出て、ヘルパーを足すと note が消える",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_rejects_other_suite_commands_without_writing_anything",
+      "mode": "auto",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_rejects_other_suite_commands_without_writing_anything",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261206-161232-suite-runs-once-per-tree/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_rejects_other_suite_commands_without_writing_anything",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_rejects_other_suite_commands_without_writing_anything\" />",
+      "mapping": [
+        [
+          "C2",
+          "製品の AGENTS.md・CLAUDE.md・README.md・ci.yml・ci.yaml に tools/test-all.sh か pdh/tools/test-all.sh を書くと --check も導入もファイルと行を出して 1 で終わり何も変えない。scripts/test-all.sh・./scripts/test-all.sh・myscripts/test-all.sh・e2e-test-all.sh・tools/test-all.sh.bak では止まらず、文末に「.」の付いた tools/test-all.sh. では止まる",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_rejects_other_suite_commands_without_writing_anything"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-commit-during-suite",
+      "mode": "manual",
+      "sha": "944a2b7b1595c892fea9a3885ee1a926e9247bdb",
+      "observation": "使い捨ての repo（944a2b7 の scripts/ を pdh/scripts に置き、先頭でヘルパーを呼び、本体は印のファイルを待つ scripts/test-all.sh）で、全体試験を裏で起こし、待っているあいだに tickets/t1/progress.md だけを commit してから印を置いた。0dd745f では exit 0 なのに記録が無く、次の bash scripts/test-all.sh で本体が2回目に回った。944a2b7 では exit 0 で記録が残り、次の bash scripts/test-all.sh は本体を回さず「Suite passed at <回し始めの commit>. Result kept in …」の1行で終わった（本体の実行は1回）",
+      "mapping": [
+        [
+          "C5",
+          "0dd745f と 5ba1030 で、回しているあいだに tickets/ の中だけを commit したあとの記録と2回目を比べる",
+          "manual",
+          "ticket-commit-during-suite"
+        ]
+      ]
+    }
+  ]
+}

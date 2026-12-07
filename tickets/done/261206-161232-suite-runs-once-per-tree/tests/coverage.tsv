@@ -1,0 +1,36 @@
+ac	scenario	kind	test
+C1	4つの文書・pdh の repo の全体試験の入口・known-limits の (a)(b)(c) を git grep と文字数で確かめる	manual	docs
+C1	known-limits (a): 別のコマンドで回した全体試験は記録されず、scripts/test-all.sh は回る	auto	test_pdh.GateTest::test_constraint_a_direct_test_runner_does_not_supply_a_suite_record
+C1	known-limits (c): 旧コマンドは使い方の誤りで終わる	auto	test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error
+C1	known-limits: bash 以外で起こした本体は sh で動き、zsh だけの構文は止まって記録しない（zsh がある所で回る）	auto	test_pdh.GateTest::test_constraint_a_zsh_only_suite_body_fails_under_sh
+C2	製品の AGENTS.md・CLAUDE.md・README.md・ci.yml・ci.yaml に tools/test-all.sh か pdh/tools/test-all.sh を書くと --check も導入もファイルと行を出して 1 で終わり何も変えない。scripts/test-all.sh・./scripts/test-all.sh・myscripts/test-all.sh・e2e-test-all.sh・tools/test-all.sh.bak では止まらず、文末に「.」の付いた tools/test-all.sh. では止まる	auto	tests.test_install_minimal.InstallerTest::test_rejects_other_suite_commands_without_writing_anything
+C2	pdh の repo の AGENTS.md に bash tools/test-all.sh を足すと scripts/test-all.sh が AGENTS.md の行を出して止まり、戻すと通る	manual	repo-suite-check
+C3	scripts/test-all.sh の無い製品に入れると2行目がヘルパーの雛形ができ、INSTALL.md の1行と同じで、commit の前後とも案内を1行出して 1 で終わり記録は無く、次の --check は空	auto	tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check
+C3	ヘルパーを呼ばない scripts/test-all.sh は導入と更新で1バイトも変わらず note に足す1行が出て、ヘルパーを足すと note が消える	auto	tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update
+C3	pdh の repo の scripts/test-all.sh と scripts/pdh.py を写した repo で、本体を回したあと2回目は1行で終わる	auto	test_pdh.GateTest::test_release_suite_entry_records_the_result_of_the_body
+C3	pdh の repo の scripts/test-all.sh の2行目が repo の scripts から pdh.suite_entry を呼ぶ	manual	repo-suite-check
+C4	同じ tree と環境の2回目は回さず commit と記録の場所の1行で終わり、PDH_SUITE_RERUN=1・tickets/ の外の commit・test-env.sh の値とファイルの中身の違いで回り、チケットの tests/ だけの commit では回らない	auto	test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment
+C5	set -e で止まる全体試験と exit 3 で終わる全体試験は終了コード 1 と 3 のまま、2回とも回り記録が無い	auto	test_pdh.GateTest::test_failed_suite_keeps_its_status_and_leaves_no_record
+C5	tickets/ の外の追跡中のファイルの変更と未追跡のファイルがあると記録があっても回り記録しない。tickets/ の中だけの変更では使い回す	auto	test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record
+C5	回しているあいだに tickets/ の中だけを commit した回は記録され次は回らない。tickets/ の外を commit した回は記録されない	auto	test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run
+C5	0dd745f と 5ba1030 で、回しているあいだに tickets/ の中だけを commit したあとの記録と2回目を比べる	manual	ticket-commit-during-suite
+C5	#!/bin/bash -e の本体に1行を足しても、./scripts/test-all.sh は2回とも終了コード 1 で記録が無く、bash scripts/test-all.sh は足す前と同じ	auto	test_pdh.GateTest::test_suite_preserves_shebang_options_only_when_the_shebang_is_used
+C5	実行権限の無い #!/bin/sh の本体を dash で起こすと回って 0 で、2回目は1行で終わる	auto	test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash
+C5	#!/bin/sh の本体を dash -e で起こすと、2回とも終了コード 1 で記録が無い	auto	test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record
+C5	反例の手順（#!/bin/bash -e）と、実行権限の無い本体を dash で起こす手順を、直す前と後で比べる	manual	shell-options
+C6	git worktree の checkout で残した記録を元の checkout で使い回し、逆も同じで、test-env.sh が checkout のパスを出すと使い回さない	auto	test_pdh.GateTest::test_worktrees_share_passes_unless_their_environment_differs
+C6	同梱の ticket.sh で next の worker が回した全体試験のあと approval を書いて close し、base の checkout で scripts/test-all.sh を打つと回らず、1行にチケットの worktree で通った commit と .git/pdh-suite/ が出る	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C7	scope.md の無断の変更、tickets/ の外の未追跡のファイル、PDH_PHASE=test で落ちる検査のそれぞれで next は理由を返し全体試験も worker も起こさず、直すと worker を起こす	auto	test_pdh_status.NextTest::test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks
+C7	PM が scripts/test-all.sh で通したあとチケットの記録だけを commit すると next は全体試験を起こさず suite-pass に今の HEAD を書いて commit のコマンドを返す	auto	test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head
+C7	記録が無いとき next はその場で待たずに exit 11 と waiting=worker と worker wait suite-1 を返す	auto	test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed
+C8	worker が走るあいだ worker wait は RUNNING（75）、status と next は waiting=worker で、全体試験は1回だけ。next を起こしたシェルの process group を SIGKILL しても最後まで走り rc.txt が残り、そのあとの next が suite-pass に HEAD を書く	auto	test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed
+C8	worker が走るあいだに tickets/ の外を commit すると next は head-changed を返し suite-pass を書かず、次の next が新しい HEAD で suite-2 を起こす	auto	test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head
+C8	ヘルパーを呼ばない scripts/test-all.sh の worker が exit 3 で終わると next は suite-pass を書かず終了コードと出力の場所を返し、exit 0 の worker のあとは suite-pass を書き、承認のあと close の番になる	auto	test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans
+C8	ready は commit された suite-pass が無いと止まる	auto	test_pdh_status.StatusTest::test_no_suite_pass
+C8	ready はチケットの試験だけの変更なら suite-pass を保ち、AC ごとの証拠を求める	auto	test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence
+C8	ready は全体試験を回し直さずに記録を照合する	auto	test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite
+C8	./ticket.sh close は commit された suite-pass が今の版を覆うかを ready で数えて通る	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C9	pdh.py test と pdh.py test --at HEAD は exit 2 の使い方の誤りで suite-pass を作らない	auto	test_pdh.GateTest::test_constraint_the_previous_suite_command_is_a_usage_error
+C9	実装の番の status と next の needs: が、全体試験は最後の版で pdh.py next が回すので変更に関わる試験に絞るよう書かせる	auto	test_pdh_status.NextTest::test_implementation_is_the_workers_and_the_request_items_are_returned
+C9	全体試験の番の next の出力に pdh.py test が無く、実装と差分の読み手の prompt.md が、全体試験は pdh.py next が回すので自分では回さないと頼む	auto	test_pdh_status.NextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers
+C9	候補版の scripts/pdh.py で旧コマンドを打ち、文書と scripts を git grep する	manual	removed-command

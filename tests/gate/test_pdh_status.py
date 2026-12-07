@@ -14,6 +14,7 @@ import time
 import unittest
 from pathlib import Path
 
+from test_pdh import COUNT_SUITE, SUITE_HEADER
 from test_pdh_worker import CLAUDE, CODEX, SESSION
 
 CLAUDE_SESSION = "22222222-2222-2222-2222-222222222222"  # what the stand-in for claude prints
@@ -42,7 +43,7 @@ canceled_at: {canceled} # Do not modify manually
 class SkillTest(unittest.TestCase):
     def test_skill_describes_evidence_and_counterexample_before_diff_review(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
-        self.assertLessEqual(len(skill), 8586)
+        self.assertLessEqual(len(skill), 8562)
         self.assertIn("agree --> plan --> build --> verify --> review --> diff --> ready", skill)
         for edge in ("diff -->|指摘を直す| build", "build -->|約束を変える必要がある| agree",
                      "verify -->|実装がACに違反| build", "review -->|反例で違反を確認| build"):
@@ -163,9 +164,7 @@ class Fixture(unittest.TestCase):
             self.write(f"{WORK}/checklist.md", f"- [{box}] 一覧を開き、結果の名前を照合する。\n  basis: 名前が一致した。\n")
         self.commit("Record the observations")
         if "suite" not in omit:
-            if self.pdh("test", WORK, self.agreed).returncode:
-                # The gate refuses to run on this ticket; leave the record it would have left.
-                self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+            self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
             self.commit("Record the suite")
         if "approval" not in omit:
             approved = self.candidate if "approved-version" in omit else self.git("rev-parse", "HEAD")
@@ -611,7 +610,7 @@ class StatusTest(Fixture):
         revised = self.commit("Change the product after the approval")
         self.evidence((), revised)
         self.commit("Observe the later product")
-        self.assertEqual(self.pdh("test", WORK, self.agreed).returncode, 0)
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
         self.commit("Record the suite again")
         self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
 
@@ -1238,7 +1237,7 @@ class NextTest(Fixture):
         return (run / "prompt.md").read_text(encoding="utf-8")
 
     def stop_workers(self):
-        for record in self.repo.glob("tickets/*/workers.json"):
+        for record in [*self.repo.glob("tickets/*/workers.json"), *self.repo.glob(".git/pdh-workers/workers.json")]:
             for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
                 run = self.repo / worker["dir"]
                 for file in ("pid.txt", "child-pid.txt"):
@@ -1410,8 +1409,7 @@ class NextTest(Fixture):
         self.assertIn("needs: 実装は worker が行う。", output)
         for shown in (output, self.status()[2]):
             fields, = [line for line in shown.splitlines() if line.startswith("needs: 依頼ファイルに書くもの: ")]
-            self.assertIn("利用者が得る結果、担当範囲。全体試験は最後の版で PDH が `pdh.py test` で"
-                          "1回回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く", fields)
+            self.assertIn("利用者が得る結果、担当範囲。全体試験は最後の版で `pdh.py next` が回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く", fields)
             self.assertNotIn("Brief", fields)
             self.assertNotIn("scope.md", fields)
         # A product that wants the implementation on the PM's own engine says so in its configuration.
@@ -1687,8 +1685,9 @@ class NextTest(Fixture):
         # The record is the PM's to write; with it the next record that is missing comes up.
         self.evidence((), fixed)
         self.commit("Record the review")
-        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
-                                     f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        output = self.start_suite("suite-1")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        self.assertEqual(self.next()[0], AGENT)
         # The step the records give has changed: `next` returns the report, tags and all, and counts the send-backs.
         block = [line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: ")]
         self.assertEqual((block[0], block[-1]),
@@ -1716,7 +1715,7 @@ class NextTest(Fixture):
         self.evidence((), later)
         self.commit("Record a review that no reader was asked for")
         self.expect("PDH-review-change", "agent", AGENT, "今の製品を読んだ読み手の記録が無い")
-        self.assertEqual(self.pdh("test", WORK, self.agreed).returncode, 0)
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
         self.commit("Record the suite")
         ready = self.pdh("ready", WORK, self.agreed)
         self.assertNotEqual(ready.returncode, 0)
@@ -1946,6 +1945,7 @@ class NextTest(Fixture):
         self.assertEqual(len(self.workers()), 5)
 
     def test_report_that_the_reply_carries_is_not_asked_for_again(self):
+        self.configure_counting_suite()
         self.write("product-brief.md", "# Brief\n\n- 使う人: 一覧を使う人。\n- 完成時の操作と結果: 一覧が出る。\n")
         self.build("review", "suite", "approval")
         initial = self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
@@ -1955,8 +1955,9 @@ class NextTest(Fixture):
         self.receive("review-1")
         self.evidence((), self.candidate)
         self.commit("Record the review")
-        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
-                                     f'next=git add {WORK}/suite-pass && git commit -m "Record suite-pass"')
+        output = self.start_suite("suite-1")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        self.assertEqual(self.next()[0], AGENT)
         self.assert_report_goal(output)
         block = "\n".join(line.removeprefix("report: ") for line in output.splitlines() if line.startswith("report: "))
         self.assertTrue(block.startswith('<report finished="PDH-review-change" next="PDH-check-readiness" n="1">'), output)
@@ -2025,18 +2026,135 @@ class NextTest(Fixture):
         self.assertIn("-before the first review\n+after the first review", self.receive("review-3"))
         self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample", "diff-full", "diff-fix"])
 
+    def start_suite(self, name, **options):
+        output = self.advance(WORKER, "step=PDH-check-readiness did=started-worker waiting=worker "
+                              f"next=python3 pdh/scripts/pdh.py worker wait {name}", **options)
+        self.assertNotIn("pdh.py test", output)
+        return output
+
+    def wait_suite(self, name, code, state, rc=None, seconds=8):
+        result = self.pdh("worker", "wait", name, "--seconds", str(seconds), env=self.environment())
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        first = result.stdout.splitlines()[0]
+        self.assertTrue(first.startswith(f"{state} name={name}"), result.stdout)
+        if rc is not None:
+            self.assertIn(f"rc={rc}", first)
+
+    def configure_counting_suite(self, body="", *, helper=True):
+        header = SUITE_HEADER + "\n" if helper else ""
+        self.write("scripts/test-all.sh", "#!/usr/bin/env bash\n" + header + COUNT_SUITE + body)
+        self.commit("Configure the suite")
+
+    def test_suite_reuses_a_manual_success_and_writes_the_current_head(self):
+        self.configure_counting_suite()
+        self.build("suite", "approval")
+        passed = self.git("rev-parse", "HEAD")
+        subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.repo, check=True)
+        self.write(f"{WORK}/progress.md", "PM の確認。\n", append=True)
+        head = self.commit("Record the PM's observation")
+        self.assertNotEqual(passed, head)
+        code, lines, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn(f"commit {passed} の全体試験の記録を使用した", output)
+        self.assertIn(f"next=git add {WORK}/suite-pass", lines[0])
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+        self.assertFalse((self.repo / ".git/pdh-workers/workers.json").exists())
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
+
+    def test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks(self):
+        check = "pdh/checks/test-phase.sh"
+        # Status verifies the other records before calling the test-phase checks.
+        self.write(check, '# check: 試験の前に検査する。\n# why: 試験の実行条件を検査する。\n'
+                          'case "${PDH_PHASE:-}" in test) test ! -f .git/reject-test ;; *) exit 6 ;; esac\n')
+        self.configure_counting_suite()
+        self.build("suite", "approval")
+        scope = f"{WORK}/scope.md"
+        self.write(scope, "- 合意を変える。\n")
+        self.commit("Change the agreed scope without permission")
+        for expected in ("no committed re-agreement", "uncommitted paths", f"{check}: check failed (exit 1)"):
+            code, _, output = self.next()
+            self.assertEqual(code, AGENT, output)
+            self.assertIn(expected, output)
+            self.assertFalse((self.repo / ".git/suite-runs").exists())
+            self.assertFalse((self.repo / ".git/pdh-workers/workers.json").exists())
+            if expected == "no committed re-agreement":
+                self.git("revert", "--no-edit", "HEAD")
+                self.write("dirty.txt", "untracked")
+            elif expected == "uncommitted paths":
+                (self.repo / "dirty.txt").unlink()
+                self.write(".git/reject-test", "")
+        (self.repo / ".git/reject-test").unlink()
+        self.start_suite("suite-1")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+
+    def test_suite_worker_keeps_running_after_the_callers_group_is_killed(self):
+        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
+        self.build("suite", "approval")
+        head = self.git("rev-parse", "HEAD")
+        command = [sys.executable, "pdh/scripts/pdh.py", "next"]
+        log = self.repo / ".git/next-output"
+        with log.open("w") as output, subprocess.Popen(
+                ["bash", "-c", '"$@"; echo "NEXT_RC=$?"; exec sleep 60', "bash", *command],
+                cwd=self.repo, env=self.environment(), stdout=output, stderr=output,
+                start_new_session=True) as caller:
+            try:
+                deadline = time.monotonic() + 15
+                while "NEXT_RC=" not in log.read_text():
+                    self.assertLess(time.monotonic(), deadline, log.read_text())
+                    time.sleep(0.05)
+                self.assertIn("NEXT_RC=11", log.read_text())
+                self.assertIn("waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1", log.read_text())
+            finally:
+                os.killpg(caller.pid, signal.SIGKILL)
+                caller.wait(timeout=5)
+        self.wait_suite("suite-1", 75, "RUNNING", seconds=1)
+        self.expect("PDH-check-readiness", "worker", WORKER, "suite-1")
+        self.advance(WORKER, "step=PDH-check-readiness did=none waiting=worker reason=worker-running "
+                              "next=python3 pdh/scripts/pdh.py worker wait suite-1")
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
+        self.write(".git/suite-continue", "")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        self.assertEqual((self.repo / ".git/pdh-workers/suite-1/rc.txt").read_text().strip(), "0")
+        code, _, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+
+    def test_finished_suite_does_not_cover_a_different_head(self):
+        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
+        self.build("suite", "approval")
+        self.start_suite("suite-1")
+        self.write("app.txt", "different\n")
+        head = self.commit("Change the product while the suite is running")
+        self.write(".git/suite-continue", "")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        code, lines, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("reason=head-changed", lines[0])
+        self.assertIn("HEAD が変わった", output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+        self.evidence((), head)
+        self.commit("Record the observations of the new product")
+        self.start_suite("suite-2")
+        self.wait_suite("suite-2", 0, "DONE", 0)
+        self.assertEqual(self.next()[0], AGENT)
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run", "run"])
+
     def test_suite_runs_and_then_the_approval_is_the_humans(self):
         self.build("suite", "approval")
         head = self.git("rev-parse", "HEAD")
-        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=write-record",
-                              PDH_FIXTURE_SUITE="1")
-        self.assertIn(f"commit {head} で pdh.py test を実行し、exit 1 で止まった", output)
-        self.assertIn("note: test: pdh: scripts/test-all.sh failed", output)
+        self.start_suite("suite-1", PDH_FIXTURE_SUITE="3")
+        self.wait_suite("suite-1", 1, "FAILED", 3)
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=write-record")
+        self.assertIn(f"commit {head} の全体試験が exit 3 で止まった", output)
+        self.assertIn("pdh-workers/suite-1", output)
+        self.assertTrue((self.repo / ".git/pdh-workers/suite-1/stderr.txt").is_file())
         self.assertFalse((self.repo / WORK / "suite-pass").exists())
         commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
+        self.start_suite("suite-2")
+        self.wait_suite("suite-2", 0, "DONE", 0)
         output = self.advance(AGENT, f"step=PDH-check-readiness did=ran-test waiting=agent next={commit}")
         self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
-        self.assertIn(f"commit {head} で pdh.py test を実行し、exit 0 で終わった", output)
+        self.assertIn(f"commit {head} の全体試験が exit 0 で終わった", output)
         self.commit("Record suite-pass")
         output = self.advance(HUMAN, "step=PDH-close-ticket did=none waiting=human reason=needs-human next=ask-human")
         self.assertIn("完了の承認", output)
@@ -2050,14 +2168,15 @@ class NextTest(Fixture):
     def test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers(self):
         # The full suite runs once, at the end: when it fails there, the work goes back without getting stuck.
         self.build("suite", "approval")
-        self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=write-record",
-                     PDH_FIXTURE_SUITE="1")
+        self.start_suite("suite-1", PDH_FIXTURE_SUITE="1")
+        self.wait_suite("suite-1", 1, "FAILED", 1)
+        self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent reason=test-failed next=write-record")
         request = f"{WORK}/tmp/request.md"
         self.write(request, "全体試験で落ちた所を直す。\n")
         self.advance(WORKER, "step=PDH-check-readiness did=started-worker waiting=worker "
                              "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", request)
         prompt = self.receive("implement-1")
-        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず", prompt)
+        self.assertIn("全体試験は最後の版で `pdh.py next` が回すので、自分では回さず", prompt)
         self.write("app.txt", "fixed\n")
         fixed = self.commit("Fix what the suite found")
         self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
@@ -2065,12 +2184,14 @@ class NextTest(Fixture):
         # The changed product is read after the observations, before the suite runs on it.
         self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
                              "next=python3 pdh/scripts/pdh.py worker wait review-1")
-        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず", self.receive("review-1"))
+        self.assertIn("全体試験は最後の版で `pdh.py next` が回すので、自分では回さず", self.receive("review-1"))
         self.evidence((), fixed)
         self.commit("Record the observations of the fix")
         commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
+        self.start_suite("suite-2")
+        self.wait_suite("suite-2", 0, "DONE", 0)
         output = self.advance(AGENT, f"step=PDH-check-readiness did=ran-test waiting=agent next={commit}")
-        self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} で pdh.py test を実行し、exit 0 で終わった", output)
+        self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} の全体試験が exit 0 で終わった", output)
 
     def test_requests_that_cannot_be_carried_out_name_the_reason(self):
         self.build("review", "suite", "approval")
