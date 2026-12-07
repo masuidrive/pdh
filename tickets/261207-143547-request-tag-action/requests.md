@@ -55,3 +55,6 @@
     
     返事を受けたら合意を記録し、`./ticket.sh start` で作業用の worktree を作って実装に入ります。
 
+## Q1 closed | human | 2026-12-07T14:45:59Z@4f94db88fc518e408e0abf74a4bb3dcd06869aa2 | Q1. PDH GitHub #140（依頼のタグを `<request action="open／update／close／cancel">` の1つの形にする）: 完了条件（AC）に合意してください。
+    取り下げ（返事ではない）: 依頼の本文に載せた AC2 の文の波かっこの印を open が番号 Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 をその印を書かない言い方に直し、次の番号で聞き直す。人には出していない
+

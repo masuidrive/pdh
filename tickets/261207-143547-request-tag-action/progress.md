@@ -28,3 +28,4 @@
 
 - 記録の Q1（AC の合意）は、監督との会話では Q290 として出す。会話に出す形は、チケットの `tmp/agreement-request-Q290.md`（git の外）。
 - 中断の記録（12/07）: 合意の返事を待って止まる。基点は main 8c30a87、最後に動いたのは `request open`（Q1）。再開の一手は、返事を `request close Q1` で残し、`first-agreement` を記録して `./ticket.sh start 261207-143547-request-tag-action`。
+- request | Q1 | closed | 取り下げ（返事ではない）: 依頼の本文に載せた AC2 の文の波かっこの印を open が番号 Q1 に置き換え、AC の全文が scope.md と食い違ったため。AC2 をその印を書かない言い方に直し、次の番号で聞き直す。人には出していない
