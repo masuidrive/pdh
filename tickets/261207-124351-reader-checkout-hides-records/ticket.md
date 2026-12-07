@@ -23,7 +23,7 @@ pdh が、会話を引き継がない読み手（合意の前に AC を読む読
 - 読み手（`implement` 以外の役割）の checkout は `scripts/pdh_worker.py` の `reader_tree` が `git worktree add --detach` で対象の commit から作る。`launch` が読み手の役割ならこれを呼び、CLI をその checkout で起こす。Claude と Codex で同じで、前の会話を続ける修正の差分の読み手も同じ関数で作り直す。checkout は対象の commit をそのまま写すので、作業中のチケットの記録のファイルも入る。
 - 読み手に渡す資料は `scripts/pdh_next.py` の `material` が記録と差分から作り、checkout は読まない。差分は `diff_section` がチケットの記録のファイル（`scripts/pdh.py` の `RECORDS`）を除いて作る。`scope.md` は AC として資料に入り、反例の資料は `tickets/<名前>/tests/` を名指す。
 - 終わった読み手の checkout は `retire_tree` が `git status --porcelain` で「読み手が変えた」を調べてから消す。checkout から記録のファイルをただ消すと、ここが誤って知らせる。
-- `ticket.md` は `RECORDS` に無く、差分の資料からも除いていない。AC が今のチケットの `ticket.md` の中身を前提にした例がある（`tickets/done/261205-140656-pdh-manifesto` の AC）。
+- `ticket.md` は `RECORDS` に無く、差分の資料からも除いていない。ただし PDH のチケットの `ticket.md` には、PM が確かめたこと（「今のコードで分かったこと」）や作り方の案がよく入る。`skills/pdh/SKILL.md` は AC の読み手に「Brief と AC の全文だけを読ませる」と書き、別の進め方の読み手への依頼は「依頼の原文、Product Brief、今回の完了条件（AC）だけを読み」と書く。そのため、読み手の checkout では、作業中のチケットのディレクトリに資料が名指す `scope.md` と `tests/` だけを残す（PM の判断。ac-read-1 の R1）。AC が今のチケットの `ticket.md` の中身を前提にした例（`tickets/done/261205-140656-pdh-manifesto` の AC は「合意した commit の ticket.md」）は、`git show <commit>:<path>` で確かめられる。
 
 ## 使い捨ての製品で再現したこと
 
