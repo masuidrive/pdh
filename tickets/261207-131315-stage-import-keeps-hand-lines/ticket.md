@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "CLAUDE.md に stage 版の入口が残り AGENTS.md を手で書き足した製品で、導入を止めず、手で足した行を残して stage 版の手順書を消す（GitHub #130）"
 created_at: "2026-12-07T13:13:15Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T13:35:45Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
