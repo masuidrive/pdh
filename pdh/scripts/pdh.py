@@ -495,16 +495,55 @@ SUITE_ENV = "scripts/test-env.sh"
 SUITE_FORMAT = "pdh-suite-result 1"
 
 
-def suite_shebang_errexit(script):
+def suite_shebang_options(script):
+    """Return the arguments to pass to Bash when starting the suite."""
     try:
         with script.open("rb") as source:
             first_line = source.readline()
     except OSError:
-        return False
+        return []
     if not first_line.startswith(b"#!"):
-        return False
-    return any(word.startswith(b"-") and not word.startswith(b"--") and b"e" in word
-               for word in first_line[2:].split())
+        return []
+    words = [os.fsdecode(word) for word in first_line[2:].split()]
+    if not words:
+        return []
+    interpreter, *options = words
+    if os.path.basename(interpreter) == "env":
+        if options[:1] == ["-S"]:
+            options = options[1:]
+        if options:
+            interpreter, *options = options
+    if os.path.basename(interpreter) in ("bash", "sh"):
+        return options
+    # Keep the previous Bash fallback for scripts naming a different interpreter.
+    if any(word.startswith("-") and not word.startswith("--") and "e" in word for word in words):
+        return ["-e"]
+    return []
+
+
+# The options GitHub issues 138 and 139 name. A run without one of them is not recorded; the other
+# options do not decide it, as in the previous version.
+CHECKED_SETTINGS = ("errexit", "nounset", "pipefail")
+
+
+def suite_shebang_options_are_active(options, flags, enabled_settings):
+    arguments = iter(options)
+    for argument in arguments:
+        if argument in ("-", "--") or not argument.startswith(("-", "+")):
+            break
+        if argument.startswith("--"):
+            if argument in ("--init-file", "--rcfile"):
+                next(arguments, None)
+            continue
+        enabling = argument.startswith("-")
+        for flag in argument[1:]:
+            if flag in ("o", "O"):
+                option = next(arguments, None)
+                if flag == "o" and enabling and option in CHECKED_SETTINGS and option not in enabled_settings:
+                    return False
+            elif enabling and flag in "eu" and flag not in flags:
+                return False
+    return True
 
 
 def suite_environment():
@@ -576,6 +615,8 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
         environment = {**os.environ, **variables, "_PDH_SUITE_BODY": arguments[0]}
 
         shell_options = ["-i"] if "i" in flags else []
+        # sh can supply flags without settings.
+        enabled_settings = {"errexit"} if "e" in flags else set()
         for line in settings.splitlines():
             builtin, state, option = line.split()
             if builtin == "set":
@@ -583,6 +624,8 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
                 if option == "errexit":
                     state = "-o" if "e" in flags else "+o"
                 shell_options.extend((state, option))
+                if state == "-o":
+                    enabled_settings.add(option)
             elif option == "login_shell":
                 if state == "-s":
                     shell_options.insert(0, "--login")
@@ -621,7 +664,8 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
             if commit and os.environ.get("PDH_SUITE_RERUN") != "1":
                 print(f"Suite passed at {commit}. Result kept in {display(path)}.")
                 return 0
-            can_record = "e" in flags or not suite_shebang_errexit(Path(arguments[0]))
+            can_record = suite_shebang_options_are_active(
+                suite_shebang_options(Path(arguments[0])), flags, enabled_settings)
             status = run_body()
             if status == 0 and can_record and suite_result("HEAD", described) == path:
                 atomic_text(path, f"{SUITE_FORMAT}\n{head}\n")
