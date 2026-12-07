@@ -223,7 +223,7 @@
     "pdh/github-bot/.github/coding-bot/run-action.sh": {
       "executable": true,
       "kind": "file",
-      "sha256": "3f2f85ed5d3370e124905e2fa2b99df118ea1041c79364b9a6f4b11f9ce0e62c"
+      "sha256": "5ecde462be4616373623e5e0307d89fe9eaa18769ba24f5fdb2044e3a5324ee6"
     },
     "pdh/github-bot/.github/coding-bot/run-in-container.sh": {
       "executable": true,
@@ -338,7 +338,7 @@
     "pdh/github-bot/pdh-hooks.sh": {
       "executable": true,
       "kind": "file",
-      "sha256": "df8bf61b0776a73408a50f6b46289cf6d34f3a7701468ce7b7480ed9d83c3891"
+      "sha256": "295e36d881aada721834c1f0799134ec63a79a0230544f4febac6cad11947138"
     },
     "pdh/install.py": {
       "executable": false,
@@ -533,7 +533,7 @@
     "pdh/tests/scripts/pdh_hooks_gate_test.sh": {
       "executable": false,
       "kind": "file",
-      "sha256": "2518d1091eeba3b8294d035698a8a9cbae4af45a31d42c41eb440facc88582c0"
+      "sha256": "f40b252929f64bbe4e3db4ee299424ebe6b14ca83eb1dbdf2518db503e0f5ce0"
     },
     "pdh/tests/scripts/pdh_hooks_ticket_lookup_test.sh": {
       "executable": false,
@@ -656,7 +656,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "aa84cd129af24145c40a268b6da35e6e4062c40f",
+  "release": "e470786bcfe7753c92090ec74a991db721f4c319",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

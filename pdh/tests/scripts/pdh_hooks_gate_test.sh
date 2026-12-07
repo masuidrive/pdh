@@ -23,6 +23,8 @@ equal() {
 
 T=tickets/260101-000000-issue-1
 D=tickets/done/260101-000000-issue-1
+agreement_prefix="完了条件の合意: ${T##*/} に "'`first-agreement` を記録していますが、'
+undo_hint='`first-agreement` の行を消す'
 repo=""
 new_repo() {  # $1=github_bot.close
   repo="$TMP_DIR/repo-$checks-$RANDOM"
@@ -40,18 +42,24 @@ ticket() {
   put "$1/scope.md" '- 保存した内容が開き直しても残る'
 }
 agree() { put "$1/progress.md" '- first-agreement | 0123456789012345678901234567890123456789'; }
-gate() {  # $1=label  $2=start  $3=phase  $4=期待する exit  $5=期待する違反の先頭の語（無ければ空）
+gate() {  # $1=label  $2=start  $3=phase  $4=期待する exit  $5=期待する違反行の先頭（無ければ空）
   local output rc
-  output=$(cd "$repo" && bash "$HOOKS" gate "$2" HEAD "$3" 1 2>/dev/null); rc=$?
+  output=$(cd "$repo" && bash "$HOOKS" gate "$2" HEAD "$3" 1 2>"$TMP_DIR/gate.stderr"); rc=$?
   equal "$1 exit" "$rc" "$4"
-  equal "$1 violation" "$(printf '%s\n' "$output" | sed -n 's/:.*//p' | paste -sd, -)" "$5"
+  equal "$1 stderr" "$(cat "$TMP_DIR/gate.stderr")" ''
+  if [ -n "$5" ]; then
+    equal "$1 violation count" "$(grep -c . <<< "$output")" 1
+    equal "$1 violation" "${output:0:${#5}}" "$5"
+  else
+    equal "$1 violation" "$output" ''
+  fi
 }
 
 # --- 1. 完了条件の合意 ---
 new_repo merge; start=$(git -C "$repo" rev-parse HEAD)
 ticket "$T"; agree "$T"; commit 'ticket and agreement in one run' >/dev/null
-gate 'チケットを作った run で合意を記録' "$start" push 1 '完了条件の合意'
-gate 'チケットを作った run で合意を記録（final）' "$start" final 1 '完了条件の合意'
+gate 'チケットを作った run で合意を記録' "$start" push 1 "$agreement_prefix"
+gate 'チケットを作った run で合意を記録（final）' "$start" final 1 "$agreement_prefix"
 
 new_repo merge; ticket "$T"; start=$(commit 'propose scope')
 agree "$T"; commit 'agreement after a human turn' >/dev/null
@@ -59,7 +67,7 @@ gate '完了条件を push した次の run で合意を記録' "$start" push 0 
 
 new_repo merge; ticket "$T"; put "$T/scope.md" ''; start=$(commit 'ticket without criteria')
 ticket "$T"; agree "$T"; commit 'criteria and agreement in one run' >/dev/null
-gate '条件が空だったチケットに、条件と合意を同じ run で記録' "$start" push 1 '完了条件の合意'
+gate '条件が空だったチケットに、条件と合意を同じ run で記録' "$start" push 1 "$agreement_prefix"
 
 new_repo merge; start=$(git -C "$repo" rev-parse HEAD)
 ticket tickets/260101-000000-issue-9 agent/issue-9; agree tickets/260101-000000-issue-9; commit 'another issue' >/dev/null
@@ -67,7 +75,7 @@ gate 'ほかの Issue のチケットは数えない' "$start" push 0 ''
 
 new_repo merge; start=$(git -C "$repo" rev-parse HEAD)
 ticket tickets/250101-000000-adopted agent/issue-1; agree tickets/250101-000000-adopted; commit 'adopted ticket' >/dev/null
-gate '名指しで引き継いだチケットも frontmatter で数える' "$start" push 1 '完了条件の合意'
+gate '名指しで引き継いだチケットも frontmatter で数える' "$start" push 1 '完了条件の合意: 250101-000000-adopted に `first-agreement` を記録していますが、'
 
 # --- 2. close ---
 closing_repo() {  # $1=close の設定  $2=start に suite-pass を置くか（yes|no）
@@ -84,12 +92,12 @@ gate '全体試験の記録を push した次の run で close' "$start" push 0 
 closing_repo merge no
 printf 'work\n' > "$repo/product.txt"; made=$(commit 'made in this run')
 put "$T/suite-pass" "$made"; move_done
-gate 'この run で作った版で close' "$start" push 1 'close'
+gate 'この run で作った版で close' "$start" push 1 'close:'
 
 closing_repo merge yes
 printf 'fix\n' > "$repo/product.txt"; fixed=$(commit 'fix after the approval request')
 put "$T/suite-pass" "$fixed"; move_done
-gate '承認を求めた後に直した版で close' "$start" push 1 'close'
+gate '承認を求めた後に直した版で close' "$start" push 1 'close:'
 
 closing_repo pr-merge no; put "$T/suite-pass" "$tested"; move_done
 gate 'pr-merge は done への移動を承認の前に載せる' "$start" push 0 ''
@@ -116,9 +124,15 @@ must chmod +x "$TMP_DIR/bin/gh"
 new_repo merge; start=$(git -C "$repo" rev-parse HEAD)
 ticket "$T"; agree "$T"; commit 'ticket and agreement in one run' >/dev/null
 report=$(cd "$repo" && PATH="$TMP_DIR/bin:$PATH" GITHUB_REPOSITORY=example/project CODING_BOT_START_SHA="$start" \
-  bash "$HOOKS" final 1 agent/issue-1 100 2>/dev/null <<< '完了条件に合意したので実装しました。')
+  bash "$HOOKS" final 1 agent/issue-1 100 2>"$TMP_DIR/final.stderr" <<< '完了条件に合意したので実装しました。')
 equal 'final は違反を最終レポートに足す' "$(grep -c '^### ⚠ 人の確認より先に進んだ記録があります$' <<< "$report")" 1
-equal 'final は違反の中身を書く' "$(grep -c '^- 完了条件の合意: ' <<< "$report")" 1
+equal 'final は警告の節に違反の中身を書く' "$(awk -v prefix="- $agreement_prefix" '
+  /^### ⚠ 人の確認より先に進んだ記録があります$/ { warning=1; next }
+  /^### / { warning=0 }
+  warning && index($0, prefix) == 1 { count++ }
+  END { print count+0 }
+' <<< "$report")" 1
+equal 'final の stderr に command not found が無い' "$(grep -F 'command not found' "$TMP_DIR/final.stderr")" ''
 report=$(cd "$repo" && PATH="$TMP_DIR/bin:$PATH" GITHUB_REPOSITORY=example/project CODING_BOT_START_SHA="$(git -C "$repo" rev-parse HEAD)" \
   bash "$HOOKS" final 1 agent/issue-1 100 2>/dev/null <<< '続きを報告します。')
 equal 'final は違反が無ければ足さない' "$(grep -c '人の確認より先に進んだ' <<< "$report")" 0
@@ -133,12 +147,16 @@ must git -C "$repo" checkout -q -b agent/issue-1
   cd "$repo" || exit 1
   source "$TMP_DIR/install.sh"
   SCRIPT_DIR=$(dirname "$HOOKS") CODING_BOT_START_SHA=$start ISSUE_NUMBER=1 install_pdh_pre_push_hook
-) || { printf 'FAIL: hook を置けない\n' >&2; exit 1; }
+) 2>"$TMP_DIR/install.stderr" || { printf 'FAIL: hook を置けない\n' >&2; cat "$TMP_DIR/install.stderr" >&2; exit 1; }
+equal 'hook を置くときの stderr' "$(cat "$TMP_DIR/install.stderr")" ''
 equal 'hook を置いた' "$(grep -c '^# coding-bot-pdh-pre-push$' "$repo/.git/hooks/pre-push")" 1
+equal '置いた hook に合意の取り消し方が入る' "$(grep -cF "$undo_hint" "$repo/.git/hooks/pre-push")" 1
 ticket "$T"; agree "$T"; commit 'ticket and agreement in one run' >/dev/null
 rc=0; git -C "$repo" push -q origin agent/issue-1 > "$TMP_DIR/push.log" 2>&1 || rc=$?
 equal '合意を先に記録した push を断る' "$rc" 1
-equal '断った理由を出す' "$(grep -c '^完了条件の合意: ' "$TMP_DIR/push.log")" 1
+equal '断った理由を出す' "$(awk -v prefix="$agreement_prefix" 'index($0, prefix) == 1 { count++ } END { print count+0 }' "$TMP_DIR/push.log")" 1
+equal '断った push に合意の取り消し方を出す' "$(grep -cF "$undo_hint" "$TMP_DIR/push.log")" 1
+equal 'push の出力に command not found が無い' "$(grep -F 'command not found' "$TMP_DIR/push.log")" ''
 equal 'origin に届いていない' "$(git -C "$TMP_DIR/origin.git" rev-parse --verify -q refs/heads/agent/issue-1 || echo none)" none
 must git -C "$repo" rm -q "$T/progress.md"; commit 'take the agreement back' >/dev/null
 rc=0; git -C "$repo" push -q origin agent/issue-1 > "$TMP_DIR/push.log" 2>&1 || rc=$?
