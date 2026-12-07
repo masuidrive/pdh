@@ -15,6 +15,14 @@ git -C "$project" status --short
 
 旧テンプレートの由来をGit履歴で照合するため、配布元は履歴を含めて取得する。適用前に表示された対象を読み、適用後の再検査で変更予定が空であることを確かめる。配布元の版と導入差分をプロジェクトのGitに記録する。製品の目的と完了条件は `product-brief.md`、製品の通常試験は `scripts/test-all.sh` に用意する。必要な開発環境やテスト用の接続先は各製品の手順に従う。
 
+全体試験の入口は `scripts/test-all.sh` です。導入・更新はこのファイルが無ければ雛形を置きます。雛形の案内に従って試験を書きます。既存のファイルで結果を使い回すには、shebang の直後に次の1行を加えます。
+
+```bash
+if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec python3 -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); import pdh; sys.exit(pdh.suite_entry(sys.argv[4:], sys.argv[1], sys.argv[2], sys.argv[3]))' "$(dirname "$0")/../pdh/scripts" "${BASH:-}" "$-" "$(if [ -n "${BASH:-}" ]; then set +o; shopt -p; fi)" "$0" "$@"; fi
+```
+
+前の版を試すときは、その版の worktree を作り、そこで `scripts/test-all.sh` を実行します。
+
 ## 導入後の配置
 
 配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh` を除き、残りを同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。

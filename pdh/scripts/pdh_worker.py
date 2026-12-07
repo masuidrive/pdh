@@ -48,8 +48,7 @@ ROLES = {
     "ac-read": {"engine": "pm", "effort": "high"},
     "alternatives": {"engine": "other", "effort": "medium"},
 }
-# The full suite is run once, on the last revision, by `pdh.py test`; a worker that runs it again only waits.
-SUITE = "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、自分では回さず、変更に関わる試験に絞って回します。"
+SUITE = "全体試験は最後の版で `pdh.py next` が回すので、自分では回さず、変更に関わる試験に絞って回します。"
 READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"
           "製品のファイルと利用者の設定（~/.claude・~/.codex）は変えません。" + SUITE)
 INSTRUCTIONS = {
@@ -253,7 +252,7 @@ def places(ticket=None):
     if ticket is None:
         return private / RECORD, private, git_dir
     runs = ROOT / ticket / "tmp" / "workers"
-    # Output that Git would list as untracked stops `pdh.py test` and `ready`.
+    # Output that Git would list as untracked stops readiness validation.
     ignored = git("check-ignore", "-q", "--", str(runs / "probe"), check=False) is not None
     return ROOT / ticket / RECORD, runs if ignored else private, git_dir
 
@@ -454,6 +453,24 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
         write_record(record_path, record)
     started.update(name=name, dir=display(run), record=display(record_path))
     return started
+
+
+def launch_suite(ticket, head, agreed, record_path, record):
+    """Start the command through the same detached supervisor as the CLI workers."""
+    runs = record_path.parent
+    names = {entry.get("name") for entry in record["workers"]}
+    name = next(f"suite-{number}" for number in itertools.count(1)
+                if f"suite-{number}" not in names and not (runs / f"suite-{number}").exists())
+    run = runs / name
+    launched = subprocess.run(["bash", str(SPAWN), str(run), "--", "bash", "scripts/test-all.sh"],
+                              cwd=ROOT, capture_output=True, text=True, check=False)
+    if launched.returncode:
+        raise WorkerError(EX_UNAVAILABLE, f"全体試験を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
+    worker = {"name": name, "role": "suite", "engine": "bash", "ticket": ticket, "commit": head, "agreed": agreed,
+              "started_at": timestamp(), "state": "RUNNING", "dir": display(run)}
+    record["workers"].append(worker)
+    write_record(record_path, record)
+    return worker
 
 
 def start(args):
@@ -674,6 +691,9 @@ def wait(args):
     if resumes:
         details.append(f"resumes={resumes[1]}")
     progress, result = claude_lines(run) if worker["engine"] == "claude" else (text(run / "stderr.txt").splitlines(), None)
+    suite = worker.get("role") == "suite"
+    if suite:
+        progress = text(run / "stdout.txt").splitlines() + progress
     result_file = run / "result.md"
     finished = re.match(r"DONE rc=(-?\d+)", reported)
     if finished:
@@ -688,35 +708,40 @@ def wait(args):
         elif code:
             state = "FAILED"
             details.append(f"stderr={display(run / 'stderr.txt')}")
+        elif suite:
+            state = "DONE"
+            details.append(f"stdout={display(run / 'stdout.txt')}")
         elif answer.strip():
             state = "DONE"
             details.append(f"result={display(result_file)}")
         else:
             state = "EMPTY"
             details.append(f"stderr={display(run / 'stderr.txt')}")
-        shown = answer.splitlines() if state == "DONE" else progress
+        shown = answer.splitlines() if state == "DONE" and not suite else progress
         if state != "DONE" and worker["engine"] == "claude":
             shown = shown + text(run / "stderr.txt").splitlines()
-        ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
-        with Locked(git_dir, record_path):
-            record = read_record(record_path)
-            for entry in record["workers"]:
-                if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
-                    entry.update(exit_code=code, state=state, ended_at=ended)
-                    write_record(record_path, record)
+        if not suite:
+            ended = timestamp((run / ("rc.txt" if (run / "rc.txt").exists() else "rc")).stat().st_mtime)
+            with Locked(git_dir, record_path):
+                record = read_record(record_path)
+                for entry in record["workers"]:
+                    if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
+                        entry.update(exit_code=code, state=state, ended_at=ended)
+                        write_record(record_path, record)
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress
         if "alive=no" in reported and not (run / "rc.txt").exists() and not supervised(run):
             # The supervisor is gone without leaving an exit code: it was killed outright or the machine restarted.
             state = "LOST"
             details.append(f"dir={display(run)}")
-            # Recorded so that `status` stops listing a worker whose loss the PM has been told about.
-            with Locked(git_dir, record_path):
-                record = read_record(record_path)
-                for entry in record["workers"]:
-                    if entry.get("name") == args.name and entry.get("state") != state:
-                        entry.update(state=state)
-                        write_record(record_path, record)
+            if not suite:
+                # Recorded so that `status` stops listing a worker whose loss the PM has been told about.
+                with Locked(git_dir, record_path):
+                    record = read_record(record_path)
+                    for entry in record["workers"]:
+                        if entry.get("name") == args.name and entry.get("state") != state:
+                            entry.update(state=state)
+                            write_record(record_path, record)
         else:
             state = "RESUMING" if (run / "resume.log").exists() else "RUNNING"
             details.append(f"waited={args.seconds}s")
@@ -730,7 +755,12 @@ def wait(args):
         print(f"detail: {cause_of(run)}")
     if state in ("RUNNING", "RESUMING"):
         print(f"まだ終わっていない（終了コード 75 は失敗ではない）。同じコマンドをそのまま呼び直す: {again}")
-        print("終わると、この出力の1行目が DONE／FAILED などになり、結果の場所（result=）が出る。出力を捨てず、自分で待つ仕組みを作らない")
+        if suite:
+            print("終わったら pdh.py next で全体試験の結果を受け取る。")
+        else:
+            print("終わると、この出力の1行目が DONE／FAILED などになり、結果の場所（result=）が出る。出力を捨てず、自分で待つ仕組みを作らない")
+    elif suite:
+        print("全体試験の結果は pdh.py next で受け取る。")
     elif state == "DONE":
         print("DONE が示すのは、CLI が 0 で終わり結果が空でないことだけ。依頼どおりかは結果を読んで確かめる。")
         if worker.get("role") == "implement" and worker.get("ticket"):

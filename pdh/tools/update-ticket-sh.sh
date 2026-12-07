@@ -2,7 +2,7 @@
 # Replace the ticket.sh that PDH ships with ticket.sh of an upstream commit, and record that commit.
 # Usage: bash tools/update-ticket-sh.sh [commit]  (a commit, tag, or branch of masuidrive/ticket.sh; default main)
 # It only rewrites integration/ticket.sh and integration/ticket.sh.upstream and commits nothing:
-# run bash tools/test-all.sh, then commit both files.
+# run bash scripts/test-all.sh, then commit both files.
 set -euo pipefail
 repository=masuidrive/ticket.sh
 if (($# > 1)); then
@@ -28,7 +28,7 @@ chmod 755 "$work/ticket.sh"
 sha256=$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/ticket.sh")
 cat > "$work/ticket.sh.upstream" <<EOF
 # integration/ticket.sh is ticket.sh of this upstream commit, unchanged.
-# tools/update-ticket-sh.sh rewrites both files; run tools/test-all.sh before committing them.
+# tools/update-ticket-sh.sh rewrites both files; run scripts/test-all.sh before committing them.
 repository: $repository
 commit: $commit
 sha256: $sha256
@@ -36,4 +36,4 @@ EOF
 mv "$work/ticket.sh" "$integration/ticket.sh"
 mv "$work/ticket.sh.upstream" "$integration/ticket.sh.upstream"
 echo "integration/ticket.sh: $repository@$commit"
-echo 'Run bash tools/test-all.sh, then commit integration/ticket.sh and integration/ticket.sh.upstream.'
+echo 'Run bash scripts/test-all.sh, then commit integration/ticket.sh and integration/ticket.sh.upstream.'

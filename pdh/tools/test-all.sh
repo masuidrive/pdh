@@ -2,6 +2,7 @@
 # Run the release's shared workflow, installer, and installed GitHub bot contracts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 -B -c 'from pathlib import Path; from install import check_suite_commands; check_suite_commands(Path("."))'
 # Every test runs the ticket.sh that PDH ships (integration/ticket.sh), the one the installer puts in products,
 # unless PDH_TICKET_SH already names another file.
 PDH_TICKET_SH=$(bash tools/ticket-sh.sh)

@@ -20,6 +20,7 @@ ENTRY_RELEASE = "3554f6a33b818ae41510bdbc9f772f2400936ab9"
 STATUS_AFTER_START = 'post_start_command: "python3 pdh/scripts/pdh.py status || true"'
 NOTE_AFTER_START = ("note\t.ticket-config.yaml keeps the project's post_start_command; to show the PDH step "
                     "after ./ticket.sh start, append: ; python3 pdh/scripts/pdh.py status || true\n")
+SUITE_HEADER = (ROOT / "scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
 CONFIG = """default_branch: "trunk"
 branch_prefix: "features/"
 repository: "product-remote"
@@ -109,10 +110,68 @@ class InstallerTest(unittest.TestCase):
         self.init_repo(self.project)
         self.write(self.project / "product-brief.md", "# My product\n")
         self.write(self.project / "tickets/README.md", "Product-specific ticket notes.\n")
-        self.write(self.project / "scripts/test-all.sh", "#!/bin/sh\nexit 0\n", 0o755)
+        self.write(self.project / "scripts/test-all.sh", "#!/usr/bin/env bash\n" + SUITE_HEADER + "\nexit 0\n", 0o755)
         self.write(self.project / "scripts/checks/product.sh", "local check\n", 0o755)
         self.write(self.project / ".gitignore", "local-generated.txt\n")
         self.commit(self.project, "product settings")
+
+    def test_rejects_other_suite_commands_without_writing_anything(self):
+        for name, command in (("AGENTS.md", "tools/test-all.sh"), ("CLAUDE.md", "pdh/tools/test-all.sh"),
+                              ("README.md", "tools/test-all.sh"), ("README.md", "tools/test-all.sh."),
+                              (".github/workflows/ci.yml", "tools/test-all.sh"),
+                              (".github/workflows/ci.yaml", "pdh/tools/test-all.sh")):
+            with self.subTest(path=name, command=command):
+                path = self.project / name
+                self.write(path, f"# Project steps\nrun: bash {command}\n")
+                self.commit(self.project, "Name a different suite command")
+                for options in (("--check",), ()):
+                    result = self.install(*options, expect=1)
+                    self.assertIn(f"{name}:2:", result.stderr)
+                    self.assertEqual(self.run_git(self.project, "status", "--porcelain"), "")
+                    self.assertFalse((self.project / "pdh").exists())
+                    self.assertFalse((self.project / ".pdh-install.lock").exists())
+                self.write(path, "# scripts/test-all.sh ./scripts/test-all.sh myscripts/test-all.sh e2e-test-all.sh\n"
+                                 "# The backup is tools/test-all.sh.bak.\n")
+                self.commit(self.project, "Use the product suite command")
+        self.install("--check")
+        self.install()
+
+    def test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check(self):
+        self.project = self.work / "unborn"
+        self.init_repo(self.project)
+        script = self.project / "scripts/test-all.sh"
+        self.install()
+        self.assertEqual(script.read_text().splitlines()[1], SUITE_HEADER)
+        self.assertIn(SUITE_HEADER, (ROOT / "INSTALL.md").read_text().splitlines())
+        self.assertTrue(os.access(script, os.X_OK))
+        for committed in (False, True):
+            with self.subTest(committed=committed):
+                if committed:
+                    self.commit(self.project, "Install the suite template")
+                result = subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.project, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stderr.splitlines(), ["このファイルに製品の全体試験を書いてください。"])
+                self.assertFalse(list((self.project / ".git/pdh-suite").glob("*.txt")))
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update(self):
+        script = self.project / "scripts/test-all.sh"
+        self.write(script, "#!/bin/bash\nexit 0\n", 0o755)
+        original = script.read_bytes()
+        self.commit(self.project, "Use a suite without the helper")
+        for message in ("Install PDH", "Update PDH"):
+            self.write(self.release / "README.md", message + "\n")
+            self.commit(self.release, message)
+            for options in (("--check",), ()):
+                result = self.install(*options)
+                notes = [line for line in result.stdout.splitlines() if line.startswith("note\tscripts/test-all.sh:")]
+                self.assertEqual(len(notes), 1, result.stdout)
+                self.assertTrue(notes[0].endswith(SUITE_HEADER), notes)
+                self.assertEqual(script.read_bytes(), original)
+            self.commit(self.project, message)
+        self.write(script, "#!/bin/bash\n" + SUITE_HEADER + "\nexit 0\n", 0o755)
+        self.commit(self.project, "Add the suite helper")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
     def init_repo(self, path):
         path.mkdir(exist_ok=True)

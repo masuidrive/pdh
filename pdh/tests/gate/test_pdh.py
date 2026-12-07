@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,10 @@ CRITERION = "利用者が結果を確認できる"
 COMPARISON = ("上流は位置の代わりに範囲を返す", "元の意味を保つが位置を返せない", "範囲を返せるが値の意味が変わる")
 COUNTEREXAMPLE = "- ok | {revision} | 一覧を再読込した | 結果が残った | 継続\n"
 REVIEW = "\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n"
+
+
+SUITE_HEADER = (ROOT / "pdh/scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
+COUNT_SUITE = 'printf "run\\n" >> "$(git rev-parse --git-path suite-runs)"\n'
 
 
 ANSWER = "Q1=1 この完了条件で進める"
@@ -75,19 +80,34 @@ class GateTest(unittest.TestCase):
         return self.git("rev-parse", "HEAD")
 
     def gate(self, command, *, success=True):
-        result = subprocess.run(
-            [sys.executable, "pdh/scripts/pdh.py", command, self.ticket, self.agreed],
-            cwd=self.repo,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        if command == "test":
+            # Exercise the test-phase checks directly for preconditions shared with ready.
+            entry = ["-B", "-c", """
+import sys
+sys.path.insert(0, "pdh/scripts")
+import pdh
+try:
+    with pdh.ticket_validation("test", *sys.argv[1:]):
+        pass
+except (pdh.GateError, OSError) as error:
+    hint = pdh.relabel_hint(sys.argv[1])
+    if hint:
+        print(f"pdh: {hint}", file=sys.stderr)
+    print(f"pdh: {error}", file=sys.stderr)
+    sys.exit(1)
+"""]
+        else:
+            entry = ["pdh/scripts/pdh.py", command]
+        result = subprocess.run([sys.executable, *entry, self.ticket, self.agreed],
+                                cwd=self.repo, capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
         return result.stderr
 
     def run_suite(self):
         self.gate("test")
-        return (self.repo / self.ticket / "suite-pass").read_text(encoding="utf-8").strip()
+        head = self.git("rev-parse", "HEAD")
+        self.write(f"{self.ticket}/suite-pass", head + "\n")
+        return head
 
     def record_evidence(self, revision, counterexample="", review=None):
         section = f"\n## counterexample\n{counterexample}" if counterexample else ""
@@ -198,141 +218,238 @@ class GateTest(unittest.TestCase):
         self.assertIn("web/tests/app.test.ts", self.gate("ready", success=False))
         self.assertEqual((self.repo / self.ticket / "suite-pass").read_text().strip(), suite_revision)
 
-    def test_worker_is_refused_the_full_suite_which_runs_once_at_the_end(self):
-        self.move_ticket()
-        self.write("scripts/test-all.sh", "#!/usr/bin/env bash\ntouch .git/suite-ran\n")
-        self.commit("Mark the suite runs")
-        result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "test", self.ticket, self.agreed],
-                                cwd=self.repo, capture_output=True, text=True, check=False,
-                                env={**os.environ, "PDH_WORKER": "implement-1"})
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("全体試験は最後の版で PDH が `pdh.py test` で1回回す", result.stderr)
-        self.assertFalse((self.repo / ".git/suite-ran").exists())
-        self.assertFalse((self.repo / self.ticket / "suite-pass").exists())
-        self.run_suite()
-        self.assertTrue((self.repo / ".git/suite-ran").exists())
+    def test_constraint_the_previous_suite_command_is_a_usage_error(self):
+        """制約: 旧コマンドを呼ぶと使い方の誤りで終わる。"""
+        for args in ([self.ticket, self.agreed], ["--at", "HEAD", self.ticket]):
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", "test", *args],
+                                        cwd=self.repo, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("usage:", result.stderr)
+                self.assertFalse((self.repo / self.ticket / "suite-pass").exists())
 
-    # A suite that counts its runs (also from a temporary checkout, where .git is a file) and prints what it read.
-    COUNTING_SUITE = ("#!/usr/bin/env bash\necho run >> \"$(git rev-parse --git-common-dir)/suite-runs\"\n"
-                      "echo \"app: $(cat src/app.txt 2>/dev/null)\"\necho \"pin: ${PIN:+$(cat \"$PIN\")}\"\n"
-                      "echo 'Ran 3 tests in 0.1s'\necho 'SUMMARY: app: 3 checks, 0 failures'\n")
+    def configure_suite(self, body='echo "suite ran"\n'):
+        self.write("scripts/test-all.sh", "#!/usr/bin/env bash\n" + SUITE_HEADER + "\n" + COUNT_SUITE + body)
+        return self.commit("Configure the suite")
 
-    def suite(self, *flags, agreed=True, env=None, success=True):
-        command = [sys.executable, "pdh/scripts/pdh.py", "test", *flags, self.ticket] + ([self.agreed] if agreed else [])
-        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, check=False,
-                                env={**os.environ, **(env or {})})
-        self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
-        return result.stdout
+    def suite(self, *, cwd=None, status=0, **env):
+        result = subprocess.run(["bash", "scripts/test-all.sh"], cwd=cwd or self.repo,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                env={**os.environ, **env}, timeout=10)
+        self.assertEqual(result.returncode, status, result.stdout)
+        return result.stdout.splitlines()
 
-    def suite_runs(self):
-        runs = self.repo / ".git/suite-runs"
-        return len(runs.read_text().splitlines()) if runs.exists() else 0
+    def suite_runs(self, cwd=None):
+        path = subprocess.check_output(["git", "rev-parse", "--git-path", "suite-runs"],
+                                       cwd=cwd or self.repo, text=True).strip()
+        runs = (cwd or self.repo) / path
+        return len(runs.read_text().splitlines()) if runs.is_file() else 0
 
-    def stored_results(self):
-        found = list((self.repo / ".git/pdh-suite").glob("*/*.txt")) + list((self.repo / self.ticket).glob("tmp/suite/*.txt"))
-        return {path.read_text().split("\ncommit: ", 1)[1].split("\n", 1)[0]: path.read_text() for path in found}
+    def assert_reused(self, output, commit):
+        self.assertEqual(len(output), 1, output)
+        self.assertIn(commit, output[0])
+        self.assertIn("pdh-suite/", output[0])
 
     def test_suite_is_not_run_again_for_the_same_tree_and_environment(self):
-        self.move_ticket()
-        self.write("src/app.txt", "first\n")
-        self.write("scripts/test-all.sh", self.COUNTING_SUITE)
-        self.commit("Count the suite runs")
-        output = self.suite()
+        head = self.configure_suite()
+        self.assertEqual(self.suite(), ["suite ran"])
+        self.assert_reused(self.suite(), head)
         self.assertEqual(self.suite_runs(), 1)
-        self.assertIn("Ran 3 tests", output)
-        passed = (self.repo / self.ticket / "suite-pass").read_text().strip()
-        self.commit("Record suite-pass")
-        self.write(f"{self.ticket}/progress.md", "- note | 記録だけを足した\n")
-        self.commit("Record a note")
+        self.assertEqual(self.suite(PDH_SUITE_RERUN="1"), ["suite ran"])
 
-        # The records changed, the product did not: the stored output comes back and the suite does not run.
-        output = self.suite()
-        self.assertEqual(self.suite_runs(), 1)
-        self.assertIn("Ran 3 tests in 0.1s", output)
-        self.assertIn("SUMMARY: app: 3 checks, 0 failures", output)
-        self.assertIn("Suite not run again", output)
-        self.assertEqual((self.repo / self.ticket / "suite-pass").read_text().strip(), passed)
-        self.assertEqual(self.git("status", "--porcelain"), "")
-        self.assertEqual(list(self.stored_results()), [passed])
-
-    def test_suite_runs_again_when_the_tree_or_the_environment_differs(self):
-        self.move_ticket()
-        self.write("src/app.txt", "first\n")
-        self.write("scripts/test-all.sh", self.COUNTING_SUITE)
-        self.commit("Count the suite runs")
-        self.suite()
-        self.write("src/app.txt", "second\n")
-        self.commit("Change the product")
-        self.assertIn("app: second", self.suite())
+        self.write(f"{TICKET}/tests/probe.sh", "# ticket test\n")
+        self.commit("Add a ticket test")
+        self.assert_reused(self.suite(), head)
         self.assertEqual(self.suite_runs(), 2)
 
-        self.write(f"{self.ticket}/tests/probe.sh", "# ticket test\n")
-        self.commit("Add a ticket test")
-        self.suite()
+        self.write("app.txt", "product change\n")
+        self.commit("Change the product")
+        self.assertEqual(self.suite(), ["suite ran"])
         self.assertEqual(self.suite_runs(), 3)
 
-        pin = self.repo / ".git/pinned-tool"
-        pin.write_text("tool 1\n")
-        self.write("scripts/test-env.sh", f"#!/usr/bin/env bash\necho PIN={pin}\n")
-        self.commit("Pin the tool the suite uses")
-        self.assertIn("pin: tool 1", self.suite())
-        self.assertEqual(self.suite_runs(), 4)
-        self.suite()
-        self.assertEqual(self.suite_runs(), 4)
-        pin.write_text("tool 2\n")  # same variable, another file content: another environment
-        self.assertIn("pin: tool 2", self.suite())
-        self.assertEqual(self.suite_runs(), 5)
+        pin = self.repo / ".git/tool"
+        pin.write_text("one")
+        self.write("scripts/test-env.sh", f'printf "PIN=%s\\nMODE=%s\\n" "{pin}" "$MODE"\n')
+        self.configure_suite('printf "%s: " "$MODE"; cat "$PIN"; echo\n')
+        self.assertEqual(self.suite(MODE="a"), ["a: one"])
+        self.assertEqual(self.suite(MODE="b"), ["b: one"])
+        pin.write_text("two")
+        self.assertEqual(self.suite(MODE="b"), ["b: two"])
+        self.assertEqual(self.suite_runs(), 6)
 
-        # A failed run is kept for reading, and run again.
-        self.write("scripts/test-all.sh", self.COUNTING_SUITE + "exit 3\n")
-        self.commit("Break the suite")
-        self.suite(success=False)
-        self.suite(success=False)
-        self.assertEqual(self.suite_runs(), 7)
-        self.assertFalse((self.repo / self.ticket / "suite-pass").exists())
-
-    def test_suite_at_an_earlier_revision_runs_as_the_last_and_is_kept_the_same_way(self):
-        self.move_ticket()
-        self.write("src/app.txt", "before\n")
-        self.write("scripts/test-all.sh", self.COUNTING_SUITE)
-        before = self.commit("The revision to compare with")
-        pin = self.repo / ".git/pinned-tool"
-        pin.write_text("tool 1\n")
-        self.write("src/app.txt", "after\n")
-        self.write("scripts/test-env.sh", f"#!/usr/bin/env bash\necho PIN={pin}\n")
-        after = self.commit("Change the product and pin the tool")
-
-        self.assertIn("全体試験は最後の版で", subprocess.run(
-            [sys.executable, "pdh/scripts/pdh.py", "test", "--at", before, self.ticket], cwd=self.repo,
-            capture_output=True, text=True, env={**os.environ, "PDH_WORKER": "implement-1"}).stderr)
-        self.assertEqual(self.suite_runs(), 0)
-
-        # The earlier tree, with the environment of the current checkout (that revision has no test-env.sh).
-        output = self.suite("--at", before, agreed=False)
-        self.assertIn("app: before", output)
-        self.assertIn("pin: tool 1", output)
-        self.assertIn("Ran 3 tests", output)
-        self.assertEqual(self.suite_runs(), 1)
-        self.assertFalse((self.repo / self.ticket / "suite-pass").exists())
-        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
-        self.assertIn("app: after", self.suite())
+    def test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run(self):
+        self.configure_suite(
+            'touch .git/suite-started\n'
+            'while [ ! -f .git/suite-release ]; do sleep 0.05; done\n'
+            'echo "suite ran"\n'
+        )
+        started = self.repo / ".git/suite-started"
+        release = self.repo / ".git/suite-release"
+        records = self.repo / ".git/pdh-suite"
+        for path in ("app.txt", "tickets/t1/progress.md"):
+            with self.subTest(path=path):
+                head = self.git("rev-parse", "HEAD")
+                started.unlink(missing_ok=True)
+                release.unlink(missing_ok=True)
+                with subprocess.Popen(["bash", "scripts/test-all.sh"], cwd=self.repo,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+                    try:
+                        deadline = time.monotonic() + 10
+                        while not started.exists() and process.poll() is None and time.monotonic() < deadline:
+                            time.sleep(0.05)
+                        self.assertTrue(started.exists(), "The suite body did not start")
+                        self.write(path, "changed during the suite\n")
+                        self.commit(f"Change {path} during the suite")
+                    finally:
+                        release.touch()
+                        output, _ = process.communicate(timeout=10)
+                self.assertEqual(process.returncode, 0, output)
+                self.assertEqual(output.splitlines(), ["suite ran"])
+                if path.startswith("tickets/"):
+                    self.assert_reused(self.suite(), head)
+                else:
+                    self.assertEqual(list(records.glob("*.txt")), [])
         self.assertEqual(self.suite_runs(), 2)
 
-        stored = self.stored_results()
-        self.assertEqual(set(stored), {before, after})
-        shape = {}
-        for commit, text in stored.items():
-            header, output = text.split("\noutput:\n", 1)
-            self.assertIn("SUMMARY: app: 3 checks, 0 failures", output)
-            fields = header.splitlines()
-            shape[commit] = ([line.split(":", 1)[0] for line in fields],
-                             [line for line in fields if line.startswith(("environment:", "env:", "platform:", "exit:"))])
-        self.assertEqual(shape[before], shape[after])
-        self.assertIn(f"env: PIN={pin} (sha256 ", stored[before])
+    def test_suite_preserves_shebang_options_only_when_the_shebang_is_used(self):
+        script = self.repo / "scripts/test-all.sh"
+        shebang = "#!/bin/bash -e\n"
+        body = COUNT_SUITE + 'echo "test A: fail"; false\necho "test B: ok"\n'
+        script.write_text(shebang + body)
+        script.chmod(0o755)
+        self.commit("Set errexit through the shebang")
+        direct = ["./scripts/test-all.sh"]
 
-        output = self.suite("--at", before, agreed=False)
-        self.assertIn("Suite not run again", output)
-        self.assertIn("app: before", output)
+        def run_direct():
+            result = subprocess.run(direct, cwd=self.repo, capture_output=True, text=True, timeout=10)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (1, "test A: fail\n", ""))
+
+        run_direct()
+        self.assertEqual(self.suite(), ["test A: fail", "test B: ok"])
+        script.write_text(shebang + SUITE_HEADER + "\n" + body)
+        self.commit("Add the suite helper")
+        for _ in range(2):
+            run_direct()
+            self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+        self.assertEqual(self.suite_runs(), 4)
+        self.assertEqual(self.suite(), ["test A: fail", "test B: ok"])
+
+    def test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash(self):
+        script = self.repo / "scripts/test-all.sh"
+        script.write_text("#!/bin/sh\n" + SUITE_HEADER + "\n" + COUNT_SUITE + 'echo "suite ran"\nexit 0\n')
+        script.chmod(0o644)
+        head = self.commit("Use dash to run the suite without execute permission")
+        command = ["dash", "scripts/test-all.sh"]
+        first = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertEqual((first.returncode, first.stdout, first.stderr), (0, "suite ran\n", ""))
+        second = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertEqual((second.returncode, second.stderr), (0, ""))
+        self.assert_reused(second.stdout.splitlines(), head)
+        self.assertEqual(self.suite_runs(), 1)
+
+    def test_suite_preserves_dash_errexit_and_leaves_no_record(self):
+        script = self.repo / "scripts/test-all.sh"
+        body = COUNT_SUITE + 'echo "test A: fail"; false\necho "test B: ok"\n'
+        script.write_text("#!/bin/sh\n" + SUITE_HEADER + "\n" + body)
+        script.chmod(0o755)
+        self.commit("Run the suite with dash errexit")
+        for _ in range(2):
+            result = subprocess.run(["dash", "-e", "scripts/test-all.sh"], cwd=self.repo,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (1, "test A: fail\n", ""))
+            self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+        self.assertEqual(self.suite_runs(), 2)
+
+    @unittest.skipUnless(shutil.which("zsh"), "requires zsh")
+    def test_constraint_a_zsh_only_suite_body_fails_under_sh(self):
+        """制約: Bash 以外で起動した全体試験の本体は sh で動く。"""
+        script = self.repo / "scripts/test-all.sh"
+        body = 'value=pass\nprintf "%s\\n" "${(U)value}"\n'
+        script.write_text("#!/bin/zsh\n" + body)
+        script.chmod(0o755)
+        self.commit("Write a suite using zsh parameter expansion")
+        command = ["zsh", "-eh", "scripts/test-all.sh"]
+        original = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertEqual((original.returncode, original.stdout), (0, "PASS\n"))
+
+        script.write_text("#!/bin/zsh\n" + SUITE_HEADER + "\n" + body)
+        self.commit("Add the suite helper to the zsh script")
+        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("bad substitution", result.stderr.lower())
+        self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+
+    def test_failed_suite_keeps_its_status_and_leaves_no_record(self):
+        for body, rc in (("set -e\nfalse\necho unreachable\n", 1), ("false\necho reached\nexit 3\n", 3)):
+            with self.subTest(rc=rc):
+                self.configure_suite(body)
+                runs = self.suite_runs()
+                for _ in range(2):
+                    self.assertEqual(self.suite(status=rc), ["reached"] if rc == 3 else [])
+                self.assertEqual(self.suite_runs(), runs + 2)
+                self.assertFalse(list((self.repo / ".git/pdh-suite").glob("*.txt")))
+
+    def test_dirty_product_neither_uses_nor_writes_a_record(self):
+        head = self.configure_suite()
+        for path in ("product-brief.md", "untracked.txt"):
+            with self.subTest(path=path):
+                tracked = (self.repo / path).exists()
+                previous = (self.repo / path).read_text() if tracked else None
+                self.write(path, "dirty\n")
+                self.assertEqual(self.suite(), ["suite ran"])
+                self.assertFalse(list((self.repo / ".git/pdh-suite").glob("*.txt")))
+                self.write(path, previous) if tracked else (self.repo / path).unlink()
+        self.assertEqual(self.suite(), ["suite ran"])
+        for path in ("product-brief.md", "untracked.txt"):
+            with self.subTest(cached=path):
+                self.write(path, "dirty again\n")
+                self.assertEqual(self.suite(), ["suite ran"])
+                self.git("restore", path) if path == "product-brief.md" else (self.repo / path).unlink()
+        self.write(f"{TICKET}/untracked.txt", "ticket only\n")
+        self.assert_reused(self.suite(), head)
+        self.assertEqual(self.suite_runs(), 5)
+
+    def test_worktrees_share_passes_unless_their_environment_differs(self):
+        head = self.configure_suite()
+        other = self.repo / ".git/checkout"
+        self.git("worktree", "add", "--detach", str(other), head)
+        self.assertEqual(self.suite(cwd=other), ["suite ran"])
+        self.assert_reused(self.suite(), head)
+        self.assertEqual(self.suite_runs(), 0)
+        self.assertEqual(self.suite_runs(other), 1)
+        record = next((self.repo / ".git/pdh-suite").glob("*.txt"))
+        self.assert_reused(self.suite(cwd=other), head)
+        self.assertIn(str(record), self.suite(cwd=other)[0])
+
+        head = self.configure_suite('echo "reverse"\n')
+        self.git("-C", str(other), "checkout", "--detach", head)
+        self.assertEqual(self.suite(), ["reverse"])
+        self.assert_reused(self.suite(cwd=other), head)
+        self.assertEqual(self.suite_runs(other), 1)
+
+        self.write("scripts/test-env.sh", 'printf "CHECKOUT=%s\\n" "$PWD"\n')
+        head = self.commit("Key each checkout by its path")
+        self.git("-C", str(other), "checkout", "--detach", head)
+        self.assertEqual(self.suite(), ["reverse"])
+        self.assertEqual(self.suite(cwd=other), ["reverse"])
+        self.assertEqual(self.suite_runs(other), 2)
+
+    def test_release_suite_entry_records_the_result_of_the_body(self):
+        shutil.copyfile(ROOT / "pdh/scripts/test-all.sh", self.repo / "scripts/test-all.sh")
+        shutil.copyfile(ROOT / "pdh/scripts/pdh.py", self.repo / "scripts/pdh.py")
+        self.write("tools/test-all.sh", COUNT_SUITE)
+        head = self.commit("Use the release's suite entry")
+        self.assertEqual(self.suite(), [])
+        self.assert_reused(self.suite(), head)
+        self.assertEqual(self.suite_runs(), 1)
+
+    def test_constraint_a_direct_test_runner_does_not_supply_a_suite_record(self):
+        """制約: 別の入口での成功は全体試験の記録にならない。"""
+        self.configure_suite()
+        self.write("scripts/check.sh", COUNT_SUITE)
+        self.commit("Provide the direct test runner")
+        subprocess.run(["bash", "scripts/check.sh"], cwd=self.repo, check=True)
+        self.assertEqual(self.suite(), ["suite ran"])
         self.assertEqual(self.suite_runs(), 2)
 
     def test_name_checker_checks_calendar_and_matches_exception_names_literally(self):

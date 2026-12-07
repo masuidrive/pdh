@@ -34,6 +34,8 @@ TICKET_SH = "integration/ticket.sh"
 # The upstream repository also uses PDH as a product. Ship only its distribution.
 PRODUCT_ONLY_DIRS = ("pdh/", "tickets/", ".claude/", ".agents/", ".codex/")
 PRODUCT_ONLY_FILES = {INSTALL_LOCK, ".ticket-config.yaml", "ticket.sh", "current_ticket", "scripts/test-all.sh"}
+SUITE = "scripts/test-all.sh"
+SUITE_HEADER = 'if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec python3 -B -c \'import sys; sys.path.insert(0, sys.argv.pop(1)); import pdh; sys.exit(pdh.suite_entry(sys.argv[4:], sys.argv[1], sys.argv[2], sys.argv[3]))\' "$(dirname "$0")/../pdh/scripts" "${BASH:-}" "$-" "$(if [ -n "${BASH:-}" ]; then set +o; shopt -p; fi)" "$0" "$@"; fi'
 KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]|$)")
 CONFIG_KEYS = (
     "default_content", "note_content", "ticket_files", "require_checklist_groups",
@@ -574,9 +576,35 @@ def check_vendor_directory(target):
         raise ValueError("pdh/ contains a Git submodule; reconcile it before installing")
 
 
+def check_suite_commands(target):
+    names = [target / name for name in ("AGENTS.md", "CLAUDE.md", "README.md")]
+    workflows = target / ".github" / "workflows"
+    names.extend(sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")]))
+    problems = []
+    for path in names:
+        if not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in re.finditer(r"(?<![A-Za-z0-9_.-])test-all\.sh(?![A-Za-z0-9_/-]|\.[A-Za-z0-9_./-])", line):
+                if not line[:match.start()].endswith("scripts/"):
+                    problems.append(f"{path.relative_to(target)}:{number}: 全体試験には {SUITE} を使う")
+                    break
+    if problems:
+        raise ValueError("\n".join(problems))
+
+
 def build_plan(release, target):
+    check_suite_commands(target)
     check_vendor_directory(target)
     plan = Plan(target)
+    suite = target / SUITE
+    if not os.path.lexists(suite):
+        stub = ("#!/usr/bin/env bash\n" + SUITE_HEADER
+                + '\nprintf "%s\\n" "このファイルに製品の全体試験を書いてください。" >&2\nexit 1\n')
+        plan.add(SUITE, File(stub.encode(), 0o755), None)
+    elif suite.is_file() and not any("pdh.suite_entry(" in line and not line.lstrip().startswith("#")
+                                     for line in suite.read_text(encoding="utf-8").splitlines()):
+        plan.notes.append(f"{SUITE}: 結果を使い回すには shebang の次にこの1行を足す: {SUITE_HEADER}")
     revision, source = release_files(release)
     assets = {f"pdh/{name}": file for name, file in source.items()}
     install_file = read_file(target, INSTALL_LOCK)

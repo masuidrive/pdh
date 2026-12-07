@@ -380,7 +380,7 @@ def forms(key, work, agreed=None):
                 "その仮定に頼るコードを書く前に測る。AC が外部 API を通るなら、実際の接続で1経路を確かめる行を置く"]
     if key == "product":
         return ["依頼ファイルに書くもの: 利用者が得る結果、担当範囲。"
-                "全体試験は最後の版で PDH が `pdh.py test` で1回回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く",
+                "全体試験は最後の版で `pdh.py next` が回すので、依頼では求めず、変更に関わる試験に絞って回すよう書く",
                 f"依頼ファイルは `{work}/tmp/` の下に置く（Git の無視対象で、worker も読める。記録にはリポジトリからの相対パスが入る）",
                 SAME_ENGINE]
     if key in ("diff-review", "counterexample"):
@@ -1142,6 +1142,8 @@ def recorded_workers(located, notes):
         for worker in entries:
             state = pdh_worker.observed(worker) if isinstance(worker, dict) else "UNKNOWN"
             name = worker.get("name") if isinstance(worker, dict) else None
+            if name and worker.get("role") == "suite" and (worker.get("ticket") != located.work or state != "RUNNING"):
+                continue  # next receives the exit code and decides whether this HEAD can use it.
             if state in found and isinstance(name, str):
                 found[state].append(name)
             elif state == "UNKNOWN":

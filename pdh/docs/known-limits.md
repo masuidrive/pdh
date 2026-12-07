@@ -36,10 +36,14 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - 前の worker の出力のディレクトリ（チケットの `tmp/workers/<名前>/`）が無いと、修正の差分の読み手（`diff-fix`）と2回目からの実装の worker は、前の会話を続けずに新しい会話で始める。会話の id を `workers.json` に書かず、出力のディレクトリから読むため。12/06 に依頼者が受け入れた（GitHub #128） / チケットの `tmp/` を消したあと、worktree を作り直したあと、別の clone で続けたときに起きる。読み手は Brief と AC から読み直す分だけ時間がかかる。消えた出力にあった指摘は新しい `diff-fix` の読み手に届かない。`next` は、どの読み手の指摘を渡していないかを資料と `note:` に出す / チケットの途中で `tmp/workers/` を消さない。消えたときは、PM が前の指摘（`evidence.md` の `## diff-review` の行と `progress.md`）を修正の差分と照らす / 出力のディレクトリが消えて前の指摘を確かめなかった例が報告されたら、出力が消えても前の指摘を参照できる方法を検討する / `scripts/pdh_worker.py` の `continuing` と `session_of`、`scripts/pdh_next.py` の `diff-fix` / 見張り: `tests/gate/test_pdh_status.py` の `test_missing_worker_output_starts_new_conversations`
 - 修正の差分を2回読ませたあとに製品を直すと、人に聞く番（`reread-limit`）は、AC ごとの証拠と `counterexample` の行を今の版で取り直したあとに来る。`status` と `next` が証拠、反例、差分レビューの順に記録を調べ、上限は差分レビューの番で数えるため（GitHub #120） / 人が「最後に読ませた版に戻す」を選ぶと、取り直した証拠と反例の行は使われない / 修正の差分をもう2回読ませていれば、直す前に人に聞く / 取り直しが重いという報告が出たら、上限に達したことを証拠の番でも知らせる形を検討する / `scripts/pdh_status.py` の `inspect` と `reread` / 見張り: `tests/gate/test_pdh_status.py` の `test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide`
 - `ac-read` の読み手が挙げた、Brief にあって AC が扱っていない場面を、AC に入れるか known-limits に書くかを依頼者に選んでもらうよう `needs:` が書くのは、`ac-read` の行を書く番だけ。合意を聞く番の `status` と `next` は、誰が何をできるようになるか・AC の全文・今回やらないこと・確かめられなかった前提を見せるよう書き、挙がった場面と選択は出さない。合意の回答の欄も選択を調べない（GitHub #120） / `ac-read` の行を書いたあとに会話が切れると、PM が依頼者に選ばせないまま合意を聞くことがある / 合意を聞く前に `progress.md` の `ac-read` の行の指摘を読み、挙がった場面ごとの選択を合意の問いに入れる / 選ばせずに合意した例が報告されたら、合意を聞く番の `needs:` に `ac-read` の指摘を出す / `scripts/pdh_status.py` の `forms` と合意の人の番 / 見張り: 試験なし
+- 試験の実行器や別のコマンドで回した全体試験は記録されない / 同じ版でも結果は使い回されない / `scripts/test-all.sh` から回す / 別の入口の結果を取り込む必要が出たら見直す / `scripts/test-all.sh` / 見張り: `tests/gate/test_pdh.py` の `test_constraint_a_direct_test_runner_does_not_supply_a_suite_record`
+- Bash 以外で起動した全体試験は、ヘルパーを付けると本体が `sh` で動く / zsh 固有の構文など、`sh` で扱えない構文があると試験が止まる / 本体を `sh` で動くように書き、固有の構文が要る試験は該当のシェルを本体から呼ぶ / `sh` で扱えない構文のためにヘルパーを使えない製品が報告されたら見直す / `scripts/pdh.py` の `suite_entry` / 見張り: `tests/gate/test_pdh.py` の `test_constraint_a_zsh_only_suite_body_fails_under_sh`（zsh がある環境で実行）
+- GitHub の bot の全体試験の記録はその run の runner に残る / run をまたいで使い回されない / 無し / run をまたぐ待ち時間が問題になったら見直す / GitHub coding-bot / 見張り: 試験なし
+- 製品のスクリプトや CI が `pdh.py test` を呼んでいると更新後は使い方の誤りで止まる / 試験が回らない / 呼び出しを `scripts/test-all.sh` に変える / 旧コマンドの移行が繰り返し漏れたら見直す / `scripts/pdh.py` / 見張り: `tests/gate/test_pdh.py` の `test_constraint_the_previous_suite_command_is_a_usage_error`
 
 ## 確かめていないこと
 
-- 実際の CLI にチケットを通したのは macOS だけ。Linux では `tools/test-all.sh` が通ることだけを確かめた。
+- 実際の CLI にチケットを通したのは macOS だけ。Linux では `scripts/test-all.sh` が通ることだけを確かめた。
 - GitHub の coding-bot の run で、`status`・`next`・`request` を使う流れを通していない。
 - Codex CLI で、sandbox の外へ出る許可が自動で通らない環境。その環境では PM が commit できない見込み。
 - Codex の subagent の中で Stop hook が走るかどうか。
