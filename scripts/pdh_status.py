@@ -334,7 +334,9 @@ def forms(key, work, agreed=None):
                 "`- ac-check | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
-                "Brief にあって AC が扱っていないと読み手が挙げた場面は、AC に入れるか known-limits に書くかを、合意を聞くときに依頼者に選んでもらう",
+                "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れ、"
+                "ほかは AC に入れずに known-limits に書くか起票の候補にする。"
+                "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き、依頼者への問いにはしない",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
@@ -925,7 +927,9 @@ def inspect(work, notes, context=None):
         missing = ("初回合意の記録が無い" if state == "none" else "初回合意に人の明示回答の欄が無いか空")
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
                     "人間（依頼者）に、誰が何をできるようになるか・AC の全文・今回やらないこと・"
-                    "確かめられなかった前提を見せて返事を求める。返事を受けたら "
+                    "確かめられなかった前提・PM が決まりで選んだこと（`progress.md` の `ac-read` の行の処置の欄と、"
+                    "選んだことを書いた行にあるもの。AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたかを含む）"
+                    "を見せて返事を求める。返事を受けたら "
                     f"`{INITIAL}` を {work}/progress.md に記録して commit する", "human-agreement")
     notes.append("初回合意の人の明示回答を書くのは agent なので、この記録は人が承認した証明にはならない")
 

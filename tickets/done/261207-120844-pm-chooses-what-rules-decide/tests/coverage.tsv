@@ -1,0 +1,23 @@
+ac	scenario	kind	test
+C1	ac-check が無いとき、status と next の needs: は、要る場面だけ AC・ほかは known-limits か起票の候補・処置の欄に決まりを書く・依頼者への問いにしない、を返し「依頼者に選んでもらう」を返さない	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C1	ac-check を commit し読み手を起こす前の status の needs: も同じ文を返す	auto	test_needs_before_reader.NeedsBeforeReaderTest::test_status_after_ac_check_before_the_reader_says_the_pm_chooses
+C1	next が起こした ac-read-1 を受け取ったあとの next と status の needs: も同じ文を返す	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C1	直す前の 656497f の scripts では、上の3つの時点の試験が「依頼者に選んでもらう」で落ちる	manual	old-version
+C2	初回合意を聞く番の next の needs: と status の next: に、今の4つと PM が決まりで選んだこと（記録した場所と、AC に入れなかった場面の行き先）が入る	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C2	first-agreement の行に回答の欄が無いときの ready の誤りの文の「次にすること」に、同じものが入る	auto	test_pdh.GateTest::test_first_agreement_requires_the_humans_answer
+C2	合意の記録が無い・回答の欄が無いときは今までどおり人の番を返す	auto	test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human
+C2	回答の欄が空の合意は今までどおり人の番を返す	auto	test_pdh_status.StatusTest::test_agreement_without_a_human_answer_waits_for_the_human
+C2	回答の欄ができる前の形の合意は今までどおり通る	auto	test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format
+C2	合意した版に AC ごとの ac-check が要る検査は今までどおり	auto	test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision
+C2	ac-check の無い合意は今までどおり止まる	auto	test_pdh_status.StatusTest::test_agreement_without_ac_check
+C2	ac-read の無い合意は今までどおり止まる	auto	test_pdh_status.StatusTest::test_agreement_without_independent_reading
+C2	合意を記録する前に ac-check が要るのは今までどおり	auto	test_pdh_status.StatusTest::test_ac_check_is_required_before_the_agreement_is_recorded
+C2	初回合意の番の出力に記録の要約が無いのは今までどおり	auto	test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary
+C2	直す前の 656497f の scripts では合意の番と ready の文の試験が落ち、今までどおりを確かめる試験は通る	manual	old-version
+C3	SKILL.md の質問と引き継ぎの聞く必要があるかの項目が、答えを決める元・聞かずに選ぶ・progress.md に1行・聞くのは決まらないときだけ、を書き「決めたことと根拠を伝える」が無い	auto	test_pdh_status.SkillTest::test_skill_records_choices_when_the_rules_determine_the_answer
+C3	SKILL.md の文字数が上限 8,556 以下	auto	test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review
+C3	直す前の 656497f の skills では SKILL.md の項目の試験が落ちる	manual	old-version
+C4	scripts/README.md の ac-read の行が、依頼者が合意時に選ぶを書かず、PM が選んで処置の欄に書くと書く	auto	test_docs.DocsTest::test_readme_says_the_pm_chooses_the_scenes
+C4	docs/known-limits.md に今の 37 行目が無く、問いが決まりで決まるかを pdh は調べないという6つの欄の行がある	auto	test_docs.DocsTest::test_known_limits_drop_the_old_row_and_state_what_is_not_checked
+C4	tickets・pdh/・tests のほかに、依頼者に選んでもらう・依頼者が合意時に選ぶ、を書いた所が無い	auto	test_docs.DocsTest::test_no_other_place_says_the_requester_chooses_the_scenes
+C4	直す前の 656497f の文書では3件とも落ちる	manual	old-version

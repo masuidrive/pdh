@@ -1,0 +1,677 @@
+{
+  "rows": [
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "製品と試験を b2f650f の中身に戻したこの版（51aa439）で、チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=656497f を渡し、試験はこの版のまま scripts・checks・skills を直す前の 656497f にして、collect と同じ14件を回した。落ちたのは直しを確かめる5件（subTest を含め9か所）: test_each_missing_record_comes_with_the_form_of_the_line_to_write の ac-check が無いときの status と next（needs: に「依頼者に選んでもらう」が出る）、test_agreement_gets_one_reader_and_then_waits_for_the_human の読み手を受け取ったあとの next と status、合意を聞く番の needs: と next:（PM が決まりで選んだことが無い）、test_first_agreement_requires_the_humans_answer の回答の欄の無い ready の誤りの文、test_skill_records_choices_when_the_rules_determine_the_answer、チケットの test_status_after_ac_check_before_the_reader_says_the_pm_chooses。通ったのは今までどおりを確かめる9件（SKILL.md の文字数の上限、合意の記録の形と ac-check・ac-read を数える検査、回答の欄が無いか空の合意で人の番に戻ることなど）。直した版では同じ14件がすべて通った（collect の結果）。チケットの tests/test_docs.py に DOCS_REVISION=656497f を渡すと3件とも落ちた（README に「依頼者が合意時に選ぶ」、known-limits に 37 行目が残り新しい行が無い、git grep が docs/known-limits.md 37 行・scripts/README.md 93 行・scripts/pdh_status.py 337 行を見つけた）。直した版では3件とも通った",
+      "mapping": [
+        [
+          "C1",
+          "直す前の 656497f の scripts では、上の3つの時点の試験が「依頼者に選んでもらう」で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の 656497f の scripts では合意の番と ready の文の試験が落ち、今までどおりを確かめる試験は通る",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C3",
+          "直す前の 656497f の skills では SKILL.md の項目の試験が落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C4",
+          "直す前の 656497f の文書では3件とも落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_known_limits_drop_the_old_row_and_state_what_is_not_checked",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_docs.DocsTest::test_known_limits_drop_the_old_row_and_state_what_is_not_checked",
+      "runner": [
+        "python3",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py",
+        "{junit}",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_known_limits_drop_the_old_row_and_state_what_is_not_checked\" />",
+      "mapping": [
+        [
+          "C4",
+          "docs/known-limits.md に今の 37 行目が無く、問いが決まりで決まるかを pdh は調べないという6つの欄の行がある",
+          "auto",
+          "test_docs.DocsTest::test_known_limits_drop_the_old_row_and_state_what_is_not_checked"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_no_other_place_says_the_requester_chooses_the_scenes",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_docs.DocsTest::test_no_other_place_says_the_requester_chooses_the_scenes",
+      "runner": [
+        "python3",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py",
+        "{junit}",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_no_other_place_says_the_requester_chooses_the_scenes\" />",
+      "mapping": [
+        [
+          "C4",
+          "tickets・pdh/・tests のほかに、依頼者に選んでもらう・依頼者が合意時に選ぶ、を書いた所が無い",
+          "auto",
+          "test_docs.DocsTest::test_no_other_place_says_the_requester_chooses_the_scenes"
+        ]
+      ]
+    },
+    {
+      "test": "test_docs.DocsTest::test_readme_says_the_pm_chooses_the_scenes",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_docs.DocsTest::test_readme_says_the_pm_chooses_the_scenes",
+      "runner": [
+        "python3",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py",
+        "{junit}",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py"
+      ],
+      "sources": [
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_docs.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_docs.DocsTest\" name=\"test_readme_says_the_pm_chooses_the_scenes\" />",
+      "mapping": [
+        [
+          "C4",
+          "scripts/README.md の ac-read の行が、依頼者が合意時に選ぶを書かず、PM が選んで処置の欄に書くと書く",
+          "auto",
+          "test_docs.DocsTest::test_readme_says_the_pm_chooses_the_scenes"
+        ]
+      ]
+    },
+    {
+      "test": "test_needs_before_reader.NeedsBeforeReaderTest::test_status_after_ac_check_before_the_reader_says_the_pm_chooses",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_needs_before_reader.NeedsBeforeReaderTest::test_status_after_ac_check_before_the_reader_says_the_pm_chooses",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_needs_before_reader.NeedsBeforeReaderTest\" name=\"test_status_after_ac_check_before_the_reader_says_the_pm_chooses\" />",
+      "mapping": [
+        [
+          "C1",
+          "ac-check を commit し読み手を起こす前の status の needs: も同じ文を返す",
+          "auto",
+          "test_needs_before_reader.NeedsBeforeReaderTest::test_status_after_ac_check_before_the_reader_says_the_pm_chooses"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_agreement_before_the_answer_field_keeps_its_format\" />",
+      "mapping": [
+        [
+          "C2",
+          "回答の欄ができる前の形の合意は今までどおり通る",
+          "auto",
+          "test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_agreement_requires_each_ac_confirmed_in_the_agreed_revision\" />",
+      "mapping": [
+        [
+          "C2",
+          "合意した版に AC ごとの ac-check が要る検査は今までどおり",
+          "auto",
+          "test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_first_agreement_requires_the_humans_answer\" />",
+      "mapping": [
+        [
+          "C2",
+          "first-agreement の行に回答の欄が無いときの ready の誤りの文の「次にすること」に、同じものが入る",
+          "auto",
+          "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "next が起こした ac-read-1 を受け取ったあとの next と status の needs: も同じ文を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C2",
+          "初回合意を聞く番の next の needs: と status の next: に、今の4つと PM が決まりで選んだこと（記録した場所と、AC に入れなかった場面の行き先）が入る",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_evidence_and_counterexample_before_diff_review\" />",
+      "mapping": [
+        [
+          "C3",
+          "SKILL.md の文字数が上限 8,556 以下",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_records_choices_when_the_rules_determine_the_answer",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_records_choices_when_the_rules_determine_the_answer",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_records_choices_when_the_rules_determine_the_answer\" />",
+      "mapping": [
+        [
+          "C3",
+          "SKILL.md の質問と引き継ぎの聞く必要があるかの項目が、答えを決める元・聞かずに選ぶ・progress.md に1行・聞くのは決まらないときだけ、を書き「決めたことと根拠を伝える」が無い",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_records_choices_when_the_rules_determine_the_answer"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ac_check_is_required_before_the_agreement_is_recorded",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ac_check_is_required_before_the_agreement_is_recorded",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ac_check_is_required_before_the_agreement_is_recorded\" />",
+      "mapping": [
+        [
+          "C2",
+          "合意を記録する前に ac-check が要るのは今までどおり",
+          "auto",
+          "test_pdh_status.StatusTest::test_ac_check_is_required_before_the_agreement_is_recorded"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_agreement_without_a_human_answer_waits_for_the_human",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_agreement_without_a_human_answer_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_agreement_without_a_human_answer_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C2",
+          "回答の欄が空の合意は今までどおり人の番を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_agreement_without_a_human_answer_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_agreement_without_ac_check",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_agreement_without_ac_check",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_agreement_without_ac_check\" />",
+      "mapping": [
+        [
+          "C2",
+          "ac-check の無い合意は今までどおり止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_agreement_without_ac_check"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_agreement_without_independent_reading",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_agreement_without_independent_reading",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_agreement_without_independent_reading\" />",
+      "mapping": [
+        [
+          "C2",
+          "ac-read の無い合意は今までどおり止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_agreement_without_independent_reading"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C1",
+          "ac-check が無いとき、status と next の needs: は、要る場面だけ AC・ほかは known-limits か起票の候補・処置の欄に決まりを書く・依頼者への問いにしない、を返し「依頼者に選んでもらう」を返さない",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_first_agreement_has_no_record_summary\" />",
+      "mapping": [
+        [
+          "C2",
+          "初回合意の番の出力に記録の要約が無いのは今までどおり",
+          "auto",
+          "test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human",
+      "mode": "auto",
+      "sha": "51aa439bb05d2d208b03d108a03c15187b602460",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.SkillTest.test_skill_records_choices_when_the_rules_determine_the_answer",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_agreement_without_a_human_answer_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh.GateTest.test_agreement_before_the_answer_field_keeps_its_format",
+        "test_pdh.GateTest.test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+        "test_pdh_status.StatusTest.test_agreement_without_ac_check",
+        "test_pdh_status.StatusTest.test_agreement_without_independent_reading",
+        "test_pdh_status.StatusTest.test_ac_check_is_required_before_the_agreement_is_recorded",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/test_needs_before_reader.py",
+        "tickets/261207-120844-pm-chooses-what-rules-decide/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_no_recorded_agreement_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C2",
+          "合意の記録が無い・回答の欄が無いときは今までどおり人の番を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human"
+        ]
+      ]
+    }
+  ]
+}
