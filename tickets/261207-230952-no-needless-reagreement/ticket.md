@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "合意の前の missing: の文と、合意の行の SHA の誤りで、status と next が要らない再合意を案内しないようにする（GitHub issue 142）"
 created_at: "2026-12-07T23:09:52Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T23:16:48Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
