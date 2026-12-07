@@ -1554,6 +1554,12 @@ class NextTest(Fixture):
         self.assertEqual(waited.returncode, 0, waited.stdout + waited.stderr)
         return (run / "prompt.md").read_text(encoding="utf-8")
 
+    def assert_reader_checkout(self, name):
+        self.ended(name)
+        files = (self.fake / "ticket.files").read_text(encoding="utf-8").splitlines()
+        self.assertEqual((self.fake / "ticket.matches").read_bytes(), b"")
+        self.assertCountEqual(files, [f"{WORK}/scope.md", f"{WORK}/tests/sample.txt"])
+
     def stop_workers(self):
         for record in [*self.repo.glob("tickets/*/workers.json"), *self.repo.glob(".git/pdh-workers/workers.json")]:
             for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
@@ -1633,6 +1639,8 @@ class NextTest(Fixture):
 
     def test_agreement_gets_one_reader_and_then_waits_for_the_human(self):
         self.ticket()
+        self.assertFalse((self.repo / "current-ticket").is_symlink())
+        self.write(f"{WORK}/tests/sample.txt", "A ticket test\n")
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
         self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
         self.write("request.md", "一覧を直してほしい。\n")
@@ -1643,7 +1651,8 @@ class NextTest(Fixture):
         self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面と保存の処理 | 表示できる\n")
         head = self.commit("Check the AC against the product")
         wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
-        output = self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}")
+        inspection = {"FAKE_TICKET": WORK, "FAKE_RECORD_MARK": "一覧の画面と保存の処理"}
+        output = self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}", **inspection)
         worker, = self.workers()
         self.assertEqual({key: worker[key] for key in ("name", "role", "engine", "kind", "ticket", "commit", "source")},
                          {"name": "ac-read-1", "role": "ac-read", "engine": "claude", "kind": "ac-read", "ticket": WORK,
@@ -1651,7 +1660,7 @@ class NextTest(Fixture):
         self.assertIn(f"commit {head} で起こした", output)
         self.assertIn(f"sha256={worker['request_sha256']}", output)
         # While it runs or its result waits, nothing else is started.
-        self.ended("ac-read-1")
+        self.assert_reader_checkout("ac-read-1")
         output = self.advance(AGENT, f"step=PDH-agree-scope did=none waiting=agent reason=result-unreceived next={wait}")
         prompt = self.receive("ac-read-1")
         self.assertEqual(hashlib.sha256(prompt.split("\n\n", 1)[1].encode()).hexdigest(), worker["request_sha256"])
@@ -1674,8 +1683,9 @@ class NextTest(Fixture):
         # Another way of proceeding is asked for once, with the request as the human wrote it.
         output = self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
                                       "next=python3 pdh/scripts/pdh.py worker wait alternatives-1",
-                              "--alternatives", "request.md")
+                              "--alternatives", "request.md", **inspection)
         self.assertEqual(self.workers()[-1]["engine"], "codex")
+        self.assert_reader_checkout("alternatives-1")
         self.assertIn("## 依頼の原文\n\n一覧を直してほしい。", self.receive("alternatives-1"))
         self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=write-record",
                      "--alternatives", "request.md")
@@ -2082,6 +2092,7 @@ class NextTest(Fixture):
         return (self.fake / name).read_text(encoding="utf-8").rstrip("\0").split("\0")
 
     def test_each_fix_goes_on_with_the_conversation_before_it(self):
+        self.write(f"{WORK}/tests/sample.txt", "A ticket test\n")
         self.build("product", "review", "suite", "approval")
         request = self.fake / "request.md"
         self.write(request, "一覧の並び順を直す。\n")
@@ -2114,7 +2125,8 @@ class NextTest(Fixture):
         read_head = self.record_observations_for_review(fixed)
         # The reader of the fix goes on with the reader before it, in a new checkout where that one's was.
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2",
-                     FAKE_SESSION=different_session)
+                     FAKE_SESSION=different_session, FAKE_TICKET=WORK, FAKE_RECORD_MARK="一覧の画面と保存の処理")
+        self.assert_reader_checkout("review-2")
         prompt = self.receive("review-2")
         argv = self.argv("claude.argv")
         self.assertEqual(argv[argv.index("--resume") + 1], CLAUDE_SESSION)
@@ -2310,7 +2322,9 @@ class NextTest(Fixture):
             self.advance(WORKER, f"step=PDH-review-change did=none waiting=worker reason=worker-running next={wait}")
 
     def test_counterexample_is_looked_for_once(self):
+        self.write(f"{WORK}/tests/sample.txt", "A ticket test\n")
         self.build("evidence", "review", "counterexample", "suite", "approval")
+        inspection = {"FAKE_TICKET": WORK, "FAKE_RECORD_MARK": "一覧の画面と保存の処理"}
         wait = "python3 pdh/scripts/pdh.py worker wait review-"
         self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
         self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
@@ -2318,7 +2332,8 @@ class NextTest(Fixture):
         self.evidence(("review", "counterexample"), self.candidate)
         self.commit("Record observations before looking for a counterexample")
         self.expect("PDH-review-counterexample", "agent", AGENT, "counterexample")
-        self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}1")
+        self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}1", **inspection)
+        self.assert_reader_checkout("review-1")
         prompt = self.receive("review-1")
         self.assertEqual(self.workers()[0]["kind"], "counterexample")
         for expected in ("AC の試験は通るのに AC を満たしていない場面を1つ選んで",
@@ -2341,7 +2356,8 @@ class NextTest(Fixture):
         self.assertEqual(len(self.workers()), 1)
         self.record_observations_for_review(before_review)
         self.expect("PDH-review-change", "agent", AGENT, "diff-review")
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2")
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2", **inspection)
+        self.assert_reader_checkout("review-2")
         self.assertIn("-before\n+before the first review", self.receive("review-2"))
 
         self.write("app.txt", "after the first review\n")

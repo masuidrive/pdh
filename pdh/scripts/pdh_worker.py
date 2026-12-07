@@ -73,8 +73,8 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 WIDTH = 200
 
 
-def git(*args, check=True):
-    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False)
+def git(*args, check=True, directory=ROOT, input=None):
+    result = subprocess.run(["git", "-C", str(directory), *args], input=input, capture_output=True, text=True, check=False)
     if result.returncode:
         if check:
             raise WorkerError(EX_CONFIG, f"git {args[0]} が失敗した: {result.stderr.strip()}")
@@ -213,7 +213,7 @@ def settings_digest(path):
     return hashlib.sha256(data).hexdigest()
 
 
-def reader_tree(run, commit, place=None):
+def reader_tree(run, commit, place=None, *, ticket=None):
     """A detached checkout of the commit to be read, inside the run's directory: a reader works there, not in the
     PM's checkout, and its commands see a CODEX_HOME of their own.
 
@@ -223,6 +223,15 @@ def reader_tree(run, commit, place=None):
     if place and place.exists():
         git("worktree", "remove", "--force", str(place), check=False)  # the earlier reading's, left when it could not be removed
     git("worktree", "add", "--quiet", "--detach", str(tree), commit)
+    if ticket:
+        paths = git("ls-files", "-z", "--", f":(literal){ticket}/", directory=tree).split("\0")
+        hidden = [path for path in paths if path and path != f"{ticket}/scope.md"
+                  and not path.startswith(f"{ticket}/tests/")]
+        if hidden:
+            git("update-index", "--skip-worktree", "-z", "--stdin", directory=tree, input="\0".join(hidden) + "\0")
+            for path in hidden:
+                (tree / path).unlink(missing_ok=True)
+            (run / "hidden.json").write_text(json.dumps(hidden), encoding="utf-8")
     (run / "codex-home").mkdir()
     return tree
 
@@ -235,6 +244,11 @@ def retire_tree(worker, notes):
     changed = subprocess.run(["git", "-C", str(tree), "status", "--porcelain"], capture_output=True, text=True, check=False)
     head = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     files = [line[3:] for line in changed.stdout.splitlines()]
+    # A restored file may be absent from git status even after its skip-worktree bit is cleared.
+    for name in json.loads(text(run_directory(worker) / "hidden.json") or "[]"):
+        path = tree / name
+        if path.is_file() or path.is_symlink():
+            files.append(name)
     if files or head.stdout.strip() != worker.get("commit"):
         notes.append(f"読み手は、読むために作った checkout（{worker['tree']}）を変えた"
                      + (f"（HEAD {head.stdout.strip()[:12]}）" if head.stdout.strip() != worker.get("commit") else "")
@@ -417,6 +431,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
     if reason:
         print(f"pdh worker: note: 順序を外した起動（{CONFIG} の order_check が warn なので起こす）: {reason}",
               file=sys.stderr)
+    ticket = ticket or active_ticket()
     record_path, runs, git_dir = places(ticket)
     with Locked(git_dir, record_path):
         for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
@@ -447,7 +462,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             watched = {str(path): settings_digest(path) for path in watched_settings()}
             (run / "watched.json").write_text(json.dumps(watched), encoding="utf-8")
             try:
-                place = reader_tree(run, commit, resume and resume.get("tree") and absolute(resume["tree"]))
+                place = reader_tree(run, commit, resume and resume.get("tree") and absolute(resume["tree"]), ticket=ticket)
             except (WorkerError, OSError) as error:
                 shutil.rmtree(run, ignore_errors=True)
                 raise WorkerError(EX_UNAVAILABLE, f"読み手の checkout を作れなかった: {error}") from None

@@ -21,6 +21,15 @@ SCRIPTS = ROOT / "pdh/scripts"
 TICKET = "tickets/261201-120000-sample"
 SESSION = "11111111-1111-1111-1111-111111111111"
 REQUEST = "一覧の並び順を直す。\n"
+RECORD_MARK = "PDH_PRIVATE_RECORD_MARK"
+INSPECT_CHECKOUT = r"""
+if [ -n "${FAKE_TICKET:-}" ]; then
+    find "$FAKE_TICKET" -type f > "$FAKE_DIR/ticket.files" || exit 1
+    grep -r -F -- "$FAKE_RECORD_MARK" . > "$FAKE_DIR/ticket.matches"
+    status=$?
+    [ "$status" -le 1 ] || exit "$status"
+fi
+"""
 CLAUDE = r"""#!/usr/bin/env bash
 printf '%s\0' "$@" > "$FAKE_DIR/claude.argv"
 printf '%s' "${PDH_WORKER:-}" > "$FAKE_DIR/claude.worker"
@@ -28,12 +37,21 @@ pwd > "$FAKE_DIR/claude.cwd"
 git rev-parse HEAD > "$FAKE_DIR/claude.head" 2>/dev/null
 printf '%s' "${CODEX_HOME:-}" > "$FAKE_DIR/claude.codex_home"
 cat > "$FAKE_DIR/claude.stdin"
+""" + INSPECT_CHECKOUT + r"""
 case "${FAKE_MODE:-ok}" in
   write)
     # A reader that writes where it should not: into its checkout and into the user's settings.
     echo changed > request.md; echo new > scratch.txt
     printf '\n[hooks]\nstate = 1\n' >> "$FAKE_WATCHED"
     printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"書いた"}' ;;
+  restore-record)
+    printf '%s\n' "$FAKE_RECORD_MARK" > "$FAKE_TICKET/progress.md"
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"書いた"}' ;;
+  unskip-restore)
+    set -o pipefail
+    git ls-files -z -- "$FAKE_TICKET" | git update-index --no-skip-worktree -z --stdin || exit 1
+    git checkout -- "$FAKE_TICKET" || exit 1
+    printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"復元した"}' ;;
   trust)
     printf '\n[projects."/elsewhere"]\ntrust_level = "trusted"\n' >> "$FAKE_WATCHED"
     printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"読んだ"}' ;;
@@ -58,6 +76,7 @@ printf '%s\0' "$@" > "$FAKE_DIR/codex.argv.$n"
 pwd > "$FAKE_DIR/codex.cwd"
 git rev-parse HEAD > "$FAKE_DIR/codex.head" 2>/dev/null
 cat > "$FAKE_DIR/codex.stdin.$n"
+""" + INSPECT_CHECKOUT + r"""
 out=""; previous=""
 for arg in "$@"; do [ "$previous" = -o ] && out="$arg"; previous="$arg"; done
 printf '%s\n' "session id: ${FAKE_SESSION:-11111111-1111-1111-1111-111111111111}" codex "調べている途中の行" >&2
@@ -181,6 +200,18 @@ class WorkerTest(unittest.TestCase):
     def argv(self, name):
         return (self.fake / name).read_bytes().decode().split("\0")[:-1]
 
+    def ticket_with_records(self):
+        for name in ("ticket.md", "progress.md", "evidence.md", "checklist.md", "requests.md", "suite-pass",
+                     "extra/記録 with spaces.md"):
+            self.write(f"{TICKET}/{name}", f"{RECORD_MARK}\n")
+        self.write(f"{TICKET}/workers.json", json.dumps({"version": 1, "workers": [], "marker": RECORD_MARK}))
+        self.write(f"{TICKET}/scope.md", "- 利用者が結果を確認できる\n")
+        self.write(f"{TICKET}/tests/examples/sample.txt", "example\n")
+        self.write("tickets/.gitignore", "*/tmp/\n")
+        self.write("tickets/done/other/progress.md", "another ticket's record\n")
+        os.symlink(TICKET, self.repo / "current-ticket")
+        return self.commit("Start a ticket with records")
+
     def test_implementation_runs_on_the_engine_the_pm_does_not_use(self):
         for pm, role, engine in (("claude", "implement", "codex"), ("codex", "implement", "claude"),
                                  ("claude", "review", "claude"), ("codex", "review", "codex"),
@@ -294,7 +325,43 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(self.git("worktree", "list", "--porcelain").count("worktree "), 1)
         self.assertEqual(self.start("review"), "review-2")
 
+    def test_reader_checkout_keeps_scope_tests_and_git_history(self):
+        """制約: 読み手は除いた記録を checkout の中から git show で読める。"""
+        head = self.ticket_with_records()
+        index = self.git("ls-files", "-v")
+        config = self.git("config", "--local", "--list")
+        extra = {"FAKE_TICKET": TICKET, "FAKE_RECORD_MARK": RECORD_MARK}
+        kept = [f"{TICKET}/scope.md", f"{TICKET}/tests/examples/sample.txt"]
+        for role in ("review", "ac-read", "alternatives"):
+            for engine in ("claude", "codex"):
+                with self.subTest(role=role, engine=engine):
+                    name = self.start(role, pm=engine, extra=extra)
+                    self.finish(name)
+                    record = self.record(name, f"{TICKET}/workers.json")
+                    tree = self.repo / record["tree"]
+
+                    def checkout_git(*args):
+                        return subprocess.run(["git", *args], cwd=tree, capture_output=True, check=True).stdout
+
+                    files = (self.fake / "ticket.files").read_text(encoding="utf-8").splitlines()
+                    self.assertEqual((self.fake / "ticket.matches").read_bytes(), b"")
+                    self.assertCountEqual(files, kept)
+                    for path in self.git("ls-tree", "-rz", "--name-only", head).split("\0"):
+                        if not path or (path.startswith(f"{TICKET}/") and path not in kept):
+                            continue
+                        item = tree / path
+                        contents = os.fsencode(os.readlink(item)) if item.is_symlink() else item.read_bytes()
+                        self.assertEqual(contents, checkout_git("show", f"{head}:{path}"), path)
+                    checkout_git("log", "-1")
+                    checkout_git("diff", self.head, head)
+                    self.assertEqual(checkout_git("show", f"{head}:{TICKET}/progress.md"), f"{RECORD_MARK}\n".encode())
+                    done = self.worker("wait", name, "--seconds", "0").stdout
+                    self.assertNotIn("読み手は、読むために作った checkout", done)
+                    self.assertEqual(self.git("ls-files", "-v"), index)
+                    self.assertEqual(self.git("config", "--local", "--list"), config)
+
     def test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told(self):
+        head = self.ticket_with_records()
         home = Path(tempfile.mkdtemp(dir=self.repo.parent))
         (home / "config.toml").write_text('model = "x"\n', encoding="utf-8")
         extra = {"CODEX_HOME": str(home), "FAKE_WATCHED": str(home / "config.toml")}
@@ -306,11 +373,11 @@ class WorkerTest(unittest.TestCase):
         name = self.start("review", mode="write", extra=extra)
         self.finish(name)
         done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
-        self.assertIn(f"note: 読み手は、読むために作った checkout（.git/pdh-workers/{name}/tree）を変えた: request.md、scratch.txt。", done)
+        self.assertIn(f"note: 読み手は、読むために作った checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: request.md、scratch.txt。", done)
         self.assertIn(f"note: 利用者の設定 {home / 'config.toml'} が、読み手を起こしたときから変わった", done)
         self.assertFalse((self.run_dir(name) / "tree").exists())
         # The PM's checkout is not the reader's.
-        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("status", "--porcelain"), f"M {TICKET}/workers.json")
         # 製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Codex の読み手の起動場所と引数を確かめる。
         # A Codex reader keeps the user's CODEX_HOME to log in, and gives its commands their own; an implementer does not.
         name = self.start("review", pm="codex")
@@ -320,7 +387,24 @@ class WorkerTest(unittest.TestCase):
             "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="high"',
             "-c", f'shell_environment_policy.set.CODEX_HOME="{run / "codex-home"}"', "-o", str(run / "result.md"), "-"])
         self.assertEqual(((self.fake / "codex.cwd").read_text().strip(), (self.fake / "codex.head").read_text().strip()),
-                         (str(run / "tree"), self.head))
+                         (str(run / "tree"), head))
+        self.worker("wait", name, "--seconds", "0")
+
+        # Restoring the same bytes is a change to the reader's checkout.
+        name = self.start("review", mode="restore-record", extra={"FAKE_TICKET": TICKET, "FAKE_RECORD_MARK": RECORD_MARK})
+        self.finish(name)
+        done = self.worker("wait", name, "--seconds", "0").stdout
+        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: {TICKET}/progress.md。", done)
+
+        name = self.start("review", mode="unskip-restore", extra={"FAKE_TICKET": TICKET, "FAKE_RECORD_MARK": RECORD_MARK})
+        self.finish(name)
+        tree = self.run_dir(name) / "tree"
+        self.assertEqual((tree / TICKET / "progress.md").read_text(encoding="utf-8"), f"{RECORD_MARK}\n")
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True, check=True)
+        self.assertEqual(status.stdout, "")
+        done = self.worker("wait", name, "--seconds", "0").stdout
+        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: ", done)
+        self.assertIn(f"{TICKET}/progress.md", done)
 
     def test_wait_names_how_the_worker_ended_and_shows_its_last_lines(self):
         for role, mode, state, code, expected in (
