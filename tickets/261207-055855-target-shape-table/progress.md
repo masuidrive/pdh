@@ -18,3 +18,4 @@
 このチケットは文書を1つ足すだけで、DB のスキーマも、外部が使う API・CLI の契約も変えない（`needs:` が `--alternatives` を求めるのは、それらを変えるときだけ）。
 - request | Q1 | open | human | PDH #131（目指す形の表）: 文書だけのこのチケットの AC を、PDH-verify-behavior でどう確かめるかを選んでください。
 - request | Q2 | open | human | PDH #131（目指す形の表）: AC の読み手が挙げた、表に入らないもの（満たす部品が無い pdh の AC、表の外の部品のコスト）を AC に入れるかを選んでください。
+- request | Q3 | open | human | PDH #131（目指す形の表）: 完了条件（AC）に合意してください。
