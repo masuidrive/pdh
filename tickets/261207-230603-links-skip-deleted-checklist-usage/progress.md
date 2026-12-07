@@ -24,3 +24,4 @@
 - `tools/test-all.sh` の最後の `bash -n` のループは、追跡している .sh を消して index に載せる前に回すと、`bash: <パス>: No such file or directory`（終了コード 127）で全体試験を落とす（main 6375771 の使い捨ての clone で再現。原因は1行で分かる）。
 - `tools/check-links.py` は、追跡している .md のパスに壊れたシンボリックリンクがあると FileNotFoundError、ディレクトリがあると IsADirectoryError の traceback で落ちる。index に載せる前もあとも同じ（main 6375771 の使い捨ての clone で再現。ac-read-1 の指摘から）。
 - request | Q1 | open | human | PDH GitHub issue 141（check-links.py と verify-checklist.sh が、原因の分からない誤りで落ちる）: 完了条件（AC）に合意してください。
+- request | Q1 | closed | Q1（会話の Q310）=1: 監督が選んだ（依頼者の答えではない）。依頼者は 12/08 に『並行できるなら並行で進めて。mergeまで進めていいよ』と言い、#141 を進めると決めた。選んだ理由: AC は2つとも閉じた言い方で、issue の起きること2つだけを扱う。check-links.py の直し方は issue が挙げた2つのうち「飛ばす」で、index に載せたあとと同じ判定になり、消したことで切れたリンクは今までどおり知らせる（2 は index に載せれば通る状態でも全体試験を止める）。AC の外の3つを起票の候補にした扱いは、依頼者の決まり（起きることを直すのに要るものだけを AC に入れる）のとおり
