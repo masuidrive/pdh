@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "PM が、決まりで答えが1つに決まる問いを依頼者に聞かず、選んで記録する（GitHub issue 137）"
 created_at: "2026-12-07T12:08:44Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T12:27:45Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
