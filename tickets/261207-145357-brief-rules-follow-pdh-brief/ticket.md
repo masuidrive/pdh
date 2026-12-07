@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "Brief の書き方の決まりの2文を、pdh 自身の Brief の許せる失敗と費用の形に合わせる（GitHub #136）"
 created_at: "2026-12-07T14:53:57Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-07T15:01:21Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
