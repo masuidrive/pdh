@@ -21,3 +21,4 @@
 - request | Q3 | open | human | PDH #131（目指す形の表）: 完了条件（AC）に合意してください。
 - request | Q1 | closed | Q1（会話の Q210）=1（推奨）: チケットの試験で、表の形と数を機械で照らす（tickets/261207-055855-target-shape-table/tests/ に Python の試験を置き、pdh_coverage.py collect で auto の行にする。P の当て方は PM が読んで確かめたことを manual の行に書く。製品の通常の試験には足さない）。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者はあとで確かめ、必要なら戻す。
 - request | Q2 | closed | Q2（会話の Q211）=1（推奨）: 満たす部品の無い pdh の AC（AC3 の最後の文）と、skills/pdh/references/*.md の文の数（AC4）だけを入れ、部品の表の種類は #131 の5つのままにする（d3eb694 の scope.md の形）。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者はあとで確かめ、必要なら戻す。
+- request | Q3 | closed | Q3（会話の Q212）=1（この AC で進める）: commit d3eb694 のチケットの AC（6つ）で進める。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者はあとで確かめ、必要なら戻す。
