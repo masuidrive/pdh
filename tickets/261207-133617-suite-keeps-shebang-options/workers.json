@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "710553b0b882a52e9085692f8f5cd47a835cc75e",
+      "request": "next:ac-read",
+      "request_sha256": "370f2b619bb6893bb96b2cb65c2ca94f7a4ea97d48d23e3569279fd27035fe48",
+      "started_at": "2026-12-07T13:37:01Z",
+      "ended_at": "2026-12-07T13:39:48Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261207-133617-suite-keeps-shebang-options/tmp/workers/ac-read-1",
+      "pdh_release": "e470786bcfe7753c92090ec74a991db721f4c319",
+      "tree": "tickets/261207-133617-suite-keeps-shebang-options/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261207-133617-suite-keeps-shebang-options",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
