@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "先頭の行のオプション（-o errexit、-u など）に頼る製品の全体試験を、途中で失敗しても通ったと記録しない（GitHub issue 138、139）"
 created_at: "2026-12-07T13:36:17Z"
 started_at: 2026-12-07T14:05:00Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T16:10:14Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

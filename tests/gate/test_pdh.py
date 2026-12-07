@@ -22,6 +22,12 @@ REVIEW = "\n## diff-review\n- ok | {revision} | 合意からの差分全体 | �
 
 SUITE_HEADER = (ROOT / "pdh/scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
 COUNT_SUITE = 'printf "run\\n" >> "$(git rev-parse --git-path suite-runs)"\n'
+SHEBANG_CASES = (
+    (("-o", "errexit"), 'echo "test A: fail"; false\n', 'echo "test A: fail"\n', "test A: fail\n"),
+    (("-eu",), 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n', 'value=ok\n: "$value"\n', ""),
+    (("-e", "-o", "pipefail"), "false | true\n", "true | true\n", ""),
+)
+
 
 
 ANSWER = "Q1=1 この完了条件で進める"
@@ -311,55 +317,82 @@ except (pdh.GateError, OSError) as error:
                     self.assertEqual(list(records.glob("*.txt")), [])
         self.assertEqual(self.suite_runs(), 2)
 
-    def test_suite_preserves_shebang_options_only_when_the_shebang_is_used(self):
+    def test_suite_does_not_record_success_with_missing_shebang_options(self):
         script = self.repo / "scripts/test-all.sh"
-        body = COUNT_SUITE + 'echo "test A: fail"; false\necho "test B: ok"\n'
         script.chmod(0o755)
         records = self.repo / ".git/pdh-suite"
-        for options, shell in (("-e", "bash"), ("-e", "sh"), ("-eu", "bash")):
-            with self.subTest(options=options, shell=shell):
-                shebang = f"#!/bin/bash {options}\n"
-                command = [shell, "scripts/test-all.sh"]
-                script.write_text(shebang + body)
-                self.commit("Set errexit through the shebang")
-                original = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
-                self.assertEqual((original.returncode, original.stdout, original.stderr),
-                                 (0, "test A: fail\ntest B: ok\n", ""))
-
-                script.write_text(shebang + SUITE_HEADER + "\n" + body)
-                self.commit("Add the suite helper")
+        errexit = (("-e",), 'echo "test A: fail"; false\n', "", "test A: fail\n")
+        nounset = (("-o", "nounset"), SHEBANG_CASES[1][1], "", "")
+        cases = (errexit, *SHEBANG_CASES, nounset)
+        manual_commands = (("sh",), ("bash",), ("bash", "-e"), ("bash", "-e"), ("bash",))
+        for (options, failing, _, prefix), command in zip(cases, manual_commands):
+            with self.subTest(options=options, command=command):
+                script.write_text(f"#!/bin/bash {' '.join(options)}\n" + SUITE_HEADER + "\n" +
+                                  COUNT_SUITE + failing + 'echo "test B: ok"\n')
+                self.commit("Use shebang options to stop after a failure")
                 runs = self.suite_runs()
-                manual = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+                manual = subprocess.run([*command, "scripts/test-all.sh"], cwd=self.repo,
+                                        capture_output=True, text=True, timeout=10)
                 self.assertEqual((manual.returncode, manual.stdout, manual.stderr),
-                                 (original.returncode, original.stdout, original.stderr))
+                                 (0, prefix + "test B: ok\n", ""))
                 saved = list(records.glob("*.txt"))
                 direct = subprocess.run(["./scripts/test-all.sh"], cwd=self.repo,
                                         capture_output=True, text=True, timeout=10)
-                self.assertEqual((saved, direct.returncode, direct.stdout, direct.stderr),
-                                 ([], 1, "test A: fail\n", ""))
-                self.assertEqual(self.suite_runs(), runs + 2)
+                self.assertNotIn("Suite passed at ", direct.stdout)
+                if sys.platform == "darwin" or len(options) == 1:
+                    self.assertEqual((direct.returncode, direct.stdout), (1, prefix), direct.stderr)
+                    self.assertEqual(self.suite_runs(), runs + 2)
+                self.assertEqual(saved, [])
                 self.assertEqual(list(records.glob("*.txt")), [])
-            for path in records.glob("*.txt"):
-                path.unlink()
 
-    def test_suite_records_and_reuses_success_when_shebang_errexit_is_active(self):
+    def test_suite_records_and_reuses_success_with_all_shebang_options(self):
         script = self.repo / "scripts/test-all.sh"
-        script.write_text("#!/bin/bash -e\n" + SUITE_HEADER + "\n" + COUNT_SUITE + 'echo "suite ran"\n')
         script.chmod(0o755)
-        head = self.commit("Use errexit in a passing suite")
         records = self.repo / ".git/pdh-suite"
-        for command in (["./scripts/test-all.sh"], ["bash", "-e", "scripts/test-all.sh"]):
-            with self.subTest(command=command):
-                runs = self.suite_runs()
-                result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
-                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "suite ran\n", ""))
-                saved = list(records.glob("*.txt"))
-                self.assertEqual(len(saved), 1)
-                reused = self.suite()
-                self.assertTrue(reused[0].startswith("Suite passed at "))
-                self.assert_reused(reused, head)
-                self.assertEqual(self.suite_runs(), runs + 1)
-                saved[0].unlink()
+        errexit = (("-e",), "", "", "")
+        # Options the helper does not check, some of which Bash leaves out of $- and set +o even when
+        # they are given (histexpand in bash 3.2, monitor without a terminal).
+        unseen = [((*options,), "", "", "") for options in (["-H"], ["-m"], ["-o", "histexpand"], ["-o", "monitor"])]
+        for options, _, passing, prefix in (errexit, *unseen, *SHEBANG_CASES):
+            script.write_text(f"#!/bin/bash {' '.join(options)}\n" + SUITE_HEADER + "\n" +
+                              COUNT_SUITE + passing + 'echo "test B: ok"\n')
+            head = self.commit("Use shebang options in a passing suite")
+            commands = [["bash", *options, "scripts/test-all.sh"]]
+            if sys.platform == "darwin" or len(options) == 1:
+                commands.append(["./scripts/test-all.sh"])
+            for command in commands:
+                with self.subTest(options=options, command=command):
+                    runs = self.suite_runs()
+                    result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+                    self.assertEqual((result.returncode, result.stdout), (0, prefix + "test B: ok\n"), result.stderr)
+                    if not {"-m", "monitor"} & set(options):  # bash 5 can warn that there is no job control
+                        self.assertEqual(result.stderr, "")
+                    saved = list(records.glob("*.txt"))
+                    self.assertEqual(len(saved), 1)
+                    self.assert_reused(self.suite(), head)
+                    self.assertEqual(self.suite_runs(), runs + 1)
+                    saved[0].unlink()
+
+    def test_suite_preserves_recording_without_the_checked_options(self):
+        for shebang in ("#!/usr/bin/env bash", "#!/bin/bash -O extglob", "#!/bin/bash -l",
+                        "#!/bin/sh -", "#!/bin/zsh -e", "#!/bin/bash -v", "#!/bin/bash -o emacs"):
+            for errexit in (False, True):
+                for fails in (False, True):
+                    with self.subTest(shebang=shebang, errexit=errexit, fails=fails):
+                        self.write("scripts/test-all.sh", shebang + "\n" + SUITE_HEADER + "\n" +
+                                   ("false\n" if fails else "") + 'echo "suite ran"\n')
+                        self.commit("Configure a suite without the options the helper checks")
+                        options = ["-e"] if errexit else []
+                        result = subprocess.run(["bash", *options, "scripts/test-all.sh"], cwd=self.repo,
+                                                capture_output=True, text=True, timeout=10)
+                        stopped = fails and errexit
+                        self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                         (1, "", "") if stopped else (0, "suite ran\n", ""))
+                        saved = list((self.repo / ".git/pdh-suite").glob("*.txt"))
+                        records_success = not stopped and (errexit or shebang != "#!/bin/zsh -e")
+                        self.assertEqual(len(saved), int(records_success))
+                        for path in saved:
+                            path.unlink()
 
     def test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash(self):
         script = self.repo / "scripts/test-all.sh"

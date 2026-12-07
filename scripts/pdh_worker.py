@@ -498,7 +498,7 @@ def launch_suite(ticket, head, agreed, record_path, record):
     name = next(f"suite-{number}" for number in itertools.count(1)
                 if f"suite-{number}" not in names and not (runs / f"suite-{number}").exists())
     run = runs / name
-    options = ["-e"] if pdh.suite_shebang_errexit(ROOT / pdh.SUITE) else []
+    options = pdh.suite_shebang_options(ROOT / pdh.SUITE)
     launched = subprocess.run(["bash", str(SPAWN), str(run), "--", "bash", *options, pdh.SUITE],
                               cwd=ROOT, capture_output=True, text=True, check=False)
     if launched.returncode:
