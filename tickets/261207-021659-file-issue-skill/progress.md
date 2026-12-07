@@ -19,3 +19,4 @@
 
 - このチケットは DB のスキーマも、外部が使う API・CLI の契約も変えない。`status` と `next` は `needs:` の3行に文書のパスが入るだけで、1行目の形と終了コードは変えない。`install.py` は製品に置くリンクが2つ増えるだけで、引数と出力の形は変えない。そのため `next --alternatives` は回さない。
 - request | Q1 | open | human | PDH #122（バグを起票するスキル pdh-file-issue）: 見つかったバグをどこに起票するかを選んでください。
+- request | Q2 | open | human | PDH #122（バグを起票するスキル pdh-file-issue）: AC の読み手が挙げた、AC が扱っていない場面を、AC に入れるかを選んでください。
