@@ -364,7 +364,8 @@ def forms(key, work, agreed=None):
                 "(3) は、添えられた手順で、初回合意の版で動き今の版で動かないことを確かめてから直す。"
                 "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする。"
                 "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"
-                "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする"]
+                "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする"
+                "（起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`）"]
     if key == "reread-limit":
         lines = []
         try:
@@ -379,7 +380,8 @@ def forms(key, work, agreed=None):
         except Exception:  # the form is an addition; it must never stop the answer
             pass
         return lines + ["人に聞くこと: 残っている指摘を、直す／`accepted` にする／範囲外として起票する／もう1回読ませる、のどれにするか。"
-                        "製品が最後に読ませた版から変わっているあいだは、どれを選んでも、今の製品を読んだ読み手の記録が要る"]
+                        "製品が最後に読ませた版から変わっているあいだは、どれを選んでも、今の製品を読んだ読み手の記録が要る。"
+                        "起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`"]
     if key == "evidence":
         return [f"行の雛形は python3 {pdh.SCRIPTS}/pdh.py evidence-lines が出す（まだ行の無い AC ごとに、原文と今の commit を入れた1行）。"
                 "evidence.md の先頭（`## ` の節より前）に貼り、観察の欄だけを書く。AC の原文を自分で写すなら、行の途中で改行しない",
@@ -394,7 +396,7 @@ def forms(key, work, agreed=None):
                 "`ok` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
                 f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
-                "今回の変更が起こした退行は直す。範囲外の欠陥は、同じ欠陥のチケットを検索してから1件ずつ起票し、close の依頼文に並べる"]
+                "今回の変更が起こした退行は直す。範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票し、close の依頼文に並べる"]
     return []
 
 

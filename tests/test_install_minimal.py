@@ -281,7 +281,7 @@ class InstallerTest(unittest.TestCase):
         self.assertIn('default_branch: "trunk"', (self.project / ".ticket-config.yaml").read_text())
         self.assertEqual(os.readlink(self.project / "current_ticket"), "current-ticket")
         for engine in (".agents", ".claude"):
-            for skill in ("pdh", "pdh-update"):
+            for skill in ("pdh", "pdh-update", "pdh-file-issue"):
                 alias = self.project / engine / "skills" / skill
                 self.assertEqual(os.readlink(alias), f"../../pdh/skills/{skill}")
                 self.assertTrue((alias / "SKILL.md").is_file())
@@ -319,6 +319,24 @@ class InstallerTest(unittest.TestCase):
         self.assertIn(f"create\tpdh/{guide}\n", self.install("--check").stdout)
         self.install()
         self.assert_installed_brief_guide()
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_update_adds_the_file_issue_skill_once(self):
+        self.install_former(revision="55cdf91de4df32f6667479b61cd26ee709239ae8")
+        skill = Path("skills/pdh-file-issue/SKILL.md")
+        installed = self.project / "pdh" / skill
+        aliases = [self.project / engine / skill.parent for engine in (".claude", ".agents")]
+        for path in (installed, *aliases):
+            self.assertFalse(os.path.lexists(path), path)
+
+        planned = self.install("--check").stdout.splitlines()
+        for path in (installed, *aliases):
+            self.assertIn(f"create\t{path.relative_to(self.project)}", planned)
+        self.install()
+        self.assertEqual(installed.read_bytes(), (ROOT / skill).read_bytes())
+        for alias in aliases:
+            self.assertEqual(os.readlink(alias), "../../pdh/skills/pdh-file-issue")
+            self.assertEqual((alias / "SKILL.md").resolve(strict=True), installed.resolve(strict=True))
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
     def test_installs_and_updates_the_default_report_prompt(self):
@@ -1015,7 +1033,7 @@ worktree_copy_files:
         for engine in (".claude", ".agents"):
             self.assertEqual(sorted(path.name for path in (self.project / engine / "skills").iterdir()
                                     if path.name.startswith("pdh")),
-                             ["pdh", "pdh-update"] + (["pdhx"] if engine == ".claude" else []))
+                             ["pdh", "pdh-file-issue", "pdh-update"] + (["pdhx"] if engine == ".claude" else []))
         self.assertEqual((self.project / ".claude/skills/deploy/SKILL.md").read_text(), "product skill\n")
         self.assertEqual(os.readlink(self.project / ".agents/skills/deploy"), "../../.claude/skills/deploy")
         self.commit(self.project, "installed")

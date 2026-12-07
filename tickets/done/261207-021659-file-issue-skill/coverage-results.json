@@ -1,0 +1,305 @@
+{
+  "rows": [
+    {
+      "test": "docs-listing",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "候補版で git grep pdh-update を打ち、INSTALL.md の3行・32行・33行・44行・191行（旧配置のチェックを直す依頼文。{pdh,pdh-update,pdh-file-issue} と6つのリンク）、README.md の17行、tools/check-github-bot.sh の48行が pdh-file-issue を挙げ、数は3つ。git grep で「2つである」「4つのリンク」「pdh と pdh-update 以外」は tickets/ と pdh/ の外に0件。bash tools/check-github-bot.sh は終了コード 0",
+      "mapping": [
+        [
+          "C8",
+          "配るスキルを挙げる7か所が3つ目を挙げ、古い数が残らず、check-github-bot.sh が通る",
+          "manual",
+          "docs-listing"
+        ]
+      ]
+    },
+    {
+      "test": "skill-destination",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "SKILL.md の「起票先」を AC の2つ目と照らした: origin の URL のホストが github.com ならその repo の GitHub issue、gh で作れなければ作れなかったことと本文を依頼者に渡す、それ以外は default branch の checkout で USAGE.md の「起票・再開・完了」の手順1（リンク ../../USAGE.md#起票再開完了。製品では pdh/skills/pdh-file-issue/ から pdh/USAGE.md を指す）のとおり ./ticket.sh new で起票し ticket.md に本文を書いて commit。AC に無い手順は無い",
+      "mapping": [
+        [
+          "C2",
+          "SKILL.md の起票先の文を AC と照らした",
+          "manual",
+          "skill-destination"
+        ]
+      ]
+    },
+    {
+      "test": "skill-duplicates",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "SKILL.md の「同じバグを探す」を AC の3つ目と照らした: 起票の前に開いているものを言葉で検索、GitHub は gh issue list --state open --search <言葉>、チケットは tickets/done/ を除く tickets/<名前>/ の ticket.md と scope.md、見つかれば新しく起票せず GitHub はコメント、チケットは ticket.md の「頻度」の節に1行足して commit",
+      "mapping": [
+        [
+          "C3",
+          "SKILL.md の同じバグの探し方と発生の足し方を AC と照らした",
+          "manual",
+          "skill-duplicates"
+        ]
+      ]
+    },
+    {
+      "test": "skill-frontmatter",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "skills/pdh-file-issue/SKILL.md の frontmatter を yaml.safe_load で読み、キーは name と description の2つ、name は pdh-file-issue。description は「今の依頼（チケットがあればそのチケット）で直さないバグを見つけたときや、バグの起票を頼まれたときに使う。今の依頼の作業を始めるためのチケットを PDH-agree-scope で起票するときは使わない。」で、AC の3つの場面と一致",
+      "mapping": [
+        [
+          "C1",
+          "frontmatter が YAML として読め、name と description が AC のとおり",
+          "manual",
+          "skill-frontmatter"
+        ]
+      ]
+    },
+    {
+      "test": "skill-headings",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "SKILL.md の「本文の3つの見出し」を AC の4つ目と照らした: 起きること（誰が、何をすると、何が起き、本来は何が起きるはずか）、頻度（条件、発生ごとに日付・観察したバージョン・何をして何が起きたかを1行、割合が見込みならそう書く）、1回の損失（待ち時間・やり直す作業・失うデータ・確かめていないのに完了と言われることなど、分かる範囲で量で、見込みは見込みと書く）。AC の「版」は SKILL.md の「記録と文面の言葉」に合わせてバージョンと書いている",
+      "mapping": [
+        [
+          "C4",
+          "SKILL.md の3つの見出しと書く中身を AC と照らした",
+          "manual",
+          "skill-headings"
+        ]
+      ]
+    },
+    {
+      "test": "skill-no-investigation",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "SKILL.md の「書かないこと」の1段落目を AC の5つ目と照らした: 今のコードを調べた結果（原因の見立て、関係するファイルと行）や直し方を書かない、理由は着手するころにはコードが変わり古くなるため、調べるのは作業を始めるとき",
+      "mapping": [
+        [
+          "C5",
+          "SKILL.md の書かないもの（調べた結果と直し方）と理由を AC と照らした",
+          "manual",
+          "skill-no-investigation"
+        ]
+      ]
+    },
+    {
+      "test": "skill-secrets-robot",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "SKILL.md の「書かないこと」の2段落目を AC の6つ目と照らした: 本文と発生の行に token やパスワードなどの認証情報や個人情報などの実データを写さない、GitHub issue のタイトルに 🤖 を付けない、付けると bot がすぐ直し始め依頼者が直す順番を決められなくなる",
+      "mapping": [
+        [
+          "C6",
+          "SKILL.md の認証情報・実データと 🤖 の文を AC と照らした",
+          "manual",
+          "skill-secrets-robot"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261207-021659-file-issue-skill/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C7",
+          "反例の番の next の needs: で、起票を含む行が全部スキルのパスを含む",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261207-021659-file-issue-skill/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C7",
+          "読み直しの上限の番の status と next の needs: で、起票を含む行が全部スキルのパスを含む",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "runner": [
+        "bash",
+        "tickets/261207-021659-file-issue-skill/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_whole_diff_is_read_once_and_then_only_the_fix\" />",
+      "mapping": [
+        [
+          "C7",
+          "差分レビューの番の next の needs: で、起票を含む行が全部スキルのパスを含む",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261207-021659-file-issue-skill/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C7",
+          "差分レビューの番と反例の番の status の needs: で、起票を含む行が全部スキルのパスを含む",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-021659-file-issue-skill/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_file_issue_skill_once",
+        "tests.test_install_minimal.InstallerTest.test_stage_distribution_is_deleted_and_project_files_stay"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_check_is_read_only_and_reapply_is_a_no_op\" />",
+      "mapping": [
+        [
+          "C1",
+          "新規導入で pdh/skills/pdh-file-issue/SKILL.md と .claude・.agents の2つのリンクが置かれ、リンクから SKILL.md を開け、2回目の --check が空",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_stage_distribution_is_deleted_and_project_files_stay",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_stage_distribution_is_deleted_and_project_files_stay",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-021659-file-issue-skill/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_file_issue_skill_once",
+        "tests.test_install_minimal.InstallerTest.test_stage_distribution_is_deleted_and_project_files_stay"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_stage_distribution_is_deleted_and_project_files_stay\" />",
+      "mapping": [
+        [
+          "C1",
+          "stage 版の pdh-* を消す入れ替えのあとも pdh-file-issue のリンクが残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_stage_distribution_is_deleted_and_project_files_stay"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_adds_the_file_issue_skill_once",
+      "mode": "auto",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_adds_the_file_issue_skill_once",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-021659-file-issue-skill/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_file_issue_skill_once",
+        "tests.test_install_minimal.InstallerTest.test_stage_distribution_is_deleted_and_project_files_stay"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_adds_the_file_issue_skill_once\" />",
+      "mapping": [
+        [
+          "C1",
+          "pdh-file-issue の無い版（55cdf91）から入れ替えると create の3行が出て、リンクが原本を指し、2回目の --check が空",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_adds_the_file_issue_skill_once"
+        ]
+      ]
+    },
+    {
+      "test": "trial-install-upgrade",
+      "mode": "manual",
+      "sha": "50e9bce750a6e4c543aeb233ddb89a535587d377",
+      "observation": "候補版 50e9bce と初回合意の版 5494fc6 の配布元を tmp に clone し、codex を PATH から外して env -u OPENAI_API_KEY で install.py を打った。5494fc6 で導入して commit した製品に .claude/skills/pdh-file-issue のリンクを手で置いて commit し、候補版で --check すると create は .agents/skills/pdh-file-issue と pdh/skills/pdh-file-issue/SKILL.md の2行で delete は0行（初回合意の版では同じ操作で delete が出た）。適用後の --check は PDH already up to date、2つのリンクは ../../pdh/skills/pdh-file-issue を指し、リンクから開いた SKILL.md は配布元と同じバイト。空の製品への新規導入では --check が3つを create に挙げ、導入して commit したあとの --check は PDH already up to date。~/.codex/config.toml の sha256 は前後とも efec553b52d9d343 で始まった",
+      "mapping": [
+        [
+          "C1",
+          "使い捨ての製品で、初回合意の版からの入れ替え（手で置いたリンクを消さない）と新規導入を codex を PATH から外して試した",
+          "manual",
+          "trial-install-upgrade"
+        ]
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "見つかったバグを起票するスキル pdh-file-issue を作り、起票を頻度と1回の損失で比べられる形にする（GitHub #122）"
 created_at: "2026-12-07T02:16:59Z"
 started_at: 2026-12-07T04:45:16Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T05:40:59Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

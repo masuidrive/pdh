@@ -1,0 +1,16 @@
+## 利用場面の試験計画
+
+- [x] 導入: PDH をまだ入れていない使い捨ての製品（git だけがある repo）に、候補版の配布元の写しから `install.py --target` を打つ（codex を PATH から外し `env -u OPENAI_API_KEY`）。製品の `pdh/skills/pdh-file-issue/SKILL.md` の中身が配布元の `skills/pdh-file-issue/SKILL.md` と同じバイトで、`.claude/skills/pdh-file-issue` と `.agents/skills/pdh-file-issue` が `../../pdh/skills/pdh-file-issue` を指すリンクで、リンクから `SKILL.md` を開けることを照らす。続けて打った `install.py --check` が `PDH already up to date` を返すことも見る。リンクが無い、別の所を指す、`--check` に `create` か `delete` が出る、のどれかなら失敗。既存の試験 `tests/test_install_minimal.py` の `test_fresh_check_is_read_only_and_reapply_is_a_no_op`（スキルの一覧の284行）を広げて確かめる
+  basis: 試験 test_fresh_check_is_read_only_and_reapply_is_a_no_op が通り、使い捨ての製品への新規導入でも3つが create に出て、導入後の --check は PDH already up to date（50e9bce）
+- [x] 入れ替え: 初回合意の版（main 5494fc6、`pdh-file-issue` の無い配布元）で導入して commit した製品に、候補版の配布元から `install.py --check` と `install.py` を打つ。`--check` が `pdh/skills/pdh-file-issue/SKILL.md` と2つのリンクを `create` に挙げ、適用後に1つ目の行と同じ形でリンクが置かれ、2回目の `--check` が空になることを照らす。手で置いた `.claude/skills/pdh-file-issue` のリンクを入れ替えが `delete` に挙げたら失敗（初回合意の版ではそうなることを 11:16 に観察した）。stage 版のスキルを消す試験 `test_stage_distribution_is_deleted_and_project_files_stay`（979行のスキルの一覧）が `pdh-file-issue` を残すことも、同じ試験を広げて確かめる
+  basis: 試験 test_update_adds_the_file_issue_skill_once と test_stage_distribution_is_deleted_and_project_files_stay が通り、使い捨ての製品で 5494fc6 から入れ替えると手で置いたリンクの delete は0行、2回目の --check は空（50e9bce）
+- [x] スキルの文: 候補版の `skills/pdh-file-issue/SKILL.md` を読み、AC の1〜6つ目の文を1つずつ照らす（frontmatter の `name` と `description`、起票先、同じバグの探し方と発生の足し方、3つの見出しと書く中身、書かないものと理由、認証情報と実データ、🤖）。frontmatter が YAML として読めて `name` と `description` があることを `python3` で確かめる。AC にある項目が無い、AC と違うことを言う、AC に無い手順を足している、のどれかなら失敗
+  basis: SKILL.md を AC の1〜6つ目と1文ずつ照らし、AC に無い手順は無かった。frontmatter は yaml.safe_load で読め、name と description がある
+- [x] `needs:` のパス: 差分レビューの番、反例の番、読み直しの上限の番のチケットを試験の中で作り、`pdh.py status` と `pdh.py next` の出力の `needs:` の行のうち「起票」を含む行を全部取り出して、どれにも `pdh/skills/pdh-file-issue/SKILL.md` が入っていることを照らす。PDH が自分の文で起票を求める3行のどれかにパスが無ければ失敗（記録・Brief・依頼の件名から写した行は対象外。Q4 の再合意）。既存の試験 `tests/gate/test_pdh_status.py` の `test_each_missing_record_comes_with_the_form_of_the_line_to_write`（差分レビューと反例の番）と、読み直しの上限の試験（2233行のあたり）を広げ、パスを消すと落ちることも1回見る
+  basis: 起票を含む needs: の行を全部取り出して照らす試験4件が通り、反例の行からパスを消すと2件が落ちた（実装の worker は差分レビューの行で2件が落ちるのを見た）
+- [x] 文書: 候補版で `git grep -n 'pdh-update'` を打ち、配るスキルを挙げている所（`INSTALL.md` の冒頭、配置の表の2行、「PDH の skill は」の文、旧配置のチェックを直す依頼文、`README.md` の `skills/` の行、`tools/check-github-bot.sh` のコメント）が `pdh-file-issue` も挙げ、数が3つ（リンクは6つ）になっていることを照らす。「2つ」「4つのリンク」が残っていたら失敗。`bash tools/check-github-bot.sh` が通ることも見る
+  basis: git grep で7か所が3つ目を挙げ、古い数は残っていない。bash tools/check-github-bot.sh は終了コード 0
+- [x] 仮定: Claude Code は `.claude/skills/<名前>/SKILL.md`、Codex は `.agents/skills/<名前>/SKILL.md` をリンクの先まで読んでスキルにする。今の `pdh` と `pdh-update` が同じリンクで読まれている（この会話の Claude Code は `.claude/skills/pdh` のリンクから pdh のスキルを読んでいる）ので、同じ形のリンクを置けば読まれると仮定し、新しい engine の実行では確かめない
+  basis: 新しい engine の実行では確かめていない（計画どおり）。pdh と pdh-update と同じ形のリンクで、リンクから SKILL.md を開けることは試験と使い捨ての製品で確かめた
+- [-] 全体試験: 候補版で `pdh.py next` が起こす `scripts/test-all.sh` が通る。落ちたら、落ちた試験がこのチケットの変更で落ちたのかを、初回合意の版の worktree で同じ試験を打って比べる
+  basis: このステップの対象外。全体試験は PDH-check-readiness で `pdh.py next` が `scripts/test-all.sh` を起こし、通った版を suite-pass に残す

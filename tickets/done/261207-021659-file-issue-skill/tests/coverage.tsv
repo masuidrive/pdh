@@ -1,0 +1,16 @@
+ac	scenario	kind	test
+C1	新規導入で pdh/skills/pdh-file-issue/SKILL.md と .claude・.agents の2つのリンクが置かれ、リンクから SKILL.md を開け、2回目の --check が空	auto	tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op
+C1	pdh-file-issue の無い版（55cdf91）から入れ替えると create の3行が出て、リンクが原本を指し、2回目の --check が空	auto	tests.test_install_minimal.InstallerTest::test_update_adds_the_file_issue_skill_once
+C1	stage 版の pdh-* を消す入れ替えのあとも pdh-file-issue のリンクが残る	auto	tests.test_install_minimal.InstallerTest::test_stage_distribution_is_deleted_and_project_files_stay
+C1	使い捨ての製品で、初回合意の版からの入れ替え（手で置いたリンクを消さない）と新規導入を codex を PATH から外して試した	manual	trial-install-upgrade
+C1	frontmatter が YAML として読め、name と description が AC のとおり	manual	skill-frontmatter
+C2	SKILL.md の起票先の文を AC と照らした	manual	skill-destination
+C3	SKILL.md の同じバグの探し方と発生の足し方を AC と照らした	manual	skill-duplicates
+C4	SKILL.md の3つの見出しと書く中身を AC と照らした	manual	skill-headings
+C5	SKILL.md の書かないもの（調べた結果と直し方）と理由を AC と照らした	manual	skill-no-investigation
+C6	SKILL.md の認証情報・実データと 🤖 の文を AC と照らした	manual	skill-secrets-robot
+C7	差分レビューの番と反例の番の status の needs: で、起票を含む行が全部スキルのパスを含む	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C7	差分レビューの番の next の needs: で、起票を含む行が全部スキルのパスを含む	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C7	読み直しの上限の番の status と next の needs: で、起票を含む行が全部スキルのパスを含む	auto	test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide
+C7	反例の番の next の needs: で、起票を含む行が全部スキルのパスを含む	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C8	配るスキルを挙げる7か所が3つ目を挙げ、古い数が残らず、check-github-bot.sh が通る	manual	docs-listing

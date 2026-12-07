@@ -1,6 +1,6 @@
 # PDHを導入・更新する
 
-Claude Code と Codex CLI に共通の `pdh` と `pdh-update` を配布する。初回も旧stage方式からの更新も、対象のプロジェクトのGitルートで次を実行する。既存の `pdh-update` からこの手順を開いた場合も同じである。
+Claude Code と Codex CLI に共通の `pdh`、`pdh-update`、`pdh-file-issue` を配布する。初回も旧stage方式からの更新も、対象のプロジェクトのGitルートで次を実行する。既存の `pdh-update` からこの手順を開いた場合も同じである。
 
 ```bash
 project=$(git rev-parse --show-toplevel)
@@ -29,8 +29,8 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 
 | 導入先 | 用途 |
 |---|---|
-| `pdh/skills/pdh/`、`pdh/skills/pdh-update/` | 両エンジンが使うスキルの原本 |
-| `.claude/skills/`、`.agents/skills/` | それぞれの `pdh` と `pdh-update` が原本を指す相対シンボリックリンク |
+| `pdh/skills/pdh/`、`pdh/skills/pdh-update/`、`pdh/skills/pdh-file-issue/` | 両エンジンが使うスキルの原本 |
+| `.claude/skills/`、`.agents/skills/` | それぞれの `pdh`、`pdh-update`、`pdh-file-issue` が原本を指す相対シンボリックリンク |
 | `pdh/scripts/`、`pdh/checks/` | チケットの実行・検収と共通チェック |
 | `pdh/PRINCIPLES.md` | PDH を使う人と agent が作業の前に読む原則 |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
@@ -41,7 +41,7 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 | `.pdh-config.json` | 製品側で管理する設定（任意）。[worker の役割ごとの engine・model・effort](scripts/README.md#役割ごとの割り当てを変える) |
 
-PDH の skill は `pdh` と `pdh-update` の2つである。インストーラーは実行のたびに、以前の stage 版が製品に置いたものを削除する。
+PDH の skill は `pdh`、`pdh-update`、`pdh-file-issue` の3つである。インストーラーは実行のたびに、以前の stage 版が製品に置いたものを削除する。
 
 - `.claude/skills/` と `.agents/skills/` にある、ほかの `pdh-*`
 - `.claude/agents/pdh-*.md` と `.codex/agents/pdh-*.toml`
@@ -188,4 +188,4 @@ worktree で作業中のチケットは、更新を取り込んだあと、そ�
 
 インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
 
-> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある4つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。GitHub coding-bot の入口（`.github/coding-bot/` と workflow）と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。
+> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update,pdh-file-issue}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある6つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。GitHub coding-bot の入口（`.github/coding-bot/` と workflow）と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。
