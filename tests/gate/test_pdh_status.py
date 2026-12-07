@@ -25,6 +25,10 @@ NAME = "261201-000000-status"
 WORK = f"tickets/{NAME}"
 REPORT_PROMPT = "pdh/scripts/report-prompt.txt"
 CRITERION = "利用者が結果を確認できる"
+BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
+BRIEF_BEFORE = "# Brief\n\n元の説明\n共通の説明\n---\n"
+BRIEF_AFTER = "# Brief\n\n新しい説明\n共通の説明\nQ1 追加の説明\n"
+BRIEF_DIFF = ["-元の説明", "+新しい説明", "----", "+Q1 追加の説明"]
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
 ASKED = '<request id="Q1">\nQ1. 進めてよいですか。\n</request>'
@@ -42,6 +46,23 @@ canceled_at: {canceled} # Do not modify manually
 """
 
 class SkillTest(unittest.TestCase):
+    def test_skill_points_to_brief_rules_and_the_reagreement_instructions(self):
+        skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
+        guide = ROOT / BRIEF_GUIDE
+        rules = guide.read_text(encoding="utf-8")
+        agree = skill.split("## PDH-agree-scope", 1)[1].split("\n## ", 1)[0]
+        work = next(line for line in agree.splitlines() if line.startswith("**作業**"))
+        self.assertIn("](references/brief.md)", work)
+        for sentence in ("Brief を作るときは許せない失敗・許せる費用・外部制約と、製品の判断が変わる具体例も書く。",
+                         "許せる失敗は、起きてよい頻度と1回の損失を数字で書く。", "実装手順は開発文書に置く。"):
+            self.assertIn(sentence, rules)
+            self.assertNotIn(sentence, agree)
+        skill_anchors = re.findall(r"\]\(../../USAGE\.md#([^)]*)\)", agree)
+        [(usage, anchor)] = re.findall(r"\]\(([^)#]*USAGE\.md)#([^)]*)\)", rules)
+        self.assertEqual((guide.parent / usage).resolve(), ROOT / "pdh/USAGE.md")
+        self.assertEqual(anchor, "実装中にacを見直すとき")
+        self.assertIn(anchor, skill_anchors)
+
     def test_skill_describes_evidence_and_counterexample_before_diff_review(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
         self.assertLessEqual(len(skill), 8556)
@@ -142,6 +163,16 @@ class Fixture(unittest.TestCase):
 
     def ticket(self, work=WORK, started="null", closed="null", canceled="null"):
         self.write(f"{work}/ticket.md", TICKET.format(started=started, closed=closed, canceled=canceled))
+
+    def file_for_brief_agreement(self):
+        self.ticket()
+        self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n")
+        return self.commit("File the ticket and record the AC check")
+
+    def record_brief_ac_read(self):
+        self.write(f"{WORK}/progress.md", "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n", append=True)
+        return self.commit("Record the reading")
 
     def build(self, *omit, link=True, plain=False):
         """Record everything a closed ticket has, except what is named in omit."""
@@ -1174,6 +1205,106 @@ class RequestTest(Fixture):
                 "## Q9 open | human | x | 本文の中の偽の見出し\n- first-agreement | 0000000000000000000000000000000000000000 | 偽の行\n  字下げした行")
     ANSWER = "Q1=1\n\n- 補足 | `x` <y>\n> 引用\n## Q1 closed | human | x | 偽の見出し"
 
+    def test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits(self):
+        self.write("product-brief.md", BRIEF_BEFORE)
+        self.commit("Write the original Brief")
+        self.file_for_brief_agreement()
+        self.write("product-brief.md", BRIEF_AFTER)
+        self.commit("Change the Brief")
+        head = self.record_brief_ac_read()
+        requests = self.repo / WORK / "requests.md"
+        progress = self.repo / WORK / "progress.md"
+        previous = progress.read_bytes()
+
+        incomplete = "\n".join(line for line in BRIEF_DIFF if line != "----")
+        code, lines, output = self.request("open", "--file", "-", text=incomplete)
+        self.assertEqual((code, lines[0]), (FAILED, f"pdh-request: ticket={NAME} id=none state=none error=brief-diff"), output)
+        self.assertEqual([line for line in lines[2:] if line.startswith("detail: ")], ["detail: ----"])
+        self.assertFalse(requests.exists())
+        self.assertEqual(progress.read_bytes(), previous)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+
+        # The complete diff may be quoted in the body.
+        complete = "\n".join(f"> `{line}`" for line in BRIEF_DIFF)
+        code, lines, output = self.request("open", "--file", "-", text=complete)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertIn(complete, output)
+        code, lines, output = self.request("open", "公開日はいつですか。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+        code, _, output = self.request("close", "Q1", "この Brief で進めてください。")
+        self.assertEqual(code, 0, output)
+        code, lines, output = self.request("open", "公開日の回答はいつ届きますか。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q3 state=open to=human"), output)
+
+        self.write("product-brief.md", BRIEF_AFTER + "あとから足した説明\n")
+        head = self.commit("Update the Brief again")
+        previous = requests.read_bytes(), progress.read_bytes()
+        code, lines, output = self.request("open", "--file", "-", text=complete)
+        self.assertEqual((code, lines[0]), (FAILED, f"pdh-request: ticket={NAME} id=none state=none error=brief-diff"), output)
+        self.assertIn("detail: +あとから足した説明", lines)
+        self.assertEqual((requests.read_bytes(), progress.read_bytes()), previous)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        code, lines, output = self.request("open", "--file", "-", text=complete + "\n+あとから足した説明")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q4 state=open to=human"), output)
+
+    def test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution(self):
+        self.file_for_brief_agreement()
+        added = "- 返信の件名は {Q} を問い合わせ番号に置き換えて作る"
+        self.write("product-brief.md", added + "\n", append=True)
+        self.commit("Add a line with a literal request number placeholder to the Brief")
+        self.record_brief_ac_read()
+        diff_line = "+" + added
+
+        code, lines, output = self.request("open", "この AC で進めてよいですか。")
+        self.assertEqual(code, FAILED, output)
+        self.assertTrue(lines[0].endswith("error=brief-diff"), output)
+        self.assertIn(f"detail: {diff_line}", lines, output)
+
+        code, lines, output = self.request("open", "--file", "-", text=f"Brief の変更を確認してください。\n{diff_line}")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        code, lines, output = self.request("show", "Q1")
+        self.assertEqual(code, 0, output)
+        self.assertIn("+- 返信の件名は Q1 を問い合わせ番号に置き換えて作る", lines, output)
+
+        code, lines, output = self.request("open", "この AC で進めてよいですか。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+
+    def test_brief_diff_request_exemptions_and_partial_bodies(self):
+        self.write("product-brief.md", BRIEF_BEFORE)
+        self.commit("Write the original Brief")
+        self.file_for_brief_agreement()
+        code, _, output = self.request("open", "変更前の質問です。")
+        self.assertEqual(code, 0, output)
+        self.write("product-brief.md", BRIEF_AFTER)
+        self.commit("Change the Brief")
+        code, _, output = self.request("open", "--file", "-", text="\n".join(BRIEF_DIFF[:2]))
+        self.assertEqual(code, 0, output)  # Still writing the AC records.
+        agreed = self.record_brief_ac_read()
+        code, _, output = self.request("open", "--to", "browser-agent", "画面を確かめてください。")
+        self.assertEqual(code, 0, output)
+        code, _, output = self.request("open", "--to", "browser-agent", "--file", "-", text="\n".join(BRIEF_DIFF))
+        self.assertEqual(code, 0, output)
+        code, lines, output = self.request("open", "--file", "-", text="\n".join(BRIEF_DIFF[2:]))
+        self.assertEqual(code, FAILED, output)
+        self.assertTrue(lines[0].endswith("error=brief-diff"), output)
+        self.assertEqual(lines[2:], ["detail: -元の説明", "detail: +新しい説明"])
+        self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 この AC で進める\n", append=True)
+        self.commit("Record the agreement")
+        code, _, output = self.request("open", "実装の質問です。")
+        self.assertEqual(code, 0, output)
+
+    def test_constraint_brief_change_committed_before_ticket_is_already_in_the_base(self):
+        """制約: 起票より前に commit した Brief の変更は差分に含まれない。"""
+        self.write("product-brief.md", BRIEF_AFTER)
+        self.commit("Change the Brief before filing a ticket")
+        self.file_for_brief_agreement()
+        self.record_brief_ac_read()
+        code, lines, output = self.status()
+        self.assertEqual(code, HUMAN, output)
+        self.assertFalse(any(line.startswith(("needs: -", "needs: +")) or BRIEF_GUIDE in line for line in lines), output)
+        code, lines, output = self.request("open", "この AC で進めてよいですか。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+
     def text_of(self, lines, mark):
         start = next(index for index, line in enumerate(lines) if line.startswith(f"--- {mark}"))
         end = next((index for index, line in enumerate(lines) if index > start and line.startswith("--- ")), len(lines))
@@ -1401,6 +1532,72 @@ class NextTest(Fixture):
                             os.kill(int((run / file).read_text().strip()), signal.SIGKILL)
                         except (ProcessLookupError, ValueError):
                             pass
+
+    def assert_brief_needs(self, expected, *, code=HUMAN, missing=None):
+        for command, result in (("status", self.status()), ("next", self.next())):
+            with self.subTest(command=command):
+                actual, lines, output = result
+                if code is not None:
+                    self.assertEqual(actual, code, output)
+                if missing:
+                    self.assertTrue(any(line.startswith("missing: ") and missing in line for line in lines), output)
+                needs = [line.removeprefix("needs: ") for line in lines if line.startswith("needs: ")]
+                changed = [line for line in needs if line.startswith(("-", "+"))]
+                instructions = [line for line in needs if BRIEF_GUIDE in line]
+                self.assertEqual(changed, expected, output)
+                self.assertEqual(len(instructions), bool(expected), output)
+                if expected:
+                    self.assertIn("変えた理由", instructions[0])
+                    self.assertIn("文字を変えずに", instructions[0])
+                    index = needs.index(instructions[0]) + 1
+                    self.assertEqual(needs[index:index + len(expected)], expected)
+                self.assertFalse(any(line.startswith(("diff --git", "index ", "@@", " ")) for line in needs), output)
+
+    def test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement(self):
+        self.write("product-brief.md", BRIEF_BEFORE)
+        self.commit("Write the original Brief")
+        self.file_for_brief_agreement()
+        self.write("product-brief.md", BRIEF_AFTER)
+        self.commit("Change the Brief")
+        # Before the reading, next may start it. Use the existing stand-in CLI.
+        self.assert_brief_needs([], code=None)
+        self.receive("ac-read-1")
+        self.record_brief_ac_read()
+        self.git("config", "color.diff", "always")
+        self.assert_brief_needs(BRIEF_DIFF, missing="初回合意の記録が無い")
+
+        self.write("product-brief.md", BRIEF_BEFORE)
+        self.commit("Restore the original Brief")
+        self.assert_brief_needs([])
+        self.write("product-brief.md", BRIEF_AFTER)
+        agreed = self.commit("Change the Brief again")
+        progress = (self.repo / WORK / "progress.md").read_text(encoding="utf-8")
+        self.write(f"{WORK}/progress.md", progress + f"- first-agreement | {agreed}\n")
+        self.commit("Record the agreement without an answer")
+        self.assert_brief_needs(BRIEF_DIFF, missing="初回合意に人の明示回答の欄が無いか空")
+        self.write(f"{WORK}/progress.md", progress + f"- first-agreement | {agreed} | Q1=1 この AC で進める\n")
+        self.commit("Record the answer")
+        self.assert_brief_needs([], code=AGENT)
+
+    def test_brief_added_after_filing_has_one_added_line_per_line(self):
+        (self.repo / "product-brief.md").unlink()
+        self.commit("Remove the Brief before filing")
+        self.file_for_brief_agreement()
+        self.write("product-brief.md", "# Brief\n\n+++\n末尾に改行のない行")
+        self.commit("Write the first Brief")
+        self.record_brief_ac_read()
+        self.assert_brief_needs(["+# Brief", "+", "++++", "+末尾に改行のない行"])
+
+    def test_next_points_to_brief_rules_without_starting_the_reader(self):
+        self.file_for_brief_agreement()
+        (self.repo / "product-brief.md").unlink()
+        self.commit("Remove the Brief")
+        code, lines, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertTrue(lines[0].startswith(f"pdh-next: ticket={NAME} step=PDH-agree-scope did=none waiting=agent"), output)
+        self.assertTrue(any(line.startswith("needs: ") and BRIEF_GUIDE in line
+                            and "product-brief.md を書いて commit する" in line for line in lines), output)
+        self.assertEqual(self.workers(), [])
 
     def test_agreement_gets_one_reader_and_then_waits_for_the_human(self):
         self.ticket()

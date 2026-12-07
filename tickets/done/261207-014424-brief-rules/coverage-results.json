@@ -1,0 +1,415 @@
+{
+  "rows": [
+    {
+      "test": "brief-md-changing-rules",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "skills/pdh/references/brief.md の「## 変えるとき」を読んだ。依頼者が変更を見て選んだときだけ採用する、初回合意の前は起票のあとに Brief を変えてチケットの commit に入れる、合意の依頼に差分の各行を先頭の -・+ も含めてそのまま載せ変えた理由を書く（理由は requests.md に残る）、初回合意の返事をその変更を選んだ返事とする、初回合意のあとは依頼者が選んでから改訂して再合意を記録する、の5つと、../../../USAGE.md#実装中にacを見直すとき へのリンクがある。リンクは skills/pdh/references/ から repo の USAGE.md の見出し「実装中にACを見直すとき」を指す",
+      "mapping": [
+        [
+          "C2",
+          "brief.md を読み、変えるときの決まり（選んだときだけ、起票のあと、差分と理由、合意の返事、合意のあとは再合意）を確かめた",
+          "manual",
+          "brief-md-changing-rules"
+        ]
+      ]
+    },
+    {
+      "test": "brief-md-creating-rules",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "skills/pdh/references/brief.md（19行）を読んだ。「## 作るとき」に、使う人の目で書く・使う人にはどんな状態の人がどんな場面で使うかを書く、困り事は1つの会話で見えた症状だけから取らずに使う人が困っている元の問題を書く、SKILL.md から移した3文（文字どおり）、Brief に書かないもの3つ（製品の中の仕組み（たとえば PDH なら、読み手、記録、読み直しの上限）、許せる失敗としてのバグ（AC を満たしていないこと）、頻度によらず直すという決まり。起票は頻度によらずしてよく、直す順番は頻度と1回の損失から依頼者が決める）がある",
+      "mapping": [
+        [
+          "C1",
+          "brief.md を読み、使う人の目で書くこと（使う人と困り事）と、書かないもの3つがあることを確かめた",
+          "manual",
+          "brief-md-creating-rules"
+        ]
+      ]
+    },
+    {
+      "test": "readme-brief-diff",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "scripts/README.md の「人への依頼と返事を残す」の open の行の次に、初回合意を聞く番に Brief の差分があれば、人間宛ての依頼を開く open は、今回の本文か、開いているものと閉じたものを含む人間宛ての依頼1件の本文に needs: の差分の全行がそのまま入っているかを調べ、どの本文にもそろわなければ error=brief-diff（終了コード 2）で断り、番号は使われず記録と commit は作られず、detail: に足す行が出る、とある。次の行の断る語の一覧（no-request・closed・no-text、終了コード 2）と食い違わない",
+      "mapping": [
+        [
+          "C5",
+          "scripts/README.md の「人への依頼と返事を残す」に brief-diff の断り方がある",
+          "manual",
+          "readme-brief-diff"
+        ]
+      ]
+    },
+    {
+      "test": "scratch-no-brief",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "scratchpad の使い捨ての repo（Brief なし、scope と ac-check の行を commit）で next を打った。1行目 step=PDH-agree-scope did=none waiting=agent reason=needs-pm、needs: に「pdh/skills/pdh/references/brief.md を読み、product-brief.md を書いて commit する」が出た。チケットに workers.json と tmp/workers は作られず、読み手は起きなかった",
+      "mapping": [
+        [
+          "C6",
+          "使い捨ての製品で、Brief が無いときの next の needs: を確かめた",
+          "manual",
+          "scratch-no-brief"
+        ]
+      ]
+    },
+    {
+      "test": "scratch-request-open",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "scratchpad の使い捨ての repo で、Brief を変えた合意を聞く番に request open を打った。---- を欠いた本文: 終了コード 2、1行目が error=brief-diff、detail: に ---- だけ、HEAD は同じで requests.md はできなかった。差分の4行を4字下げで入れた本文（{Q}=1 を含む）: Q1。差分の行の無い2つ目の人間宛て: Q2。--to browser-agent: Q3。Brief に1行足して commit したあと Q1 と同じ本文: error=brief-diff、detail: に足した行 +- 費用: 月1回 だけ。その行も入れた本文: Q4。初回合意を記録したあとの差分の行の無い依頼: Q5。別の repo で Brief に {Q} を含む行 - 返信の件名は {Q} を問い合わせ番号に置き換えて作る を足したとき、needs: に出たその行を写した本文で Q1 と Q2 が開き、差分の行の無い依頼も Q3 で開いた（直す前の 73892c9 では2回とも error=brief-diff だった）",
+      "mapping": [
+        [
+          "C5",
+          "使い捨ての製品で、request open の断り方と、開く場面を確かめた",
+          "manual",
+          "scratch-request-open"
+        ]
+      ]
+    },
+    {
+      "test": "scratch-status-next",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "scratchpad の使い捨ての repo（pdh/ にこの版の scripts・checks・skills を写した）で、Brief（区切りの行 --- を含む5行）を commit → 起票 → Brief の1行を書き換え・--- を消し・1行足して commit → ac-check と ac-read をそろえた。status（終了コード 10）と next（終了コード 10）の needs: に、(a)「合意の依頼に、下の Brief の差分の行を文字を変えずに入れ、変えた理由も書く。決まりは pdh/skills/pdh/references/brief.md を読む」と、-- 使う人: 一覧を見る人 / ---- / +- 使う人: 朝に一覧を見る人 / +- 許せない失敗: 古い一覧 の4行が同じ順で出た。status と next の needs: は同じで、別に打った git diff <起票の commit の親> HEAD -- product-brief.md の最初の @@ からあとの -・+ の行と diff で一致した。初回合意を記録したあとの status には差分の行が0行だった",
+      "mapping": [
+        [
+          "C4",
+          "使い捨ての製品で、合意を聞く番の status と next の needs: を、別に取った git diff と照らした",
+          "manual",
+          "scratch-status-next"
+        ]
+      ]
+    },
+    {
+      "test": "skill-md-one-line",
+      "mode": "manual",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "git diff e64e2d1 HEAD -- skills/pdh/SKILL.md は1ファイル1行の置き換え（-1行 +1行）。消えたのは PDH-agree-scope の作業の行の3文（87文字）で、入ったのは「Brief を作るときと変えるときは [Brief の決まり](references/brief.md) を読む。」。ほかの行は変わっていない",
+      "mapping": [
+        [
+          "C3",
+          "初回合意の版からの SKILL.md の差分が作業の行の置き換え1行だけ",
+          "manual",
+          "skill-md-one-line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_brief_added_after_filing_has_one_added_line_per_line",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_brief_added_after_filing_has_one_added_line_per_line",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_brief_added_after_filing_has_one_added_line_per_line\" />",
+      "mapping": [
+        [
+          "C4",
+          "元の版に Brief が無いと HEAD の全行が + の行で出る",
+          "auto",
+          "test_pdh_status.NextTest::test_brief_added_after_filing_has_one_added_line_per_line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_points_to_brief_rules_without_starting_the_reader\" />",
+      "mapping": [
+        [
+          "C6",
+          "Brief が無いと next の needs: に brief.md のパスがあり、読み手は起きない",
+          "auto",
+          "test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement\" />",
+      "mapping": [
+        [
+          "C4",
+          "合意を聞く番の status と next に (a) と差分の行（区切りの行を消した ---- を含む）が出て、出さない番では出ない",
+          "auto",
+          "test_pdh_status.NextTest::test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits\" />",
+      "mapping": [
+        [
+          "C5",
+          "差分の行が欠けた依頼を断り、記録と HEAD を変えず、1つに入れば次の依頼は開き、Brief を変えると断る",
+          "auto",
+          "test_pdh_status.RequestTest::test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_brief_diff_request_exemptions_and_partial_bodies",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_brief_diff_request_exemptions_and_partial_bodies",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_brief_diff_request_exemptions_and_partial_bodies\" />",
+      "mapping": [
+        [
+          "C5",
+          "browser-agent 宛て、ac-records の番、初回合意のあとは差分の行が無くても開き、欠けた行を detail: に出す",
+          "auto",
+          "test_pdh_status.RequestTest::test_brief_diff_request_exemptions_and_partial_bodies"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution\" />",
+      "mapping": [
+        [
+          "C5",
+          "Brief の差分の行に {Q} があっても、その行を写した依頼で開け、そのあとの差分の無い依頼も開ける",
+          "auto",
+          "test_pdh_status.RequestTest::test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "runner": [
+        "bash",
+        "tickets/261207-014424-brief-rules/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement",
+        "test_pdh_status.NextTest.test_brief_added_after_filing_has_one_added_line_per_line",
+        "test_pdh_status.RequestTest.test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits",
+        "test_pdh_status.RequestTest.test_brief_diff_request_exemptions_and_partial_bodies",
+        "test_pdh_status.RequestTest.test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_status.py",
+        "scripts/pdh_request.py",
+        "scripts/pdh_next.py",
+        "skills/pdh/SKILL.md",
+        "skills/pdh/references/brief.md"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_points_to_brief_rules_and_the_reagreement_instructions\" />",
+      "mapping": [
+        [
+          "C1",
+          "brief.md に SKILL.md から移した3文が文字どおりあり、PDH-agree-scope から消えている",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+        ],
+        [
+          "C2",
+          "brief.md の USAGE.md へのリンクが skills/pdh/references/ から USAGE.md を指し、SKILL.md と同じ anchor",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+        ],
+        [
+          "C3",
+          "SKILL.md の PDH-agree-scope の作業の行に references/brief.md へのリンクがあり、3文が無い",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-014424-brief-rules/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_install_ships_the_brief_guide",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_brief_guide_once"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "skills/pdh/references/brief.md",
+        "install.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_ships_the_brief_guide\" />",
+      "mapping": [
+        [
+          "C1",
+          "brief.md のある配布元から新しく入れると、pdh/ と .claude・.agents のスキルのリンクから同じバイトで読める",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once",
+      "mode": "auto",
+      "sha": "1c1c2714d430d1df75c7751df3923f4bf9e4e0c0",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-014424-brief-rules/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_fresh_install_ships_the_brief_guide",
+        "tests.test_install_minimal.InstallerTest.test_update_adds_the_brief_guide_once"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "skills/pdh/references/brief.md",
+        "install.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_update_adds_the_brief_guide_once\" />",
+      "mapping": [
+        [
+          "C1",
+          "brief.md の無い版から入れ替えると create の行が出て、3つのパスから同じバイトで読め、2回目の --check が空",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+ac	scenario	kind	test
+C1	brief.md に SKILL.md から移した3文が文字どおりあり、PDH-agree-scope から消えている	auto	test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions
+C1	brief.md のある配布元から新しく入れると、pdh/ と .claude・.agents のスキルのリンクから同じバイトで読める	auto	tests.test_install_minimal.InstallerTest::test_fresh_install_ships_the_brief_guide
+C1	brief.md の無い版から入れ替えると create の行が出て、3つのパスから同じバイトで読め、2回目の --check が空	auto	tests.test_install_minimal.InstallerTest::test_update_adds_the_brief_guide_once
+C1	brief.md を読み、使う人の目で書くこと（使う人と困り事）と、書かないもの3つがあることを確かめた	manual	brief-md-creating-rules
+C2	brief.md の USAGE.md へのリンクが skills/pdh/references/ から USAGE.md を指し、SKILL.md と同じ anchor	auto	test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions
+C2	brief.md を読み、変えるときの決まり（選んだときだけ、起票のあと、差分と理由、合意の返事、合意のあとは再合意）を確かめた	manual	brief-md-changing-rules
+C3	SKILL.md の PDH-agree-scope の作業の行に references/brief.md へのリンクがあり、3文が無い	auto	test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions
+C3	初回合意の版からの SKILL.md の差分が作業の行の置き換え1行だけ	manual	skill-md-one-line
+C4	合意を聞く番の status と next に (a) と差分の行（区切りの行を消した ---- を含む）が出て、出さない番では出ない	auto	test_pdh_status.NextTest::test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement
+C4	元の版に Brief が無いと HEAD の全行が + の行で出る	auto	test_pdh_status.NextTest::test_brief_added_after_filing_has_one_added_line_per_line
+C4	使い捨ての製品で、合意を聞く番の status と next の needs: を、別に取った git diff と照らした	manual	scratch-status-next
+C5	差分の行が欠けた依頼を断り、記録と HEAD を変えず、1つに入れば次の依頼は開き、Brief を変えると断る	auto	test_pdh_status.RequestTest::test_brief_diff_is_required_in_one_human_request_and_rechecked_after_edits
+C5	browser-agent 宛て、ac-records の番、初回合意のあとは差分の行が無くても開き、欠けた行を detail: に出す	auto	test_pdh_status.RequestTest::test_brief_diff_request_exemptions_and_partial_bodies
+C5	Brief の差分の行に {Q} があっても、その行を写した依頼で開け、そのあとの差分の無い依頼も開ける	auto	test_pdh_status.RequestTest::test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution
+C5	使い捨ての製品で、request open の断り方と、開く場面を確かめた	manual	scratch-request-open
+C5	scripts/README.md の「人への依頼と返事を残す」に brief-diff の断り方がある	manual	readme-brief-diff
+C6	Brief が無いと next の needs: に brief.md のパスがあり、読み手は起きない	auto	test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader
+C6	使い捨ての製品で、Brief が無いときの next の needs: を確かめた	manual	scratch-no-brief

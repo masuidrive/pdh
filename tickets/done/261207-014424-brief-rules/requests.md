@@ -416,3 +416,141 @@
 ## Q10 closed | human | 2026-12-07T02:09:03Z@b1b80e6b92abc571c7ec5302d457c8f2ae6cfb88 | PDH #123（Brief を作るときと変えるときの決まり）: 5つ目の AC を直した完了条件（AC）に合意してください。
     Q10（会話の Q176）=1（この AC で進める）: commit fc7c1f1 のチケットの AC（6つ）で進める。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。first-agreement の行は、T4 を閉じて main に入れ、pdh/ を入れ替えたあと、start 直前の main の HEAD の完全SHA（チケットの中身は fc7c1f1 と同じ）で書く。依頼者の言葉: 前の夜「これから寝ます。その間にpmになるべく推奨で進めておいて、朝判断して必要なら手戻りしたい。」、朝「勝手に進めてもらうことになってなかった？」、朝「選択肢がないなら今回は聞かないで進めて。難しいのはきいてもいいけど」、朝「でもこれも聞かないで決められなかった？」。監督の Claude が推奨の 1 を選んだ。依頼者はあとで確かめ、必要なら戻す
 
+## Q11 open | human | 2026-12-07T04:18:58Z#approval | PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    
+    **このチケットで達成したこと**
+    
+    対象は、PDH で coding agent に製品を作らせる依頼者と、その製品で動く PM（Claude Code と Codex）。どれも、この repo の worktree（ブランチ features/261207-014424-brief-rules、push していない）の候補版 c27106e で確かめた。
+    
+    1. 合意を聞く番で Brief が変わっていると、依頼者は変わった行を依頼の中で必ず読める。起票のあとに PM が Brief を変えたチケットで、合意を聞く番（`ac-check` と `ac-read` がそろい、初回合意がまだ無い番）になると、`pdh.py status` と `pdh.py next` の `needs:` に次が出る。
+       - 1行目は「差分の行を文字を変えずに依頼に入れ、変えた理由も書く」と、決まりの文書 `pdh/skills/pdh/references/brief.md`。
+       - 続けて、`git diff <起票の commit の親> HEAD -- product-brief.md` の `-`・`+` の行を1行ずつ。
+    
+       差分の行が全部入った人間宛ての依頼が `requests.md` に1つも無いと、`pdh.py request open` は番号を取らず、記録も commit も作らずに `error=brief-diff`（終了コード 2）で断り、`detail:` に足りない行を出す。1つあれば、そのあとの依頼は差分を入れなくても開ける。Brief をまた変えると、新しい差分の行の入った依頼を開くまで断る。`--to browser-agent` などの人間宛てでない依頼、Brief が変わっていないとき、合意のあとは、今までどおり開く。
+    2. PM は、Brief を作るときと変えるときの決まりを1つのファイル `skills/pdh/references/brief.md`（22行）で読める。製品には `pdh/skills/pdh/references/brief.md` として入り、`.claude/skills/pdh/references/brief.md` と `.agents/skills/pdh/references/brief.md` からも読める。書いてあるのは次の3つ。
+       - SKILL.md から移した3文。
+       - 使う人の目で書くこと。
+       - 書かないもの3つ（製品の中の仕組み、バグ、頻度によらず直す決まり）と、変えるときの決まり（依頼者が見て選んだときだけ、起票のあとに変える、差分と理由を合意の依頼に書く、合意のあとは再合意）。
+    
+       SKILL.md の PDH-agree-scope は、3文を消してこのファイルへのリンクの1文にした（8,381 文字が 8,351 文字になった）。
+    3. Brief の無い製品で `pdh.py next` が Brief を書くよう求める `needs:` に、`pdh/skills/pdh/references/brief.md` のパスが入った。
+    
+    **利用者が確かめる方法**
+    
+    - 1 を確かめる: 空の git repo の `pdh/` に候補版の `scripts`・`checks`・`skills` を写す。Brief を commit し、`tickets/<名前>/` に scope.md と `ac-check` の行を書いて commit する。そのあと Brief の行を変えて commit し、`ac-read` の行を足して commit する。`python3 pdh/scripts/pdh.py status --ticket-dir tickets/<名前>` の `needs:` に差分の行が出れば成功。差分の行を1つ欠いた本文で `python3 pdh/scripts/pdh.py request open --ticket-dir tickets/<名前> --file <ファイル>` を打つと `error=brief-diff` で断られ、全部入れると開ければ成功。同じ操作は試験 `test_pdh_status` の `NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement` と `RequestTest` の Brief の差分の試験3件で再実行できる（`tickets/261207-014424-brief-rules/tests/gate-junit.sh <JUnit の出力先> <試験の名前>`）。
+    - 2 を確かめる: 候補版の `skills/pdh/references/brief.md` を開いて読む。製品に入ることは `tests/test_install_minimal.py` の `test_fresh_install_ships_the_brief_guide` と `test_update_adds_the_brief_guide_once` が、使い捨ての製品で `install.py` を動かして確かめる（codex を PATH から外して回した）。
+    - 3 を確かめる: Brief の無い repo で上と同じように AC と `ac-check` を書いて `pdh.py next` を打ち、`needs:` に `pdh/skills/pdh/references/brief.md` が出れば成功。
+    
+    **AC ごとに何で確かめたか（どれも `evidence.md` の行。確かめた版は bbc79bb で、c27106e までに製品のファイルは変わっていない。そのあとの commit はチケットの記録だけ）**
+    
+    - AC1（brief.md があり、製品と2つのスキルのリンクから読め、作るときの3つを書いている）: `SkillTest` と install の試験2件。中身は brief.md を開いて読んだ。
+    - AC2（変えるときの決まり）: brief.md の「変えるとき」を読んだ。USAGE.md へのリンクは `SkillTest`。
+    - AC3（SKILL.md は1文の置き換えだけ）: `git diff e64e2d1 HEAD -- skills/pdh/SKILL.md` が1行の置き換えだけ。
+    - AC4（status と next の差分の行）: 使い捨ての repo で、status と next の `needs:` を、別に打った `git diff` と比べて一致した。区切りの行 `---` を消した `----` の行も見出しと取り違えずに出る。試験2件。
+    - AC5（request open が断る）: 使い捨ての repo で、断り方と開く場面を打った。試験3件。README に断り方を書いた。
+    - AC6（Brief が無いときの needs:）: 使い捨ての repo と試験1件。
+    - 全体試験は c27106e の1つ前の e715b28 で exit 0（`suite-pass`）。c27106e は suite-pass の記録を足しただけ。
+    
+    **途中で見つけて直したこと**
+    
+    - 反例の読み手（会話を引き継がない claude）が、Brief の差分の行に `Q11` という文字があると、差分を写した依頼でも `request open` が断り続ける場面を見つけた。PM が再現し、86203c9 で直した（本文の `Q11` を番号に置き換える前に調べる）。同じ場面で開けることを打ち直した。
+    - 差分の読み手（claude）は、#113 のコードレビューの定義の5つに当たる指摘は無いと返した。
+    
+    **承認の前に知っておいてほしいこと**
+    
+    - 残る制約（`docs/known-limits.md` に1行。試験 `test_constraint_brief_change_committed_before_ticket_is_already_in_the_base`）:
+      - 差分の元は起票の前の版なので、起票より前に commit した Brief の変更は差分に出ず、`request open` も調べない。
+      - 起票のあとに同じブランチで別のチケットが Brief を変えると、その変更も差分に出て、依頼に入れることを求められる。
+      - shallow clone で起票の commit の親が無いと、Brief の全行が差分に出る。GitHub の bot は全履歴を取るので起きない。
+    - この repo では、`needs:` が指す `pdh/skills/pdh/references/brief.md` は、閉じたあとに main で `pdh/` を入れ替えるまで無い。製品では導入と入れ替えで入る。
+    - GitHub の bot の run では試していない（known-limits の「確かめていないこと」の bot の行と同じ）。
+    - 初回合意（Q10）と、それまでの選択（Q5〜Q7、Q9）の返事は、監督の Claude が依頼者の代わりに選んだ。依頼者が自分で答えたものではない。
+    - 範囲の外で見つけた欠陥（このチケットでは直していない。main に書けないので起票もしていない）: `github-bot/pdh-hooks.sh` の145行は、二重引用符の中に `` `first-agreement` `` と書いている。そのためシェルがこれをコマンドとして実行し、全体試験の出力に `first-agreement: command not found` が2回出る。bot が出す「完了条件の合意…」の文から `first-agreement` の語が抜ける。全体試験は通る。起票の候補。
+    
+    DB のスキーマと既存のデータは変えていない。
+    
+    **依頼と返し方**
+    
+    1. (推奨) **候補版 c27106e で閉じてよい**。
+       - 得るもの: `./ticket.sh close` で、製品の9ファイル（追加 285 行、削除 6 行。うち試験 2 ファイル 223 行）が main に入る。そのあと main で `pdh/` を入れ替えると、この repo の PM も新しい決まりと検査で動く。依頼者は、Brief を変えたチケットで、合意の前に変わった行を必ず読める。検査は `request open` の1つが増え、ステップ・記録・読み手の種類は増えていない。
+       - 失うもの: 上の残る制約を受け入れる。起票より前の Brief の変更は検査されない。
+       - 推す理由: Brief の許せない失敗「合意していない AC で作られる」を、Brief の変更についても、`request open` が数える形で防げる。AC の6つすべてを候補版で確かめた。
+    2. **差し戻す**。直してほしい所と理由を書いてください。
+       - 得るもの: 指定の所を直してから、もう一度承認を聞く。
+       - 失うもの: 実装・証拠・読み手・全体試験をやり直す分、閉じるのが遅れる（全体試験だけで約11分）。
+    
+    `Q11=1` か `Q11=2` で返してください。1 なら、返事を `approval` の行に記録して `./ticket.sh close` を実行します。
+
+## Q11 closed | human | 2026-12-07T04:19:37Z@231aee642d78dff9317da1754332f4454e10cd2b | PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    依頼者の返事ではない（取り下げ）: 本文に書いた波かっこの Q の印が request open で Q11 に置き換わり、反例の説明が誤って残ったので、印を言葉で書き直して Q12 として開き直す（会話の番号は Q177 のまま）
+
+## Q12 open | human | 2026-12-07T04:19:45Z#approval | PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    
+    **このチケットで達成したこと**
+    
+    対象は、PDH で coding agent に製品を作らせる依頼者と、その製品で動く PM（Claude Code と Codex）。どれも、この repo の worktree（ブランチ features/261207-014424-brief-rules、push していない）の候補版 c27106e で確かめた。
+    
+    1. 合意を聞く番で Brief が変わっていると、依頼者は変わった行を依頼の中で必ず読める。起票のあとに PM が Brief を変えたチケットで、合意を聞く番（`ac-check` と `ac-read` がそろい、初回合意がまだ無い番）になると、`pdh.py status` と `pdh.py next` の `needs:` に次が出る。
+       - 1行目は「差分の行を文字を変えずに依頼に入れ、変えた理由も書く」と、決まりの文書 `pdh/skills/pdh/references/brief.md`。
+       - 続けて、`git diff <起票の commit の親> HEAD -- product-brief.md` の `-`・`+` の行を1行ずつ。
+    
+       差分の行が全部入った人間宛ての依頼が `requests.md` に1つも無いと、`pdh.py request open` は番号を取らず、記録も commit も作らずに `error=brief-diff`（終了コード 2）で断り、`detail:` に足りない行を出す。1つあれば、そのあとの依頼は差分を入れなくても開ける。Brief をまた変えると、新しい差分の行の入った依頼を開くまで断る。`--to browser-agent` などの人間宛てでない依頼、Brief が変わっていないとき、合意のあとは、今までどおり開く。
+    2. PM は、Brief を作るときと変えるときの決まりを1つのファイル `skills/pdh/references/brief.md`（22行）で読める。製品には `pdh/skills/pdh/references/brief.md` として入り、`.claude/skills/pdh/references/brief.md` と `.agents/skills/pdh/references/brief.md` からも読める。書いてあるのは次の3つ。
+       - SKILL.md から移した3文。
+       - 使う人の目で書くこと。
+       - 書かないもの3つ（製品の中の仕組み、バグ、頻度によらず直す決まり）と、変えるときの決まり（依頼者が見て選んだときだけ、起票のあとに変える、差分と理由を合意の依頼に書く、合意のあとは再合意）。
+    
+       SKILL.md の PDH-agree-scope は、3文を消してこのファイルへのリンクの1文にした（8,381 文字が 8,351 文字になった）。
+    3. Brief の無い製品で `pdh.py next` が Brief を書くよう求める `needs:` に、`pdh/skills/pdh/references/brief.md` のパスが入った。
+    
+    **利用者が確かめる方法**
+    
+    - 1 を確かめる: 空の git repo の `pdh/` に候補版の `scripts`・`checks`・`skills` を写す。Brief を commit し、`tickets/<名前>/` に scope.md と `ac-check` の行を書いて commit する。そのあと Brief の行を変えて commit し、`ac-read` の行を足して commit する。`python3 pdh/scripts/pdh.py status --ticket-dir tickets/<名前>` の `needs:` に差分の行が出れば成功。差分の行を1つ欠いた本文で `python3 pdh/scripts/pdh.py request open --ticket-dir tickets/<名前> --file <ファイル>` を打つと `error=brief-diff` で断られ、全部入れると開ければ成功。同じ操作は試験 `test_pdh_status` の `NextTest.test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement` と `RequestTest` の Brief の差分の試験3件で再実行できる（`tickets/261207-014424-brief-rules/tests/gate-junit.sh <JUnit の出力先> <試験の名前>`）。
+    - 2 を確かめる: 候補版の `skills/pdh/references/brief.md` を開いて読む。製品に入ることは `tests/test_install_minimal.py` の `test_fresh_install_ships_the_brief_guide` と `test_update_adds_the_brief_guide_once` が、使い捨ての製品で `install.py` を動かして確かめる（codex を PATH から外して回した）。
+    - 3 を確かめる: Brief の無い repo で上と同じように AC と `ac-check` を書いて `pdh.py next` を打ち、`needs:` に `pdh/skills/pdh/references/brief.md` が出れば成功。
+    
+    **AC ごとに何で確かめたか（どれも `evidence.md` の行。確かめた版は bbc79bb で、c27106e までに製品のファイルは変わっていない。そのあとの commit はチケットの記録だけ）**
+    
+    - AC1（brief.md があり、製品と2つのスキルのリンクから読め、作るときの3つを書いている）: `SkillTest` と install の試験2件。中身は brief.md を開いて読んだ。
+    - AC2（変えるときの決まり）: brief.md の「変えるとき」を読んだ。USAGE.md へのリンクは `SkillTest`。
+    - AC3（SKILL.md は1文の置き換えだけ）: `git diff e64e2d1 HEAD -- skills/pdh/SKILL.md` が1行の置き換えだけ。
+    - AC4（status と next の差分の行）: 使い捨ての repo で、status と next の `needs:` を、別に打った `git diff` と比べて一致した。区切りの行 `---` を消した `----` の行も見出しと取り違えずに出る。試験2件。
+    - AC5（request open が断る）: 使い捨ての repo で、断り方と開く場面を打った。試験3件。README に断り方を書いた。
+    - AC6（Brief が無いときの needs:）: 使い捨ての repo と試験1件。
+    - 全体試験は c27106e の1つ前の e715b28 で exit 0（`suite-pass`）。c27106e は suite-pass の記録を足しただけ。
+    
+    **途中で見つけて直したこと**
+    
+    - 反例の読み手（会話を引き継がない claude）が、Brief の差分の行に、依頼の番号に置き換わる印（波かっこで囲んだ大文字の Q）があると、差分を写した依頼でも `request open` が断り続ける場面を見つけた。PM が再現し、86203c9 で直した（本文のその印を番号に置き換える前に調べる）。同じ場面で開けることを打ち直した。
+    - 差分の読み手（claude）は、#113 のコードレビューの定義の5つに当たる指摘は無いと返した。
+    
+    **承認の前に知っておいてほしいこと**
+    
+    - 残る制約（`docs/known-limits.md` に1行。試験 `test_constraint_brief_change_committed_before_ticket_is_already_in_the_base`）:
+      - 差分の元は起票の前の版なので、起票より前に commit した Brief の変更は差分に出ず、`request open` も調べない。
+      - 起票のあとに同じブランチで別のチケットが Brief を変えると、その変更も差分に出て、依頼に入れることを求められる。
+      - shallow clone で起票の commit の親が無いと、Brief の全行が差分に出る。GitHub の bot は全履歴を取るので起きない。
+    - この repo では、`needs:` が指す `pdh/skills/pdh/references/brief.md` は、閉じたあとに main で `pdh/` を入れ替えるまで無い。製品では導入と入れ替えで入る。
+    - GitHub の bot の run では試していない（known-limits の「確かめていないこと」の bot の行と同じ）。
+    - 初回合意（Q10）と、それまでの選択（Q5〜Q7、Q9）の返事は、監督の Claude が依頼者の代わりに選んだ。依頼者が自分で答えたものではない。
+    - 範囲の外で見つけた欠陥（このチケットでは直していない。main に書けないので起票もしていない）: `github-bot/pdh-hooks.sh` の145行は、二重引用符の中に `` `first-agreement` `` と書いている。そのためシェルがこれをコマンドとして実行し、全体試験の出力に `first-agreement: command not found` が2回出る。bot が出す「完了条件の合意…」の文から `first-agreement` の語が抜ける。全体試験は通る。起票の候補。
+    
+    DB のスキーマと既存のデータは変えていない。
+    
+    **依頼と返し方**
+    
+    1. (推奨) **候補版 c27106e で閉じてよい**。
+       - 得るもの: `./ticket.sh close` で、製品の9ファイル（追加 285 行、削除 6 行。うち試験 2 ファイル 223 行）が main に入る。そのあと main で `pdh/` を入れ替えると、この repo の PM も新しい決まりと検査で動く。依頼者は、Brief を変えたチケットで、合意の前に変わった行を必ず読める。検査は `request open` の1つが増え、ステップ・記録・読み手の種類は増えていない。
+       - 失うもの: 上の残る制約を受け入れる。起票より前の Brief の変更は検査されない。
+       - 推す理由: Brief の許せない失敗「合意していない AC で作られる」を、Brief の変更についても、`request open` が数える形で防げる。AC の6つすべてを候補版で確かめた。
+    2. **差し戻す**。直してほしい所と理由を書いてください。
+       - 得るもの: 指定の所を直してから、もう一度承認を聞く。
+       - 失うもの: 実装・証拠・読み手・全体試験をやり直す分、閉じるのが遅れる（全体試験だけで約11分）。
+    
+    `Q12=1` か `Q12=2` で返してください。1 なら、返事を `approval` の行に記録して `./ticket.sh close` を実行します。
+
+## Q12 closed | human | 2026-12-07T04:31:14Z@55344bb024699e25c701125e95aa49beaf943b64 | PDH #123（Brief を作るときと変えるときの決まり）: 候補版 c27106e で閉じてよいかを決めてください。
+    Q12（会話の Q177）=1（推奨）: 候補版 c27106e201cee071b49d6a90ec44c49ea6f31dae で閉じてよい。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者の言葉: 「これから寝ます。その間にpmになるべく推奨で進めておいて、朝判断して必要なら手戻りしたい。」「勝手に進めてもらうことになってなかった？」「選択肢がないなら今回は聞かないで進めて。難しいのはきいてもいいけど」「でもこれも聞かないで決められなかった？」。監督が自分で確かめたこと: チケットの試験（coverage.tsv の auto の9件。gate 7件、導入2件）は、候補の版（55344bb の worktree）では9件とも通った。初回合意の版 e64e2d1 に試験のファイルだけを重ねると、9件とも落ちた（失敗6、エラー3）。codex を PATH から外し env -u OPENAI_API_KEY を付けた bash tools/test-shared-gate.sh は、候補の版で171件 OK（約9分）。tickets/ の外で変わったのは9ファイルで、pdh/ は0。差分に手元の絶対パスは無い。SKILL.md で変わったのは Brief の3文をリンクの1文に置き換えた所だけで、8,381 字から 8,351 字。brief.md の中身は AC の6つと合う。~/.codex/config.toml の sha256 は efec553b52d9d343 のまま。監督の Claude が推奨の 1 を選んだ。依頼者はあとで確かめ、必要なら戻す
+
