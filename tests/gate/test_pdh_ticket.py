@@ -50,7 +50,7 @@ class TicketIntegrationTest(unittest.TestCase):
         for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py",
                      "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py", "pdh/scripts/pdh_request.py", "pdh/scripts/spawn-worker.sh",
                      "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
-                     "pdh/scripts/pdh-prose.txt",
+                     "pdh/scripts/pdh-prose.txt", "pdh/scripts/report-prompt.txt",
                      "pdh/scripts/check_ticket_name.py", "pdh/scripts/test-ticket-local.sh"):
             target = base / name
             target.parent.mkdir(parents=True, exist_ok=True)

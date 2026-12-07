@@ -1,0 +1,1418 @@
+{
+  "rows": [
+    {
+      "test": "default-prompt-lines",
+      "mode": "manual",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "d2a15ab で、初回合意の版 5931b19 の scripts/*.py を scratch に写して pdh_status.forms(\"approval\", …) の5行を取り、scripts/report-prompt.txt と比べた（ファイルは fbce93a から変わっていない）。ファイルは6行で、1〜5行目は5行と1字も違わず（5行目は python3 pdh/scripts/pdh.py request close を含む）、6行目は AC の文「AC ごとに1行、何で確かめたか（`evidence.md` のその AC の行）と、確かめた版を書く。確かめていない AC は、確かめていないと書く」と同じ。scripts/pdh_status.py の forms に approval の分岐は無く、5行の文は report-prompt.txt にだけある",
+      "mapping": [
+        [
+          "C4",
+          "デフォルトのプロンプトの1〜5行目を初回合意の版の承認の5行と比べ、6行目を AC の文と比べる",
+          "manual",
+          "default-prompt-lines"
+        ]
+      ]
+    },
+    {
+      "test": "docs",
+      "mode": "manual",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "d2a15ab で git grep -E '<report|report:|pdh-reports|ステップ終了時の報告' を skills/pdh/SKILL.md・INSTALL.md・scripts/README.md・docs/known-limits.md・github-bot/_pdh.md に打って0件（exit 1）。SKILL.md は 8,381 文字（初回合意の版 5931b19 は 8,556）。SKILL.md の45行は「途中経過はタグで囲まず、ふつうに話す。`next` の `goal:` の問いを確かめる。」、132行は承認の番に next の needs: の記録を読みプロンプトに沿って完了承認の依頼を書く文。github-bot/_pdh.md の13行に、最終レポートにこの run で終えたステップと次に進むステップを 1〜2 行で書く文が残る。INSTALL.md の「## Stop hook」の節と scripts/README.md に報告を読む・求める説明は無い（README の213行は prompts.report の設定の案内）。scripts/ に「記録にあるもの」「経過（」「差し戻し: 修正」は0件",
+      "mapping": [
+        [
+          "C8",
+          "5つの文書の git grep、SKILL.md の文字数と書いていること、bot の 1〜2 行の文、Stop hook の節と README",
+          "manual",
+          "docs"
+        ]
+      ]
+    },
+    {
+      "test": "install-doc-sync",
+      "mode": "manual",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "d2a15ab で scripts/report-prompt.txt の6行目の「確かめた版」を「確かめた番」に変え、全体試験と同じ入口 python3 -B -m unittest discover -s tests -p 'test_*.py' を -k test_install_documents_the_default_report_prompt_verbatim で回すと FAILED (failures=1)、exit 1。git checkout で戻すと OK、exit 0。INSTALL.md の「## 完了承認の報告を設定する」に、prompts.report を空でない文字列の配列で書くことと JSON の例、デフォルトの全文（text のブロック）、会話全体の口調と言語は製品の AGENTS.md と CLAUDE.md に書くことがある",
+      "mapping": [
+        [
+          "C7",
+          "ファイルの1字を変えると全体試験の入口でその試験が落ち、戻すと通る。INSTALL.md の書き方・例・口調と言語の置き場の文",
+          "manual",
+          "install-doc-sync"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C2",
+          "合意前の読み手から人の番まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C3",
+          "記録を書く番・読み手を起こす番・同じステップの2回目の next に goal: の全文がある",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C2",
+          "修正の読み直しの上限（人の番）まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs\" />",
+      "mapping": [
+        [
+          "C3",
+          "worker を起こした実行と走っているあいだの2回の実行の next に goal: の全文がある",
+          "auto",
+          "test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs"
+        ],
+        [
+          "C5",
+          "prompts を書いた設定で next が読み手の worker を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_runs_and_then_the_approval_is_the_humans\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験から承認の番まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_evidence_and_counterexample_before_diff_review\" />",
+      "mapping": [
+        [
+          "C8",
+          "SKILL.md が途中経過をタグで囲まないことを書いている",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid\" />",
+      "mapping": [
+        [
+          "C4",
+          "prompts の無い設定で workers が検査に当たるもの・上の階層に知らないキーがあるもの（反例 review-1 の場面）と、上の階層が [] か null のもの（読み手 review-2 の場面）でも、承認の番の status と next は exit 10 で記録の1行とデフォルトの6行を出し、worker start は 78",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid"
+        ],
+        [
+          "C5",
+          "prompts.report が正しく workers が検査に当たる設定では、承認の番に prompts.report の行だけが出て人の番の hook は1回止まり、worker start は 78",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_and_worker_start_reject_invalid_report_configuration\" />",
+      "mapping": [
+        [
+          "C3",
+          "error=config で終わる next（2）は1行目と detail: の2行だけで goal: が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration"
+        ],
+        [
+          "C5",
+          "読めない JSON・prompts が配列・report のほかのキー・report が文字列・空の配列・数・空の文字列で、承認の番の status と next が exit 2・error=config・detail: .pdh-config.json、worker start が 78",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_line_without_a_revision_does_not_lead_to_close",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_line_without_a_revision_does_not_lead_to_close",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_line_without_a_revision_does_not_lead_to_close\" />",
+      "mapping": [
+        [
+          "C4",
+          "版の無い approval の行では close に進まない",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_line_without_a_revision_does_not_lead_to_close"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_needs_initial_agreement_and_head_with_the_default_prompt\" />",
+      "mapping": [
+        [
+          "C4",
+          "approval の行が無い番と前の版の承認の番で、status と next の needs: に5つの記録のパスと git diff <初回合意の完全SHA>..<HEAD の完全SHA>、続けてデフォルトの6行が出る。SHA の形でない approval の番では出ない",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_of_an_earlier_product_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C4",
+          "前の版の承認の番は人の番のまま",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_reads_the_prompt_from_the_product_on_each_run\" />",
+      "mapping": [
+        [
+          "C6",
+          "製品の pdh/scripts/report-prompt.txt を書き換えると、次の status と next の needs: が書き換えた文になる",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_uses_only_the_configured_report_prompt\" />",
+      "mapping": [
+        [
+          "C5",
+          "prompts.report の2つの文だけが status と next の needs: に出てデフォルトの行は出ず、同じ設定で worker start --dry-run が通る",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_first_agreement_has_no_record_summary\" />",
+      "mapping": [
+        [
+          "C2",
+          "初回合意の人の番の status と next に経過の行が無く、next に report: の行と pdh-reports.json が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary"
+        ],
+        [
+          "C3",
+          "人の番（初回合意）の next に goal: の全文がある",
+          "auto",
+          "test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_no_active_ticket",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_no_active_ticket",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_no_active_ticket\" />",
+      "mapping": [
+        [
+          "C3",
+          "チケットが無い next（12）に goal: が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_no_active_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_no_approval_waits_for_the_human",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_no_approval_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_no_approval_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C4",
+          "approval の行が無い番は人の番のまま",
+          "auto",
+          "test_pdh_status.StatusTest::test_no_approval_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_several_tickets_before_start_are_listed_and_none_is_chosen",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_several_tickets_before_start_are_listed_and_none_is_chosen",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_several_tickets_before_start_are_listed_and_none_is_chosen\" />",
+      "mapping": [
+        [
+          "C3",
+          "チケットが2件で決まらない next（13）に goal: が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_several_tickets_before_start_are_listed_and_none_is_chosen"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_engine_decision_is_a_pure_function_of_role_configuration_and_environment",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_engine_decision_is_a_pure_function_of_role_configuration_and_environment",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_engine_decision_is_a_pure_function_of_role_configuration_and_environment\" />",
+      "mapping": [
+        [
+          "C5",
+          "engine の決め方は役割・設定・環境だけで決まる（今までどおり）",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_implementation_is_not_started_before_the_human_agreed",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_implementation_is_not_started_before_the_human_agreed",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_implementation_is_not_started_before_the_human_agreed\" />",
+      "mapping": [
+        [
+          "C5",
+          "order_check の値が違うと worker start は 78 で止まる（今までどおり）",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_implementation_is_not_started_before_the_human_agreed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_product_configuration_changes_engine_model_and_effort_per_role",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_product_configuration_changes_engine_model_and_effort_per_role",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_product_configuration_changes_engine_model_and_effort_per_role\" />",
+      "mapping": [
+        [
+          "C5",
+          "prompts を足したあとも、製品の設定で役割ごとに engine・model・effort を変えて worker を起こせる",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_product_configuration_changes_engine_model_and_effort_per_role"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_requests_that_cannot_be_carried_out_stop_with_distinct_codes\" />",
+      "mapping": [
+        [
+          "C5",
+          "workers の欄の値が違うと worker start は 78 で止まる（今までどおり）",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_requests_that_cannot_be_carried_out_stop_with_distinct_codes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+      "runner": [
+        "bash",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_evidence_and_counterexample_before_diff_review",
+        "test_pdh_status.StatusTest.test_first_agreement_has_no_record_summary",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt",
+        "test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid",
+        "test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration",
+        "test_pdh_status.StatusTest.test_several_tickets_before_start_are_listed_and_none_is_chosen",
+        "test_pdh_status.StatusTest.test_no_active_ticket",
+        "test_pdh_status.StatusTest.test_no_approval_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_approval_line_without_a_revision_does_not_lead_to_close",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_worker.WorkerTest.test_product_configuration_changes_engine_model_and_effort_per_role",
+        "test_pdh_worker.WorkerTest.test_unknown_pm_engine_stops_with_the_reason_before_anything_starts",
+        "test_pdh_worker.WorkerTest.test_implementation_is_not_started_before_the_human_agreed",
+        "test_pdh_worker.WorkerTest.test_requests_that_cannot_be_carried_out_stop_with_distinct_codes",
+        "test_pdh_worker.WorkerTest.test_engine_decision_is_a_pure_function_of_role_configuration_and_environment"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_unknown_pm_engine_stops_with_the_reason_before_anything_starts\" />",
+      "mapping": [
+        [
+          "C5",
+          "pm_engine が決まらないと worker start は 78 で止まる（今までどおり）",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_unknown_pm_engine_stops_with_the_reason_before_anything_starts"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installs_and_updates_the_default_report_prompt",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installs_and_updates_the_default_report_prompt",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installs_and_updates_the_default_report_prompt\" />",
+      "mapping": [
+        [
+          "C6",
+          "導入で製品の pdh/scripts/report-prompt.txt が配布元と同じ中身になり、配布元を変えた更新で書き換わる",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installs_and_updates_the_default_report_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_report_prompt.ReportPromptTest::test_install_documents_the_default_report_prompt_verbatim",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_report_prompt.ReportPromptTest::test_install_documents_the_default_report_prompt_verbatim",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_report_prompt.ReportPromptTest\" name=\"test_install_documents_the_default_report_prompt_verbatim\" />",
+      "mapping": [
+        [
+          "C7",
+          "INSTALL.md に載せたデフォルトの全文が scripts/report-prompt.txt と同じ",
+          "auto",
+          "tests.test_report_prompt.ReportPromptTest::test_install_documents_the_default_report_prompt_verbatim"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_fourth_stop_in_a_row_is_let_through",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_fourth_stop_in_a_row_is_let_through",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_fourth_stop_in_a_row_is_let_through\" />",
+      "mapping": [
+        [
+          "C1",
+          "agent の番は3回まで",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_fourth_stop_in_a_row_is_let_through"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_human_turn_goes_by_what_the_record_says_was_asked",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_human_turn_goes_by_what_the_record_says_was_asked",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_human_turn_goes_by_what_the_record_says_was_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "人の番で依頼の記録が無い（asked: none）ときは1回止める",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_human_turn_goes_by_what_the_record_says_was_asked"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_pending_report_from_an_older_version_does_not_affect_stopping",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_pending_report_from_an_older_version_does_not_affect_stopping",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_pending_report_from_an_older_version_does_not_affect_stopping\" />",
+      "mapping": [
+        [
+          "C1",
+          "next がステップを変えたあとの古い tmp/pdh-reports.json がある人の番（依頼が開いている）で、<report> の無い返答を止めず、agent の番の止める文に <report> を求める文が無く、ファイルは変わらない",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_pending_report_from_an_older_version_does_not_affect_stopping"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "記録に無い <request> の番号は agent の番から抜ける道にならない",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_requests_are_read_in_the_worktree_the_hook_asked",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_requests_are_read_in_the_worktree_the_hook_asked",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_requests_are_read_in_the_worktree_the_hook_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "worktree の依頼の記録が開いていれば、元の checkout の hook は止めない",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_requests_are_read_in_the_worktree_the_hook_asked"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_several_tickets_without_one_named_are_asked_about_once_in_a_session\" />",
+      "mapping": [
+        [
+          "C1",
+          "閉じていないチケットが複数あるときは1回聞く",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_worker_wait_is_limited_by_time_and_not_by_count",
+      "mode": "auto",
+      "sha": "d2a15abc4f5808a9cbdb14a06bd4ef829d199949",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_worker_wait_is_limited_by_time_and_not_by_count",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal.InstallerTest.test_installs_and_updates_the_default_report_prompt",
+        "tests.test_report_prompt"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_report_prompt.py",
+        "tickets/261207-010350-pm-writes-final-report/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_worker_wait_is_limited_by_time_and_not_by_count\" />",
+      "mapping": [
+        [
+          "C1",
+          "worker の終了待ちは2時間まで",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_worker_wait_is_limited_by_time_and_not_by_count"
+        ]
+      ]
+    }
+  ]
+}

@@ -135,52 +135,6 @@ def evidence_lines(argv):
     return 0
 
 
-STEPS = ("PDH-agree-scope", "PDH-plan-tests", "PDH-implement-change", "PDH-verify-behavior",
-         "PDH-review-counterexample", "PDH-review-change", "PDH-check-readiness", "PDH-close-ticket")
-COURSE = "経過（`<request>` の「背景」に写す。言えるのは記録があることまでで、済んだとは言わない）: "
-
-
-def course(work, context):
-    """What the records hold since the human last answered, in at most two lines; nothing when they hold nothing.
-
-    Before the agreement that is the work on the AC, after it everything else. Both the report
-    that `next` returns and the human's turn are told from this.
-    """
-    agreed, progress, held, review = context.get("agreed"), context.get("progress") or [], [], None
-    try:
-        if not agreed:
-            checks = len(labelled(progress, "ac-check"))
-            held += [f"`ac-check` {checks} 行"] if checks else []
-            held += ["`ac-read` の行"] if labelled(progress, "ac-read") else []
-            kinds = ("ac-read", "alternatives")
-        else:
-            criteria, sections = evidence_entries(pdh.ROOT / work / "evidence.md")
-            for name in ("diff-review", "counterexample"):
-                if sections.get(name):
-                    fields = sections[name][0][0].split(" | ")
-                    review = fields if name == "diff-review" else review
-                    held.append(f"`{name}` の行（判定 {fields[0]}）")
-            held += [f"AC の証拠 {len(criteria)} 行"] if criteria else []
-            held += ["suite-pass"] if (pdh.ROOT / work / "suite-pass").is_file() else []
-            kinds = ("implement", "diff-full", "diff-fix", "counterexample")
-        workers = recorded(work, kinds)
-    except Exception:  # the course is an addition; it must never stop the answer
-        return []
-    if workers:
-        held.append("DONE で受け取った worker: " + "、".join(
-            f"{worker.get('name')}（{worker.get('kind')}、{worker.get('engine')}）" for worker in workers))
-    asked = requests(work)
-    for label, state in (("開いている依頼", "open"), ("閉じた依頼", "closed")):
-        numbers = [entry["id"] for entry in asked if entry["state"] == state]
-        held += [f"{label} {'・'.join(numbers)}"] if numbers else []
-    lines = ["記録にあるもの: " + "、".join(held)] if held else []
-    fixes = [str(worker.get("name")) for worker in workers if worker.get("kind") == "diff-fix"]
-    if fixes:
-        lines.append(f"差し戻し: 修正の差分を読ませた回数 {len(fixes)}（{'、'.join(fixes)}）"
-                     + (f"。`diff-review` の行の指摘と処置: {review[3]} / {review[4]}" if review and len(review) == 5 else ""))
-    return lines
-
-
 REREADS = 2  # readings of a fix that `next` starts on its own; one more takes the human's answer
 FIX_MARK = "pdh-material: kind=diff-fix"  # the first line of the material of such a reading (pdh_next.material)
 
@@ -323,7 +277,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     last = answered[-1] if answered else None
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
-        needs = needs if was_human else human_course(work, context) + [f"返事を待つあいだに進められる作業: {action}"]
+        needs = needs if was_human else [f"返事を待つあいだに進められる作業: {action}"]
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
@@ -348,11 +302,6 @@ def settled(work, entry, context):
     except (pdh.GateError, KeyError, TypeError):
         return False
     return not since - {f"{work}/requests.md", f"{work}/progress.md"}
-
-
-def human_course(work, context):
-    lines = course(work, context)
-    return [COURSE + lines[0], *lines[1:]] if lines else []
 
 
 def forms(key, work, agreed=None):
@@ -423,18 +372,21 @@ def forms(key, work, agreed=None):
                 f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
                 "今回の変更が起こした退行は直す。範囲外の欠陥は、同じ欠陥のチケットを検索してから1件ずつ起票し、close の依頼文に並べる"]
-    if key == "approval":
-        return ["完了承認の依頼は「このチケットで達成したこと」から始める。対象の利用者・環境、どんな場面で何ができるようになったか、"
-                "結果を左右した試験の開始条件（起動元、権限など）を書く",
-                "各成果に「利用者が確かめる方法」を添える: 開始場所、必要な準備、操作、成功したと分かる表示や結果。"
-                "手元で再現しにくい条件には、試験の再実行方法か結果を読めるリンク",
-                "未確認の条件、原因不明の現象、懸念、引き継ぎたいメモは承認の前に書く: 観察したこと、利用への影響、回避策、再調査の条件",
-                "DB のスキーマか既存のデータを変えたなら「DB の変更」の欄を必ず設ける: 変更前後のテーブル・列・索引・制約、"
-                "移行の内容と件数、適用の手順と時間、止まる機能、戻し方と戻せなくなる点、適用済みとこれから適用する環境。"
-                "この変更でよいかは、閉じてよいかとは別の質問番号で聞き、返答も progress.md に記録する",
-                "最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る。"
-                f"`approval` の行の返事の欄には、{REQUEST} close で残した返事と同じ質問番号を書く"]
     return []
+
+
+def approval_needs(work, context):
+    import pdh_worker
+
+    try:
+        prompt = pdh_worker.report_prompt(pdh_worker.read_config())
+    except pdh_worker.WorkerError as error:
+        raise Failed("config", one_line(error)) from None
+    if prompt is None:
+        prompt = Path(__file__).with_name("report-prompt.txt").read_text(encoding="utf-8").splitlines()
+    paths = "・".join(f"`{work}/{name}`" for name in ("scope.md", "progress.md", "evidence.md", "requests.md", "suite-pass"))
+    return [f"報告を書く前に読む記録: {paths} と `git diff {context['agreed']}..{context['head']}`",
+            *(" ".join(line.splitlines()) for line in prompt)]
 
 
 class Failed(Exception):
@@ -894,7 +846,7 @@ def inspect(work, notes, context=None):
                      + "。progress.md は commit した内容を読み、scope.md・checklist.md・evidence.md・suite-pass は"
                        "作業ツリーのファイルを読んでいる")
     progress = progress_lines(work, head)
-    context.update(head=head, progress=progress)
+    context["head"] = head
 
     # PDH-agree-scope
     step = "PDH-agree-scope"
@@ -1228,8 +1180,8 @@ def main(argv):
         step, waiting, missing, action, needs, command, first = (
             turn[name_] for name_ in ("step", "waiting", "missing", "action", "needs", "command", "first"))
         if not first:
-            if waiting == "human":
-                needs += human_course(located.work, context)
+            if turn["key"] == "approval":
+                needs += approval_needs(located.work, context)
             before = waiting
             waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context,
                                                                 turn["key"])

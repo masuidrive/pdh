@@ -86,3 +86,101 @@
 ## Q2 closed | human | 2026-12-07T01:48:28Z@9b6a2c7f4d0e271dab7b0bf33917d433ffdc7807 | PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 完了条件（AC）と、閉じたあとにすることに合意してください。
     Q2（会話の Q170）=1（推奨）: この AC（4711273 の版。Q1=1 の形）と、閉じたあとにすることで合意する。`goal:` は `next` のたびに出す（3つ目の AC のまま）。依頼者が自分で答えた（監督が選んだのではない）。依頼者の返事: 「1」
 
+## Q3 open | human | 2026-12-07T02:54:44Z#approval | Q3. PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 候補版 bde07d62c0c9d23c876ada73592f03f0967b49ab でこのチケットを閉じてよいかを選んでください。
+    Q3. PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 候補版 bde07d62c0c9d23c876ada73592f03f0967b49ab でこのチケットを閉じてよいかを選んでください。
+    
+    会話での番号は Q180 です（記録の番号は Q3）。
+    
+    ## このチケットで達成したこと
+    
+    対象は PDH の配布元の `scripts/`・文書・試験です（初回合意 5931b19 から、`tickets/` と `pdh/` を除いて 15 ファイル、+349/−431 行）。このリポジトリに入っている `pdh/` の写しは入れ替えていません。PDH を入れた製品を新しい版に更新すると、依頼者と PM の動きが次のように変わります。
+    
+    1. Stop hook は、返答に `<report>` があるかを見なくなりました。ステップが変わった直後でも、`<report>` の無い返答では止めません。ほかの判定は変えていません（agent の番は3回まで、worker の終了待ちは2時間まで、人の番なのに依頼の記録が無いときは1回、記録に無い `<request>` の番号、閉じていないチケットが複数あるとき）。hook はチケットの `tmp/pdh-reports.json` を読まず、書きません。前の版が残したファイルは、読まれないまま残ります。#115 で数えた、6本で PM を止めた13回のうち8回（うち6回は完了承認の所）が、この判定によるものでした。
+    2. `pdh.py next` は `report:` の行を出さなくなり、`tmp/pdh-reports.json` も作りません。人の番の `status` と `next` からは、「経過（…）: 記録にあるもの: …」の行と「差し戻し: …」の行が無くなりました。
+    3. `pdh.py next` は、チケットが決まり、失敗で終わらなかった実行では毎回、`goal:` の行（Brief の全文、`scope.md` の AC の行、したことが Brief と AC のどの行に向かっていたかの問い）を出します。worker を起こしたときと待っているときも出します。そのぶん出力が長くなり、この repo では1回あたり約4,500字です（合意のときの Brief 1,474字と AC の行 2,979字から出した見積もり）。
+    4. 完了承認の番の `status` と `next` は、`needs:` に次の2つを出します。
+       - 報告を書く前に読む記録の1行: チケットの `scope.md`・`progress.md`・`evidence.md`・`requests.md`・`suite-pass` のパスと、`git diff <初回合意の完全SHA>..<HEAD の完全SHA>`。
+       - 報告の書き方のプロンプト: 製品の `pdh/scripts/report-prompt.txt`（実行のたびに読む）の6行。前の版の承認の5行を文を変えずに移し、「AC ごとに1行、何で確かめたか（`evidence.md` のその AC の行）と、確かめた版を書く。確かめていない AC は、確かめていないと書く」を足したものです。
+    5. 製品の `.pdh-config.json` に `prompts.report`（空でない文字列の配列）を書くと、承認の番には、その文だけが1行ずつ出ます。この設定を書いた製品には、PDH を更新しても新しいデフォルトは届きません。`prompts` を書いても worker は今までどおり起きます。
+       - JSON として読めない、`prompts` に `report` のほかのキーがある、`prompts.report` の形が違う、のどれかのとき: 承認の番の `status` と `next` は、終了コード 2（`error=config`）で止まり、`detail:` に違う所を返します。`worker start` は 78 で止まります。
+       - `prompts` と関係ない欄（`workers` など）が違う設定と、中身がオブジェクトでない設定（`[]`、`null`）: 承認の番は止まらず、デフォルトを出します。これらは今までどおり worker を起こすときに 78 で止まります。
+    6. 文書を次のとおり変えました。
+       - `INSTALL.md`: 「完了承認の報告を設定する」の節を足しました（書き方と例、デフォルトの全文、会話全体の口調と言語は製品の `AGENTS.md` と `CLAUDE.md` に書くこと）。Stop hook の節から報告の段落を消しました。
+       - `scripts/README.md`、`docs/known-limits.md`（2行を消し、1行を書き直し）、`github-bot/_pdh.md`（2行。最終レポートにこの run で終えたステップと次のステップを1〜2行で書く決まりは残した）も直しました。
+       - `skills/pdh/SKILL.md` は「途中経過はタグで囲まず、ふつうに話す。`goal:` の問いを確かめる」と「承認の番では `next` の `needs:` の記録を読み、プロンプトに沿って依頼を書く」に変え、8,381 字になりました（合意の版は 8,556 字）。
+    
+    DB のスキーマとデータは変えていません。
+    
+    ## AC ごとに確かめたこと
+    
+    製品のファイルは 77a27ef から候補版まで同じです。AC の証拠は d2a15ab で取りました（`evidence.md` の AC ごとの行、`coverage-results.json` の 34 行）。
+    
+    - AC1（hook）: d2a15ab で確かめました。`tests/test_stop_hook.py` の 28 件が通りました。古い形の `tmp/pdh-reports.json` と開いた依頼がある人の番では、hook は止めず、ファイルも変わりません。止める文に `<report>` を求める文はありません。
+    - AC2（`report:` と経過の行が無い）: d2a15ab で確かめました。gate の試験4件で、合意の前から承認まで `next` を打つたびに、`report:` の行、`pdh-reports.json`、経過の3つの文が出ないことを見ました。
+    - AC3（`goal:` を毎回）: d2a15ab で確かめました。worker を起こしたとき、走っている間の2回、記録を書く番、同じステップの2回目、人の番の `next` で、`goal:` が Brief・AC・問いと1行ずつ一致しました。チケットが無い（12）、2件ある（13）、`error=config`（2）の実行には出ません。
+    - AC4（承認の番の記録とプロンプト）: d2a15ab で確かめました。承認の行が無い番と、前の版の承認の番の両方で、記録の1行（実際の完全な SHA）とデフォルトの6行が出ました。デフォルトの1〜5行目は、5931b19 の承認の5行と1字も違いません（手で比べた）。
+    - AC5（`prompts.report` と違う設定）: d2a15ab で確かめました。設定した2文だけが出て、worker も起きました。違う設定7通りでは `status`・`next` が 2、`worker start` が 78 でした。
+    - AC6（導入と毎回読む）: d2a15ab で確かめました。`install.py` で入れた `pdh/scripts/report-prompt.txt` は配布元と同じで、更新でも書き換わりました。製品のファイルを書き換えると、次の実行の出力が変わりました。
+    - AC7（`INSTALL.md` と照らす試験）: d2a15ab で確かめました。ファイルを1字変えると、全体試験の入口でこの試験が落ち、戻すと通りました。
+    - AC8（SKILL.md と文書）: d2a15ab で確かめました。5つの文書に `<report`・`report:`・`pdh-reports`・「ステップ終了時の報告」は 0 件で、SKILL.md は 8,381 字です。
+    - 全体試験: この repo の `next` が起こした worker が、080ffa5 で exit 0 で終えました（約14分。gate 163 件、`tests/` 95 件、26 件、`check-github-bot` などを含む）。
+    
+    ## 利用者が確かめる方法
+    
+    チケットの worktree（`pdh.worktrees/261207-010350-pm-writes-final-report`）で次を打ちます。
+    
+    - 承認の番（1分ほど）:
+      `bash tickets/261207-010350-pm-writes-final-report/tests/gate-junit.sh /tmp/junit.xml test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt test_pdh_status.StatusTest.test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid test_pdh_status.StatusTest.test_approval_and_worker_start_reject_invalid_report_configuration`
+      4件がどれも `ok` で、最後に `OK` が出れば成功です。
+    - hook と文書:
+      `PDH_TICKET_SH=$(bash tools/ticket-sh.sh) python3 -B -m unittest tests.test_stop_hook tests.test_report_prompt`
+      `OK` が出れば成功です。
+      `git grep -n -E '<report|report:|pdh-reports' -- skills/pdh/SKILL.md INSTALL.md scripts/README.md docs/known-limits.md github-bot/_pdh.md`
+      何も出なければ成功です。
+    - 閉じて `pdh/` を入れ替えたあと、この repo の次のチケットで次を確かめられます。
+      - `next` の出力に `report:` が無く、毎回 `goal:` がある。
+      - 承認の番に「報告を書く前に読む記録」の行と6行が出る。
+    
+    ## 読み手と直したもの
+    
+    - 反例の読み手 review-1 は、承認の番で、`prompts` の無い `.pdh-config.json` のほかの欄（`workers` の値、知らないキー）が違うと、`status` と `next` が 2 で止まる場面を選びました。2 で止まると、Stop hook も止めずに通します。PM が再現し、初回合意の版では同じ設定で人の番（10）だったので、このチケットが壊したものとして implement-2 で直しました。
+    - 差分の読み手 review-2 は、AC どおりに動かない所と退行は 0 件と答えました。判断を任せる点として、中身が `[]`・`null` の設定で同じく 2 で止まることを挙げました。初回合意の版では 10 だったので、implement-3 で直しました。修正の差分の読み手 review-3 は、直ったこと、新しい指摘は 0 件と答えました。
+    - review-2 の指摘1件は直さずに残しました（`diff-review` の判定は accepted）。全体試験の途中で版を変える試験に足した、試験の本体が始まるまで最大15秒待つ輪（試験のコード6行。製品のコードは変えない）です。
+      - 読み手の分類: AC と関係のない変更。
+      - 残した理由: このチケットで `next` が報告を作らなくなり、全体試験を起こしたあとに早く返るようになりました。そのため、全体試験が先に版を取ることを時間だけに頼っていたこの試験が、implement-1 が回したときに落ちました。
+    - 実装の worker（codex）は3回起こしました。implement-2 のあと、codex の利用者設定のハッシュが変わったので止めました。監督が確かめ、別のチケットの作業（使い捨ての製品への導入）が書いたもので、この worker ではないと分かりました。implement-3 のあとは変わっていません。
+    
+    ## 閉じる前に知っておいてほしいこと
+    
+    - 確かめていないこと:
+      - 本物の Claude Code・Codex CLI の会話で、新しい hook と `next` を使って1チケットを進めること。確かめたのは試験と、gate の写しの製品までです。
+      - bot の実走。GitHub に書き込まないためです。止まる所の文は変えていません。
+      - この repo での新しい動き。この repo の `pdh/` は閉じたあとに入れ替えるので、このチケットの間は前の版が動いています。この依頼も、前の版が出した5行を見て、新しい版のデフォルトの6行に沿って書きました。
+    - 前の版で動いていた製品のチケットの `tmp/` に残った `pdh-reports.json` は、消しません（Git の無視対象で、何も読みません）。合意のとおり、このチケットではしません。
+    - AC の合意は、Q1（会話の Q169）=1 を監督の Claude が推奨で選び、Q2（会話の Q170）=1 を依頼者が答えたものです。
+    - 起票の候補はありません。
+    
+    ## 閉じたあとにすること
+    
+    手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit します（push はしない）。入れ替えるまで、この repo の `next` は `report:` を出し、hook は `<report>` を求めます。
+    
+    ## 選んでください
+    
+    Q3=1 (推奨) 候補版 bde07d6 で閉じてよい。
+    - 理由: 8つの AC は d2a15ab で確かめてあり（製品は候補版と同じ）、全体試験も通りました。読み手が見つけた退行2件は直し、残る1件は試験のコード6行です。
+    - 得るもの: 閉じて `pdh/` を入れ替えると、この repo の次のチケットから、PM が `<report>` のために止められなくなります。#115 では13回中8回がこれでした。完了承認の依頼は、記録とプロンプトから PM が書きます。
+    - 失うもの: 本物の会話での動きは、入れ替えたあとの最初のチケットで初めて見ます。そこで違いが見つかったら、新しいチケットで直します（reopen もできます）。
+    
+    Q3=2 閉じずに直す。直すもの（AC の変更を含む）をメモに書いてください。
+    - 得るもの: 指摘を閉じる前に反映できます。
+    - 失うもの: 実装・証拠・読み手・全体試験をやり直します。全体試験だけで約14分です。PM は、AC を変えるなら PDH-agree-scope に、変えないなら PDH-implement-change に戻ります。
+    
+    Q3=3 閉じない（理由を書いてください）。
+    - 得るもの: このチケットを main に入れずに止められます。
+    - 失うもの: #115 の困り事（`<report>` による停止）は残ります。PM は理由に合うステップへ戻ります。
+    
+    `Q3=1` のように番号で返してください。自由な返答も受け付けます。
+
+## Q3 closed | human | 2026-12-07T03:09:30Z@200fb8ab8a6e9d6fd083c3fc9413c51dae06eb25 | Q3. PDH #115（`<report>` をやめ、報告は PM が完了承認の依頼で書く）: 候補版 bde07d62c0c9d23c876ada73592f03f0967b49ab でこのチケットを閉じてよいかを選んでください。
+    Q3（会話の Q180）=1（推奨）: 候補版 bde07d62c0c9d23c876ada73592f03f0967b49ab で閉じてよい。監督の Claude が推奨の 1 を選んだ。依頼者が自分で答えたのではない。依頼者の言葉: 「これから寝ます。その間にpmになるべく推奨で進めておいて、朝判断して必要なら手戻りしたい。」「勝手に進めてもらうことになってなかった？」「選択肢がないなら今回は聞かないで進めて。難しいのはきいてもいいけど」「でもこれも聞かないで決められなかった？」。監督が自分で確かめたこと: チケットの試験（coverage.tsv の auto の31件。gate 22件、導入など9件）は候補の版（200fb8a の worktree）で31件とも通った。初回合意の版 5931b19 に試験のファイルだけを重ねると20件が落ち（エラー18、失敗2）、通った11件はどれも今までどおりの場面（worker の78が5件、Stop hook の上限などが6件）だった。codex を PATH から外し OPENAI_API_KEY を外した bash tools/test-shared-gate.sh は候補の版で163件 OK（約9分）。tickets/ の外で変わったのは15ファイルで pdh/ は0、差分に手元のパスは無い。SKILL.md は 8,381 字。scripts/report-prompt.txt の1〜5行目は 5931b19 の pdh_status.py の承認の5行を Python で評価した文字列と一致する。review-2 の残した1件（待つ輪6行）は、このチケットで next が早く返るようになって落ちた試験を直すものなので、原則の4の「今のチケットの変更で壊したもの」に当たると監督は判断した。codex の利用者設定の sha256 は efec553b52d9d343 のまま。監督の Claude が推奨の 1 を選んだ。依頼者はあとで確かめ、必要なら戻す
+

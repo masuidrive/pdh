@@ -1,0 +1,39 @@
+ac	scenario	kind	test
+C1	next がステップを変えたあとの古い tmp/pdh-reports.json がある人の番（依頼が開いている）で、<report> の無い返答を止めず、agent の番の止める文に <report> を求める文が無く、ファイルは変わらない	auto	tests.test_stop_hook.StopHookTest::test_pending_report_from_an_older_version_does_not_affect_stopping
+C1	worktree の依頼の記録が開いていれば、元の checkout の hook は止めない	auto	tests.test_stop_hook.StopHookTest::test_requests_are_read_in_the_worktree_the_hook_asked
+C1	agent の番は3回まで	auto	tests.test_stop_hook.StopHookTest::test_fourth_stop_in_a_row_is_let_through
+C1	worker の終了待ちは2時間まで	auto	tests.test_stop_hook.StopHookTest::test_worker_wait_is_limited_by_time_and_not_by_count
+C1	人の番で依頼の記録が無い（asked: none）ときは1回止める	auto	tests.test_stop_hook.StopHookTest::test_human_turn_goes_by_what_the_record_says_was_asked
+C1	記録に無い <request> の番号は agent の番から抜ける道にならない	auto	tests.test_stop_hook.StopHookTest::test_request_that_the_record_does_not_hold_is_not_a_way_out_of_the_agents_turn
+C1	閉じていないチケットが複数あるときは1回聞く	auto	tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session
+C2	初回合意の人の番の status と next に経過の行が無く、next に report: の行と pdh-reports.json が無い	auto	test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary
+C2	合意前の読み手から人の番まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C2	修正の読み直しの上限（人の番）まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い	auto	test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide
+C2	全体試験から承認の番まで next を打つたびに report: の行・pdh-reports.json・経過の行が無い	auto	test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans
+C3	worker を起こした実行と走っているあいだの2回の実行の next に goal: の全文がある	auto	test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs
+C3	記録を書く番・読み手を起こす番・同じステップの2回目の next に goal: の全文がある	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C3	人の番（初回合意）の next に goal: の全文がある	auto	test_pdh_status.StatusTest::test_first_agreement_has_no_record_summary
+C3	チケットが2件で決まらない next（13）に goal: が無い	auto	test_pdh_status.StatusTest::test_several_tickets_before_start_are_listed_and_none_is_chosen
+C3	チケットが無い next（12）に goal: が無い	auto	test_pdh_status.StatusTest::test_no_active_ticket
+C3	error=config で終わる next（2）は1行目と detail: の2行だけで goal: が無い	auto	test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration
+C4	approval の行が無い番と前の版の承認の番で、status と next の needs: に5つの記録のパスと git diff <初回合意の完全SHA>..<HEAD の完全SHA>、続けてデフォルトの6行が出る。SHA の形でない approval の番では出ない	auto	test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt
+C4	approval の行が無い番は人の番のまま	auto	test_pdh_status.StatusTest::test_no_approval_waits_for_the_human
+C4	前の版の承認の番は人の番のまま	auto	test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human
+C4	版の無い approval の行では close に進まない	auto	test_pdh_status.StatusTest::test_approval_line_without_a_revision_does_not_lead_to_close
+C4	デフォルトのプロンプトの1〜5行目を初回合意の版の承認の5行と比べ、6行目を AC の文と比べる	manual	default-prompt-lines
+C4	prompts の無い設定で workers が検査に当たるもの・上の階層に知らないキーがあるもの（反例 review-1 の場面）と、上の階層が [] か null のもの（読み手 review-2 の場面）でも、承認の番の status と next は exit 10 で記録の1行とデフォルトの6行を出し、worker start は 78	auto	test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid
+C5	prompts.report の2つの文だけが status と next の needs: に出てデフォルトの行は出ず、同じ設定で worker start --dry-run が通る	auto	test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt
+C5	prompts を書いた設定で next が読み手の worker を起こす	auto	test_pdh_status.NextTest::test_next_has_the_full_goal_when_a_worker_starts_and_while_it_runs
+C5	読めない JSON・prompts が配列・report のほかのキー・report が文字列・空の配列・数・空の文字列で、承認の番の status と next が exit 2・error=config・detail: .pdh-config.json、worker start が 78	auto	test_pdh_status.StatusTest::test_approval_and_worker_start_reject_invalid_report_configuration
+C5	prompts.report が正しく workers が検査に当たる設定では、承認の番に prompts.report の行だけが出て人の番の hook は1回止まり、worker start は 78	auto	test_pdh_status.StatusTest::test_approval_accepts_report_configuration_even_when_worker_settings_are_invalid
+C5	prompts を足したあとも、製品の設定で役割ごとに engine・model・effort を変えて worker を起こせる	auto	test_pdh_worker.WorkerTest::test_product_configuration_changes_engine_model_and_effort_per_role
+C5	pm_engine が決まらないと worker start は 78 で止まる（今までどおり）	auto	test_pdh_worker.WorkerTest::test_unknown_pm_engine_stops_with_the_reason_before_anything_starts
+C5	order_check の値が違うと worker start は 78 で止まる（今までどおり）	auto	test_pdh_worker.WorkerTest::test_implementation_is_not_started_before_the_human_agreed
+C5	workers の欄の値が違うと worker start は 78 で止まる（今までどおり）	auto	test_pdh_worker.WorkerTest::test_requests_that_cannot_be_carried_out_stop_with_distinct_codes
+C5	engine の決め方は役割・設定・環境だけで決まる（今までどおり）	auto	test_pdh_worker.WorkerTest::test_engine_decision_is_a_pure_function_of_role_configuration_and_environment
+C6	導入で製品の pdh/scripts/report-prompt.txt が配布元と同じ中身になり、配布元を変えた更新で書き換わる	auto	tests.test_install_minimal.InstallerTest::test_installs_and_updates_the_default_report_prompt
+C6	製品の pdh/scripts/report-prompt.txt を書き換えると、次の status と next の needs: が書き換えた文になる	auto	test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run
+C7	INSTALL.md に載せたデフォルトの全文が scripts/report-prompt.txt と同じ	auto	tests.test_report_prompt.ReportPromptTest::test_install_documents_the_default_report_prompt_verbatim
+C7	ファイルの1字を変えると全体試験の入口でその試験が落ち、戻すと通る。INSTALL.md の書き方・例・口調と言語の置き場の文	manual	install-doc-sync
+C8	SKILL.md が途中経過をタグで囲まないことを書いている	auto	test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review
+C8	5つの文書の git grep、SKILL.md の文字数と書いていること、bot の 1〜2 行の文、Stop hook の節と README	manual	docs

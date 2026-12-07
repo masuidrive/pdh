@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# tests/gate の試験を、repo に入っている pdh/（直す前の配布物の写し）ではなく、この版の scripts/ で回し、JUnit XML を書く。
+# 置き方は tools/test-shared-gate.sh と同じ。一時ディレクトリはチケットの tmp/ の下に作り、終わったら消す。
+# 使い方: bash gate-junit.sh <JUnit の出力先> <unittest の試験の名前（例 test_pdh_status.NextTest.test_…）>...
+# tests/gate を import の起点にする（tools/test-shared-gate.sh の discover と同じ。test_pdh_status は test_pdh_worker を読む）。
+set -euo pipefail
+report=$1; shift
+here=$(cd "$(dirname "$0")" && pwd -P)
+repo=$(git -C "$here" rev-parse --show-toplevel)
+mkdir -p "$here/../tmp"
+root=$(mktemp -d "$here/../tmp/gate.XXXXXXXX")
+trap 'rm -rf -- "$root"' EXIT
+ticket_sh=$(cd "$repo" && bash tools/ticket-sh.sh)
+cp -R "$repo/integration/." "$root/"
+cp "$ticket_sh" "$root/ticket.sh"
+mkdir -p "$root/pdh" "$root/tickets" "$root/tests/gate" "$root/scripts"
+cp -R "$repo/scripts" "$repo/checks" "$repo/skills" "$root/pdh/"
+cp "$repo"/tests/gate/test_pdh*.py "$root/tests/gate/"
+ln -sf current-ticket "$root/current_ticket"
+echo '/tmp/' > "$root/.gitignore"
+printf '*/tmp/\ndone/*/tmp/\n' > "$root/tickets/.gitignore"
+cd "$root"
+# 一時ディレクトリはこの repo の中にあるので、試験の git がこの repo を見つけないようにする。
+export GIT_CEILING_DIRECTORIES=$(dirname "$root")
+export PDH_TICKET_SH=$ticket_sh PDH_WORKER=test-all PYTHONPATH=$root/tests/gate
+export GIT_AUTHOR_NAME='PDH test' GIT_COMMITTER_NAME='PDH test'
+export GIT_AUTHOR_EMAIL='pdh@example.invalid' GIT_COMMITTER_EMAIL='pdh@example.invalid'
+python3 -B "$here/junit.py" "$report" "$@"

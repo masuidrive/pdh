@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "<report> を会話に出させるのをやめ、報告は PM が最後の説明と選択（完了承認の依頼）で書く。書き方のプロンプトは .pdh-config.json の prompts.report で置き換えられる（GitHub #115）"
 created_at: "2026-12-07T01:03:50Z"
 started_at: 2026-12-07T01:48:53Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T03:10:19Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
