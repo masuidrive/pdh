@@ -1,0 +1,277 @@
+{
+  "rows": [
+    {
+      "test": "counterexample-unskip",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "反例の読み手 review-1 の場面を、49235c8 の scripts を pdh/scripts に置いた使い捨ての repo（current-ticket のあるチケット。ticket.md・progress.md・evidence.md・checklist.md に印、scope.md、tests/t.txt）で worker start review から試した。偽の claude が checkout の中で git ls-files -z -- <チケット> を git update-index --no-skip-worktree -z --stdin に渡し、git checkout -- <チケット> で戻すと、読み手の grep -r は4つで印を見つけ、worker wait は「読み手は、読むために作った checkout（…/review-1/tree）を変えた: …/checklist.md、…/evidence.md、…/progress.md、…/ticket.md」を出した（2d19bfb では何も出なかった）。印を残したまま git show で progress.md を戻し request.md に足した読み手には「…を変えた: request.md、…/progress.md。」、何も変えない読み手には何も出なかった",
+      "mapping": [
+        [
+          "C3",
+          "反例の場面（印を外して git checkout で記録を戻す読み手）を worker start から試し、戻ったファイルの名前が出る",
+          "manual",
+          "counterexample-unskip"
+        ]
+      ]
+    },
+    {
+      "test": "e2e-installed-product",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "49235c8（製品は cc0c14e から同じ）の install.py で使い捨ての製品に PDH を入れ、tests/e2e_reader_checkout.py（偽の claude と codex が checkout の中を書き出す）で、start の前に pdh.py next が起こした ac-read（claude）と alternatives（codex）、start の後の worktree で pdh.py worker start が起こした review（claude）・ac-read（codex）・alternatives（claude）の5つの checkout を見た。どれもチケットのディレクトリは scope.md・tests/coverage.tsv・tests/test_app.py だけで、ticket.md・progress.md・evidence.md・checklist.md・requests.md・suite-pass・workers.json に入れた印は grep -r で出ず、git log -1・git show HEAD:<ticket>/progress.md（印を返す）・git diff <導入前> HEAD は 0 で終わり、残した通常ファイルの blob は git ls-tree の対象の commit と全部同じだった。worker wait に「checkout を変えた」は出なかった。同じ commit の複製で pdh/scripts/pdh_worker.py だけを ff6fd39 に替えると、ac-read の prompt.md はバイト単位で同じで、checkout には progress.md があった（37 項目 OK、失敗 0）",
+      "mapping": [
+        [
+          "C1",
+          "install.py で入れた製品で、next の ac-read・alternatives と、start 後の worker start の review・ac-read・alternatives の checkout",
+          "manual",
+          "e2e-installed-product"
+        ],
+        [
+          "C2",
+          "install.py で入れた製品で、残したファイルの blob、git のコマンド、ac-read の prompt.md を直す前の版と比べる",
+          "manual",
+          "e2e-installed-product"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-lines",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "49235c8 の docs/known-limits.md の「受け入れた制約」の29〜31行目に3行がある。29行目は (1) checkout 内の git show・git log -p・git grep（コミットや index が対象の場合）・git ls-files・コミットメッセージで除いた記録を読める（見張り: tests/gate/test_pdh_worker.py の test_reader_checkout_keeps_scope_tests_and_git_history。その試験の説明は「制約: 」で始まる）。30行目は (2) sandbox を外して動き、checkout は tmp/workers/ か .git/pdh-workers/ の下で、git worktree list で PM の作業ツリーが分かり、checkout の外を開ける（見張り: 試験なし）。31行目は (3) 除いた記録を作業ツリーから読む試験や pdh.py status が記録の無い状態の結果を返す（見張り: 試験なし）。どの行も既存の行と同じ6欄の形",
+      "mapping": [
+        [
+          "C4",
+          "known-limits の3行と見張りの指す先",
+          "manual",
+          "known-limits-lines"
+        ]
+      ]
+    },
+    {
+      "test": "mutation-hidden-check",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "49235c8 の scripts/pdh_worker.py の retire_tree から hidden.json の各パスにファイルがあるかを見る4行だけを外した写し（どのブランチにも載せない commit 6322040）で回すと、test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told が、印を残したまま除いた場所に progress.md を書いた読み手に「checkout（…/review-4/tree）を変えた: tickets/…/progress.md。」が出ずに落ちた。同じ版の test_reader_checkout_keeps_scope_tests_and_git_history は通った",
+      "mapping": [
+        [
+          "C3",
+          "retire_tree の hidden.json の確かめを外すと、除いた場所に書いた読み手の試験が落ちる",
+          "manual",
+          "mutation-hidden-check"
+        ]
+      ]
+    },
+    {
+      "test": "mutation-no-git",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "49235c8 の reader_tree で、除いたあとに checkout の .git を消す写し（どのブランチにも載せない commit 404f5a3。checkout を git の checkout でなくする）で回すと、見張りの試験 test_reader_checkout_keeps_scope_tests_and_git_history が6通り（review・ac-read・alternatives × claude・codex）とも落ちた。落ちた所は worker wait の「checkout を変えた」（HEAD が対象の commit でない）で、git show の確かめではなかった。checkout は PM の作業ツリーの中にあるので、checkout に .git が無くても git show は外側の repo で通る（known-limits の (2) の道）",
+      "mapping": [
+        [
+          "C4",
+          "checkout を git の checkout でなくすと、見張りの試験が落ちる",
+          "manual",
+          "mutation-no-git"
+        ]
+      ]
+    },
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "同じ5つの gate 試験（test_pdh_worker の test_reader_checkout_keeps_scope_tests_and_git_history と test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told、test_pdh_status の test_agreement_gets_one_reader_and_then_waits_for_the_human・test_each_fix_goes_on_with_the_conversation_before_it・test_counterexample_is_looked_for_once）を、試験は 49235c8 のまま scripts を ff6fd39 にして gate-junit.sh（GATE_SCRIPTS_REVISION=ff6fd39）で回すと5つとも落ちた（失敗 10。見張りの試験は6通りとも）。checkout の grep -r が記録の印を返すか、除いた場所に書いた読み手の名前を worker wait が出さずに落ちた。scripts を反例の前の 2d19bfb にすると、test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told は、印を外して git checkout で progress.md を戻した読み手（unskip-restore）に「checkout（…/review-5/tree）を変えた: 」が出ずに落ちた",
+      "mapping": [
+        [
+          "C1",
+          "直す前の ff6fd39 の scripts では同じ試験が記録の印を見つけて落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "prompt-before-checkout",
+      "mode": "manual",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "49235c8 の scripts/pdh_worker.py の launch は、prompt.md を454行目で書いてから、465行目で reader_tree を呼んで checkout を作る。git diff ff6fd39 49235c8 で scripts/pdh_next.py（資料を作る material・diff_section・ASKS）は変わっておらず、pdh_worker.py の INSTRUCTIONS・CLOSING・prompt.md を書く行も変わっていない。そのため、checkout からファイルを除いても、差分の全体・修正の差分・反例の読み手の prompt.md は直す前と同じ記録と差分から同じ中身で作られる（ac-read は e2e-installed-product でバイト単位で比べた）",
+      "mapping": [
+        [
+          "C2",
+          "prompt.md は checkout を作る前に書かれ、資料を作るコードは変わっていない",
+          "manual",
+          "prompt-before-checkout"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-124351-reader-checkout-hides-records/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_reader_checkout_keeps_scope_tests_and_git_history",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "start の前の next が起こす ac-read（claude）と alternatives（codex）の checkout",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C2",
+          "next が起こす読み手の prompt.md の sha256 が記録と同じ",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261207-124351-reader-checkout-hides-records/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_reader_checkout_keeps_scope_tests_and_git_history",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C1",
+          "next が起こす反例の読み手と差分の全体の読み手の checkout",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "mode": "auto",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "runner": [
+        "bash",
+        "tickets/261207-124351-reader-checkout-hides-records/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_reader_checkout_keeps_scope_tests_and_git_history",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_each_fix_goes_on_with_the_conversation_before_it\" />",
+      "mapping": [
+        [
+          "C1",
+          "next が起こす、前の会話を続ける修正の差分の読み手の checkout",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history",
+      "mode": "auto",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history",
+      "runner": [
+        "bash",
+        "tickets/261207-124351-reader-checkout-hides-records/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_reader_checkout_keeps_scope_tests_and_git_history",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_reader_checkout_keeps_scope_tests_and_git_history\" />",
+      "mapping": [
+        [
+          "C1",
+          "review・ac-read・alternatives を claude と codex で worker start（current-ticket あり）。checkout のチケットのディレクトリは scope.md と tests/ の下だけで、記録の印が grep -r で出ない",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history"
+        ],
+        [
+          "C2",
+          "残したファイルが対象の commit と同じ中身で、checkout の中で git log・git show・git diff が使え、PM の index と共有の設定が変わらない",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history"
+        ],
+        [
+          "C3",
+          "何も変えない読み手に「checkout を変えた」が出ない（6通り）",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history"
+        ],
+        [
+          "C4",
+          "(1) の見張りの試験が通り、checkout の中の git show で除いた progress.md の印を読める",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "mode": "auto",
+      "sha": "49235c8d842ed7bee0cc03a2f42176f2a805463d",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+      "runner": [
+        "bash",
+        "tickets/261207-124351-reader-checkout-hides-records/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.WorkerTest.test_reader_checkout_keeps_scope_tests_and_git_history",
+        "test_pdh_worker.WorkerTest.test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told\" />",
+      "mapping": [
+        [
+          "C3",
+          "普通のファイルを変えた読み手と、除いた場所に progress.md を書いた読み手と、印を外して git checkout で記録を戻した読み手の名前が出る",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told"
+        ]
+      ]
+    }
+  ]
+}

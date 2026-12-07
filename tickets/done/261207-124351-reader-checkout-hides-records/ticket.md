@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "読み手の checkout に、資料から外したチケットの記録を置かない（GitHub issue 135）"
 created_at: "2026-12-07T12:43:51Z"
 started_at: 2026-12-07T13:12:39Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-07T14:21:24Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

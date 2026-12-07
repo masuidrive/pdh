@@ -1,0 +1,18 @@
+ac	scenario	kind	test
+C1	review・ac-read・alternatives を claude と codex で worker start（current-ticket あり）。checkout のチケットのディレクトリは scope.md と tests/ の下だけで、記録の印が grep -r で出ない	auto	test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history
+C1	start の前の next が起こす ac-read（claude）と alternatives（codex）の checkout	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C1	next が起こす反例の読み手と差分の全体の読み手の checkout	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C1	next が起こす、前の会話を続ける修正の差分の読み手の checkout	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C1	install.py で入れた製品で、next の ac-read・alternatives と、start 後の worker start の review・ac-read・alternatives の checkout	manual	e2e-installed-product
+C1	直す前の ff6fd39 の scripts では同じ試験が記録の印を見つけて落ちる	manual	old-version
+C2	残したファイルが対象の commit と同じ中身で、checkout の中で git log・git show・git diff が使え、PM の index と共有の設定が変わらない	auto	test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history
+C2	install.py で入れた製品で、残したファイルの blob、git のコマンド、ac-read の prompt.md を直す前の版と比べる	manual	e2e-installed-product
+C2	prompt.md は checkout を作る前に書かれ、資料を作るコードは変わっていない	manual	prompt-before-checkout
+C2	next が起こす読み手の prompt.md の sha256 が記録と同じ	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C3	何も変えない読み手に「checkout を変えた」が出ない（6通り）	auto	test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history
+C3	普通のファイルを変えた読み手と、除いた場所に progress.md を書いた読み手と、印を外して git checkout で記録を戻した読み手の名前が出る	auto	test_pdh_worker.WorkerTest::test_reader_that_writes_into_its_checkout_or_the_users_settings_is_told
+C3	retire_tree の hidden.json の確かめを外すと、除いた場所に書いた読み手の試験が落ちる	manual	mutation-hidden-check
+C3	反例の場面（印を外して git checkout で記録を戻す読み手）を worker start から試し、戻ったファイルの名前が出る	manual	counterexample-unskip
+C4	known-limits の3行と見張りの指す先	manual	known-limits-lines
+C4	(1) の見張りの試験が通り、checkout の中の git show で除いた progress.md の印を読める	auto	test_pdh_worker.WorkerTest::test_reader_checkout_keeps_scope_tests_and_git_history
+C4	checkout を git の checkout でなくすと、見張りの試験が落ちる	manual	mutation-no-git
