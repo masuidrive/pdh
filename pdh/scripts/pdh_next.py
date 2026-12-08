@@ -276,9 +276,16 @@ def suite_turn(located, unmet, context):
                     outcome = Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
             else:
                 end = f"exit {rc}" if rc else "終了コードなし"
-                outcome = Outcome("agent", "test-failed", did="ran-test",
-                                  done=f"commit {head} の全体試験が {end} で止まった。出力は {pdh.display(run)}",
-                                  needs=f"出力を確認し、{NEXT} をもう一度実行する")
+                done = f"commit {head} の全体試験が {end} で止まった。出力は {pdh.display(run)}"
+                needs = f"出力を確認し、{NEXT} をもう一度実行する"
+                first_line = pending.get("first_line")
+                if rc and first_line is not None:
+                    first_line = first_line.replace("\r", r"\r")
+                    done += f"。{pdh.SUITE} の1行目は `{first_line}`"
+                    needs = ("全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に"
+                             "1行目のプログラムの誤りがあれば、本体の試験は回っておらず、1行目を直せば本体が回る。"
+                             + needs)
+                outcome = Outcome("agent", "test-failed", did="ran-test", done=done, needs=needs)
             pending.update(state="DONE" if rc == "0" else "FAILED", exit_code=int(rc) if rc else None,
                            ended_at=pdh_worker.timestamp())
             pdh_worker.write_record(record_path, record)

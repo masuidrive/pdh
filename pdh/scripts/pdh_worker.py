@@ -499,14 +499,25 @@ def launch_suite(ticket, head, agreed, record_path, record):
                 if f"suite-{number}" not in names and not (runs / f"suite-{number}").exists())
     run = runs / name
     script = ROOT / pdh.SUITE
-    command = ([f"./{pdh.SUITE}"] if pdh.suite_runs_itself(script)
+    direct = pdh.suite_runs_itself(script)
+    command = ([f"./{pdh.SUITE}"] if direct
                else ["bash", *pdh.suite_shebang_options(script), pdh.SUITE])
+    first_line = None
+    if direct:
+        try:
+            with script.open("rb") as source:
+                first_line = source.readline().rstrip(b"\n").decode("utf-8", errors="replace")
+        except OSError:
+            # The file can disappear between the launch check and exec. Let exec report the failure.
+            pass
     launched = subprocess.run(["bash", str(SPAWN), str(run), "--", *command],
                               cwd=ROOT, capture_output=True, text=True, check=False)
     if launched.returncode:
         raise WorkerError(EX_UNAVAILABLE, f"全体試験を起こせなかった: {launched.stderr.strip() or launched.stdout.strip()}")
     worker = {"name": name, "role": "suite", "engine": "bash", "ticket": ticket, "commit": head, "agreed": agreed,
               "started_at": timestamp(), "state": "RUNNING", "dir": display(run)}
+    if first_line is not None:
+        worker["first_line"] = first_line
     record["workers"].append(worker)
     write_record(record_path, record)
     return worker
