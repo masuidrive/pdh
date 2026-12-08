@@ -22,3 +22,4 @@
 - request | Q1 | open | human | PDH の GitHub issue 159・156・150（人に聞く依頼の文と印）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 - request | Q2 | open | human | PDH の GitHub issue 159・156・150（人に聞く依頼の文と印）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 - request | Q2 | cancelled | PM のコマンドの誤りで、Q1 と同じ本文を2回開いた。会話には出していない。合意は Q1 で聞く
+- 依頼 Q1 は、会話では Q380 として出す（会話に出す形はチケットの tmp/Q380-conversation.md。`{Q}` を Q380 に置き換えたもの）。Q2 は、PM のコマンドの誤りで Q1 と同じ本文を2回開いたもので、会話に出さずに取り下げた。Q2 の取り下げが Q1 より後ろにあるので、Q1 の返事を閉じても `status` は返事を記録に反映する番を返さない（`scripts/pdh_status.py` の `human_turn` の取り下げの扱い）。返事を受けたら、first-agreement の行を直に記録する
