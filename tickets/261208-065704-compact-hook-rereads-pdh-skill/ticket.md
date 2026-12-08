@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "Claude Code が要約のあとに PDH のスキルを付け直さなかったときも、agent が SKILL.md を読み直せるように、要約のあとに読み直す案内を出す hook を製品に入れる（GitHub issue 161）"
 created_at: "2026-12-08T06:57:04Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T07:09:19Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
