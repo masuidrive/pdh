@@ -59,3 +59,60 @@
 ## Q1 closed | human | 2026-12-08T20:43:39Z@32bae58f3a46c9dec16ec42237ec3e756fc5fd87 | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了条件（AC）に合意してください。
     Q580=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) AC1・AC2 は issue 172 の本文の『本来は』（Python の版によらず traceback を出さず、調べられなかったリンクが分かる1行を出し、ほかのリンクも調べて終了コード 1）を、そのまま確かめられる形にしたもので、新しい行の形を作らない。(2) 依頼者が Q469=1 で #172 を『#166 と同じ形の小さい直し』としてすぐ直すと決め、Q373 で『ある条件のときだけ起きるもの…は直して』と決めている。(3) Brief の差分は無い。(4) 監督が確かめた: scope.md の2つの AC が依頼の文と同じ、ac-check 2行と ac-read 1行がある、tools/check-links.py は 232308f から main まで変わっていない。
 
+## Q2 open | human | 2026-12-08T22:22:55Z#approval | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了を承認してください。
+    PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了を承認してください。
+    
+    **このチケットで達成したこと**
+    
+    - 対象: 配布元の pdh で `python3 tools/check-links.py`（全体試験の中でも呼ばれる）を打つ人。GitHub Actions の CI（Ubuntu、Python 3.12）と手元の Python 3.14 の両方です。
+    - できるようになったこと: repo の .md が、シンボリックリンクの輪を指していても、3.12 で traceback を出して止まりません。そのリンクについては、3.14 で今まで出ていたのと同じ1行（repo の中の輪なら `cannot check link target: <リンク先>: Too many levels of symbolic links`）を出します。ほかの切れたリンクも同じ実行でそろって出て、終了コード 1 で終わります。3.14 の出力は変わりません。
+    - 試験の開始条件: root でない macOS（Python 3.12.8 と 3.14.2）で、使い捨ての clone と一時の git repo で打ちました。CI と同じ Ubuntu 24.04 の docker（Python 3.12.3）でも打ちました。
+    
+    **利用者が確かめる方法**
+    
+    - 準備: 候補版の clone のルートに、自分を指すシンボリックリンクを置きます（`ln -s zz-loop.md zz-loop.md`。`.git/info/exclude` に `/zz-loop.md` を足します）。追跡していない `links-fixture.md` の1行目で `zz-loop.md` を、2行目で `missing.md` を指します。
+    - 操作: Python 3.12 で `python3 tools/check-links.py` を打ちます。
+    - 成功の印: traceback が出ず、`links-fixture.md:1: cannot check link target: zz-loop.md: Too many levels of symbolic links` と `links-fixture.md:2: link target does not exist: missing.md` の2行が出て、終了コード 1 になります。直す前の版では `RuntimeError: Symlink loop` の traceback です。
+    - 試験の再実行: `PYTHON312=<3.12 の python> bash tickets/261208-203230-links-symlink-loop/tests/test-ticket-local.sh`（直す前の版の 3.14 の出力と比べます）。
+    
+    **AC ごとの確かめ方（evidence.md の行。確かめた版は 033b120、全体試験は 60bc1ed。どちらも製品は今の候補版と同じ）**
+    
+    - AC1（輪のリンクで traceback を出さず、3.14 と同じ行。ほかのリンクは今までどおり）: チケットの試験6件（c095e91、3.12.8 と 3.14.2）。輪の形15個と clone 全体で、直す前の版の 3.14 と同じ標準出力・標準エラー・終了コードでした。4万7件のランダムな比べ合わせで、3.14 は全件が直す前の版と同じ、3.12 は輪のリンク6,737件が直す前の版の 3.14 と同じ、輪でない33,270件が直す前の版の 3.12 と同じでした。Ubuntu の 3.12.3 の12の場面も同じでした。
+    - AC2（repo の中の輪の3つの形は1行、repo の外の輪の2つの形は行なし）: 同じチケットの試験と常設の `tests/test_check_links.py`（11件。足した2件は直す前の版の 3.12 で落ちます）。
+    - 全体試験: suite-2（60bc1ed）が `test-all: all checks passed` で通りました。check-links は 314 files でした。
+    
+    **途中で変わったこと**
+    
+    - 最初の直し（1行の置き換え）は、反例と差分の読み手が、3.12 だけで AC1 に反する形を見つけました（輪のあとに `..` が続くリンク）。今の版の 3.12 は、3.14 より余分な行を出すほか、3.14 では行が出るリンクを黙って通すこともありました。
+    - AC は変えずに直しました。Python 3.13 以降の `os.path.realpath`（輪の所を残して残りをたどる）と同じ手順を `tools/check-links.py` に約30行で持たせ、3.12 以前で、輪に当たったときだけ使います。差分は `tools/check-links.py` +54/-1、`tests/test_check_links.py` +38 です。2人目の差分の読み手は、新しい指摘は無いと返しました。
+    
+    **懸念と未確認**
+    
+    - 製品の差分は、依頼者が Q469 で言った「#166 と同じ形の小さい直し」より大きくなりました（1行から約50行）。3.12 の AC を守るのに要る分だけで、3.14 では足した処理に入りません。
+    - Python 3.11・3.13 と、GitHub Actions の CI の実物では打っていません（手元に無い、push しない）。3.13 は 3.14 と同じく足した処理に入りません。
+    - 製品に入る `pdh/tools/check-links.py` の写しは、close のあとの入れ替えの commit で変わります。
+    - このチケットで起票した issue はありません。known-limits に足した行もありません。
+    
+    **依頼と返し方**
+    
+    候補版は cd423f35af64272f8bc9af1b2023dffe9278a77b です。
+    
+    1. (推奨) この版で閉じる。CI の 3.12 でも、輪のリンクで traceback に止められず、3.14 と同じ行で原因のリンクが分かります。
+    2. 閉じない。直してほしいところを書く（自由記述）。
+    
+    `Q2=1` のように返してください。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `cd423f35af64272f8bc9af1b2023dffe9278a77b`。初回合意の版 `42e9a8999efedf748cc706d3dd30c27bbaa62974`。
+    - 全体試験を通した版（`suite-pass`）`60bc1edfe648c059afdabcc9a4f70269e1ed3f02`。その版から候補版までに変わったファイルは `tickets/261208-203230-links-symlink-loop/checklist.md`、`tickets/261208-203230-links-symlink-loop/evidence.md`、`tickets/261208-203230-links-symlink-loop/progress.md`、`tickets/261208-203230-links-symlink-loop/suite-pass`、`tickets/261208-203230-links-symlink-loop/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-08T22:24:06Z@a213bd9a30a2dac7be97af656e50f6e219539add | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了を承認してください。
+    Q581=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は tools/check-links.py と tests/test_check_links.py だけで、Brief・PRINCIPLES・known-limits・github-bot/・pdh/ の差分は無い。(2) git merge-tree で main とも、並行している #178・#180・#181 の branch ともぶつからない。(3) 監督が使い捨ての repo に、自分を指す・互いを指す・自分を指すディレクトリの下・輪のあとに .. が続く・ただの切れたリンクの5つを置いて回した。直す前の版（232308f）は 3.12.8 で traceback を出し、候補版は 3.12.8 で traceback を出さず、出力が直す前の版の 3.14.2 と同じで、終了コード 1。3.14.2 の出力は直す前と同じ。(4) 全体試験 suite-2 は 60bc1ed で rc 0、60bc1ed と候補版は tickets の外で同じ。(5) scope.md に『など』は無い。(6) 差分が約50行に増えたのは、合意した AC1 を 3.12 で満たすのに要るためで、AC は変えていない。『#166 と同じ形の小さい直し』は監督が Q469 の選択肢に書いた見込みで、依頼者の言葉ではない。
+

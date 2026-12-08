@@ -27,3 +27,33 @@
 ## 合意
 
 - first-agreement | 42e9a8999efedf748cc706d3dd30c27bbaa62974 | Q580=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) AC1・AC2 は issue 172 の本文の『本来は』（Python の版によらず traceback を出さず、調べられなかったリンクが分かる1行を出し、ほかのリンクも調べて終了コード 1）を、そのまま確かめられる形にしたもので、新しい行の形を作らない。(2) 依頼者が Q469=1 で #172 を『#166 と同じ形の小さい直し』としてすぐ直すと決め、Q373 で『ある条件のときだけ起きるもの…は直して』と決めている。(3) Brief の差分は無い。(4) 監督が確かめた: scope.md の2つの AC が依頼の文と同じ、ac-check 2行と ac-read 1行がある、tools/check-links.py は 232308f から main まで変わっていない。
+
+## 実装時の回帰試験
+
+- `tests/test_check_links.py` に輪のリンクと、その次の切れたリンクの2行を検査する試験を追加した。修正前の `232308f` と同じチェッカーでは Python 3.12.8 が traceback を出して試験が失敗し、3.14.2 は成功した。修正後は両方で通常の10件が成功した。
+
+## 実装と確かめたこと
+
+- 12/09 implement-1（codex）が d6bfc24 で直した: `tools/check-links.py` の 152 行の `.resolve()` を `pathlib.Path(os.path.realpath(...))` に替えた（+3/-1）。常設の試験 test_reports_a_symlink_loop_and_keeps_checking_links を足した。3b036eb でチケットの試験 `tests/test_scenarios.py`（5件）を置いた。`~/.codex/config.toml` の sha256 は 11298e4bbd7a8b3e のまま。
+- PM が確かめた: 5ddcfb7 でチケットの試験5件を collect し（PYTHON312 に 3.12.8、3.14.2。飛ばした試験は無い）、通った。REVISION=42e9a89 で回すと 3.12 の場面が落ちた。Ubuntu 24.04 の docker の 3.12.3 で、候補版が10の形で traceback を出さないことを見た（observe ubuntu-python312）。
+- 枝の起点 54d9692 には、別のチケット（GitHub issue 178・179）の scope.md:5 の切れたリンクが入っていて、worktree の check-links が終了コード 1 だった（main は b82809c で直っている）。監督の指示（会話の (a)）で、worktree の枝に main を merge した: 884369f0260e7e356316c34acd8185bc29c5b942。merge のあと、このチケットの checklist.md の根拠に PM が写した同じ形の例のリンクが引っかかったので、言葉に直した。そのあと `python3 tools/check-links.py` は `314 files, all intra-repo links resolve`、終了コード 0。
+- 12/09 全体試験 suite-1 が bbab9ad（main の merge のあとの版）で通った（test-all: all checks passed、check-links は 314 files）。
+- 12/09 反例の読み手 review-1 と差分の読み手 review-2（どちらも claude、bbab9ad）が、同じ型の違反を見つけた: 3.12 では、輪のあとに `..` が続くリンクで、直す前の版の 3.14 と違う `cannot check link target` の行が出る（loopdir/../ext/loop.md、up -> up/.. の下のパス、loopdir/../out.md）。PM が CLI で再現した。PM が選んだ: 判定はどちらも needs-fix。AC1・AC2 の文に照らして満たしていない（PM 共通の決まりの読み手の指摘の扱い (2)(3)）。AC を変える（rescope）案は、合意した約束を狭めることになり、依頼者の判断が要るので選ばない。PM が試した手がかり（パスを1つずつ realpath する）では、3つの形が 3.12 でも 3.14 と同じパスになったので、まず直しを頼む。数行で済まないと分かったら、worker は stop で返し、そのときは AC を変えるかを監督に聞く。
+- 12/09 implement-2（codex、implement-1 の会話を再開）は stop で返した: パスを1つずつ realpath する案と、realpath を2回かける案は、読み手の3つの形を直すが、シンボリックリンクの中身に `..` がある別の形で反例が残る（固定シードの4万件で、旧版の 3.12 が例外を出す 6,731 件のうち、旧版の 3.14 と判定が違うのが、今の版の 3.12 で 102 件、1つずつの案で 66 件、2回の案で 70 件）。Python 3.12 の内部関数を使う案は約1,050段の連鎖で RecursionError。製品は変えていない。`~/.codex/config.toml` の sha256 は 11298e4bbd7a8b3e のまま。
+- PM が確かめた: Python 3.13 以降の os.path.realpath（輪の所を残して残りをたどり続ける。3.14.2 のソース）と同じ手順を、文字列のパスだけ・strict でない形に絞って約30行で書き、implement-2 の比べ合わせ（固定シード 172、4万7件と手で作った4つの形）に足して打った。3.12.8 でも 3.14.2 でも、直す前の版を 3.14 で打った判定と全件で同じ（今の版の 3.12 は 227 件違い、そのうち輪のリンクが 108 件）。今の版の 3.12 は、輪のリンクで 3.14 より多く行を出すほか、手で作った形（loopdir/../../outside/back2.md。repo の外の back2.md が repo の中の自分を指す loop2.md を指す）では、3.14 で行が出るのに行を出さず終了コード 0 になる（失敗を成功として通す）ことも見た。
+- PM が選んだ: AC は変えず、3.13 以降の realpath と同じ手順を check-links.py に持たせて直す（implement-3）。合意した AC1・AC2 を満たすのに要るコードで、AC に要る以上のコードではない。AC を狭める案は、CI の 3.12 で失敗を成功として通す場面を残すことになり、Brief の許せない失敗に触れる新しい制約を受け入れるかを依頼者に聞くことになる（PM 共通の決まり「known-limits の行で AC の約束を打ち消さない」）。決めた決まり: PRINCIPLES.md の 4（満たしていない AC は今のチケットで直す）、Brief の費用の行。
+
+## implement-3 の回帰試験
+
+- `up -> up/..` の下のリンクを検査する常設試験を追加した。Python 3.12.8 では 232308f が `RuntimeError: Symlink loop`、d6bfc24 が余分な `cannot check link target` を出して失敗した。修正後は 3.12.8 と 3.14.2 の両方で、見出しが無い行とファイルが無い行だけを出して試験が通った。
+- 12/09 implement-3（codex、implement-2 の会話を再開）が 423b3de で直した: `tools/check-links.py` に、3.13 以降の realpath と同じ手順（輪の所を残して残りをたどる）の関数を足し、Python 3.12 以前で、realpath の結果の stat が ELOOP のときだけ、その手順で求め直す（製品 +54/-1。常設の試験 test_checks_target_after_loop_followed_by_parent を足した。チケットの試験に test_parent_after_loop_can_change_target を足した）。`~/.codex/config.toml` の sha256 は 11298e4bbd7a8b3e のまま。
+- PM が確かめた: c095e91 でチケットの試験6件を collect し直して通った。4万7件の比べ合わせを PM が自分で打ち、(a) 3.14 は全件が直す前の版と同じ、(b) 3.12 の輪のリンク6,737件は直す前の版の 3.14 と同じ、(c) 3.12 の輪でない33,270件は直す前の版の 3.12 と同じ（observe resolve-fuzz）。足した常設の試験は 232308f と d6bfc24 の版で 3.12 で落ちる（observe permanent-regression）。Ubuntu の docker の 3.12.3 で12の場面を取り直した（observe ubuntu-python312）。反例の場面を CLI で試し直し、counterexample の判定を ok に書き直した。
+- 12/09 差分の読み手 review-3（claude、review-2 の会話を再開、60bc1ed）が修正の差分を読み、前の指摘は直った、新しい指摘は無しと返した（約5万2千本の比べ合わせで、旧版が 3.12 で落ちる7,210本はすべて旧版の 3.14 と同じ判定）。diff-review の判定を ok に書き直した。
+- checklist で変えたこと（Q473）: 2つ変えた。(1) 「前の版でできていたことが落ちないこと」の仮定（repo 全体が終了コード 0）が、枝の起点にあった別のチケットの切れたリンクで外れたので、直す前の版と候補版が同じ結果になることを比べる形にし、main を merge した（884369f）。(2) 反例と差分の読み手が、計画に無かった形（輪のあとに .. が続くリンク）で 3.12 だけ AC1 に反することを見つけたので、その4つの形とランダムな比べ合わせの項目を足した（implement-3 で直した）。
+- request | Q2 | open | human | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了を承認してください。
+- 依頼 Q2（完了承認を聞く）は、会話の Q581 にあたる。会話に出す形はチケットの `tmp/Q581.md`
+- request | Q2 | closed | Q581=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は tools/check-links.py と tests/test_check_links.py だけで、Brief・PRINCIPLES・known-limits・github-bot/・pdh/ の差分は無い。(2) git merge-tree で main とも、並行している #178・#180・#181 の branch ともぶつからない。(3) 監督が使い捨ての repo に、自分を指す・互いを指す・自分を指すディレクトリの下・輪のあとに .. が続く・ただの切れたリンクの5つを置いて回した。直す前の版（232308f）は 3.12.8 で traceback を出し、候補版は 3.12.8 で traceback を出さず、出力が直す前の版の 3.14.2 と同じで、終了コード 1。3.14.2 の出力は直す前と同じ。(4) 全体試験 suite-2 は 60bc1ed で rc 0、60bc1ed と候補版は tickets の外で同じ。(5) scope.md に『など』は無い。(6) 差分が約50行に増えたのは、合意した AC1 を 3.12 で満たすのに要るためで、AC は変えていない。『#166 と同じ形の小さい直し』は監督が Q469 の選択肢に書いた見込みで、依頼者の言葉ではない。
+
+## 承認
+
+- approval | cd423f35af64272f8bc9af1b2023dffe9278a77b | Q581=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は tools/check-links.py と tests/test_check_links.py だけで、Brief・PRINCIPLES・known-limits・github-bot/・pdh/ の差分は無い。(2) git merge-tree で main とも、並行している #178・#180・#181 の branch ともぶつからない。(3) 監督が使い捨ての repo に、自分を指す・互いを指す・自分を指すディレクトリの下・輪のあとに .. が続く・ただの切れたリンクの5つを置いて回した。直す前の版（232308f）は 3.12.8 で traceback を出し、候補版は 3.12.8 で traceback を出さず、出力が直す前の版の 3.14.2 と同じで、終了コード 1。3.14.2 の出力は直す前と同じ。(4) 全体試験 suite-2 は 60bc1ed で rc 0、60bc1ed と候補版は tickets の外で同じ。(5) scope.md に『など』は無い。(6) 差分が約50行に増えたのは、合意した AC1 を 3.12 で満たすのに要るためで、AC は変えていない。『#166 と同じ形の小さい直し』は監督が Q469 の選択肢に書いた見込みで、依頼者の言葉ではない。
