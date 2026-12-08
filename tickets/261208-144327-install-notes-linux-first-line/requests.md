@@ -26,3 +26,73 @@
     
     `Q1=1` のように番号で返してください（組み合わせるなら `Q1=2,4` のように）。1 なら、Q521 の AC で合意を待ちます。2〜4 なら、選んだ案を AC に足して `scope.md` を書き直し、前提を確かめ直して、合意をもう一度聞きます（Q521 は取り下げます）。
 
+## Q2 open | human | 2026-12-08T14:59:13Z#human-agreement | PDH #168（導入・更新が、Linux では本体の前で止まる `scripts/test-all.sh` の1行目を知らせない）: 完了条件（AC）と、known-limits に足す1行に合意してください。
+    PDH #168（導入・更新が、Linux では本体の前で止まる `scripts/test-all.sh` の1行目を知らせない）: 完了条件（AC）と、known-limits に足す1行に合意してください。
+    
+    **背景と理由**　実装は、AC に明示の返事をもらってから始めます。この AC は、Q520 で「減らさない」（1）を選んだときのものです。Q520 で 2〜4 を選んだら、AC を書き直して、この依頼は取り下げます。対象の版は commit 98adf8f です（チケット `tickets/261208-144327-install-notes-linux-first-line/`、ブランチは main。手元だけで push していない）。
+    
+    今の main（636f8a2）で起きていること（macOS と ubuntu:24.04 の container で再現した）: 実行権限があり、1行目が `#!/bin/bash -e -u`・`#!/usr/bin/env bash -eu`・`#!/bin/bash -o errexit` などの `scripts/test-all.sh` を持つ製品に `install.py` を回すと、出る note はヘルパーの1行を足す案内の1つだけです。2行目にヘルパーの1行があれば、何も出ません。macOS ではこれらの1行目でも本体まで進みます。Linux の kernel は interpreter より後ろを1つの語として渡すので、bash・sh・dash・zsh・env は本体の前で止まります（exit 1・2・125・127）。よく使われる `#!/bin/bash -euo pipefail` も Linux で止まります。
+    
+    **依頼者がすでに言葉で決めた向き**
+    
+    - GitHub #168 の本文: 「本来は、導入・更新の時点で、その1行目では Linux で本体が回らないことが分かるはず。」
+    - 12/08 の Q373 への答え: 「ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して。なるべく並行して」
+    - 12/08 の Q466=1: 「直す側の4件（#165〜#168）も並行して進める。#168 は、1行目まわりの約260行をまとめて減らせないかを、一緒に見る」（調べた結果と、減らすかの問いは Q520）
+    - #113 の本文の「しないこと」: 製品の既存の `scripts/test-all.sh` は書き換えない。
+    
+    **PM が解釈して足した部分**
+    
+    - 知らせ方は、`install.py` の出力の `note` の行にしました（今のヘルパーの1行の案内と同じ形）。導入・更新は止めず、`scripts/test-all.sh` も書き換えません。macOS だけで使う製品もあるためです。
+    - 知らせる1行目は、`next` が `./scripts/test-all.sh` として起こすファイル（実行権限があり `#!` で始まる）のうち、interpreter が bash・sh・dash・zsh・env で、その後ろに語が2つ以上ある形です（`env -S` の形を除く）。判定は1行目の文字だけで決め、何も起こしません。
+    - 示す直し方は「1行目の interpreter より後ろを1語以下にし、ほかのオプションは本体の `set` で指定する」です。この形は、どの1行目にも、Linux・macOS・busybox のどれにも使えます（両 OS で確かめた）。
+    
+    **誰が何をできるようになるか**　製品の人（または pdh-update を頼まれた agent）が、導入・更新の出力の note で、その1行目では Linux（GitHub の bot の runner を含む）で `./scripts/test-all.sh` も `next` の全体試験も本体を回さないことと、直し方を知ります。チケットの終わりの全体試験の番で初めて止まり、1行目を直した commit で証拠と読み手の判定を取り直す時間（Brief の許せない失敗「AC に要る以上の時間をかけられる」）を、導入・更新の時点で避けられます。
+    
+    AC（`scope.md` の全文）:
+    
+    - このチケットの版の `install.py`（`--check` の回と変更を書く回の両方。`install.py` を回す OS によらない）は、製品の作業ツリーの `scripts/test-all.sh` が（symlink なら向き先が）ファイルで、`install.py` を回す人の実行権限があり、その1行目が `#!` で始まり、`#!` より後をスペースとタブで区切った語の最初の語（interpreter）のファイル名（最後の `/` より後）が `bash`・`sh`・`dash`・`zsh`・`env` のどれかで、最初の語より後に語が2つ以上あるとき（ただし、最初の語のファイル名が `env` で2つ目の語が `-S` で始まるものを除く。例 `#!/bin/bash -e -u`、`#!/bin/bash -euo pipefail`、`#!/bin/bash -o errexit`、`#!/usr/bin/env bash -eu`、`#!/bin/sh -e -u`）、`note` の行を1つ足す。その行は、その1行目と、Linux では interpreter より後ろが1つの語として渡されるので本体の前で止まり、製品の人が打つ `./scripts/test-all.sh` も `pdh.py next` の全体試験も本体を回さないことと、Linux でも回すには1行目の interpreter より後ろを1語以下にし（例 `#!/bin/bash`、`#!/usr/bin/env bash`）、ほかのオプションは本体の `set` で指定する（例 `set -euo pipefail`）ことを示す。2行目にヘルパーの1行があってもなくても、製品の PDH がすでに最新（`PDH already up to date`）でも同じ。`scripts/test-all.sh` は書き換えず、`install.py` の終了コードと、そのほかの出力の行は、前の版（このチケットの branch を切った main の `install.py`）と同じ。
+    - 1つ目の AC に当たらない製品（`scripts/test-all.sh` が無いかファイルでない製品、実行権限が無い製品、1行目が `#!` で始まらない製品、interpreter のファイル名が `bash`・`sh`・`dash`・`zsh`・`env` のどれでもない製品（`#!/usr/bin/perl -w -l`）、interpreter より後の語が1つ以下の製品（`#!/bin/bash -eu`、`#!/usr/bin/env bash`）、`env` の2つ目の語が `-S` で始まる製品（`#!/usr/bin/env -S bash -e -u`）を含む）では、このチケットの版の `install.py` の出力・変更・終了コードは前の版（このチケットの branch を切った main の `install.py`）と同じ。
+    
+    `docs/known-limits.md` に足す1行（AC のほか。今の行と同じ形）:
+    
+    - 導入・更新が `scripts/test-all.sh` の1行目について出す note は、1行目の文字だけで決める。`#!/usr/bin/env -S` で始まる形には出さないが、busybox の env（Alpine など）は `-S` を受け付けず、Linux でも本体の前で止まる。逆に、GNU の env が語を分ける `-S` 以外の書き方（`#!/usr/bin/env -vS …`、`#!/usr/bin/env --split-string=…`）には、Linux でも本体まで進むのに出る / busybox の env の製品は導入・更新では気づかず、`next` の全体試験が落ちたときの案内（1行目と見分け方）で気づく。`-vS` などの製品には、直さなくてよい1行目の note が出る / 1行目の interpreter より後ろを1語以下にし、ほかのオプションは本体の `set` で指定する / busybox の env で回す製品か、`-S` 以外の書き方で語を分ける製品が報告されたら見直す / `install.py` の `build_plan` / 見張り: `tests/test_install_minimal.py` の試験（名前は実装で決める）
+    
+    **PM が決まりで選んだこと**（理由の決まりは `progress.md` にある）:
+    
+    - AC の読み手 ac-read-1（commit 439f477 の AC を読んだ）の指摘で、AC を次のとおり書き直しました。
+      - 直し方の「語を1つにまとめる」は、例の `#!/bin/bash -o errexit` や `#!/bin/bash -euo pipefail` には使えない（Linux の bash は `-o` の次の引数を名前として読む）。そこで、どの形にも使える「本体の `set` で指定する」に変え、例に `-euo pipefail` を足しました。
+      - interpreter を絞っていなかったので、Linux でも本体まで進む perl にも note が出た。そこで、止まることを確かめた bash・sh・dash・zsh・env に絞りました。ヘルパーの1行は sh の構文なので、ヘルパーを使う製品はこのどれかです。
+      - `scripts/test-all.sh` がディレクトリのときと、向き先の無い symlink のときが、どちらの AC にも入っていなかった。そこで、2つ目の AC を「1つ目の AC に当たらない製品」の形にしました。
+    - 書き直した AC は、AC の読み手に読ませていません。`next` は、合意の前の AC の読み手を1回しか起こさない作りです（`pdh/scripts/pdh_next.py` の ONCE）。その作りに従い、手で起こす回り道もしません（GitHub #162 のチケットと同じ）。
+    - AC に入れず、known-limits に書くもの: busybox の env が `-S` を受け付けないことと、GNU の env の `-vS`・`--split-string` の形（上の1行）。どちらも env の珍しい書き方か Alpine などでの外れで、#168 の起きること（GitHub の runner の ubuntu を含む Linux で知らせない）を直すのに要らないためです。
+    - AC に入れず、起票の候補にしたもの（起票はしていない。閉じたあとに監督が扱う）: pdh-update の skill の報告の項目に `install.py` の `note` の行が無く、agent が更新したときに note が人に届くとは限らないこと。今のヘルパーの1行の note も同じで、前からの足りなさです。
+    - AC に入れないもの: 導入のあとで1行目をこの形に変えた製品と、更新しない製品。`next` の全体試験が落ちたときの案内（GitHub #162 の直し。1行目と見分け方を出す）で分かります。
+    - 別の進め方（`next --alternatives`）は回していません。変えるのは `install.py` の出力に `note` の行を1つ足すことだけで、DB を持たず、既存の出力の行・終了コード・製品のファイルを変えないためです。1行目まわりの別の形（減らす案）は Q520 で聞いています。
+    
+    今回やらないこと:
+    
+    - 製品の `scripts/test-all.sh` とヘルパーの1行を書き換えること。
+    - `next` の全体試験の起こし方と、落ちたときの案内（GitHub #144・#162 で決めたもの）を変えること。
+    - `github-bot/` を変えること。
+    - push、PR、GitHub への書き込み。
+    
+    変わること:
+    
+    - 得るもの: Linux で本体の前で止まる1行目を、導入・更新の時点で note で知り、どの OS でも使える直し方が分かります。
+    - 失うもの: 当たる製品では、導入・更新のたびに note が1行増えます（1行目を直すまで）。上の known-limits の場面では、外れた note が出るか、出ません。
+    - 変わらないもの: `install.py` の終了コード、ほかの出力の行、製品のファイル、`next` の動き。
+    
+    確かめられなかった前提:
+    
+    - GitHub の bot の runner と Actions では確かめていません。ubuntu:24.04 の container と macOS で確かめました。
+    - `install.py` を通した端から端までは、実装のあとの試験で確かめます。
+    
+    閉じたあとにすること（AC ではない。閉じたあとの main でしかできない）: 手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit します（push はしない）。
+    
+    **依頼と返し方**
+    
+    1. (推奨) **この AC（commit 98adf8f の `scope.md`）と known-limits の1行で合意する**。推す理由: #168 の本文の「導入・更新の時点で、その1行目では Linux で本体が回らないことが分かる」を、製品のファイルを変えず、導入・更新を止めずに満たします。全体試験の番で初めて止まって証拠を取り直す時間（Brief の許せない失敗「AC に要る以上の時間をかけられる」）を避けられます。
+    2. **ほかの直し**。直してほしい所をそのまま書いてください。
+    
+    `Q2=1` のように番号で返してください。1 なら（Q520 も 1 のとき）、返事を `first-agreement` の行に記録して commit し、`./ticket.sh start` から実装に進みます。2 なら、`scope.md` を直して前提を確かめ直し、もう一度合意を聞きます。
+
