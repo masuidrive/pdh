@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "check-links.py を、UTF-8 として読めない .md と、検索の権限の無いディレクトリの中の .md でも、ほかの読めない .md と同じ cannot read の1行で知らせて終了コード 1 で終わらせる（GitHub issue 163・164）"
 created_at: "2026-12-08T08:17:14Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T08:27:08Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
