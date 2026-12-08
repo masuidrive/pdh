@@ -602,9 +602,28 @@ def build_plan(release, target):
         stub = ("#!/usr/bin/env bash\n" + SUITE_HEADER
                 + '\nprintf "%s\\n" "このファイルに製品の全体試験を書いてください。" >&2\nexit 1\n')
         plan.add(SUITE, File(stub.encode(), 0o755), None)
-    elif suite.is_file() and not any("pdh.suite_entry(" in line and not line.lstrip().startswith("#")
-                                     for line in suite.read_text(encoding="utf-8").splitlines()):
-        plan.notes.append(f"{SUITE}: 結果を使い回すには shebang の次にこの1行を足す: {SUITE_HEADER}")
+    elif suite.is_file():
+        # Keep the CR, if any, in the first line the OS sees.
+        with suite.open(encoding="utf-8", newline="\n") as script:
+            contents = script.read()
+        if not any("pdh.suite_entry(" in line and not line.lstrip().startswith("#")
+                   for line in contents.splitlines()):
+            plan.notes.append(f"{SUITE}: 結果を使い回すには shebang の次にこの1行を足す: {SUITE_HEADER}")
+        first_line = contents.partition("\n")[0]
+        if first_line.startswith("#!") and os.access(suite, os.X_OK):
+            words = re.findall(r"[^ \t]+", first_line[2:])
+            if len(words) >= 3:
+                interpreter = words[0].rsplit("/", 1)[-1]
+                if (interpreter in ("bash", "sh", "dash", "zsh", "env")
+                        and not (interpreter == "env" and words[1].startswith("-S"))):
+                    shown = first_line.replace("\r", r"\r")
+                    plan.notes.append(
+                        f"{SUITE}: 1行目 `{shown}` は、Linux では interpreter より後ろが1つの語として"
+                        "渡されるため、本体の前で止まる。./scripts/test-all.sh でも pdh.py next の全体試験でも"
+                        "本体は回らない。Linux でも回すには、1行目の interpreter より後ろを1語以下にし"
+                        "（例 `#!/bin/bash`、`#!/usr/bin/env bash`）、ほかのオプションは本体の set で指定する"
+                        "（例 `set -euo pipefail`）。"
+                    )
     revision, source = release_files(release)
     assets = {f"pdh/{name}": file for name, file in source.items()}
     install_file = read_file(target, INSTALL_LOCK)

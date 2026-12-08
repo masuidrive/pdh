@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "006ecdcb3a2abe76e0dae83435b7c72f199114a9ef602c75318ec0a74c965bbd"
+      "sha256": "df8c1c23f48650ebb30c4742394f05f4d5824086fff98a7c1c8865a8b581972f"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -343,7 +343,7 @@
     "pdh/install.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "964e509220c896fe08f6e391eb600df0eedfd58d2f97f8966fb6924047101e72"
+      "sha256": "e2efb244abd96cac32eafd21784ed75ece768a9fa5860d728fd2fe2df7bf1eca"
     },
     "pdh/integration/.ticket-config.yaml": {
       "executable": false,
@@ -578,7 +578,7 @@
     "pdh/tests/test_install_minimal.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "e34ef6b8c5e250db2384bbbd4f73bf98e72c22a6c2f0f2eb2c7267d4b738e187"
+      "sha256": "0e0a40aef0f7a40adfa794842dbda3cdcb7b6fe1e91b1930ad2c02f4303c2a83"
     },
     "pdh/tests/test_relabel.py": {
       "executable": false,
@@ -676,7 +676,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "797f421d55c5394e8f8c92473bfc06e69f23ceeb",
+  "release": "4fb1e1988307ad11a03b90bbdd86dbbc60aa635f",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
