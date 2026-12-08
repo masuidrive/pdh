@@ -568,7 +568,7 @@
     "pdh/tests/test_check_links.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "3468a524561a92d6554dd9c59369853a955197b6aebc83402071d2b54c2fb546"
+      "sha256": "a40b330ad5953a16a32adb2cb7dbedc458f38f29373cebe2fd9daaee5de4c1fd"
     },
     "pdh/tests/test_entry_migration.py": {
       "executable": false,
@@ -608,7 +608,7 @@
     "pdh/tools/check-links.py": {
       "executable": true,
       "kind": "file",
-      "sha256": "779f12f30fe008f0f80102df0a10bf18b43371af672802e37df5ce8df0a9134c"
+      "sha256": "4c2fe2719dda1e46c7373884fe23b10c33540183a318ecb915a91c342a68c20f"
     },
     "pdh/tools/check-shell-syntax.sh": {
       "executable": false,
@@ -676,7 +676,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "a002de16e66925376b48904bbb7e0b67d7a4d9bd",
+  "release": "12f164df3d5d5df0abea30168a5ca7fd59d53534",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

@@ -15,9 +15,11 @@ links are written for the layout of a *consuming* project, where paths like
 `docs/product-delivery-hierarchy.md` resolve but do not exist here.
 """
 
+import errno
 import os
 import pathlib
 import re
+import stat
 import subprocess
 import sys
 import unicodedata
@@ -88,6 +90,56 @@ def links(text: str):
             yield lineno, m.group(1)
 
 
+def realpath_preserving_loops(path: pathlib.Path) -> pathlib.Path:
+    """Resolve an absolute POSIX path with Python 3.13+ non-strict semantics."""
+    pending = os.fspath(path).split("/")[::-1]
+    resolved = "/"
+    # None marks a symlink whose target is still being traversed.
+    seen = {}
+    while pending:
+        part = pending.pop()
+        if part is None:
+            seen[pending.pop()] = resolved
+            continue
+        if part in ("", "."):
+            continue
+        if part == "..":
+            resolved = resolved[:resolved.rindex("/")] or "/"
+            continue
+        candidate = resolved.rstrip("/") + "/" + part
+        if candidate in seen:
+            resolved = seen[candidate] or candidate
+            continue
+        try:
+            if not stat.S_ISLNK(os.lstat(candidate).st_mode):
+                resolved = candidate
+                continue
+            target = os.readlink(candidate)
+        except OSError:
+            resolved = candidate
+            continue
+        if target.startswith("/"):
+            resolved = "/"
+        seen[candidate] = None
+        # Cache the target after all its components have been processed.
+        pending.extend((candidate, None))
+        pending.extend(reversed(target.split("/")))
+    return pathlib.Path(resolved)
+
+
+def resolve_link_target(path: pathlib.Path) -> pathlib.Path:
+    dest = pathlib.Path(os.path.realpath(path))
+    if os.name == "posix" and sys.version_info < (3, 13):
+        # Match the old Path.resolve() loop check even for paths outside the repo.
+        # Keep the old resolution for paths that passed it.
+        try:
+            dest.stat()
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                return realpath_preserving_loops(path)
+    return dest
+
+
 def main() -> int:
     listing = subprocess.run(
         ["git", "-C", str(REPO), "ls-files", "-z", "--cached", "--others",
@@ -149,7 +201,7 @@ def main() -> int:
             if not file_part:                       # same-file anchor
                 dest_rel, dest_anchors = rel, anchors_of(rel)
             else:
-                dest = (path.parent / file_part).resolve()
+                dest = resolve_link_target(path.parent / file_part)
                 try:
                     dest_rel = str(dest.relative_to(REPO))
                 except ValueError:

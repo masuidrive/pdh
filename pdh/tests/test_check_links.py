@@ -77,6 +77,44 @@ class CheckLinksTest(unittest.TestCase):
                 (1, "", "check-links: dangling.md: cannot read: No such file or directory\n"),
             )
 
+    def test_reports_a_symlink_loop_and_keeps_checking_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            (repo / "loop").symlink_to("loop")
+            (repo / "README.md").write_text("[loop](loop/file.md#x)\n[missing](missing.md)\n",
+                                            encoding="utf-8")
+            result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "",
+                 "check-links: README.md:1: cannot check link target: loop/file.md#x: "
+                 "Too many levels of symbolic links\n"
+                 "check-links: README.md:2: link target does not exist: missing.md\n"),
+                result.stderr,
+            )
+
+    def test_checks_target_after_loop_followed_by_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            (repo / "up").symlink_to("up/..")
+            (repo / "real.md").write_text("# Heading\n", encoding="utf-8")
+            (repo / "README.md").write_text(
+                "[anchor](up/up/real.md#missing)\n[file](up/up/real.md)\n"
+                "[missing](up/up/nope.md)\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "",
+                 "check-links: README.md:1: anchor not found: up/up/real.md#missing"
+                 "  (見出しが改名された可能性。real.md の見出しを確認)\n"
+                 "check-links: README.md:3: link target does not exist: up/up/nope.md\n"),
+                result.stderr,
+            )
+
     def test_reports_a_directory_once_when_listed_and_linked(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = self.init_repo(directory)
