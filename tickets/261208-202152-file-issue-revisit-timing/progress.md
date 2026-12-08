@@ -26,6 +26,11 @@
 - Brief の変更（1つ目の AC）は、まだ `product-brief.md` に commit していない。main でこのチケットより前に起票し、まだ合意を聞いていない GitHub issue 172 のチケット（261208-203230-links-symlink-loop）の Brief の差分に出るため（`docs/known-limits.md` の48行目の制約）。監督に知らせ、commit する時を決めてもらう。下書きはチケットの `tmp/brief-draft.md`
 - Q1 の取り下げの本文に書いた「この依頼（会話の Q570）は依頼者に出していない」は、書いたときは PM の推定だった。あとで監督に確かめて、事実だった（監督が出さなかった）
 
+## 完了の承認の報告に並べる起票の候補
+
+- 合意の前に AC を大きく書き直しても、`next` は AC の読み手を起こし直さない（`scripts/pdh_next.py` の `used`） / 頻度: 合意の前に範囲が広がったチケットで毎回。12/09 に1回（このチケット） / 1回の損失: 書き直した AC を会話を引き継がない読み手が読まないまま合意を聞く / いつ見直すかの案: 同じことがもう一度起きたら / 行き先は閉じるときに監督が決める
+- チケットを指定せずに `pdh.py worker start` で起こした worker が、走っているあいだ、同じ checkout で `status` を打つすべてのチケットの番に `waiting=worker … worker wait <名前>` として出る / 頻度: `next` の外で `worker start` を手で打ったときだけ。12/09 に1回（このチケットの ac-read-2。3つのチケットに出た） / 1回の損失: worker が終わるまで（数分）、ほかのチケットの PM が関係のない worker を待つか番を読み違える。データは失わず、終われば消える / いつ見直すかの案: 同じことがもう一度起きたら
+
 ## 別の進め方（`--alternatives`）を回さない理由
 
 - このチケットは DB のスキーマも、外部が使う API・CLI の契約も変えない。変えるのは Brief、`PRINCIPLES.md`、スキルの文、`status`・`next` の `needs:` の3行の文と `scripts/README.md` の1行、`docs/known-limits.md` の1行で、`status`・`next`・`install.py` の1行目の形と終了コードは変わらない。そのため `next --alternatives` は回さない
