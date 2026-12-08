@@ -2389,6 +2389,55 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
         for line in [*changed, other]:
             self.assertIn(f"needs: {line}", needs)
 
+    def test_approval_displays_relative_known_limits_links_as_repo_paths(self):
+        other_doc = "guide/日本語 known-limits.md"
+        self.write("pdh/scripts/pdh-prose.txt", f"docs/known-limits.md\n{other_doc}\n")
+        self.commit("List both known-limits documents")
+        self.build("approval")
+        examples = [
+            ("  - [手順](../INSTALL.md#stop-hook)  を参照。", "  - 手順（INSTALL.md#stop-hook）  を参照。"),
+            ("- [節](#heading) と ![図](img/a.png)", "- 節（docs/known-limits.md#heading） と !図（docs/img/a.png）"),
+            ("- [](x.md) と [外](../../a) と [同じ](./b/../c.md)", "- （docs/x.md） と 外（../a） と 同じ（docs/c.md）"),
+            ("- `[a](b.md)` [w](https://example.com) [s](//host/x) [r](/INSTALL.md)",
+             "- `[a](b.md)` [w](https://example.com) [s](//host/x) [r](/INSTALL.md)"),
+            ("- [独自](a1+.-:file) [空白](a b) [空の宛先]() [分割](x#part#two) `[先](a`b)",
+             "- [独自](a1+.-:file) [空白](a b) [空の宛先]() 分割（docs/x#part#two） `[先](a`b)"),
+            ("- 閉じていない ` [先](a.md)", "- 閉じていない ` 先（docs/a.md）"),
+            ("- [対象外](a`b) [a](b.md)` と [`表示`](ok.md) と [先](a`b)",
+             "- [対象外](a`b) [a](b.md)` と `表示`（docs/ok.md） と 先（docs/a`b）"),
+            ("- [`a[0]`](../INSTALL.md)", "- `a[0]`（INSTALL.md）"),
+            ("- [手順]`注`(../INSTALL.md)", "- 手順（INSTALL.md）"),
+            ("- [a](b`x`c.md)", "- a（docs/bc.md）"),
+            ("- [dir](sub/)", "- dir（docs/sub/）"),
+            ("- リンクの無い行", "- リンクの無い行"),
+        ]
+        self.write("docs/known-limits.md", "\n".join(line for line, _ in examples) + "\n", append=True)
+        self.write(other_doc, "- [別の文書](./a.md) と [節](#heading)\n")
+        self.commit("Add limits with links after agreement")
+        self.observe_current_product()
+        expected = [converted for _, converted in examples]
+        expected.append(f"- 別の文書（guide/a.md） と 節（{other_doc}#heading）")
+        sections = {}
+        for command in ("status", "next"):
+            shown = self.assert_approval_turn(command).splitlines()
+            start = shown.index(f"needs: {self.LIMITS}") + 2
+            end = shown.index(f"needs: {self.FACTS}")
+            self.assertTrue(all(line.startswith("needs: ") for line in shown[start:end]), shown)
+            sections[command] = [line.removeprefix("needs: ") for line in shown[start:end]]
+        body = self.approval_body()
+        sections["request open"] = body[body.index(self.LIMITS) + 2:body.index(self.FACTS)]
+        for command, lines in sections.items():
+            with self.subTest(command=command):
+                self.assertEqual(lines, [*expected, ""])
+            for line in lines:
+                with self.subTest(command=command, line=line):
+                    targets = re.findall(r"\[[^\]]*\]\(([^)\s]+)\)", re.sub(r"`[^`]*`", "", line))
+                    self.assertEqual(
+                        [target for target in targets
+                         if not (target.startswith("/") or re.match(r"^[a-z][a-z0-9+.-]*:", target))],
+                        [],
+                    )
+
     def test_approval_known_limits_exclude_lines_from_the_merged_base(self):
         self.git("branch", "-M", "main")
         self.write(".ticket-config.yaml", "default_branch: main\n")

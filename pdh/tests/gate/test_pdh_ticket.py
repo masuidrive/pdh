@@ -168,6 +168,18 @@ class TicketIntegrationTest(unittest.TestCase):
         temporary_root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
             base = self.make_base(temporary)
+            self.write(base, "INSTALL.md", "# Stop hook\n")
+            self.write(base, "pdh/scripts/pdh-prose.txt", "docs/known-limits.md\n")
+            self.commit(base, "Set up the known-limits document and its link target")
+            for slug, timestamp in (("filed-only", "261125-100000"), ("investigated", "261125-110000")):
+                name = f"{timestamp}-{slug}"
+                self.run_command(base, "./ticket.sh", "new", slug, "--created-at", timestamp)
+                if slug == "investigated":
+                    self.write(base, Path("tickets") / name / "scope.md", "")
+                    self.write(base, Path("tickets") / name / "progress.md", "調べた結果を記録した。\n")
+                self.commit(base, f"Create {slug} ticket")
+                self.run_command(base, "./ticket.sh", "close", "--no-merge", name)
+                self.assertTrue((base / "tickets/done" / name / "ticket.md").is_file())
             self.run_command(base, "./ticket.sh", "new", "pdh-close",
                              "--created-at", "261125-120000")
             self.assertIn("[完了条件](scope.md)", (base / WORK / "ticket.md").read_text())
@@ -234,6 +246,7 @@ class TicketIntegrationTest(unittest.TestCase):
 
             self.write(worktree, WORK / "checklist.md", "- [ ] 確認する。\n")
             self.write(worktree, "app.txt", "The product shows a result.\n")
+            self.write(worktree, "docs/known-limits.md", "- 制約を回避するには [手順](../INSTALL.md#stop-hook) を参照。\n")
             revision = self.commit(worktree, "Implement a result and add a repeatable ticket test")
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
                              "一覧の表示", "一覧に結果の名前が表示された")
@@ -247,7 +260,8 @@ class TicketIntegrationTest(unittest.TestCase):
             feature_before = self.commit(worktree, "Record observations")
             base_before = self.run_command(base, "git", "rev-parse", "HEAD")
             rejected = self.run_command(worktree, "./ticket.sh", "close", success=False)
-            self.assertIn(f"{WORK}/checklist.md:1", rejected)
+            with self.subTest(close_with_unchecked_checklist=True):
+                self.assertIn(f"{WORK}/checklist.md:1", rejected)
             self.assertEqual(self.run_command(worktree, "git", "rev-parse", "HEAD").strip(),
                              feature_before)
             self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
@@ -262,6 +276,7 @@ class TicketIntegrationTest(unittest.TestCase):
                                      capture_output=True, text=True, timeout=10)
             self.assertEqual(started.returncode, 11, started.stdout + started.stderr)
             self.assertIn("waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1", started.stdout)
+            self.run_command(worktree, "bash", "pdh/checks/closed-with-acceptance.sh")
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "worker", "wait", "suite-1",
                              "--seconds", "10", env=environment)
             output = self.run_command(worktree, *next_command, env=environment)
@@ -278,15 +293,26 @@ class TicketIntegrationTest(unittest.TestCase):
                 code, shown = self.status(place)
                 self.assertEqual(code, 10, shown)
                 self.assertIn(f"pdh-status: ticket={TICKET} step=PDH-close-ticket waiting=human next=ask-human\n", shown)
+            request = (sys.executable, "pdh/scripts/pdh.py", "request")
+            opened = self.run_command(worktree, *request, "open", "この版を閉じてよいですか。")
+            self.assertIn("id=Q1 state=open to=human for=approval", opened)
+            request_record = WORK / "requests.md"
+            expected_limit = "    - 制約を回避するには 手順（INSTALL.md#stop-hook） を参照。"
+            with self.subTest(request_location="open"):
+                self.assertIn(expected_limit, (worktree / request_record).read_text().splitlines())
+            self.run_command(worktree, *request, "close", "Q1", "Q1=1 閉じてよい")
             approval = self.run_command(worktree, "git", "rev-parse", "HEAD").strip()
             with (worktree / WORK / "progress.md").open("a", encoding="utf-8") as progress:
-                progress.write(f"- approval | {approval} | Q2=1 閉じてよい\n")
+                progress.write(f"- approval | {approval} | Q1=1 閉じてよい\n")
             self.commit(worktree, "Record simulated human approval")
             with (worktree / WORK / "ticket.md").open("a", encoding="utf-8") as ticket:
                 ticket.write("\n一覧と再読込の結果を確認した。\n")
             self.commit(worktree, "Summarize the results after approval")
             closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
             self.assertIn("Evidence and full suite recorded", closed)
+            with self.subTest(request_location="done"):
+                saved = base / "tickets/done" / TICKET / "requests.md"
+                self.assertIn(expected_limit, saved.read_text().splitlines())
             self.assertEqual(self.run_command(base, "git", "status", "--porcelain"), "")
             reused = self.run_command(base, "bash", "scripts/test-all.sh").splitlines()
             self.assertEqual(len(reused), 1, reused)
@@ -300,8 +326,6 @@ class TicketIntegrationTest(unittest.TestCase):
                 self.run_command(base, "./pdh/scripts/test-ticket-local.sh", TICKET, "--", "archived"),
                 "archived\n",
             )
-            # ticket.sh runs no pre_close_command for a close on the base branch, so a
-            # ticket closed there without the gate is reported by the next check run.
             done = Path("tickets/done") / TICKET
             self.assertIn("一覧と再読込の結果を確認した。", (base / done / "ticket.md").read_text(encoding="utf-8"))
             self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
@@ -310,6 +334,29 @@ class TicketIntegrationTest(unittest.TestCase):
             reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
             self.assertIn(f"{done}: suite-pass", reported)
             self.assertNotIn("decision.json", reported)
+
+    def test_closed_check_requires_suite_for_ac_or_agreement(self):
+        with tempfile.TemporaryDirectory(prefix="pdh-ticket-") as temporary:
+            base = self.make_base(temporary)
+            agreed = self.run_command(base, "git", "rev-parse", "HEAD").strip()
+            expected = []
+            for slug in ("ac-only", "agreement-only", "filed-only"):
+                timestamp = "261125-120000"
+                name = f"{timestamp}-{slug}"
+                work = Path("tickets") / name
+                self.run_command(base, "./ticket.sh", "new", slug, "--created-at", timestamp)
+                if slug == "ac-only":
+                    self.write(base, work / "scope.md", f"- {CRITERION}\n")
+                if slug == "agreement-only":
+                    self.write(base, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 合意\n")
+                if slug != "filed-only":
+                    expected.append(f"tickets/done/{name}")
+                self.commit(base, f"Create {slug} ticket")
+                self.run_command(base, "./ticket.sh", "close", "--no-merge", name)
+            reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
+            self.assertEqual([line.split(": ", 1)[0] for line in reported.splitlines()], expected, reported)
+            for ticket in expected:
+                self.assertIn(f"{ticket}: suite-pass がありません", reported)
 
     def test_bot_branch_ticket_and_close_without_merge(self):
         # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,

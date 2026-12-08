@@ -58,7 +58,7 @@
     "pdh/INSTALL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "dddd6cd3c53b2782f1c33e0457d06be428fb2395ba57809c7440e06667b2d62c"
+      "sha256": "d95b8bd888b0caf4531ec5d46268a25f07c2a473add5ff00fef9db1df8de9880"
     },
     "pdh/PRINCIPLES.md": {
       "executable": false,
@@ -83,7 +83,7 @@
     "pdh/checks/closed-with-acceptance.sh": {
       "executable": true,
       "kind": "file",
-      "sha256": "70fccffc3fed7e3ae0de6f2ebf0c3c0cb9a6e5508c2a3a91377e80d6a51fcb78"
+      "sha256": "e8d9469df10cfd910411b569e8a670dfa80069526982b0e12e4f00d33e193570"
     },
     "pdh/checks/ticket-name.sh": {
       "executable": true,
@@ -438,7 +438,7 @@
     "pdh/scripts/pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "482467b32b509b5a2df4a5c59ab36dc88f37e0d3d92aaeca1067a2d265aa0331"
+      "sha256": "17357a3fca68b5a78a4f2d5639c7660ee2b40db9e45d573a17193bed2ca60e61"
     },
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
@@ -503,12 +503,12 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "52e7e10eb971c0a0c698626de3ec9863328b48817a5a6c5ef6815e444305bc82"
+      "sha256": "c7ca9b0afe00fe2b014f81c1ac4bd8cea631782035a48b2d36a76a3d312843c8"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "7b38d57801c5249669626cf44058c1b9511cd420d73e2d1e7279ca3f48c77e6f"
+      "sha256": "18c560d1c6a5f42397f4e57aa8d03a9094db8566c009d4696cf8bbd9b62f552b"
     },
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
@@ -676,7 +676,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "12f164df3d5d5df0abea30168a5ca7fd59d53534",
+  "release": "e2eaf69f3418bcba3085f24f5fb92f7b19cad541",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
