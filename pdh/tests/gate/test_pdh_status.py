@@ -4385,6 +4385,54 @@ raise SystemExit(pdh.main())
         self.start_suite("suite-1")
         self.wait_suite("suite-1", 0, "DONE", 0)
 
+    def check_suite_worker_starts_with_default_int_and_quit(self, caller_disposition):
+        self.build("suite", "approval")
+        body = r"""ulimit -c 0
+sh -c 'kill -INT $$'
+int_rc=$?
+sh -c 'kill -QUIT $$'
+quit_rc=$?
+printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
+[[ "$int_rc" = 130 && "$quit_rc" = 131 ]] || exit 9
+"""
+        head = self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+        launcher = (
+            "import os, signal, sys\n"
+            "disposition = getattr(signal, sys.argv[1])\n"
+            "for sig in (signal.SIGINT, signal.SIGQUIT):\n"
+            "    signal.signal(sig, disposition)\n"
+            "os.execvp(sys.argv[2], sys.argv[2:])\n"
+        )
+        manual = subprocess.run(
+            [sys.executable, "-c", launcher, "SIG_DFL", "./scripts/test-all.sh"],
+            cwd=self.repo, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+        self.assertIn("int=130 quit=131", manual.stdout)
+
+        started = subprocess.run(
+            [sys.executable, "-c", launcher, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next"],
+            cwd=self.repo, env={**os.environ, **self.environment()}, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
+        self.assertIn("did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1",
+                      started.stdout)
+        run = self.ended("suite-1", ".git/pdh-workers/workers.json")
+        actual = ((run / "rc.txt").read_text().strip(), (run / "stdout.txt").read_text())
+        waited = self.pdh("worker", "wait", "suite-1", "--seconds", "0", env=self.environment())
+        self.assertEqual(actual, ("0", manual.stdout), waited.stdout + waited.stderr)
+        self.assertEqual(waited.returncode, 0, waited.stdout + waited.stderr)
+        self.assertIn("DONE name=suite-1 rc=0", waited.stdout)
+        code, _, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+
+    def test_suite_worker_starts_with_default_int_and_quit(self):
+        self.check_suite_worker_starts_with_default_int_and_quit("SIG_DFL")
+
+    def test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them(self):
+        self.check_suite_worker_starts_with_default_int_and_quit("SIG_IGN")
+
     def test_suite_worker_preserves_success_without_shebang_errexit(self):
         self.write("scripts/test-all.sh", '#!/bin/bash\necho "test A: fail"; false\necho "test B: ok"\n')
         self.commit("Configure a suite without shebang errexit")

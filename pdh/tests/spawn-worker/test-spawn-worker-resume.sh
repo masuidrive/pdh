@@ -40,6 +40,13 @@ set -uo pipefail
 n=$(cat "$FAKE_DIR/count" 2>/dev/null || echo 0)
 n=$((n + 1))
 printf '%s\n' "$n" > "$FAKE_DIR/count"
+if [ "${FAKE_TRACE_SIGNALS:-0}" = 1 ]; then
+  python3 -c 'import signal
+print("INT=%s QUIT=%s" % (
+    signal.getsignal(signal.SIGINT) is signal.default_int_handler,
+    signal.getsignal(signal.SIGQUIT) == signal.SIG_DFL,
+))' > "$FAKE_DIR/signals.$n"
+fi
 printf '%s\0' "$@" > "$FAKE_DIR/argv.$n"
 cat > "$FAKE_DIR/stdin.$n"
 if [ "$n" = 1 ] && [ -n "${FAKE_MUTATE_STDIN:-}" ]; then
@@ -247,6 +254,46 @@ must touch "$case_dir/release"
 done_worker
 eq rc 0 "$(cat "$out/rc.txt")"
 report_case
+
+must ln -s codex "$TMP_DIR/bin/claude"
+for worker_kind in exec review claude; do
+  new_case "SIGINT・SIGQUIT を無視する親から起動 ($worker_kind)"
+  worker_args=(codex exec -)
+  plan=capacity,success
+  action=exec-resume
+  if [ "$worker_kind" = review ]; then
+    worker_args=(codex exec review --uncommitted -)
+    action=review-restart
+  elif [ "$worker_kind" = claude ]; then
+    worker_args=(claude)
+    plan=success
+    action=""
+  fi
+  # --stdin を渡す初回起動と、渡さない初回起動の両方を通す。
+  input_args=()
+  if [ "$worker_kind" != claude ]; then
+    printf '指示\n' > "$case_dir/input.txt"
+    input_args=(--stdin "$case_dir/input.txt")
+  fi
+  must env FAKE_DIR="$trace" FAKE_PLAN="$plan" FAKE_TRACE_SIGNALS=1 python3 -c '
+import os, signal, sys
+for sig in (signal.SIGINT, signal.SIGQUIT):
+    signal.signal(sig, signal.SIG_IGN)
+os.execvp("bash", ["bash", *sys.argv[1:]])
+' "$SCRIPT" ${input_args[@]+"${input_args[@]}"} "$out" -- "${worker_args[@]}" > "$case_dir/launch.txt"
+  supervisors+=("$(cat "$out/pid.txt"):$out")
+  done_worker
+  eq "$worker_kind 初回のシグナル" 'INT=True QUIT=True' "$(cat "$trace/signals.1")"
+  if [ -n "$action" ]; then
+    eq "$worker_kind --wait" 'DONE rc=0 resumes=1' "$wait_output"
+    eq "$worker_kind 再試行のシグナル" 'INT=True QUIT=True' "$(cat "$trace/signals.2")"
+    contains "$out/resume.log" "action=$action"
+  else
+    eq "$worker_kind --wait" 'DONE rc=0' "$wait_output"
+    expect_single
+  fi
+  report_case
+done
 
 new_case 'AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換'
 prompt=$'最初の範囲だけ\n引用 " と $ と ` をそのまま\n\n'
@@ -638,7 +685,7 @@ done
 # INT handler は、SIGINT を受け取れる set -m 分岐を実際に起動して検査する。
 no_setsid_path="$TMP_DIR/no-setsid-bin"
 must mkdir -p "$no_setsid_path"
-for utility in bash env mkdir dirname basename rm date ps tr cat grep cp sleep head pgrep awk tail; do
+for utility in bash env mkdir dirname basename rm date ps tr cat grep cp sleep head pgrep awk tail python3; do
   must ln -s "$(command -v "$utility")" "$no_setsid_path/$utility"
 done
 
