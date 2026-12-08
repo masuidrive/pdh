@@ -34,7 +34,7 @@ canceled_at: null # Do not modify manually
 ### GitHub #179
 
 - 「合意のあとに known-limits に足した行」の節は、`scripts/pdh_status.py` の `approval_sections` が、初回合意の版から HEAD までの known-limits の文書の `git diff` の `+` の行を、ファイルにあるとおりに並べて作る。`scripts/pdh_request.py` の `write_opening` がそれを依頼の本文の最後に足し、4字下げで `tickets/<名前>/requests.md` に書く。同じ節は完了承認の番の `pdh.py status`・`next` の `needs:` にも出る（`approval_needs`）。「ファイルにあるとおり」は GitHub #159 のチケット（261208-040609-approval-request-facts-and-marks）の AC で決めたもの。
-- `tools/check-links.py` は、git の管理下と管理外（ignore を除く）のすべての .md の、`` ` `` で囲んだ所と ``` の囲みの外の `[文字](先)` を調べる。4字下げの行も調べる。
+- `tools/check-links.py` は、git の管理下と管理外（ignore を除く）のすべての .md の、バッククォートで囲んだ所と、バッククォート3つの囲みの外の `[文字](先)` を調べる。4字下げの行も調べる。
 - 使い捨ての clone の d98f887 で、`check-links.py` は `tickets/261208-143805-codex-trust-by-user/requests.md:132: link target does not exist: ../INSTALL.md#stop-hook` で exit 1 になった。その1か所を `Stop hook の導入手順（`INSTALL.md#stop-hook`）` に書き換えると exit 0 になり、チケットを `tickets/done/` に移したあとも exit 0 だった。相対リンクのままだと、`tickets/<名前>/` に合わせて書き直しても、close で1段深い `tickets/done/<名前>/` に移ると、また先が無くなる。
 
 ## この issue の範囲（監督から受けたもの）
