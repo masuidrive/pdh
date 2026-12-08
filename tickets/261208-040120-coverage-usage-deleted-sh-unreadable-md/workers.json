@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "42738011dbf86f43eb3dc46e1003cac0004603cd",
+      "request": "next:ac-read",
+      "request_sha256": "c85f8254d41b135a19bb85e46866cf1eb0d53c4e58e53e6f5fb05d47f2a0444c",
+      "started_at": "2026-12-08T04:03:58Z",
+      "ended_at": "2026-12-08T04:06:34Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tmp/workers/ac-read-1",
+      "pdh_release": "b53de3bba23586491b774e80ce43d7ea53d53a69",
+      "tree": "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
