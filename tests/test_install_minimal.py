@@ -21,6 +21,36 @@ STATUS_AFTER_START = 'post_start_command: "python3 pdh/scripts/pdh.py status || 
 NOTE_AFTER_START = ("note\t.ticket-config.yaml keeps the project's post_start_command; to show the PDH step "
                     "after ./ticket.sh start, append: ; python3 pdh/scripts/pdh.py status || true\n")
 SUITE_HEADER = (ROOT / "scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
+SUITE_NOTE = "note\tscripts/test-all.sh: "
+LINUX_SHEBANG_NOTE = SUITE_NOTE + "1行目 "
+LINUX_SHEBANG_CASES = (
+    ("#!/bin/bash -e -u", "file"),
+    ("#!/bin/bash -euo pipefail", "file"),
+    ("#!/bin/bash -o errexit", "file"),
+    ("#!/usr/bin/env bash -eu", "file"),
+    ("#!/bin/sh -e -u", "file"),
+    ("#!/bin/dash -e -u", "file"),
+    ("#!/bin/zsh -e -u", "file"),
+    ("#!/bin/bash -e\t-u", "file"),
+    ("#!/usr/bin/env -i bash", "file"),
+    ("#!/bin/bash -e -u", "symlink"),
+    ("#!/bin/bash -e -u\r", "file"),
+)
+OTHER_SHEBANG_CASES = (
+    ("", "missing"),
+    ("", "directory"),
+    ("", "broken symlink"),
+    ("#!/bin/bash -e -u", "nonexecutable"),
+    ("# /bin/bash -e -u", "file"),
+    ("#!/usr/bin/perl -w -l", "file"),
+    ("#!/usr/bin/python3 -u -B", "file"),
+    ("#!/bin/bash -eu", "file"),
+    ("#!/bin/bash -e ", "file"),
+    ("#! /bin/bash -e", "file"),
+    ("#!/usr/bin/env bash", "file"),
+    ("#!/usr/bin/env -S bash -e -u", "file"),
+    ("#!/usr/bin/env -Sbash -e -u", "file"),
+)
 CONFIG = """default_branch: "trunk"
 branch_prefix: "features/"
 repository: "product-remote"
@@ -87,6 +117,26 @@ for line in sys.stdin:
     if "id" in request:
         print(json.dumps({"id": request["id"], "result": answers[method]}), flush=True)
 """
+
+
+def write_suite(project, first_line, kind, *, helper=False):
+    suite = project / "scripts/test-all.sh"
+    suite.unlink(missing_ok=True)
+    if kind == "missing":
+        return suite
+    suite.parent.mkdir(parents=True, exist_ok=True)
+    if kind == "directory":
+        suite.mkdir()
+    elif kind == "broken symlink":
+        suite.symlink_to("missing.sh")
+    else:
+        script = suite.with_name("product-suite.sh") if kind == "symlink" else suite
+        body = SUITE_HEADER + "\n" if helper else ""
+        script.write_bytes(f"{first_line}\n{body}exit 0\n".encode())
+        script.chmod(0o644 if kind == "nonexecutable" else 0o755)
+        if kind == "symlink":
+            suite.symlink_to(script.name)
+    return suite
 
 
 class InstallerTest(unittest.TestCase):
@@ -172,6 +222,63 @@ class InstallerTest(unittest.TestCase):
         self.write(script, "#!/bin/bash\n" + SUITE_HEADER + "\nexit 0\n", 0o755)
         self.commit(self.project, "Add the suite helper")
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_installer_notes_linux_shebang_in_plan_apply_and_current_install(self):
+        original = self.project
+        for number, (first_line, kind) in enumerate(LINUX_SHEBANG_CASES):
+            for helper in (False, True):
+                with self.subTest(first_line=first_line, kind=kind, helper=helper):
+                    self.project = self.work / f"linux-{number}-{helper}"
+                    shutil.copytree(original, self.project, symlinks=True)
+                    suite = write_suite(self.project, first_line, kind, helper=helper)
+                    before = suite.read_bytes(), suite.stat().st_mode
+                    link = os.readlink(suite) if kind == "symlink" else None
+                    self.commit(self.project, "Set product suite shebang")
+                    for phase, flags in (("plan", ("--check",)), ("apply", ()), ("current", ("--check",))):
+                        with self.subTest(phase=phase):
+                            result = self.install(*flags)
+                            lines = result.stdout.splitlines()
+                            if phase == "current":
+                                self.assertEqual(lines[0], "PDH already up to date")
+                            notes = [line for line in lines if line.startswith(SUITE_NOTE)]
+                            linux_notes = [line for line in notes if line.startswith(LINUX_SHEBANG_NOTE)]
+                            self.assertEqual(len(linux_notes), 1, result.stdout)
+                            note, = linux_notes
+                            helper_note = SUITE_NOTE + "結果を使い回すには shebang の次にこの1行を足す: " + SUITE_HEADER
+                            self.assertEqual(notes, [note] if helper else [helper_note, note])
+                            if not helper:
+                                self.assertEqual(lines[lines.index(note) - 1], helper_note)
+                            shown = first_line.replace("\r", r"\r")
+                            for fragment in (
+                                f"`{shown}`",
+                                "Linux では interpreter より後ろが1つの語として渡されるため、本体の前で止まる",
+                                "./scripts/test-all.sh でも pdh.py next の全体試験でも本体は回らない",
+                                "interpreter より後ろを1語以下",
+                                "`#!/bin/bash`", "`#!/usr/bin/env bash`",
+                                "本体の set で指定する", "`set -euo pipefail`",
+                            ):
+                                self.assertIn(fragment, note)
+                            self.assertEqual((suite.read_bytes(), suite.stat().st_mode), before)
+                            self.assertEqual(os.readlink(suite) if suite.is_symlink() else None, link)
+                        if phase == "apply":
+                            self.commit(self.project, "Install PDH")
+
+    def test_installer_omits_linux_shebang_note_for_other_suites(self):
+        original = self.project
+        for number, (first_line, kind) in enumerate(OTHER_SHEBANG_CASES):
+            with self.subTest(first_line=first_line, kind=kind):
+                self.project = self.work / f"other-{number}"
+                shutil.copytree(original, self.project, symlinks=True)
+                write_suite(self.project, first_line, kind)
+                self.assertNotIn(LINUX_SHEBANG_NOTE, self.install("--check").stdout)
+
+    def test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s(self):
+        """制約: env の語分割のうち、2つ目の語が -S で始まる形を除く。"""
+        for option, expected in (("-vS", True), ("-S", False)):
+            with self.subTest(option=option):
+                write_suite(self.project, f"#!/usr/bin/env {option} bash -e -u", "file")
+                result = self.install("--check")
+                self.assertEqual(LINUX_SHEBANG_NOTE in result.stdout, expected, result.stdout)
 
     def init_repo(self, path):
         path.mkdir(exist_ok=True)

@@ -1,0 +1,252 @@
+{
+  "rows": [
+    {
+      "test": "compare-former",
+      "mode": "manual",
+      "sha": "0dc4da7ac906d7d446f2d9b8ccae4bd4775fdc3c",
+      "observation": "commit 0dc4da7 で tests/compare-install.py を macOS と ubuntu:24.04 の container（pdh144-ubuntu-py:local、root）の両方で回した。前の版（branch を切った main 30495e4）と今の版の配布元を git archive で作り、同じ35の製品（1つ目の AC の11の形をヘルパーの1行あり・なしで22、2つ目の AC の13の形）に --check と変更を書く回を回した。両 OS とも35すべてで、終了コードが同じ 0、標準エラーが同じ。1つ目の AC の形は、今の版の出力から1行目の note の1行（1行目を含む）を除くと前の版の出力と同じで、2つ目の AC の形は出力が同じ。作業ツリーと .pdh-install.lock は、版で中身が変わる3つの配布物（install.py・試験・known-limits。バイトと実行権限を各版の実物と照合）と release の欄を除いてすべて同じ。--check の回は作業ツリーが変わらない。初めに container で回したとき、配布元を root で取り出すと install.py が 0664 になり、製品に置かれた 0644 と照らす試験の側の照合が落ちたので、配布物の照合をバイトと実行権限にして（0dc4da7）回し直した",
+      "mapping": [
+        [
+          "C1",
+          "前の版（30495e4）と同じ製品に、macOS と Linux（ubuntu:24.04 の container）で回し、1行目の note の1行を除いて出力・終了コード・作業ツリー・.pdh-install.lock が同じ",
+          "manual",
+          "compare-former"
+        ],
+        [
+          "C2",
+          "同じ13の形で、前の版（30495e4）と出力・変更（作業ツリーと .pdh-install.lock）・終了コードが --check と変更を書く回の両方で同じ（macOS と Linux の container）",
+          "manual",
+          "compare-former"
+        ]
+      ]
+    },
+    {
+      "test": "linux-candidate",
+      "mode": "manual",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "commit 61117d5 で、ubuntu:24.04 の container（pdh144-ubuntu-py:local、bash 5.2・dash・zsh、codex なし）で PDH_LINUX_IMAGE を付けた tests/install-junit.sh を回し、足した3件と今の3件（helper の note、雛形、--check が読むだけで再適用が空）の6件が ok。同じ container で tests/linux-shebangs.sh を回し、note を出す形の9つ（-e -u、-euo pipefail、-o errexit、env bash -eu、sh -e -u、dash -e -u、zsh -e -u、タブ区切り、env -i bash）はパスで起こすと本体の前で止まり（exit 1・2・125・127）、note の直し方で直した5つ（#!/bin/bash と set -euo pipefail、#!/bin/bash -eu と set -o pipefail、#!/usr/bin/env bash と set -euo pipefail、#!/bin/sh と set -eu、#!/bin/zsh と set -euo pipefail）と #!/usr/bin/env -S bash -e -u は本体まで進んだ（終了コード 0）。macOS では15とも本体まで進んだ",
+      "mapping": [
+        [
+          "C1",
+          "Linux（ubuntu:24.04 の container）で同じ試験が通り、note が止まると書く9つの1行目は本体の前で止まり、note の直し方で直した1行目は本体まで進む",
+          "manual",
+          "linux-candidate"
+        ],
+        [
+          "C2",
+          "Linux（ubuntu:24.04 の container）で同じ試験が通る",
+          "manual",
+          "linux-candidate"
+        ]
+      ]
+    },
+    {
+      "test": "old-version-mac",
+      "mode": "manual",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "commit 61117d5 で、macOS で INSTALL_REVISION=30495e4 bash tests/install-junit.sh（試験はこの版のもの、配布元の install.py だけを前の版にした）を回した。test_installer_notes_linux_shebang_in_plan_apply_and_current_install は11の形×ヘルパーあり・なし×3つの phase の66の subTest すべてで 1行目の note が0件（期待1件）で FAIL、test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s は -vS で note が出ず FAIL、test_installer_omits_linux_shebang_note_for_other_suites は ok（前の版も2つ目の AC の形に1行目の note を出さない）。同じ試験は今の版の install.py ではすべて通る",
+      "mapping": [
+        [
+          "C1",
+          "前の版の install.py では1つ目の AC の試験が1行目の note 0件で落ちる",
+          "manual",
+          "old-version-mac"
+        ]
+      ]
+    },
+    {
+      "test": "real-install-output",
+      "mode": "manual",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "commit 61117d5 の作業ツリーを配布元にして、macOS で、実行権限のある scripts/test-all.sh を commit した使い捨ての製品6つに install.py --check を回した（codex を PATH から外し OPENAI_API_KEY を外した）。#!/bin/bash -e -u・#!/usr/bin/env bash -eu・#!/bin/bash -o errexit の3つで、ヘルパーの1行の note の次に「scripts/test-all.sh: 1行目 `<1行目>` は、Linux では interpreter より後ろが1つの語として渡されるため、本体の前で止まる。./scripts/test-all.sh でも pdh.py next の全体試験でも本体は回らない。Linux でも回すには、1行目の interpreter より後ろを1語以下にし（例 `#!/bin/bash`、`#!/usr/bin/env bash`）、ほかのオプションは本体の set で指定する（例 `set -euo pipefail`）。」の note が1行出た。#!/bin/bash -eu・#!/usr/bin/env -S bash -e -u・#!/usr/bin/env bash の3つは1行目の note が出なかった。~/.codex/config.toml の sha256 は変わらない",
+      "mapping": [
+        [
+          "C1",
+          "実際の install.py --check の出力に出る note の文（macOS の使い捨ての製品）",
+          "manual",
+          "real-install-output"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s\" />",
+      "mapping": [
+        [
+          "C2",
+          "制約の見張り: env -vS は note が出て env -S は出ない（known-limits の行）",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_check_is_read_only_and_reapply_is_a_no_op\" />",
+      "mapping": [
+        [
+          "C2",
+          "--check は読むだけで、再適用は変更なし（今までどおり）",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installer_notes_linux_shebang_in_plan_apply_and_current_install\" />",
+      "mapping": [
+        [
+          "C1",
+          "実行権限のある11の形（AC の例の5つ、dash、zsh、タブ区切り、env -i bash、symlink、CRLF）とヘルパーの1行あり・なしで、--check・変更を書く回・最新の --check のどれでも1行目の note がちょうど1つ、ヘルパーの note のすぐ後に出て、1行目・Linux で1語として渡され本体の前で止まる・./scripts/test-all.sh と pdh.py next・1語以下と本体の set の直し方を含み、scripts/test-all.sh のバイトとモードと symlink が変わらず終了コード 0",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installer_notes_linux_shebang_in_plan_apply_and_current_install"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installer_omits_linux_shebang_note_for_other_suites",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installer_omits_linux_shebang_note_for_other_suites",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installer_omits_linux_shebang_note_for_other_suites\" />",
+      "mapping": [
+        [
+          "C2",
+          "当たらない13の形（無い、ディレクトリ、向き先の無い symlink、実行権限なし、#! でない、perl、python3、-eu、末尾の空白、#! の後の空白、env bash、env -S、env -Sbash）で1行目の note が出ない",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installer_omits_linux_shebang_note_for_other_suites"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check\" />",
+      "mapping": [
+        [
+          "C2",
+          "雛形を置く製品と、--check が読むだけで再適用が空になることは今までどおり",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+      "mode": "auto",
+      "sha": "61117d57dc0bef0f3ea21ae631398c3ec802a46e",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+      "runner": [
+        "bash",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_installer_notes_linux_shebang_in_plan_apply_and_current_install",
+        "tests.test_install_minimal.InstallerTest.test_installer_omits_linux_shebang_note_for_other_suites",
+        "tests.test_install_minimal.InstallerTest.test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s",
+        "tests.test_install_minimal.InstallerTest.test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update",
+        "tests.test_install_minimal.InstallerTest.test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check",
+        "tests.test_install_minimal.InstallerTest.test_fresh_check_is_read_only_and_reapply_is_a_no_op"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py",
+        "tickets/261208-144327-install-notes-linux-first-line/tests/install-junit.sh"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update\" />",
+      "mapping": [
+        [
+          "C1",
+          "今のヘルパーの1行の note は今までどおり1つ出て、ヘルパーを足すと PDH already up to date だけになる（1行目が #!/bin/bash）",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update"
+        ]
+      ]
+    }
+  ]
+}

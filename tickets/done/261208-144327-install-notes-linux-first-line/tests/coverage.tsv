@@ -1,0 +1,13 @@
+ac	scenario	kind	test
+C1	実行権限のある11の形（AC の例の5つ、dash、zsh、タブ区切り、env -i bash、symlink、CRLF）とヘルパーの1行あり・なしで、--check・変更を書く回・最新の --check のどれでも1行目の note がちょうど1つ、ヘルパーの note のすぐ後に出て、1行目・Linux で1語として渡され本体の前で止まる・./scripts/test-all.sh と pdh.py next・1語以下と本体の set の直し方を含み、scripts/test-all.sh のバイトとモードと symlink が変わらず終了コード 0	auto	tests.test_install_minimal.InstallerTest::test_installer_notes_linux_shebang_in_plan_apply_and_current_install
+C1	今のヘルパーの1行の note は今までどおり1つ出て、ヘルパーを足すと PDH already up to date だけになる（1行目が #!/bin/bash）	auto	tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update
+C1	前の版（30495e4）と同じ製品に、macOS と Linux（ubuntu:24.04 の container）で回し、1行目の note の1行を除いて出力・終了コード・作業ツリー・.pdh-install.lock が同じ	manual	compare-former
+C1	実際の install.py --check の出力に出る note の文（macOS の使い捨ての製品）	manual	real-install-output
+C1	Linux（ubuntu:24.04 の container）で同じ試験が通り、note が止まると書く9つの1行目は本体の前で止まり、note の直し方で直した1行目は本体まで進む	manual	linux-candidate
+C1	前の版の install.py では1つ目の AC の試験が1行目の note 0件で落ちる	manual	old-version-mac
+C2	当たらない13の形（無い、ディレクトリ、向き先の無い symlink、実行権限なし、#! でない、perl、python3、-eu、末尾の空白、#! の後の空白、env bash、env -S、env -Sbash）で1行目の note が出ない	auto	tests.test_install_minimal.InstallerTest::test_installer_omits_linux_shebang_note_for_other_suites
+C2	同じ13の形で、前の版（30495e4）と出力・変更（作業ツリーと .pdh-install.lock）・終了コードが --check と変更を書く回の両方で同じ（macOS と Linux の container）	manual	compare-former
+C2	雛形を置く製品と、--check が読むだけで再適用が空になることは今までどおり	auto	tests.test_install_minimal.InstallerTest::test_installs_a_nonpassing_suite_template_and_leaves_it_on_the_next_check
+C2	--check は読むだけで、再適用は変更なし（今までどおり）	auto	tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op
+C2	制約の見張り: env -vS は note が出て env -S は出ない（known-limits の行）	auto	tests.test_install_minimal.InstallerTest::test_constraint_installer_only_exempts_env_options_starting_with_uppercase_s
+C2	Linux（ubuntu:24.04 の container）で同じ試験が通る	manual	linux-candidate
