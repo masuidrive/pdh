@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "c8bcd5ce58c02caf6c7da05ec81b4bacbbe78c6a",
+      "request": "next:ac-read",
+      "request_sha256": "22f16df7907e7fbe40093fcc38233a3cbf5012b0e807672a156330225a350566",
+      "started_at": "2026-12-08T04:10:51Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261208-040318-parallel-base-conflict-own-diff/tmp/workers/ac-read-1",
+      "pdh_release": "b53de3bba23586491b774e80ce43d7ea53d53a69",
+      "tree": "tickets/261208-040318-parallel-base-conflict-own-diff/tmp/workers/ac-read-1/tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261208-040318-parallel-base-conflict-own-diff",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
