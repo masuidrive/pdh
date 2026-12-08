@@ -24,3 +24,4 @@
 ## 起票の候補（AC の外。監督の決まりで起票はせず、報告に並べる）
 
 - `tools/check-links.py` は、UTF-8 で読めない .md（調べる一覧の .md か、リンクの `#` が見出しを指す先の .md）があると、`UnicodeDecodeError` の traceback で終了コード 1 になる。OSError の仲間ではないので AC3 の外。直す前の main 45a1bd5 でも同じ（使い捨ての clone で、先頭が 0xff の追跡していない .md を置いて確かめた）。ac-read-1 の指摘 (9) から。
+- request | Q1 | open | human | PDH GitHub issue 146・147・148（verify-coverage.sh、全体試験の構文の確かめ、check-links.py が、原因の分かりにくい誤りで落ちる）: 完了条件（AC）に合意してください。
