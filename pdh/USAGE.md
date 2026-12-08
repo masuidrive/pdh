@@ -34,6 +34,14 @@ PDH を更新したあとは、作業中のチケットの worktree で `python3
 
 この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [当時の手順](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) を使う。
 
+## Codex を PM にするとき
+
+1. 製品のルートで初めて Codex を起動したときに project を信頼する。
+2. Codex の `/hooks` で PDH の Stop hook を信頼する。
+3. 導入・更新の出力に `note` で始まる `.codex/hooks.json: PDH の hook の項目を足すか書き換える。` の案内が出たら、適用後に `/hooks` で信頼し直す。
+
+[Stop hook の導入手順](INSTALL.md#stop-hook)を参照。
+
 ## 実装中にACを見直すとき
 
 実装が失敗したら、まず元のACを満たせる方法を調べる。たとえば実機が手元にないとき、分かったのは「その端末では未確認」ということ。許可済みの試験を進め、本人の操作が必要なら候補版・操作・何を観察するかを示して依頼する。

@@ -20,6 +20,8 @@ ENTRY_RELEASE = "3554f6a33b818ae41510bdbc9f772f2400936ab9"
 STATUS_AFTER_START = 'post_start_command: "python3 pdh/scripts/pdh.py status || true"'
 NOTE_AFTER_START = ("note\t.ticket-config.yaml keeps the project's post_start_command; to show the PDH step "
                     "after ./ticket.sh start, append: ; python3 pdh/scripts/pdh.py status || true\n")
+NOTE_CODEX_HOOK = ("note\t.codex/hooks.json: PDH の hook の項目を足すか書き換える。"
+                   "Codex を使うなら、適用したあと Codex の /hooks で信頼する")
 SUITE_HEADER = (ROOT / "scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
 SUITE_NOTE = "note\tscripts/test-all.sh: "
 LINUX_SHEBANG_NOTE = SUITE_NOTE + "1行目 "
@@ -93,30 +95,6 @@ for t in "$tickets_dir"/*/ticket.md; do
 done
 """
 READ_BRIEF = "作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。"
-
-# What the app-server of codex-cli 0.166.0 sends for initialize, hooks/list, config/read, and config/batchWrite.
-FAKE_CODEX = r"""
-import json, os, sys
-script, log = json.loads(os.environ["FAKE_CODEX"]), open(os.environ["FAKE_CODEX_LOG"], "a")
-print(json.dumps(sys.argv[1:]), file=log, flush=True)
-if script == "broken":
-    sys.exit(1)
-print(json.dumps({"method": "configWarning", "params": {}}), flush=True)
-project = script["project"]
-for line in sys.stdin:
-    request = json.loads(line)
-    print(line.strip(), file=log, flush=True)
-    method, cwd = request["method"], os.getcwd()
-    if method == "config/batchWrite" and request["params"]["edits"][0]["keyPath"] == "projects":
-        project = request["params"]["edits"][0]["value"][cwd]["trust_level"]
-    # Like Codex, list a project's hooks only while the project is trusted.
-    answers = {"initialize": {"codexHome": "/home"},
-               "hooks/list": {"data": [{"cwd": cwd, "hooks": script["hooks"] if project == "trusted" else []}]},
-               "config/read": {"config": {"projects": {cwd: {"trust_level": project}} if project else None}},
-               "config/batchWrite": {"status": "ok", "filePath": "/home/config.toml"}}
-    if "id" in request:
-        print(json.dumps({"id": request["id"], "result": answers[method]}), flush=True)
-"""
 
 
 def write_suite(project, first_line, kind, *, helper=False):
@@ -318,18 +296,12 @@ class InstallerTest(unittest.TestCase):
             kept.append(directory)
         return os.pathsep.join(kept)
 
-    def install(self, *flags, expect=0, codex=None, env=None):
+    def install(self, *flags, expect=0, env=None, encoding=None):
         """Run the release's installer; a value of None in env takes that variable away."""
-        path = self.path_without_codex()
-        if codex is not None:
-            # A stand-in for `codex app-server`: it answers from the script and records what it was asked.
-            self.write(self.work / "codex-bin/codex", f"#!{sys.executable}\n{FAKE_CODEX}", 0o755)
-            path = f"{self.work / 'codex-bin'}{os.pathsep}{path}"
-        environment = {**os.environ, "PATH": path, "FAKE_CODEX": json.dumps(codex),
-                       "FAKE_CODEX_LOG": str(self.work / "codex.log"), **(env or {})}
+        environment = {**os.environ, "PATH": self.path_without_codex(), **(env or {})}
         result = subprocess.run(
             [sys.executable, str(self.release / "install.py"), "--target", str(self.project), *flags],
-            cwd=self.work, capture_output=True, text=True,
+            cwd=self.work, capture_output=True, text=True, encoding=encoding,
             env={key: value for key, value in environment.items() if value is not None},
         )
         self.assertEqual(result.returncode, expect, result.stdout + result.stderr)
@@ -623,7 +595,8 @@ class InstallerTest(unittest.TestCase):
                 self.assertEqual(agents.read_bytes(), expected_agents)
                 self.assertEqual(claude.read_bytes(), before_claude + line)
                 self.assert_install_is_current()
-                notes = [row for row in result.stdout.splitlines() if row.startswith("note\t")]
+                notes = [row for row in result.stdout.splitlines()
+                         if row.startswith("note\t") and row != NOTE_CODEX_HOOK]
                 self.assertEqual(len(notes), int(expect_note), result.stdout)
                 if expect_note:
                     self.assertTrue(notes[0].startswith("note\tAGENTS.md: PDH could not reproduce"))
@@ -966,7 +939,7 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual((self.project / name).read_text(), text + READ_BRIEF + "\n")
         self.assertIn("delete\tpdh-flow.md\n", updated)
         self.assertFalse((self.project / "pdh-flow.md").exists())
-        self.assertNotIn("note\t", updated)
+        self.assertEqual([line for line in updated.splitlines() if line.startswith("note\t")], [NOTE_CODEX_HOOK])
         self.assert_install_is_current()
 
     def test_update_keeps_instructions_that_held_only_the_former_entry(self):
@@ -1024,7 +997,10 @@ class InstallerTest(unittest.TestCase):
             with self.subTest(own=own):
                 self.write(self.project / ".ticket-config.yaml", f'default_branch: "trunk"\n{own}\n')
                 self.commit(self.project, "product preparation")
-                self.assertTrue(self.install().stdout.endswith(note or "\n"))
+                result = self.install()
+                notes = [line for line in result.stdout.splitlines()
+                         if line.startswith("note\t.ticket-config.yaml keeps the project's post_start_command;")]
+                self.assertEqual(notes, [note.rstrip("\n")] if note else [], result.stdout)
                 configuration = (self.project / ".ticket-config.yaml").read_text()
                 self.assertIn(own + "\n", configuration)
                 self.assertNotIn("pdh.py status", configuration)
@@ -1055,87 +1031,97 @@ class InstallerTest(unittest.TestCase):
                                 input='{"stop_hook_active": false}', env={**os.environ, "TMPDIR": str(self.work)})
         self.assertEqual(json.loads(result.stdout)["decision"], "block", result.stderr)
 
-    def codex_hooks(self, status, project="trusted"):
-        command = json.loads((self.project / ".codex/hooks.json").read_text())["hooks"]["Stop"][-1]["hooks"][0]["command"]
-        entry = {"eventName": "stop", "handlerType": "command", "source": "project", "trustStatus": status}
-        return {"project": project, "hooks": [
-            {**entry, "key": "/product/.codex/hooks.json:stop:0:0", "command": "bash scripts/notify.sh",
-             "currentHash": "sha256:product"},
-            {**entry, "key": "/product/.codex/hooks.json:stop:1:0", "command": command, "currentHash": "sha256:pdh"}]}
+    def test_installer_leaves_codex_config_to_the_user(self):
+        """制約: docs/known-limits.md の「インストーラーは Codex の信頼を書かない」の行。"""
+        fake = self.work / "codex-bin" / "codex"
+        calls = self.work / "codex.log"
+        self.write(fake, f"#!{sys.executable}\n" + r"""
+import json
+import os
+from pathlib import Path
+import sys
 
-    def codex_requests(self):
-        log = self.work / "codex.log"
-        lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
-        log.unlink(missing_ok=True)
-        return lines
+with open(os.environ["CODEX_CALLS"], "a") as log:
+    print(json.dumps(sys.argv[1:]), file=log)
+with (Path(os.environ["CODEX_HOME"]) / "config.toml").open("a") as config:
+    config.write("# Codex was started\n")
+""", 0o755)
+        path = f"{fake.parent}{os.pathsep}{self.path_without_codex()}"
+        initial = self.run_git(self.project, "rev-parse", "HEAD").strip()
 
-    def test_installer_trusts_only_the_pdh_stop_hook_in_codex(self):
-        self.install()
-        self.commit(self.project, "install")
-        for status in ("untrusted", "modified"):
-            with self.subTest(status=status):
-                result = self.install(codex=self.codex_hooks(status))
-                self.assertEqual(result.stdout, "PDH already up to date\n"
-                                 "codex\ttrusted the PDH Stop hook in /home/config.toml\n")
-                started, *requests = self.codex_requests()
-                self.assertEqual(started, ["app-server"])
-                self.assertEqual([request["method"] for request in requests],
-                                 ["initialize", "initialized", "hooks/list", "config/batchWrite"])
-                self.assertEqual(requests[2]["params"], {"cwds": [str(self.project.resolve())]})
-                # The hash is the one Codex reported, and the product's own hook stays for the user to review.
-                self.assertEqual(requests[3]["params"]["edits"], [{
-                    "keyPath": "hooks.state", "mergeStrategy": "upsert",
-                    "value": {"/product/.codex/hooks.json:stop:1:0": {"trusted_hash": "sha256:pdh"}}}])
+        for original in (None, b'model = "fixture"\r\n'):
+            with self.subTest(config_exists=original is not None):
+                codex_home = self.work / ("populated" if original is not None else "empty")
+                codex_home.mkdir()
+                config = codex_home / "config.toml"
+                if original is not None:
+                    config.write_bytes(original)
+                calls.unlink(missing_ok=True)
+                env = {"PATH": path, "CODEX_HOME": str(codex_home), "CODEX_CALLS": str(calls)}
 
-    def test_installer_leaves_a_trusted_codex_hook_and_a_check_alone(self):
-        self.install()
-        self.commit(self.project, "install")
-        result = self.install(codex=self.codex_hooks("trusted"))
-        self.assertEqual(result.stdout, "PDH already up to date\ncodex\tthe PDH Stop hook is already trusted\n")
-        self.assertEqual([request.get("method") for request in self.codex_requests()[1:]],
-                         ["initialize", "initialized", "hooks/list"])
-        self.assertEqual(self.install("--check", codex=self.codex_hooks("untrusted")).stdout, "PDH already up to date\n")
-        self.assertEqual(self.codex_requests(), [])
+                for phase, action in (("install", "create"), ("update", "update")):
+                    if phase == "update":
+                        self.commit(self.project, "install PDH")
+                        self.write(self.release / "README.md", f"# Update for {codex_home.name} config\n")
+                        self.commit(self.release, "update PDH")
+                    for flags in (("--check",), ()):
+                        with self.subTest(phase=phase, flags=flags):
+                            result = self.install(*flags, env=env)
+                            self.assertIn(f"{action}\tpdh/README.md", result.stdout.splitlines())
+                            self.assertEqual(
+                                (calls.read_text() if calls.exists() else None,
+                                 config.read_bytes() if config.exists() else None,
+                                 [line for line in result.stdout.splitlines() if line.startswith("codex\t")]),
+                                (None, original, []),
+                            )
+                self.commit(self.project, "apply the PDH update")
+                self.run_git(self.project, "reset", "--hard", initial)
 
-    def test_installer_without_codex_says_nothing_about_it(self):
-        result = self.install()
-        self.assertNotIn("codex\t", result.stdout)
-        self.assertEqual(result.stderr, "")
-        self.assertTrue((self.project / ".codex/hooks.json").exists())
+    def test_installer_notifies_codex_users_when_hooks_json_changes(self):
+        hooks = ".codex/hooks.json"
 
-    def test_installer_trusts_a_project_codex_has_not_decided_on(self):
-        self.install()
-        self.commit(self.project, "install")
-        result = self.install(codex=self.codex_hooks("untrusted", project=None))
-        self.assertEqual(result.stdout, "PDH already up to date\n"
-                         "codex\ttrusted this project and the PDH Stop hook in /home/config.toml\n")
-        requests = self.codex_requests()[1:]
-        self.assertEqual([request["method"] for request in requests],
-                         ["initialize", "initialized", "hooks/list", "config/read", "config/batchWrite",
-                          "hooks/list", "config/batchWrite"])
-        self.assertEqual([request["params"]["edits"] for request in requests if request["method"] == "config/batchWrite"], [
-            [{"keyPath": "projects", "mergeStrategy": "upsert",
-              "value": {str(self.project.resolve()): {"trust_level": "trusted"}}}],
-            [{"keyPath": "hooks.state", "mergeStrategy": "upsert",
-              "value": {"/product/.codex/hooks.json:stop:1:0": {"trusted_hash": "sha256:pdh"}}}]])
+        def check_plan(action=None, other_change=None):
+            for flags in (("--check",), ()):
+                with self.subTest(action=action, other_change=other_change, flags=flags):
+                    lines = self.install(*flags).stdout.splitlines()
+                    hook_changes = [line for line in lines if line in (f"create\t{hooks}", f"update\t{hooks}")]
+                    self.assertEqual(hook_changes, [f"{action}\t{hooks}"] if action else [], lines)
+                    notes = [line for line in lines if line.startswith(f"note\t{hooks}:")]
+                    self.assertEqual(notes, [NOTE_CODEX_HOOK] if action else [], lines)
+                    if other_change:
+                        self.assertIn(other_change, lines)
 
-    def test_installer_keeps_a_project_the_user_marked_untrusted_in_codex(self):
-        self.install()
-        self.commit(self.project, "install")
-        result = self.install(codex=self.codex_hooks("untrusted", project="untrusted"))
-        self.assertEqual(result.stdout, "PDH already up to date\ncodex\tthe PDH Stop hook is not trusted: the Codex "
-                         "configuration marks this project as untrusted, and the installer leaves that choice alone\n")
-        self.assertNotIn("config/batchWrite", str(self.codex_requests()))
+        check_plan("create")
+        self.commit(self.project, "install PDH")
+        check_plan()
 
-    def test_installer_finishes_when_codex_cannot_trust_the_hook(self):
-        # A Codex that stops at once, and a Codex that trusts the project and still lists no hooks.
-        for codex, reason in (("broken", ""), ({"project": "trusted", "hooks": []},
-                                               "Codex does not list the hook for this project")):
-            with self.subTest(codex=codex):
-                result = self.install(codex=codex)
-                self.assertIn(f"codex\tthe PDH Stop hook is not trusted: {reason}", result.stdout.splitlines()[-1])
-                self.assertTrue((self.project / ".pdh-install.lock").exists())
-                self.assertNotIn("config/batchWrite", str(self.codex_requests()))
+        self.write(self.release / "README.md", "# Update without hook changes\n")
+        self.commit(self.release, "update the PDH readme")
+        check_plan(other_change="update\tpdh/README.md")
+        self.commit(self.project, "apply the readme update")
+
+        hook_file = self.project / hooks
+        settings = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash scripts/notify.sh"}]}]}}
+        self.write(hook_file, json.dumps(settings, indent=2) + "\n")
+        self.commit(self.project, "keep only the project's Stop hook")
+        check_plan("update")
+
+        settings = json.loads(hook_file.read_text())
+        settings["hooks"]["SessionStart"] = [
+            {"hooks": [{"type": "command", "command": "bash scripts/pdh-session-hook.sh"}]},
+        ]
+        self.write(hook_file, json.dumps(settings, indent=2) + "\n")
+        self.commit(self.project, "add the stage SessionStart hook")
+        check_plan("update")
+
+    def test_installer_writes_the_codex_hook_note_in_utf8(self):
+        for flags in (("--check",), ()):
+            with self.subTest(flags=flags):
+                result = self.install(*flags, env={"PYTHONIOENCODING": "latin-1"}, encoding="utf-8")
+                lines = result.stdout.splitlines()
+                self.assertIn("create\t.codex/hooks.json", lines)
+                notes = [line for line in lines if line.startswith("note\t.codex/hooks.json:")]
+                self.assertEqual(notes, [NOTE_CODEX_HOOK])
 
     def test_worker_configuration_survives_install_and_update(self):
         config = '{"workers": {"implement": {"engine": "pm", "effort": "high"}}}\n'
