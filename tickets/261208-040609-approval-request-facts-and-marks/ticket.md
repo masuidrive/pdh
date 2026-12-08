@@ -63,6 +63,8 @@ canceled_at: null # Do not modify manually
 - ベースのブランチとぶつかるかを調べる仕組み（GitHub issue 152 のチケットが作る）。
 - チケットの試験を初回合意の版で回す仕組み（今はどの記録にも無い。作るなら別のチケット）。
 - 合意の依頼を `request open` が機械で分けること（どこが依頼者の言葉かは PM しか決められない）。
+- 完了承認の番に開いた別の問い（報告のプロンプトが別の番号で聞かせる DB の変更の問い）が印 `#approval` になること（直す前の版から同じ）。その問いにも2つの節が付く（`request open` は問いの種類を見分けない）。
+- 再合意の依頼で、依頼者の言葉と PM の解釈を分ける案内（再合意の記録の欄で PM の案はすでに分かれている。起票の候補）。
 - 並行して打った `status` と `next` が `error=busy` か、`ready` の lock の失敗を理由に `PDH-check-readiness` を返すこと（直す前の版から同じ。止まった理由は出力に出る）。
 - `skills/pdh/SKILL.md`、`scripts/report-prompt.txt`、`github-bot/` を変えること。
 - push、PR、GitHub への書き込み。
