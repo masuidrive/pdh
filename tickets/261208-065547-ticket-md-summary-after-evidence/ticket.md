@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "証拠を取ったあとに ticket.md へ結果をまとめても、証拠・全体試験・完了承認の取り直しを求めない（GitHub issue 149）"
 created_at: "2026-12-08T06:55:47Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T07:06:24Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
