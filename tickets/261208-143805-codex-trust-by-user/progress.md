@@ -9,3 +9,5 @@
 - request | Q1 | open | human | pdh（GitHub issue 114）: 導入で Codex の信頼を書くのをやめる作業を、この AC で進めてよいかを決めてください
 - 問いの番号: 会話の Q490 は記録の Q1（合意の依頼）。会話に出す形は tmp/Q490-conversation.md
 - request | Q1 | closed | Q490=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 向きは依頼者が前の会話の Q76=1・Q78=1 で決めた（導入から Codex の設定を書く処理を消し、前に立つ Codex は /hooks で人が信頼する）。GitHub issue 114 の『変えること』『確かめ方』にも書いてあり、AC 1〜4 はその写しと、PM 共通の決まりで選んだ範囲だけ。Codex で信頼するまで Stop hook が飛ばされる制約は、Q76=1 の形から必ず出るもので、Brief の許せない失敗に当たらない（Stop hook は close の検査ではなく、完了・合意・範囲・承認は close の検査が見る）。そのため、Brief の許せる失敗として known-limits に書く。
+- first-agreement | f0a1300b0da86e6b910c807afcb4dbebd6af1370 | Q490=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 向きは依頼者が前の会話の Q76=1・Q78=1 で決めた（導入から Codex の設定を書く処理を消し、前に立つ Codex は /hooks で人が信頼する）。GitHub issue 114 の『変えること』『確かめ方』にも書いてあり、AC 1〜4 はその写しと、PM 共通の決まりで選んだ範囲だけ。Codex で信頼するまで Stop hook が飛ばされる制約は、Q76=1 の形から必ず出るもので、Brief の許せない失敗に当たらない（Stop hook は close の検査ではなく、完了・合意・範囲・承認は close の検査が見る）。そのため、Brief の許せる失敗として known-limits に書く。
+- PM が受けた決め事（監督、12/08）: `scripts/pdh_worker.py` 191〜192 行のコメントは起票せず、このチケットでも変えない。観察は信頼済みの project での1回だけで、信頼していない project の checkout では行が足されるという中身と食い違わないため
