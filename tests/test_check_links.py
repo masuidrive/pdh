@@ -119,6 +119,57 @@ class CheckLinksTest(unittest.TestCase):
                                             encoding="utf-8")
             self.assert_reports_invalid_utf8(repo, "ignored.md")
 
+    @unittest.skipIf(os.geteuid() == 0, "root can search a mode-600 directory")
+    def test_reports_links_into_an_unsearchable_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            locked = repo / "locked"
+            locked.mkdir()
+            (locked / "checked.md").write_text("# Checked\n", encoding="utf-8")
+            (locked / "data.tsv").touch()
+            subprocess.run(["git", "add", "--", "locked"], cwd=repo, check=True)
+            (repo / "README.md").write_text(
+                "[data](locked/data.tsv)\n[heading](locked/checked.md#checked)\n[missing](missing.md)\n",
+                encoding="utf-8",
+            )
+
+            mode = locked.stat().st_mode
+            locked.chmod(0o600)
+            try:
+                result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                        capture_output=True, text=True)
+            finally:
+                locked.chmod(mode)
+
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+            self.assertCountEqual(result.stderr.splitlines(), [
+                "check-links: README.md:1: cannot check link target: locked/data.tsv: Permission denied",
+                "check-links: README.md:2: cannot check link target: locked/checked.md#checked: Permission denied",
+                "check-links: README.md:3: link target does not exist: missing.md",
+                "check-links: locked/checked.md: cannot read: Permission denied",
+            ])
+
+    @unittest.skipIf(os.geteuid() == 0, "root can read a mode-300 directory")
+    def test_reports_an_unreadable_directory_with_untracked_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            locked = repo / "locked"
+            locked.mkdir()
+            (locked / "untracked.md").write_text("[missing](missing.md)\n", encoding="utf-8")
+
+            mode = locked.stat().st_mode
+            locked.chmod(0o300)
+            try:
+                result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                        capture_output=True, text=True)
+            finally:
+                locked.chmod(mode)
+
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "", "check-links: locked/: cannot read: Permission denied\n"),
+            )
+
     @unittest.skipIf(os.geteuid() == 0, "root can search a mode-000 directory")
     def test_reports_a_markdown_file_under_an_unsearchable_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -137,7 +188,8 @@ class CheckLinksTest(unittest.TestCase):
             finally:
                 locked.chmod(mode)
 
-            self.assertEqual(
-                (result.returncode, result.stdout, result.stderr),
-                (1, "", f"check-links: {filename}: cannot read: Permission denied\n"),
-            )
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+            self.assertCountEqual(result.stderr.splitlines(), [
+                "check-links: locked/: cannot read: Permission denied",
+                f"check-links: {filename}: cannot read: Permission denied",
+            ])

@@ -64,3 +64,80 @@
 ## Q1 closed | human | 2026-12-08T14:54:08Z@04ce5bdf7bf3a548edb179d99a51d1f5da06d2a7 | PDH GitHub issue 166・167（check-links.py が、検索の権限の無いディレクトリの中を指すリンクで traceback か誤った行を出し、読む権限の無いディレクトリの中の .md を知らせずに調べない）: 完了条件（AC）に合意してください。
     Q510=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 依頼者は会話の Q373 で、条件に当たると起きるバグを直すと決めた。PM 共通の決まりにより、AC には issue 166・167 の起きること（調べられないのに知らせない、traceback で落ちる）を直すのに要るものを入れる。2 にすると、訳の入った git を英語でない言葉の設定で使う環境では issue 167 の起きること（黙って調べない）が残るので、直したことにならない。1 で足すのは git に渡す環境変数1つで、AC に要る以上のコードにはならない（Brief の許せない失敗）。
 
+## Q2 open | human | 2026-12-08T16:34:08Z#approval | PDH GitHub issue 166・167（check-links.py が、検索の権限の無いディレクトリの中を指すリンクで traceback か誤った行を出し、読む権限の無いディレクトリの中の .md を知らせずに調べない）: 候補版 fcede49 を閉じてよいか、承認をお願いします。
+    PDH GitHub issue 166・167（check-links.py が、検索の権限の無いディレクトリの中を指すリンクで traceback か誤った行を出し、読む権限の無いディレクトリの中の .md を知らせずに調べない）: 候補版 fcede49 を閉じてよいか、承認をお願いします。
+    
+    **このチケットで達成したこと**
+    
+    配布元で PDH を直す人と agent（会話の agent と GitHub Actions の CI）が、`python3 tools/check-links.py`（全体試験 `scripts/test-all.sh` の中で動く）を root でない環境で打つ場面です。権限の誤りは root では起きないので、確かめはどれも root でない利用者で行いました。
+    
+    - AC1（GitHub issue 166）: 読める .md が、検索の権限（x）の無いディレクトリの中のファイル（.md でも .md でないファイルでも）を指していても、Python 3.12（CI の版）で traceback で落ちなくなりました。3.14 でも、実際にあるファイルを `link target does not exist` と書かなくなりました。代わりに `check-links: <リンク元>:<行>: cannot check link target: <リンク先>: Permission denied` の1行を出し、ほかのリンクの結果も出して、終了コード 1 で終わります。
+    - AC2（GitHub issue 167）: 読む権限（r）の無いディレクトリ（mode 300 も mode 000 も）があると、その中の追跡していない .md を黙って飛ばして終了コード 0 で通ることがなくなりました。`check-links: <ディレクトリ>/: cannot read: Permission denied` の1行を出して、終了コード 1 で終わります。git の言葉の設定が英語でなくても（独語で確かめました）同じ行を出します。
+    
+    利用者が確かめる方法（どれも root でない利用者で、候補版の使い捨ての clone で打ちます）:
+    
+    - AC1: どこからもリンクされていない `tickets/done/261207-143547-request-tag-action/` を `chmod 600` にし、repo のルートに `[a](tickets/done/261207-143547-request-tag-action/tests/coverage.tsv)` と `[b](missing.md)` を書いた .md を置いて、`python3 tools/check-links.py` を打ちます。1つ目のリンクに `cannot check link target: …: Permission denied`、2つ目に `link target does not exist: missing.md` が出て、traceback が出ず、終了コード 1 なら成功です。CI と同じ Python 3.12 でも同じ結果になります。終わったら `chmod 755` で戻します。
+    - AC2: repo のルートに無視されないディレクトリを作り、.md を1つ置いて `chmod 300` にし、`python3 tools/check-links.py` を打ちます。`check-links: <ディレクトリ>/: cannot read: Permission denied` の1行と終了コード 1 なら成功です。直す前の版は `all intra-repo links resolve` と終了コード 0 でした。
+    - まとめて再実行するときは、worktree のルートで `PYTHON312=<Python 3.12 のパス> DOCKER_LOCALE=1 tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test-ticket-local.sh` を打ちます（独語の場面は docker の `debian:trixie` を使い、apt で数分かかります）。
+    
+    **AC ごとの証拠**（どちらも `evidence.md` の AC の行。確かめた版は c16e1e0 で、候補版 fcede49 と製品のファイルは同じです）
+    
+    - AC1: チケットの試験を Python 3.14.2 と 3.12.8 で回し、初回合意の版 04ce5bd の check-links.py と比べました。.md でない `tests/coverage.tsv` と .md の `requests.md#x` を指すリンクは、どちらの Python でも `cannot check link target: …: Permission denied` の行になりました。切れたリンクの行と、ディレクトリの中の6つの .md の `cannot read` の行も出て、終了コード 1 です。04ce5bd は、3.12 で PermissionError の traceback、3.14 で `link target does not exist` でした。無いファイルと、親がファイルのパスは、今までどおり `link target does not exist` です。repo の外を指すリンクは、今までどおり調べません。シンボリックリンクの輪は、3.14 では `cannot check link target: loop.md: Too many levels of symbolic links` になり、3.12 では直す前と同じ RuntimeError の traceback です（AC の外。GitHub issue 172）。
+    - AC2: mode 300 のディレクトリの中の追跡していない .md で、`zz-noread/: cannot read: Permission denied` の1行と終了コード 1 になりました（04ce5bd は終了コード 0）。中に追跡している .md だけがあるとき、.md が無いとき、mode 000 のときも、ディレクトリの1行です。mode 000 で追跡している .md があるとき（GitHub issue 164 の場面）は、ディレクトリの行と .md の行の2行です。`github-bot/.github/` 自体とその下のディレクトリ、無視したディレクトリには行を出しません。Debian trixie の docker で LANG=de_DE.UTF-8 にすると、git の warning は独語になりますが、この版は同じ英語の1行と終了コード 1 です（git に LC_ALL=C を渡さない版は黙って終了コード 0）。
+    - 常設の試験 `tests/test_check_links.py` は 9件が 3.14 と 3.12 で通りました。足した2件と、期待を2行に直した1件は、04ce5bd の check-links.py では落ちます。チケットの試験15件は、飛ばしたものなしで通りました。
+    
+    **変えたこと**
+    
+    - `tools/check-links.py`（+18/-5）
+      - リンク先の有無を `dest.exists()` ではなく `dest.stat()` で調べます。FileNotFoundError か NotADirectoryError なら今までどおり `link target does not exist`、ほかの誤りなら `cannot check link target` の行にして、そのリンクの見出しは調べません。
+      - git の一覧を LC_ALL=C で作り、git の標準エラーの `could not open directory` の行を、`github-bot/.github/` とその下を除いて `cannot read` の行にします。
+    - `tests/test_check_links.py`（+56/-4）: 試験を2件足し、mode 000 の1件の期待を2行に直しました。
+    - `github-bot/`、`docs/known-limits.md`、Brief、`scripts/`、`checks/` は変えていません。
+    
+    **合意のあとに変わったこと**: AC の文は変えていません。差分の読み手の指摘で、AC に要らない分岐（同じディレクトリの warning を2回目から捨てる仕組み）を消しました。
+    
+    **レビューの指摘と扱い**
+    
+    - 反例の読み手（review-1）: 名前に改行を含む、読む権限の無いディレクトリでは、git の warning が2行に割れて読めず、この版も直す前の版も黙って終了コード 0 で通ります。PM が両方の版で再現しました。判定は ok にしました。AC2 の条件（git がその形の1行を出すとき）に当たらず、直す前と同じ動きなので、直さずに起票の候補にしました（PM 共通の決まりの、読み手の指摘の扱いの (1)・(2)）。
+    - 差分の読み手（review-2）: 仕様どおりに動かない所、失敗を成功として通す所、前の版でできていたことが落ちる所、何も確かめていない試験は無し。仕様より多いコードが1つ（上の分岐）あり、依頼者のコードレビューの定義（5 は消す）に従って c6d99f6 で消しました。修正の差分の読み手（review-3）は、直ったことと、新しい問題が無いことを確かめました。
+    
+    **全体試験**: reported_dirs を消したあとの 6664cce で、`bash scripts/test-all.sh` が通りました（test-all: all checks passed。check-links は 271 files）。6664cce から候補版までに変わったのは、チケットの記録だけです。
+    
+    **未確認の条件と懸念**
+    
+    - GitHub Actions の CI の実物（ubuntu-latest）では回していません（push しないため）。Ubuntu 24.04 の git 2.43.0 が同じ形の warning を出すことは、docker の root でない利用者で確かめました。CI の runner は root ではないので、権限の試験は CI でも回ります。
+    - Python 3.11 と 3.13 では確かめていません（README は 3.11 以降を求めます）。直したコードは、版によって動きの分かれる所を使っていません。
+    - git の版によって、同じディレクトリの warning を2回出すことがあれば、同じ行が2回出ます。手元の git では、どの場面でも1回でした。
+    - 読み手が試さずに挙げた弱い候補があります。PM も確かめていません。
+      - 名前に制御文字を含むディレクトリ: git が `?` に置き換えて warning を出すとみられ、報告するパスが実物と変わります。行と終了コード 1 は出るはずです。
+      - Linux で約 4,000 バイトを超える深いパス: git が warning を 4096 バイトで切るとみられ、黙って通るかもしれません。
+    - 今までと出力が変わる場面: mode 000 のディレクトリに追跡している .md があると、ディレクトリの行が加わって2行になります。3.14 でリンク先がシンボリックリンクの輪のときの行が変わります。どちらも AC に書いてあります。
+    
+    **起票した issue と起票の候補**
+    
+    - GitHub issue 172（監督が起票した）: Python 3.12 以前で、リンク先がシンボリックリンクの輪だと `Path.resolve()` の RuntimeError の traceback で落ちる。
+    - 起票の候補（まだ起票していません）: 名前に改行を含む、読む権限の無いディレクトリがあると、git の warning が2行に割れて読めず、その中の追跡していない .md を知らせずに調べず、終了コード 0 で通る。2026-12-09 に反例の読み手が見つけ、候補版でも直す前の版でも同じでした。
+    
+    **known-limits**: 足した行はありません。
+    
+    **依頼と返し方**
+    
+    1. (推奨) 候補版 fcede49 で閉じてよい。2つの AC の場面を、CI と同じ Python 3.12 と手元の 3.14 で、直す前の版と比べて確かめ、全体試験も通っています。閉じると、全体試験が原因の分からない traceback で止まることも、読めないディレクトリの .md の切れたリンクを黙って残したまま通ることもなくなります（Brief の「確かめていないのに『できました』と言う」を防ぎます）。
+    2. 差し戻す（理由を書いてください）。理由に合わせて、実装か証拠のステップに戻ります。
+    
+    `Q2=1` のように返してください。1 なら承認を記録して、監督の close の番を待ちます。2 なら理由に合わせて直し、新しい番号で聞き直します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `fcede49a90a950dc7e941203eff7d6698ba6b437`。初回合意の版 `04ce5bdf7bf3a548edb179d99a51d1f5da06d2a7`。
+    - 全体試験を通した版（`suite-pass`）`6664cce58e4dcdad0186e420e7061bdd8a1dd1ba`。その版から候補版までに変わったファイルは `tickets/261208-144259-links-unsearchable-target-unreadable-dir/evidence.md`、`tickets/261208-144259-links-unsearchable-target-unreadable-dir/progress.md`、`tickets/261208-144259-links-unsearchable-target-unreadable-dir/suite-pass`、`tickets/261208-144259-links-unsearchable-target-unreadable-dir/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-08T16:38:27Z@4c86d1ea3983645d5971f1053f21999f70e48eaf | PDH GitHub issue 166・167（check-links.py が、検索の権限の無いディレクトリの中を指すリンクで traceback か誤った行を出し、読む権限の無いディレクトリの中の .md を知らせずに調べない）: 候補版 fcede49 を閉じてよいか、承認をお願いします。
+    Q511=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は tools/check-links.py と tests/test_check_links.py の2つで、依頼の文と合う。(2) git merge-tree で main とぶつからず、並行している #168・#173・#114 の branch ともぶつからない。(3) github-bot/ の差分が無い。(4) チケットの tests/test_scenarios.py を REVISION=fcede49 で回すと、Python 3.14 と 3.12 のどちらでも通る（飛ばしたのは docker の独語の試験だけ）。REVISION=04ce5bd（初回合意の版）では、検索できないディレクトリのリンク、読めないディレクトリの2つの試験、常設の試験の照合、シンボリックリンクの輪の試験が落ちる。リポジトリの外のリンクと無いファイルの試験は、今までどおりを見る試験で、どちらでも通る。(5) suite-pass の版 6664cce と候補版 fcede49 で、tickets の外が同じ。(6) known-limits の変更が無い。(7) AC の文に「など」が無い。Brief の許せない失敗のどれにも当たらない。反例の読み手の場面（名前に改行を含む読めないディレクトリ）は直す前の版と同じ動きで、GitHub #175 に起票した。
+

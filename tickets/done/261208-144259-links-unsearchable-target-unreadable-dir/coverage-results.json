@@ -1,0 +1,530 @@
+{
+  "rows": [
+    {
+      "test": "link-into-unsearchable-without-exclude",
+      "mode": "manual",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "c16e1e0 の使い捨ての clone で、tickets/done/261207-143547-request-tag-action/ を mode 600（r あり x なし）にし、links-fixture.md の1行目から tests/coverage.tsv、2行目から requests.md#x、3行目から missing.md を指して、.git/info/exclude を足さずに python3 tools/check-links.py を打った（root でない macOS、Python 3.12.8 と 3.14.2）。どちらの版も標準出力は空、終了コード 1、標準エラーは10行: links-fixture.md:1 と :2 の cannot check link target: <リンク先>: Permission denied、:3 の link target does not exist: missing.md、6つの .md の cannot read: Permission denied、git が x の無い親の下の tests/ を開けずに出す warning からの tickets/done/261207-143547-request-tag-action/tests/: cannot read: Permission denied（AC2 の行）。Traceback と anchor not found は出ない。同じ clone に置いた 04ce5bd の check-links.py は、3.12.8 で dest.exists() の PermissionError の traceback（終了コード 1）、3.14.2 で1・2行目が link target does not exist と6つの cannot read の9行（tests/ の行は無い、終了コード 1）",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面を .git/info/exclude を足さずに 3.12.8 と 3.14.2 で打つと、候補版は AC1 の3行と6つの cannot read の行に加えて、git が開けない tests/ の cannot read の行（AC2）の10行で終了コード 1。04ce5bd は 3.12 で traceback、3.14 で link target does not exist",
+          "manual",
+          "link-into-unsearchable-without-exclude"
+        ],
+        [
+          "C2",
+          "x の無い親の下で git が開けない tests/ に、tickets/done/261207-143547-request-tag-action/tests/: cannot read: Permission denied の行が出る",
+          "manual",
+          "link-into-unsearchable-without-exclude"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.DebianLocaleScenario::test_directory_warning_under_german_locale",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.DebianLocaleScenario::test_directory_warning_under_german_locale",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.DebianLocaleScenario\" name=\"test_directory_warning_under_german_locale\" />",
+      "mapping": [
+        [
+          "C2",
+          "Debian trixie の docker で、root でない利用者が LANG・LC_ALL を de_DE.UTF-8、LANGUAGE=de にして打つと、git の warning は独語（Warnung: konnte Verzeichnis ...）だが、候補版は zz-noread/: cannot read: Permission denied の1行と終了コード 1。LC_ALL=C を除いた版は all intra-repo links resolve と終了コード 0",
+          "auto",
+          "test_scenarios.DebianLocaleScenario::test_directory_warning_under_german_locale"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_link_outside_repo",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_link_outside_repo",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_link_outside_repo\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面を 3.12 で打っても、候補版と 04ce5bd の出力が同じで終了コード 0",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_link_outside_repo"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_links_into_unsearchable_directory",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_links_into_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_links_into_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面を Python 3.12（PYTHON312 に 3.12.8）で打つと、候補版は同じ行の集まりで終了コード 1、04ce5bd の check-links.py は PermissionError の traceback",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_links_into_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_missing_target_and_file_used_as_parent",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_missing_target_and_file_used_as_parent",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_missing_target_and_file_used_as_parent\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面を 3.12 で打っても、両方とも link target does not exist の行で終了コード 1",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_missing_target_and_file_used_as_parent"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_permanent_check_links_tests",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_permanent_check_links_tests",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_permanent_check_links_tests\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じことを 3.12 で確かめた（足した2件と直した1件だけが 04ce5bd で落ちる）",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_permanent_check_links_tests"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_symlink_loop",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_symlink_loop",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_symlink_loop\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面を 3.12 で打つと、候補版も 04ce5bd も Path.resolve の RuntimeError: Symlink loop の traceback で、最後の行が同じ（AC1 の外の場面が直す前と同じ）",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_symlink_loop"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_unreadable_directory_variants",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_unreadable_directory_variants",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_unreadable_directory_variants\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ7つの場面を 3.12 で打っても同じ結果",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_unreadable_directory_variants"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python312Scenarios::test_unreadable_directory_with_untracked_markdown",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python312Scenarios::test_unreadable_directory_with_untracked_markdown",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python312Scenarios\" name=\"test_unreadable_directory_with_untracked_markdown\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ場面を 3.12 で打っても、候補版は1行と終了コード 1、04ce5bd は終了コード 0",
+          "auto",
+          "test_scenarios.Python312Scenarios::test_unreadable_directory_with_untracked_markdown"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_link_outside_repo",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_link_outside_repo",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_link_outside_repo\" />",
+      "mapping": [
+        [
+          "C1",
+          "repo の外の mode 000 のディレクトリの中を ../outside/a.md で指すと、3.14 で候補版も 04ce5bd も all intra-repo links resolve で終了コード 0、出力が同じ",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_link_outside_repo"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_links_into_unsearchable_directory",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_links_into_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_links_into_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C1",
+          "候補版の clone で、tickets/done/261207-143547-request-tag-action/ を mode 600 にし、links-fixture.md から tests/coverage.tsv と requests.md#x と missing.md を指すと、Python 3.14 で2つの cannot check link target: <リンク先>: Permission denied、missing.md の link target does not exist、6つの .md の cannot read の行（順番によらない）、標準出力は空で終了コード 1。04ce5bd の check-links.py は1・2行目が link target does not exist（git が開けない tests/ は .git/info/exclude で外して AC1 の行だけを比べる）",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_links_into_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_missing_target_and_file_used_as_parent",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_missing_target_and_file_used_as_parent",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_missing_target_and_file_used_as_parent\" />",
+      "mapping": [
+        [
+          "C1",
+          "候補版の clone で、無い missing.md と、親がファイルの README.md/x.md を指すと、3.14 で両方とも link target does not exist の行で終了コード 1（cannot check link target は出ない）",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_missing_target_and_file_used_as_parent"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_permanent_check_links_tests",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_permanent_check_links_tests",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_permanent_check_links_tests\" />",
+      "mapping": [
+        [
+          "C1",
+          "候補版の clone で、常設の試験 tests.test_check_links が 3.14 で全部通り、check-links.py を 04ce5bd に替えると足した2件と期待を直した1件の3件だけが落ちる",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_permanent_check_links_tests"
+        ],
+        [
+          "C2",
+          "候補版の clone で、常設の試験が 3.14 と 3.12 で全部通り、04ce5bd では足した・直した3件だけが落ちる",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_permanent_check_links_tests"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_symlink_loop",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_symlink_loop",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_symlink_loop\" />",
+      "mapping": [
+        [
+          "C1",
+          "一覧から外した自分を指す loop.md を指すと、3.14 で候補版は cannot check link target: loop.md: Too many levels of symbolic links の1行、04ce5bd は link target does not exist の1行",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_symlink_loop"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_unreadable_directory_variants",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_unreadable_directory_variants",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_unreadable_directory_variants\" />",
+      "mapping": [
+        [
+          "C2",
+          "3.14 で、mode 300 で追跡している .md だけ・.md が無い・mode 000 で追跡していない .md だけのディレクトリはそのディレクトリの1行、mode 000 で追跡している .md があるとディレクトリと .md の2行、github-bot/.github/ 自体とその下、無視した mode 000 のディレクトリは行が無く 04ce5bd と同じ結果",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_unreadable_directory_variants"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.Python314Scenarios::test_unreadable_directory_with_untracked_markdown",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: test_scenarios.Python314Scenarios::test_unreadable_directory_with_untracked_markdown",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.Python314Scenarios\" name=\"test_unreadable_directory_with_untracked_markdown\" />",
+      "mapping": [
+        [
+          "C2",
+          "候補版の clone で、mode 300 の zz-noread/ に追跡していない .md を置くと、git ls-files は .md を挙げず could not open directory 'zz-noread/' の warning を出し、3.14 で候補版は zz-noread/: cannot read: Permission denied の1行と終了コード 1、04ce5bd は all intra-repo links resolve と終了コード 0",
+          "auto",
+          "test_scenarios.Python314Scenarios::test_unreadable_directory_with_untracked_markdown"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: tests.test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tests.test_check_links"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_check_links.CheckLinksTest\" name=\"test_checks_tracked_files_with_spaces_and_non_ascii_names\" />",
+      "mapping": [
+        [
+          "C1",
+          "空白と日本語の名前の .md の、無いファイルを指すリンクは、今までどおり link target does not exist の行（常設の試験）",
+          "auto",
+          "tests.test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: tests.test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tests.test_check_links"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_check_links.CheckLinksTest\" name=\"test_reports_a_markdown_file_under_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C2",
+          "一時の git repo で、mode 000 の locked/ に追跡している checked.md があると、locked/ と locked/checked.md の cannot read の2行で終了コード 1（常設の試験。期待を2行に直した）",
+          "auto",
+          "tests.test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_check_links.CheckLinksTest::test_reports_an_unreadable_directory_with_untracked_markdown",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: tests.test_check_links.CheckLinksTest::test_reports_an_unreadable_directory_with_untracked_markdown",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tests.test_check_links"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_check_links.CheckLinksTest\" name=\"test_reports_an_unreadable_directory_with_untracked_markdown\" />",
+      "mapping": [
+        [
+          "C2",
+          "一時の git repo で、mode 300 の locked/ に追跡していない .md を置くと、locked/: cannot read: Permission denied の1行で終了コード 1（常設の試験）",
+          "auto",
+          "tests.test_check_links.CheckLinksTest::test_reports_an_unreadable_directory_with_untracked_markdown"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_check_links.CheckLinksTest::test_reports_links_into_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: tests.test_check_links.CheckLinksTest::test_reports_links_into_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tests.test_check_links"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_check_links.CheckLinksTest\" name=\"test_reports_links_into_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C1",
+          "一時の git repo で、mode 600 の locked/ の中の追跡している data.tsv と checked.md#checked を README.md から指し、missing.md も指すと、2つの cannot check link target と link target does not exist と checked.md の cannot read の4行（順番によらない）で終了コード 1（常設の試験）",
+          "auto",
+          "tests.test_check_links.CheckLinksTest::test_reports_links_into_an_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "mode": "auto",
+      "sha": "c16e1e002f2addea1e16370a2642ba4756df1632",
+      "observation": "JUnit pass: tests.test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-144259-links-unsearchable-target-unreadable-dir/tests/junit.py",
+        "{junit}",
+        "tests.test_check_links"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_check_links.CheckLinksTest\" name=\"test_unstaged_deletion_or_rename_matches_staged_result\" />",
+      "mapping": [
+        [
+          "C1",
+          "index に載せる前に消した・名前を変えた .md を指すリンクは、今までどおり link target does not exist の行（常設の試験。GitHub issue 141）",
+          "auto",
+          "tests.test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result"
+        ]
+      ]
+    }
+  ]
+}
