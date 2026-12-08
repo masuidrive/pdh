@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "完了承認の返事を記録したあと、approval の行の前に checklist.md か ticket.md を commit しても、承認を聞き直させない（GitHub issue 165）"
 created_at: "2026-12-08T14:40:46Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T14:51:30Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
