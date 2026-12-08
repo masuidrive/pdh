@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "同じチケットに status と next を並べて打っても、もう片方の検査を待ってから、並べずに打ったときと同じ番を返す（GitHub issue 170）"
 created_at: "2026-12-08T20:06:34Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T20:25:23Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
