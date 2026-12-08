@@ -25,3 +25,4 @@
 - `tools/check-links.py` は、読める .md が、検索の権限の無いディレクトリの中の .md を指すリンクを持つと、Python 3.12 以前（GitHub Actions の CI の 3.12 を含む）では `dest.exists()` の PermissionError の traceback で落ち、3.14 では実際にはあるファイルを `link target does not exist` と書く。直す前の main 67d45f4 でも同じ（一時の repo で 3.9・3.10・3.12・3.14 で確かめた）。
 - `tools/check-links.py` は、無視されていない追跡していない .md が、x はあって読む権限（r）の無いディレクトリの中にあると、`git ls-files --others` がそのディレクトリを読めずに一覧に入れず、git の warning（`could not open directory`）は check-links.py が標準エラーを捨てるので見えない。その .md は知らせずに調べられない。直す前の main 67d45f4 でも同じ。
 - request | Q1 | open | human | PDH GitHub issue 163・164（check-links.py が、UTF-8 として読めない .md で traceback を出し、検索の権限の無いディレクトリの中の .md を知らせずに調べない）: 完了条件（AC）に合意してください。
+- 依頼 Q1（初回合意を聞く）は、会話の Q460 にあたる。会話に出す形はチケットの `tmp/Q460.md`
