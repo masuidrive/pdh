@@ -6,3 +6,4 @@
 - PM が選んだ: note.md は AC に入れない。PDH の .ticket-config.yaml は note_content を持たないので ./ticket.sh new は note.md を作らず、issue は ticket.md だけを挙げている。PM が自分で note.md を作って証拠のあとに書き換えると同じ取り直しになるかは確かめておらず、起票の候補として報告に並べる（同じ決まり）
 - request | Q1 | open | human | pdh の GitHub issue 149 を直すチケットの完了条件（AC）に合意してください（ticket.md へ結果をまとめても、証拠・全体試験・完了承認の取り直しを求めない）
 - request | Q1 | closed | Q1=1（この AC で進める）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: Brief の許せない失敗『承認していない版で閉じられる』の版は、approval の行が指す候補版の製品のことで、照合（check_revision）が守るのは製品である。progress.md・evidence.md を承認のあとに変えてよい今の扱いと、ticket.md を同じにするだけで、承認した製品は変わらない。2 は承認だけを分けて扱うコードを足すので、Brief の費用の行『AC に要る以上のコード』に当たる。
+- first-agreement | d8fa8ba1db371bd8e660e1ef86d42c0ee2c92b66 | Q1=1（この AC で進める）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: Brief の許せない失敗『承認していない版で閉じられる』の版は、approval の行が指す候補版の製品のことで、照合（check_revision）が守るのは製品である。progress.md・evidence.md を承認のあとに変えてよい今の扱いと、ticket.md を同じにするだけで、承認した製品は変わらない。2 は承認だけを分けて扱うコードを足すので、Brief の費用の行『AC に要る以上のコード』に当たる。
