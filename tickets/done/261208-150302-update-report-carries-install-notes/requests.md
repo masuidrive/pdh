@@ -49,3 +49,67 @@
 ## Q1 closed | human | 2026-12-08T15:12:38Z@64de69a512c372ee26ada5a12ca73ee51becc9e2 | PDH GitHub issue 173（agent が pdh-update で更新すると、install.py の note の行が製品の人に届かないことがある）: 完了条件（AC）に合意してください。
     Q530=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 依頼者は会話の Q373 で、条件に当たると起きるバグを直すと決めた。依頼者の決まり（pdh の決め方）で、LLM が動く所はゴールと要る資料を渡し、頼む文とステップと戻り道を少なくして決める。3 は Stop hook の戻り道とコードを足すので、この決まりに反する。2 は今ある製品の次の更新に届かず、issue 173 の起きることが残る（PM 共通の決まり: issue の起きることを直すのに要るものは AC に入れる）。1 は skill と INSTALL.md に1項目ずつ足すだけで、Brief の許せない失敗に触れない。
 
+## Q2 open | human | 2026-12-08T16:13:57Z#approval | PDH GitHub issue 173（agent が pdh-update で更新すると、install.py の note の行が製品の人に届かないことがある）: 候補版 2449d38 で閉じてよいかを決めてください。
+    PDH GitHub issue 173（agent が pdh-update で更新すると、install.py の note の行が製品の人に届かないことがある）: 候補版 2449d38 で閉じてよいかを決めてください。
+    
+    **このチケットで達成したこと**
+    
+    製品の人が agent に pdh-update を頼んだとき、agent が `install.py` の `note` で始まる行（製品の人が手で行うことの案内。今は、`scripts/test-all.sh` に足すヘルパーの1行、製品の `post_start_command` に足す文字列、`AGENTS.md` の作り直し）を、言い換えずに更新の報告に載せるよう、agent が読む2つの文書で求めるようにしました。
+    
+    - `skills/pdh-update/SKILL.md`（導入・更新で製品の `pdh/skills/pdh-update/SKILL.md` に入り、`.claude/skills/pdh-update` と `.agents/skills/pdh-update` が指す）の報告の文を、次のようにしました。
+      「報告には配布元の版、変わった入口、未確認の利用場面、更新中に `install.py` が出した `note` で始まる行（どの回の出力も対象に、行全体をそのまま、同じ行は1回だけ）を記す。」
+      この文のほかは、前の版とバイト単位で同じです。製品に効くのは、この版で一度更新したあとの更新からです。
+    - `INSTALL.md` の冒頭の導入・更新のコマンドのすぐ後に、次の1段落を挟みました。ほかの段落は変えていません。
+      「`install.py` が出す `note` で始まる行は、製品の人への案内である。agent が更新したときは、どの回で出た行も、行全体をそのまま報告に写す。」
+      今ある製品の pdh-update は GitHub の main の `INSTALL.md` を読ませるので、push のあとは、どの製品の次の更新でもこの段落が agent に届きます。
+    
+    `install.py` と `migration.py`（出力と終了コード）、`github-bot/`、この repo の `pdh/` の写しは変えていません。
+    
+    **利用者が確かめる方法**
+    
+    - 文面を見る: 候補版の `skills/pdh-update/SKILL.md` の8行目と、`INSTALL.md` の16行目を開きます。上の2つの文があれば成功です。
+    - 製品に届くことを見る: 配布元の候補版の worktree で `bash tickets/261208-150302-update-report-carries-install-notes/tests/test-ticket-local.sh` を実行します。使い捨ての製品への導入と、前の版（f21c3cb）からの更新を、codex を PATH から外して試します。5件とも ok で、出力の最後に報告の文と `INSTALL.md` の段落が出れば成功です（30秒ほど）。`REVISION=f21c3cb` を付けて実行すると、直す前の版では落ちます。
+    
+    **AC ごとの証拠**（どちらも `evidence.md` の行。確かめた版は 5ef786c で、そのあと製品のファイルは変わっていない）
+    
+    - AC1（製品の `pdh/skills/pdh-update/SKILL.md` の報告の文が、`note` の行を求める）: チケットの試験で確かめました。導入した製品と、前の版から更新した製品の両方で、2つのリンクの `SKILL.md` が候補版と同じバイト列になり、報告の文が上のとおりになりました。更新の再検査は `PDH already up to date` で、3回の実行のどれにも `note` の行が出ました。前の版（f21c3cb）では、同じ試験が落ちました。
+    - AC2（`INSTALL.md` のコマンドのすぐ後の段落）: チケットの試験で確かめました。code block の閉じのすぐ後の段落が上の文で、前の版との違いはこの段落を挟んだことだけです。`tools/check-links.py` と `tests.test_report_prompt` も通りました。前の版では落ちました。
+    
+    **読み手の判定と全体試験**
+    
+    - 反例の読み手（review-1、88d4a8f）: `ok`。AC の試験は通るのに AC を満たしていない場面は見つかりませんでした。近いが反例にならない候補を4つ挙げ、PM はどれも AC の外と判断しました。
+      1. `codex` とタブで始まる行は `note` ではない。issue 114 のチケットがこの行を無くします。
+      2. この repo の `pdh/` の写しは前の文のまま。入れ替えの commit で更新されます。
+      3. `INSTALL.md` の段落は、同じ行を1回にすることを書いていない。AC2 は求めておらず、skill の文が求めます。
+      4. 新しい skill の文が効くのは次の更新から。その更新には `INSTALL.md` の段落が届きます。
+    - 差分の読み手（review-2、88d4a8f）: `ok`。指摘はありませんでした。
+    - 全体試験: 88d4a8f で exit 0（`suite-pass`）。そのあと候補版までに変わったのは、チケットの記録（`evidence.md`、`suite-pass`、`workers.json`）だけです。
+    - `main` との組み合わせ: `git merge-tree --write-tree main HEAD` でぶつかりはありませんでした。並行している issue 114 と issue 168 のチケットの branch とも、ぶつかりはありませんでした。
+    
+    **未確認のことと懸念**
+    
+    - 実際の agent が新しい文に従って `note` の行を報告に写すかは、確かめていません。AC は agent に渡す文までで、合意の依頼（会話の Q530）に、報告に入ることは保証しないと書きました。影響: agent が従わないと、製品の人は今までどおり案内を受け取りません。回避: 製品の人は `INSTALL.md` の手順を自分で実行すると、`note` の行を自分で見られます。再調査の条件: 更新の報告に `note` の行が無かった例が報告されたら、仕組みで数える形（Stop hook など）を検討します。
+    - `INSTALL.md` の段落が今ある製品に届くのは、GitHub の main に push したあとです。このチケットでは push していません。
+    - このチケットで起票した issue はありません。known-limits に足した行もありません。
+    
+    **依頼と返し方**
+    
+    1. **候補版 2449d38（2449d380211e9e72ec7e97388072e63f2112c737）で閉じてよい**。
+    2. **差し戻す**。理由を添えてください。
+    
+    `Q2=1` のように番号で返してください。1 なら、返事と版を `approval` の行に記録し、close の番と手順を受け取ってから `./ticket.sh close` を実行します。2 なら、理由に合うステップへ戻ります。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `2449d380211e9e72ec7e97388072e63f2112c737`。初回合意の版 `64de69a512c372ee26ada5a12ca73ee51becc9e2`。
+    - 全体試験を通した版（`suite-pass`）`88d4a8fd2e8d92d02b62ba15109c3f678ade6382`。その版から候補版までに変わったファイルは `tickets/261208-150302-update-report-carries-install-notes/evidence.md`、`tickets/261208-150302-update-report-carries-install-notes/suite-pass`、`tickets/261208-150302-update-report-carries-install-notes/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-08T16:16:13Z@877502a532e3373fe8e850516a37972fae01756d | PDH GitHub issue 173（agent が pdh-update で更新すると、install.py の note の行が製品の人に届かないことがある）: 候補版 2449d38 で閉じてよいかを決めてください。
+    Q531=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は INSTALL.md の1段落と skills/pdh-update/SKILL.md の報告の1文だけで、依頼の文と合う。(2) git merge-tree で main とぶつからない。(3) github-bot/ の差分が無い。(4) チケットの tests/test-ticket-local.sh を REVISION=2449d38 で回すと5つすべて通り、REVISION=64de69a（初回合意の版）では AC の3つの試験が落ちる（check-links と報告のプロンプトの照合は、今までどおりを見る試験でどちらも通る）。(5) suite-pass の版 88d4a8f と候補版 2449d38 で、tickets の外が同じ。(6) known-limits に足した行が無い。(7) AC の文に「など」が無い。agent が新しい文に従うかを保証しないことは、Q530 で合意したとおりである。Brief の許せない失敗のどれにも当たらない。
+

@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	候補版の clone の install.py（codex を PATH から外し OPENAI_API_KEY を外す）で、ヘルパーの1行が無い使い捨ての製品に導入すると、出力に note とタブと scripts/test-all.sh: で始まる行が出て、.claude/skills/pdh-update/SKILL.md と .agents/skills/pdh-update/SKILL.md が候補版の skills/pdh-update/SKILL.md と同じバイト列で、報告の文が配布元の版・変わった入口・未確認の利用場面と、install.py が出した note で始まる行（どの回の出力も対象、行全体をそのまま、同じ行は1回）を挙げ、ほかの文は前の版とバイト単位で同じ	auto	test_scenarios.InstallNotesReachTheReport::test_fresh_install_ships_the_skill_that_asks_for_note_lines
+C1	前の版（f21c3cb）の install.py で導入して commit した製品で、候補版の install.py を --check、適用、commit、--check の順に回すと、--check に update とタブと pdh/skills/pdh-update/SKILL.md の行が出て、適用後の2つのリンクの SKILL.md が候補版と同じで同じ報告の文になり、再検査は PDH already up to date で変更の行が無く、3回とも note の行が出る	auto	test_scenarios.InstallNotesReachTheReport::test_update_from_the_previous_version_replaces_the_skill
+C1	直す前の版（f21c3cb）では、同じ試験が報告の文に note の項目が無く落ちる	manual	old-version
+C2	候補版の INSTALL.md で、冒頭のコマンドの code block の閉じのすぐ後の段落が、install.py が出す note で始まる行は製品の人への案内であり、agent が更新したときはどの回で出た行も行全体をそのまま報告に写すと書き、前の版（f21c3cb）との違いはこの段落を挟んだことだけ	auto	test_scenarios.InstallNotesReachTheReport::test_install_md_paragraph_right_after_the_commands
+C2	候補版の clone で tools/check-links.py が標準エラー空、終了コード 0	auto	test_scenarios.InstallNotesReachTheReport::test_link_checker_passes
+C2	INSTALL.md の報告のプロンプトの全文と配布ファイルの照合（常設の試験）が今までどおり通る	auto	tests.test_report_prompt.ReportPromptTest::test_install_documents_the_default_report_prompt_verbatim
+C2	直す前の版（f21c3cb）では、code block のすぐ後の段落が「旧テンプレートの由来を…」で、同じ試験が落ちる	manual	old-version
