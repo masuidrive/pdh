@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	ac-read の行が無いチケットの status と next の `- ac-read |` の needs: に、バグなら起票・制約なら known-limits・正しく動く場面なら起票も known-limits への記入もしない・3つのどれにしたかを処置の欄に書く、の語があり「バグでなければ known-limits に書く」が無い	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C1	AC の読み手の結果を受け取ったあとの status と next の `- ac-read |` の needs: に同じ語があり、古い文が無い	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C2	diff-review の行が無いチケットの status の (1)〜(5) の needs: に、バグは起票して番号を progress.md・制約は known-limits・正しく動く場面は起票も known-limits への記入もしない、の語があり「ほかは known-limits に書く」が無い	auto	test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write
+C2	差分の読み手の結果を受け取ったあとの next（read-used）の (1)〜(5) の needs: に同じ語があり、古い文が無い	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C3	diff-review・counterexample の行が無い番と ready が止まる番で人宛ての依頼を開いたあと、status の needs: が、返事を待つあいだの作業の1行に続く依頼を開く前の needs: の全部（同じ順）と等しく、diff-review・counterexample では起票の行を含む	auto	test_pdh_status.RequestTest::test_open_human_request_keeps_the_agents_missing_records_and_needs_visible
+C3	初回合意と完了承認の番で返事を記録した Q1 のあとに Q2 を開いたとき、status の needs: が、返事を待つあいだの作業（人の返事を記録に反映して進む）の1行に続く Q2 を開く前の needs: の全部（同じ順）と等しい	auto	test_pdh_status.RequestTest::test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible
+C4	同じ3つの番で依頼を開いたあと、status の missing: が依頼の番号と件名に続けて開く前の missing:（ready が止まった番では commit していないファイルの名前）を含み、1行目・next:・asked: open Q1・終了コード 10 が初回合意の版の scripts と同じ	auto	test_pdh_status.RequestTest::test_open_human_request_keeps_the_agents_missing_records_and_needs_visible
+C4	同じ場面で、status の missing: が Q2 の番号と件名に続けて Q2 を開く前の missing:（人の返事を記録に反映していない）を含み、1行目・next:・asked: open Q2・終了コード 10 が初回合意の版と同じ	auto	test_pdh_status.RequestTest::test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible

@@ -273,6 +273,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
+    An open human request keeps the missing records and guidance visible while the agent can work.
     A closed request for this turn leaves the agent something to record while the work is unchanged.
     For agreement and approval, a later cancelled request to the human leaves the turn with the human.
     """
@@ -286,19 +287,23 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     cancelled_followup = last is not None and key in ("human-agreement", "approval") and any(
         entry["state"] == "cancelled" and entry["to"] == "human" and int(entry["id"][1:]) > int(last["id"][1:])
         for entry in asked)
+    can_reflect = (was_human and key in REFLECT and last is not None and last.get("reason") == key
+                   and not cancelled_followup and settled(work, last, context))
+    agent_action = action
+    if can_reflect:
+        first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
+        missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"
+        agent_action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
-        needs = needs if was_human else [f"返事を待つあいだに進められる作業: {action}"]
-        waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）" + (f"。{missing}" if was_human else "")
+        if not was_human or can_reflect:
+            needs = [f"返事を待つあいだに進められる作業: {agent_action}", *needs]
+        waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）。{missing}"
         action = (f"返事を待つ。受けたら {REQUEST} close {waiting_for[0]['id']} --file <返事のファイル> で残す"
                   "（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい") + (f"。{action}" if was_human else "")
         told = "open " + "・".join(entry["id"] for entry in waiting_for)
-    elif (was_human and key in REFLECT and last and last.get("reason") == key
-          and not cancelled_followup and settled(work, last, context)):
-        first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
-        waiting = "agent"
-        missing = f"人の返事（{last['id']}: {first}）を記録に反映していない。{missing}"
-        action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
+    elif can_reflect:
+        waiting, action = "agent", agent_action
     elif was_human:
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                          "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
@@ -347,9 +352,10 @@ def forms(key, work, agreed=None):
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
-                "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、"
-                "バグでなければ known-limits に書く。"
-                f"どちらにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
+                "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票する。"
+                "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く。"
+                "今の版で正しく動く場面なら、起票も known-limits への記入もしない。"
+                f"この3つのどれにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
                 "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
@@ -384,7 +390,9 @@ def forms(key, work, agreed=None):
                 "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"
                 "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さない。"
                 "そのうち今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、"
-                f"{issue_number}を `progress.md` に書く。ほかは known-limits に書く"]
+                f"{issue_number}を `progress.md` に書く。"
+                "バグではないが今の版で思いどおりに動かない場面（制約）は known-limits に書く。"
+                "今の版で正しく動く場面は、起票も known-limits への記入もしない"]
     if key == "reread-limit":
         lines = []
         try:

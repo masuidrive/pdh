@@ -255,8 +255,12 @@ class Fixture(unittest.TestCase):
             if line.startswith("needs: (1)・(2)"):
                 with self.subTest(requirement="この番で起票"):
                     self.assertIn("今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票", line)
-                with self.subTest(requirement="バグ以外は known-limits"):
-                    self.assertIn("ほかは known-limits に書く", line)
+                with self.subTest(requirement="制約は known-limits"):
+                    self.assertIn("バグではないが今の版で思いどおりに動かない場面（制約）は known-limits に書く", line)
+                with self.subTest(requirement="正しく動く場面は記録しない"):
+                    self.assertIn("今の版で正しく動く場面は、起票も known-limits への記入もしない", line)
+                with self.subTest(requirement="制約に限らない旧案内を廃止"):
+                    self.assertNotIn("ほかは known-limits に書く", line)
                 with self.subTest(requirement="候補扱いを廃止"):
                     self.assertNotIn("起票の候補", line)
 
@@ -311,14 +315,16 @@ class Fixture(unittest.TestCase):
         for requirement in ("Brief にあって AC が扱っていないと読み手が挙げた場面",
                             "依頼を果たすのに要る場面だけを AC に入れ",
                             "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票",
-                            "バグでなければ known-limits に書く",
-                            "どちらにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、"
+                            "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く",
+                            "今の版で正しく動く場面なら、起票も known-limits への記入もしない",
+                            "この3つのどれにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、"
                             "チケットに起票したならチケットの名前）を `ac-read` の行の処置の欄に書き",
                             "依頼者への問いにはしない",
                             "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, reading)
         self.assertNotIn("起票の候補", reading)
+        self.assertNotIn("バグでなければ known-limits に書く", reading)
 
 
 class StatusTest(Fixture):
@@ -1685,6 +1691,77 @@ class RequestTest(Fixture):
         # Back to what the other records say; the file with the questions is not a change of the product.
         output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
         self.assertIn("note: 依頼の返事を書くのは agent なので、", output)
+
+    def test_open_human_request_keeps_the_agents_missing_records_and_needs_visible(self):
+        subject = "表示順を選んでください。"
+        for omit, step in (("review", "PDH-review-change"),
+                           ("counterexample", "PDH-review-counterexample"),
+                           ("approval", "PDH-check-readiness")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(omit)
+                if omit == "approval":
+                    self.write("extra.txt", "not committed\n")
+                before = self.expect(step, "agent", AGENT, "").splitlines()
+                missing = before[1].removeprefix("missing: ")
+                action = before[2].removeprefix("next: ")
+                needs = [line for line in before if line.startswith("needs: ")]
+
+                code, lines, output = self.request("open", subject)
+                self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=question"), output)
+                code, lines, output = self.status()
+                self.assertEqual(code, HUMAN, output)
+                self.assertEqual(lines[:1], [f"pdh-status: ticket={NAME} step={step} waiting=human next=ask-human"], output)
+                self.assertEqual(lines[2], "next: 返事を待つ。受けたら python3 pdh/scripts/pdh.py request close Q1 "
+                                 "--file <返事のファイル> で残す（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい", output)
+                self.assertEqual([line for line in lines if line.startswith("asked: ")], ["asked: open Q1"], output)
+                with self.subTest(field="needs"):
+                    self.assertEqual([line for line in lines if line.startswith("needs: ")],
+                                     [f"needs: 返事を待つあいだに進められる作業: {action}", *needs], output)
+                    if omit != "approval":
+                        self.assert_filing_needs(lines)
+                with self.subTest(field="missing"):
+                    self.assertEqual(lines[1], f"missing: 人間（依頼者）の返事（開いている依頼: Q1 {subject}）。{missing}", output)
+                    if omit == "approval":
+                        self.assertIn("extra.txt", lines[1])
+
+    def test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible(self):
+        subject = "表示順を選んでください。"
+        for omit, step, mark in (("agreement", "PDH-agree-scope", "human-agreement"),
+                                 ("approval", "PDH-close-ticket", "approval")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(omit)
+                before = self.expect(step, "human", HUMAN, "").splitlines()
+                human_action = before[2].removeprefix("next: ")
+                self.asked(mark)
+                code, _, output = self.request("close", "Q1", "Q1=1 進めてよい")
+                self.assertEqual(code, AGENT, output)
+                answered = self.expect(step, "agent", AGENT, "人の返事（Q1: Q1=1 進めてよい）を記録に反映していない").splitlines()
+                missing = answered[1].removeprefix("missing: ")
+                action = answered[2].removeprefix("next: ")
+                needs = [line for line in answered if line.startswith("needs: ")]
+                answered_head = self.git("rev-parse", "HEAD")
+
+                code, lines, output = self.request("open", subject)
+                self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for={mark}"), output)
+                if omit == "approval":
+                    # The approval guidance shows HEAD as the candidate, and opening Q2 commits the request.
+                    open_head = self.git("rev-parse", "HEAD")
+                    self.assertTrue(any(f"..{answered_head}`" in line for line in needs), needs)
+                    needs = [line.replace(answered_head, open_head) for line in needs]
+                code, lines, output = self.status()
+                self.assertEqual(code, HUMAN, output)
+                self.assertEqual(lines[:1], [f"pdh-status: ticket={NAME} step={step} waiting=human next=ask-human"], output)
+                self.assertEqual([line for line in lines if line.startswith("asked: ")], ["asked: open Q2"], output)
+                self.assertEqual(lines[2], "next: 返事を待つ。受けたら python3 pdh/scripts/pdh.py request close Q2 "
+                                 "--file <返事のファイル> で残す（短い返事は引数で渡せる）。返事に依存しない作業は進めてよい。"
+                                 + human_action, output)
+                with self.subTest(field="needs"):
+                    self.assertEqual([line for line in lines if line.startswith("needs: ")],
+                                     [f"needs: 返事を待つあいだに進められる作業: {action}", *needs], output)
+                with self.subTest(field="missing"):
+                    self.assertEqual(lines[1], f"missing: 人間（依頼者）の返事（開いている依頼: Q2 {subject}）。{missing}", output)
 
     def test_humans_turn_names_the_command_to_record_the_question(self):
         self.build("approval")
