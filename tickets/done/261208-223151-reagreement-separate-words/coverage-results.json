@@ -1,0 +1,276 @@
+{
+  "rows": [
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意を聞く番の needs: 合意の依頼では、の行は今の文のまま1行で、再合意の行は出ない",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_missing_ac_records_before_agreement_do_not_call_for_reagreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前の ac-records の番（ac-check の行が無い、ac-read の行が無い）に再合意の行は出ない",
+          "auto",
+          "test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_range_takes_priority_over_an_open_human_request\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前の open-ac-range の番に再合意の行は出ない",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker\" />",
+      "mapping": [
+        [
+          "C1",
+          "など を含む AC で再合意を記録した番で、worker が走っているときと結果を受け取っていないときも status と next の両方に同じ needs: の行が出る",
+          "auto",
+          "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reagreed_open_ac_range_takes_priority_over_an_open_human_request\" />",
+      "mapping": [
+        [
+          "C1",
+          "など を含む AC で再合意を記録した番（open-ac-range）で、人への依頼が開いていても status と next の両方に同じ needs: の行が出る",
+          "auto",
+          "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_points_to_brief_rules_and_the_reagreement_instructions\" />",
+      "mapping": [
+        [
+          "C2",
+          "USAGE.md の見出しのアンカー 実装中にacを見直すとき が変わらず、SKILL.md と brief.md のリンクがそこを指す",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_brief_changed_after_the_agreement",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_brief_changed_after_the_agreement",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_brief_changed_after_the_agreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意のあとに Brief を変えた番で、status と next の両方に同じ needs: の行が出る",
+          "auto",
+          "test_pdh_status.StatusTest::test_brief_changed_after_the_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_scope_changed_after_the_agreement",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_scope_changed_after_the_agreement",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_scope_changed_after_the_agreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意のあとに scope を変えた番で、status と next の両方に、初回合意の行の「合意の依頼では、」を「再合意の依頼では、」に替えた needs: の行が1つだけ一字も違わずに出る",
+          "auto",
+          "test_pdh_status.StatusTest::test_scope_changed_after_the_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "usage_169.UsageReagreement::test_step_2_separates_requester_words_from_pm_interpretation",
+      "mode": "auto",
+      "sha": "0316c84ff530fc1b06be239dfcd9d7295606d1c9",
+      "observation": "JUnit pass: usage_169.UsageReagreement::test_step_2_separates_requester_words_from_pm_interpretation",
+      "runner": [
+        "bash",
+        "tickets/261208-223151-reagreement-separate-words/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-223151-reagreement-separate-words/tests/usage_169.py"
+      ],
+      "sources": [
+        "tickets/261208-223151-reagreement-separate-words/tests/usage_169.py"
+      ],
+      "junit": "<testcase classname=\"usage_169.UsageReagreement\" name=\"test_step_2_separates_requester_words_from_pm_interpretation\" />",
+      "mapping": [
+        [
+          "C2",
+          "配布元の USAGE.md の「実装中にACを見直すとき」の手順2（2. から 3. の手前まで）に、再合意の問いで依頼者の言葉と PM の解釈を見出しで分け出典を添える文がある",
+          "auto",
+          "usage_169.UsageReagreement::test_step_2_separates_requester_words_from_pm_interpretation"
+        ]
+      ]
+    }
+  ]
+}

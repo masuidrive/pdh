@@ -1,0 +1,12 @@
+## 利用場面の試験計画
+
+- [x] AC1 scope を変えた番: 初回合意まで記録した使い捨ての製品（`tests/gate/test_pdh_status.py` の Fixture の `build()`。worktree の scripts を shared gate の配置に写して回す）で、合意のあとに `scope.md` を変えて commit し、`pdh.py status` と `pdh.py next` を打つ。照合する事実: どちらも1行目に `step=PDH-agree-scope` と `waiting=agent`、`missing: 合意した版の Brief・scope・ac-check（` で始まる行があり、初回合意の番の `needs: 合意の依頼では、…` の行の `合意の依頼では、` を `再合意の依頼では、` に替えた文と一字も違わない `needs:` の行がある。失敗の印: その行が無い、文が初回合意の行と食い違う、`status` で `next:` の行にしか出ない。
+  basis: 8e2a8af の scripts で StatusTest.test_scope_changed_after_the_agreement が通った（status・next とも、置き換えた文と一字も違わない needs: の行がちょうど1つ。status でも needs: に出た）。8cb8675 の scripts では落ちた。
+- [x] AC1 Brief を変えた番と、`など` を含む AC で再合意を記録した番（key `open-ac-range`）: 上と同じ製品で、合意のあとに Brief を変えた場合と、`など` を含む AC に改訂して `re-agreement` の行を記録した場合で `status` と `next` を打つ。照合する事実: 上と同じ `needs:` の行がどちらの番でも出る。失敗の印: どちらかの番で出ない。
+  basis: 8e2a8af で StatusTest.test_brief_changed_after_the_agreement と NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request・…_over_a_running_or_unreceived_worker が通った。8cb8675 ではどれも落ちた。
+- [x] AC1 で変えない所: 初回合意を聞く番（`build("agreement")`）と、合意の前の `ac-records` の番の `status`・`next`。照合する事実: 初回合意の番の `needs: 合意の依頼では、…` の行は今の文のまま1行で、`再合意の依頼では、` の行は出ない。合意の前の `ac-records` の番にも `再合意の依頼では、` の行は出ない。失敗の印: 初回合意の文が変わる、合意の前の番に再合意の行が出る。
+  basis: 8e2a8af で ApprovalRequestTest.test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation（初回合意の行は今の文のまま1行、再合意の行なし）、NextTest.test_open_ac_range_takes_priority_over_an_open_human_request、NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement が通った。
+- [x] AC1 直す前の版で落ちること: 上の3行の試験を main a002de1 の scripts（初回合意の版）で回し、AC1 の行を照らす部分だけが落ちることを見る（このチケットの `tests/repro_169.py` の出力でも見る）。失敗の印: 直す前の版でも通る（何も確かめていない試験）。
+  basis: 8cb8675 の scripts と USAGE.md に 8e2a8af の試験を当てる（gate-junit.sh の GATE_SCRIPTS_REVISION と同じ配置）と、再合意の行を照らす4件と usage_169.py が落ち、変えない所を照らす3件と SkillTest は通った。tests/repro_169.py の出力も、8cb8675 では3つの番に案内が無く、4b79cce では両方のコマンドに出た。
+- [x] AC2: worktree の `USAGE.md` の「実装中にACを見直すとき」の手順2を読み、再合意の問いで、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と PM が解釈して足した部分を見出しを分けて示し、依頼者の言葉に出典（どの文書か、どの問いの答えか）を添える、という文があることを照らす。見出しのアンカー（`実装中にacを見直すとき`）が変わらず `python3 tools/check-links.py` と `SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions` が通ること。失敗の印: 文が手順2の外にある、アンカーが変わる。
+  basis: 8e2a8af で tests/usage_169.py（手順2の 2. から 3. の手前までに文がそのまま入っている）、SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions、python3 tools/check-links.py が通った。

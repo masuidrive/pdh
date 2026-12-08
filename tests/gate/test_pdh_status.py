@@ -32,6 +32,12 @@ BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 BRIEF_BEFORE = "# Brief\n\n元の説明\n共通の説明\n---\n"
 BRIEF_AFTER = "# Brief\n\n新しい説明\n共通の説明\nQ1 追加の説明\n"
 BRIEF_DIFF = ["-元の説明", "+新しい説明", "----", "+Q1 追加の説明"]
+AGREEMENT_GUIDANCE = (
+    "needs: 合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
+    "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"
+)
+REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
+REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
 ASKED = '<request id="Q1" action="open">\nQ1. 進めてよいですか。\n</request>'
@@ -860,6 +866,26 @@ class StatusTest(Fixture):
         # The AC are read by the independent reader once, before the first agreement; nothing here says to start one again.
         self.assertNotIn("読み手を起こす", output)
         self.assertIn("`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答`", output)
+        self.assert_reagreement_guidance()
+
+    def test_brief_changed_after_the_agreement(self):
+        self.build()
+        self.write("product-brief.md", BRIEF_AFTER)
+        self.commit("Change the Brief without asking")
+        self.assert_reagreement_guidance()
+
+    def assert_reagreement_guidance(self):
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                lines = result.stdout.splitlines()
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, AGENT, output)
+                self.assertRegex(lines[0], r"step=PDH-agree-scope .*waiting=agent ", output)
+                [missing] = [line for line in lines if line.startswith("missing: ")]
+                self.assertTrue(missing.startswith("missing: 合意した版の Brief・scope・ac-check（"), output)
+                self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
+                                 [REAGREEMENT_GUIDANCE], output)
 
     def test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product(self):
         self.build("approval")
@@ -2582,11 +2608,9 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
                 result = self.pdh(command)
                 self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
                 self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-agree-scope .*waiting=human")
-                line = next((line for line in result.stdout.splitlines()
-                             if line.startswith("needs: 合意の依頼では、依頼者がすでに言葉で決めた向き")), "")
-                for phrase in ("依頼の原文", "issue の本文に書いた直し方", "前の問いの答え",
-                               "PM が解釈して足した部分を見出しを分けて示す", "出典（どの文書か、どの問いの答えか）"):
-                    self.assertIn(phrase, line, result.stdout)
+                self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("needs: 合意の依頼では、")],
+                                 [AGREEMENT_GUIDANCE], result.stdout)
+                self.assertNotIn(REAGREEMENT_PREFIX, result.stdout)
 
 
 class NextTest(Fixture):
@@ -2782,9 +2806,13 @@ class NextTest(Fixture):
                                     missing)
                 for criterion in criteria:
                     self.assertIn(f"- {criterion}", missing)
+                if reagreed and command == "next":
+                    prefix += advice[0]
                 [action] = [line for line in lines if line.startswith(prefix)]
                 for instruction in advice:
                     self.assertIn(instruction, action)
+                self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
+                                 [REAGREEMENT_GUIDANCE] if reagreed else [], output)
 
     def test_open_ac_range_takes_priority_over_an_open_human_request(self):
         criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")
@@ -4737,6 +4765,7 @@ printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
         for execution, (code, lines, output) in (("status", self.status()), ("next", self.next())):
             with self.subTest(command=execution, record="ac-check"):
                 self.assertEqual(code, AGENT, output)
+                self.assertNotIn(REAGREEMENT_PREFIX, output)
                 missing, = [line for line in lines if line.startswith("missing: ")]
                 self.assertIn(f"ac-check の行が無い AC: {CRITERION}", missing)
                 for wording in ("at the agreement", "合意した版", "再合意"):
@@ -4752,6 +4781,7 @@ printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
                 ("status", status, AGENT), ("next (start)", started, WORKER), ("next (received)", self.next(), AGENT)):
             with self.subTest(command=execution, record="ac-read"):
                 self.assertEqual(code, expected_code, output)
+                self.assertNotIn(REAGREEMENT_PREFIX, output)
                 missing, = [line for line in lines if line.startswith("missing: ")]
                 self.assertIn("ac-read の行が無い", missing)
                 for wording in ("at the agreement", "合意した版", "再合意"):

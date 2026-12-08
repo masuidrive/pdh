@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "再合意を求める番の status と next も、依頼者がすでに決めた向きと PM の解釈を見出しで分け、依頼者の言葉に出典を添えるよう案内する（GitHub issue 169）"
 created_at: "2026-12-08T22:31:51Z"
 started_at: 2026-12-08T22:39:03Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T23:53:14Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -61,3 +61,12 @@ issue の本文（監督か PM が書いたもの。依頼者の言葉ではな�
 ## 閉じたあとにすること
 
 閉じたあと、手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit する（push はしない）。入れ替えは監督が渡す close の番の手順に従う。
+
+## 結果
+
+- AC1: `scripts/pdh_status.py` の `forms` が、初回合意のあとに再合意を求める番（key `ac-records` か `open-ac-range` で、初回合意の記録があるとき）に、初回合意の番の案内の `合意の依頼では、` を `再合意の依頼では、` に替えた1行を返すようにした。2つの文は同じ変数から作る。`status` と `next` の両方の `needs:` に出る（実装 4b79cce）。
+- AC2: 配布元の `USAGE.md` の「実装中にACを見直すとき」の手順2に、再合意の問いで依頼者の言葉と PM の解釈を見出しで分け、出典を添える文を足した（4b79cce）。
+- 試験: `tests/gate/test_pdh_status.py` に、合意のあとに Brief を変えた番の試験を足し、scope を変えた番と `など` を含む AC で再合意を記録した番の試験で、AC1 の行を一字も違わずに照らすようにした。初回合意の番と合意の前の番には再合意の行が出ないことも照らす。初回合意の版の scripts ではこの4件が落ちる。AC2 はチケットの試験 `tests/usage_169.py` で照らした。
+- 読み手: AC の読み手の指摘で AC1 を文字列で決まる形にし、AC2 の `USAGE.md` を配布元のものと明記した。反例の読み手と差分の読み手は、どちらも AC を満たさない所なし（ok）。
+- 全体試験: 43d2317 で exit 0（suite-pass）。
+- 起票の候補（監督が閉じるときに行き先を決める）: 再合意の番には、依頼を `pdh.py request open` で開く `needs:` の行が無い（初回合意の番にはある）。直す前の版から同じ。
