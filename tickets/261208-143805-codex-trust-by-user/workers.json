@@ -22,6 +22,28 @@
       "ticket": "tickets/261208-143805-codex-trust-by-user",
       "base": null,
       "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "4e8297b59b93758659dcef0f90b657c448588167",
+      "request": "next:ac-read",
+      "request_sha256": "8ca453b0ddb0eb41e08e966865794c8e7169d39e149f682ae7ee779db5f36e2c",
+      "started_at": "2026-12-08T14:43:05Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261208-143805-codex-trust-by-user/tmp/workers/ac-read-1",
+      "pdh_release": "4a5b3fa04758bf78033bedb70f61ac5a1e84b70e",
+      "tree": "tickets/261208-143805-codex-trust-by-user/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261208-143805-codex-trust-by-user",
+      "base": null,
+      "source": "next"
     }
   ]
 }
