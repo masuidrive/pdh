@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "並行して進めるチケットで、ベースのブランチとぶつかる版では完了承認を聞かず、別のチケットからベースのブランチ経由で入った変更をこのチケットの変更に数えない（GitHub issue 152・153）"
 created_at: "2026-12-08T04:03:18Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T04:24:07Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
