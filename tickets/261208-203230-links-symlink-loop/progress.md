@@ -22,3 +22,4 @@
 - PM が選んだ: 変えるのは `tools/check-links.py` と `tests/test_check_links.py` の見込みで、監督に知らせることは無い。製品に入る `pdh/tools/check-links.py` の写しは、close のあとの入れ替えの commit で変わるので、このチケットでは触らない。DB のスキーマも、外部が使う API・CLI の契約も変えない（check-links.py を使うのは配布元の全体試験 `tools/test-all.sh` の 17 行だけ）。
 - request | Q1 | open | human | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了条件（AC）に合意してください。
 - 依頼 Q1（初回合意を聞く）は、会話の Q580 にあたる。会話に出す形はチケットの `tmp/Q580.md`
+- request | Q1 | closed | Q580=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) AC1・AC2 は issue 172 の本文の『本来は』（Python の版によらず traceback を出さず、調べられなかったリンクが分かる1行を出し、ほかのリンクも調べて終了コード 1）を、そのまま確かめられる形にしたもので、新しい行の形を作らない。(2) 依頼者が Q469=1 で #172 を『#166 と同じ形の小さい直し』としてすぐ直すと決め、Q373 で『ある条件のときだけ起きるもの…は直して』と決めている。(3) Brief の差分は無い。(4) 監督が確かめた: scope.md の2つの AC が依頼の文と同じ、ac-check 2行と ac-read 1行がある、tools/check-links.py は 232308f から main まで変わっていない。
