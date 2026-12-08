@@ -26,3 +26,4 @@
 - `tools/check-links.py` は、無視されていない追跡していない .md が、x はあって読む権限（r）の無いディレクトリの中にあると、`git ls-files --others` がそのディレクトリを読めずに一覧に入れず、git の warning（`could not open directory`）は check-links.py が標準エラーを捨てるので見えない。その .md は知らせずに調べられない。直す前の main 67d45f4 でも同じ。
 - request | Q1 | open | human | PDH GitHub issue 163・164（check-links.py が、UTF-8 として読めない .md で traceback を出し、検索の権限の無いディレクトリの中の .md を知らせずに調べない）: 完了条件（AC）に合意してください。
 - 依頼 Q1（初回合意を聞く）は、会話の Q460 にあたる。会話に出す形はチケットの `tmp/Q460.md`
+- request | Q1 | closed | Q1=1（この AC で進める）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: AC は GitHub issue 163・164 の『本来は』（ほかの読めない .md と同じく cannot read の1行を出して終了コード 1）のとおりで、閉じた言い方で、known-limits に足す行は無い。2 のリンク先が検索の権限の無いディレクトリの中にある場面は、直す前の版でも同じ動きで、issue 163・164 の場面ではないので、AC の読み手の指摘を照らす決まり（直す前と同じ動きは起票する）と Brief の費用の行により、AC に入れず起票する。
