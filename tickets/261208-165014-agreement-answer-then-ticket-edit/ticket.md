@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "初回合意の返事を記録したあと、first-agreement の行の前に ticket.md か checklist.md を commit しても、合意を聞き直させない（GitHub issue 171）"
 created_at: "2026-12-08T16:50:14Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T17:03:27Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
