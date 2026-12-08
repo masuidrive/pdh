@@ -329,9 +329,12 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
 
 
 def settled(work, entry, context, key):
-    """True when only the records allowed for this turn changed since the request was closed."""
+    """Allow requests and progress edits after closing a request.
+
+    Agreement and approval also allow checklist and ticket edits.
+    """
     allowed = {f"{work}/requests.md", f"{work}/progress.md"}
-    if key == "approval":
+    if key in ("human-agreement", "approval"):
         allowed.update({f"{work}/checklist.md", f"{work}/ticket.md"})
     try:
         since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])

@@ -1,0 +1,174 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-reask",
+      "mode": "manual",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "初回合意の版 96f6fe8 の scripts（チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION を渡し、scripts/・checks/・skills/ だけをその版にし、試験は main を merge したこの版のもの）で test_pdh_status.RequestTest の test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit を回すと、返事のあと ticket.md・checklist.md・その両方を commit した場面、ticket.md を作業ツリーに置いた場面と index に載せた場面、start 済みのチケットで ticket.md を commit した場面の6つで、status と next がどれも1行目に step=PDH-agree-scope と waiting=human（next=ask-human）を返して落ちた（12 の subTest が失敗）。追跡していないファイルを置いただけの場面は直す前も waiting=agent で通った。この版では同じ試験の7つの場面がすべて通り、waiting=agent と「人の返事（Q1: Q1=1 進めてよい）を記録に反映していない。初回合意の記録が無い」を返す",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では同じ6つの場面で status と next が waiting=human に戻り、試験が落ちる",
+          "manual",
+          "before-fix-reask"
+        ]
+      ]
+    },
+    {
+      "test": "before-fix-same",
+      "mode": "manual",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "同じく直す前の scripts で test_first_agreement_answer_returns_to_the_human_after_other_edits（product-brief.md・docs/known-limits.md・app.txt・scope.md を commit、ticket.md と product-brief.md を同じ commit、product-brief.md と tickets/ の外の新しいファイルを index に、scope.md を作業ツリーに置いた8つの場面）と test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit を回すと、どちらも通った。直す前も waiting=human・missing: 初回合意の記録が無い・needs: の request open の案内、合意の依頼を開く前の SHA の first-agreement の行で next=./ticket.sh start <名前> になり、この版と同じ結果",
+      "mapping": [
+        [
+          "C2",
+          "直す前の scripts でも同じ試験が通り、同じ結果になる",
+          "manual",
+          "before-fix-same"
+        ],
+        [
+          "C3",
+          "直す前の scripts でも同じ試験が通り、同じ結果になる",
+          "manual",
+          "before-fix-same"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+      "mode": "auto",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-165014-agreement-answer-then-ticket-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "返事のあと requests.md・progress.md だけが変わったとき（今までの場面）も、初回合意と完了承認の両方で agent の番を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits",
+      "mode": "auto",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits",
+      "runner": [
+        "bash",
+        "tickets/261208-165014-agreement-answer-then-ticket-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_answer_returns_to_the_human_after_other_edits\" />",
+      "mapping": [
+        [
+          "C2",
+          "返事のあと product-brief.md・docs/known-limits.md・app.txt・scope.md を commit、ticket.md と product-brief.md を同じ commit、product-brief.md と tickets/ の外の新しいファイルを index に、scope.md を作業ツリーに置いたときに、status と next が1行目に step=PDH-agree-scope と waiting=human を返し、missing: に初回合意の記録が無い、needs: に request open の案内を出す",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-165014-agreement-answer-then-ticket-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意の返事のあと ticket.md・checklist.md・その両方を commit した場面、ticket.md を作業ツリーか index に置いた場面、start 済みのチケットで ticket.md を commit した場面で、status と next が1行目に step=PDH-agree-scope と waiting=agent を返し、missing: で返事を記録に反映していないと知らせる。追跡していないファイルを置いただけの場面も waiting=agent のまま",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "034c0a98176c9139dbd557066b3cfb39f4c3261f",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-165014-agreement-answer-then-ticket-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_cancel_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C3",
+          "返事のあと ticket.md か checklist.md を commit してから、合意の依頼を開く前の HEAD の SHA で first-agreement の行を書いて commit すると、start の前のチケットで status と next が1行目に waiting=agent と next=./ticket.sh start <名前> を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit"
+        ]
+      ]
+    }
+  ]
+}

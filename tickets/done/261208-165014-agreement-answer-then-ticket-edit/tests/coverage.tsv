@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	初回合意の返事のあと ticket.md・checklist.md・その両方を commit した場面、ticket.md を作業ツリーか index に置いた場面、start 済みのチケットで ticket.md を commit した場面で、status と next が1行目に step=PDH-agree-scope と waiting=agent を返し、missing: で返事を記録に反映していないと知らせる。追跡していないファイルを置いただけの場面も waiting=agent のまま	auto	test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit
+C1	返事のあと requests.md・progress.md だけが変わったとき（今までの場面）も、初回合意と完了承認の両方で agent の番を返す	auto	test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn
+C1	直す前の scripts では同じ6つの場面で status と next が waiting=human に戻り、試験が落ちる	manual	before-fix-reask
+C2	返事のあと product-brief.md・docs/known-limits.md・app.txt・scope.md を commit、ticket.md と product-brief.md を同じ commit、product-brief.md と tickets/ の外の新しいファイルを index に、scope.md を作業ツリーに置いたときに、status と next が1行目に step=PDH-agree-scope と waiting=human を返し、missing: に初回合意の記録が無い、needs: に request open の案内を出す	auto	test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits
+C2	直す前の scripts でも同じ試験が通り、同じ結果になる	manual	before-fix-same
+C3	返事のあと ticket.md か checklist.md を commit してから、合意の依頼を開く前の HEAD の SHA で first-agreement の行を書いて commit すると、start の前のチケットで status と next が1行目に waiting=agent と next=./ticket.sh start <名前> を返す	auto	test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit
+C3	直す前の scripts でも同じ試験が通り、同じ結果になる	manual	before-fix-same

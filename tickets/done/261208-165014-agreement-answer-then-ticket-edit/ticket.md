@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "初回合意の返事を記録したあと、first-agreement の行の前に ticket.md か checklist.md を commit しても、合意を聞き直させない（GitHub issue 171）"
 created_at: "2026-12-08T16:50:14Z"
 started_at: 2026-12-08T17:03:27Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T18:58:00Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -55,3 +55,11 @@ PM が AC の初回合意を `pdh.py request open` で聞き、人の返事を `
 
 - 依頼者の言葉は、会話の Q373 だけ。
 - GitHub issue 171 の本文は監督が起票したもので、依頼者の言葉ではない。
+
+## 結果（完了承認の前に書いた）
+
+- 直したこと: `scripts/pdh_status.py` の `settled` で、返事のあとに変わってよいファイルに、初回合意の番（`human-agreement`）でも完了承認の番と同じく、そのチケットの `checklist.md` と `ticket.md` を足した。返事を反映する番の決まりは2つの番で同じになった。`scripts/README.md` の `open` の段落を合わせ、`tests/gate/test_pdh_status.py` の RequestTest に AC ごとに1つ、計3つの試験を足した。
+- 確かめたこと: AC1 の試験（start の前と start 済みのチケットで、返事のあと `ticket.md`・`checklist.md` を commit・作業ツリー・index に置く場面と、追跡していないファイルを置く場面）は、この版で通り、初回合意の版 96f6fe8 の scripts では6つの場面で `waiting=human` に戻って落ちる。AC2（Brief・known-limits・製品のファイル・`scope.md` が変わったら聞き直す）と AC3（`first-agreement` の行を書くと `next=./ticket.sh start <名前>`）の試験は、両方の版で通る。証拠は main（514bdfe）を merge した 034c0a9 で取り直した。全体試験は a53caff で通った。
+- AC の再合意: 反例の読み手が、初回合意の番に人宛ての依頼を2つ開き、後の番号を先に閉じる場面を挙げた。直す前の版でも同じ動き（番号の最も大きい人宛ての依頼で番を決める）なので、コードは直さず、AC1・AC2 を「その依頼より後の番号の人宛ての依頼が無く」の場面に狭めた（会話の Q551=1、監督の Claude が依頼者に代わって選んだ）。この仕組みは GitHub issue 174 にコメントで足された。
+- 直さずに起票したもの（監督が起票）: GitHub issue 176（返事のあと `first-agreement` の行の前に、ほかのチケットのファイルが変わると聞き直す）、GitHub issue 177（返事のあと、人に見せた `progress.md` の `ac-check`・`ac-read` の行を書き換えても聞き直さない）。
+- 変えていないもの: 完了承認の番と `stuck` の番の判定、`github-bot/`。
