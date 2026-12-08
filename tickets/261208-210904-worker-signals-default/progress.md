@@ -21,3 +21,4 @@
 - PM が選んだ: DB のスキーマと、外部が使う API・CLI の契約は変えない。spawn-worker.sh の引数、出力のファイル、rc.txt の値、`--wait` の出力は変えず、変わるのは起こした子の SIGINT・SIGQUIT の起動時の扱いだけなので、`next --alternatives` は回さない。
 - PM が選んだ: 変えるのは `scripts/spawn-worker.sh` と試験の見込みで、監督に知らせることは無い。この repo の `pdh/scripts/spawn-worker.sh`（製品として入れた写し）は close のあとの入れ替えの commit で変わるので、このチケットでは触らない。
 - request | Q1 | open | human | PDH GitHub issue 181（spawn-worker.sh が起こす worker が SIGINT・SIGQUIT を無視して始まり、シグナルを試す製品の試験が next の全体試験でだけ落ちる）: 完了条件（AC）に合意してください。
+- 依頼 Q1（初回合意を聞く）は、会話の Q600 にあたる。会話に出す形はチケットの `tmp/Q600.md`
