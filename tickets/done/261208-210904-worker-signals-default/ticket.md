@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "spawn-worker.sh が起こす全体試験と worker を、SIGINT と SIGQUIT を無視しない状態で始め、next の全体試験でもシグナルを試す製品の試験が手で回したときと同じ結果になるようにする（GitHub issue 181）"
 created_at: "2026-12-08T21:09:04Z"
 started_at: 2026-12-08T21:18:13Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T22:29:27Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

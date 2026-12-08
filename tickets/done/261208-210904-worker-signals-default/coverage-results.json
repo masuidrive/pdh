@@ -1,0 +1,300 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-gate-macos",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "macOS（setsid 無し）で tests/gate-junit.sh に GATE_SCRIPTS_REVISION=ada609a（初回合意の版の scripts）を渡し、この版の test_suite_worker_starts_with_default_int_and_quit と ..._when_caller_ignores_them を回した。2件とも FAILED name=suite-1 rc=9、全体試験の出力は int=0 quit=0（この版の scripts では2件とも OK で int=130 quit=131 と suite-pass の記録）",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版（ada609a の scripts）では、同じ2つの試験が int=0 quit=0 で落ちる（macOS）",
+          "manual",
+          "before-fix-gate-macos"
+        ]
+      ]
+    },
+    {
+      "test": "before-fix-resume-macos",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "macOS で tests/resume-junit.sh に SPAWN_REVISION=ada609a を渡して回した。exec 初回・exec 再試行・review 初回・review 再試行・claude 初回の5回とも actual=<INT=False QUIT=False> で FAIL（5 failures / 82 cases）。この版では3場面とも PASS で 82 cases が通る",
+      "mapping": [
+        [
+          "C2",
+          "直す前の版の spawn-worker.sh では、初回・再開・起動し直しの5回とも無視して始まり、3つの試験が落ちる（macOS）",
+          "manual",
+          "before-fix-resume-macos"
+        ]
+      ]
+    },
+    {
+      "test": "caller-group-kill-unchanged",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "Ubuntu 24.04 の docker で、worktree を container の /tmp に写して test_suite_worker_keeps_running_after_the_callers_group_is_killed を回すと、この版も ada609a の spawn-worker.sh も OK。macOS ではこの版で OK。呼んだ側の group に INT・QUIT を足して送る形も試したが、setsid と set -m を外して worker を呼んだ側の group に置くと、今の SIGKILL だけでも LOST で落ちた。INT・QUIT を足しても見分けられる失敗が増えないので、試験には足していない。docker の bind mount の上で回すと、この試験だけ両版とも rc=126 で落ちる（実行の環境によるもの）",
+      "mapping": [
+        [
+          "C2",
+          "呼んだ側の group に送ったシグナルが worker に届かないことは、今の SIGKILL の試験で見分けられ、INT・QUIT を足しても見分ける失敗は増えない",
+          "manual",
+          "caller-group-kill-unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "launch-contract-unchanged",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "macOS と Ubuntu 24.04 の docker で、ada609a と e13b91e の scripts/spawn-worker.sh に同じコマンドを渡して比べた。見つからないコマンドは両方 rc.txt=127（stderr は bash の exec: no-such-cmd: not found で、行番号だけ違う）。実行権の無いファイルは両方 126（Permission denied）。shebang の無い実行可能ファイルは両方 bash が読んで rc=0。--stdin のファイルの中身が子に届く。子の環境の LC_ALL・LC_CTYPE は両版で同じ。子の SIGPIPE は両版とも既定（yes を head で切ると 141）。Linux の /proc の SigIgn は ada609a が 0000000000000006、この版が 0000000000000000",
+      "mapping": [
+        [
+          "C2",
+          "起こすコマンドが見つからない・実行できない・shebang が無いときの rc.txt と stderr、--stdin、子の環境、SIGPIPE の扱いが直す前の版と同じ（macOS と docker）",
+          "manual",
+          "launch-contract-unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "linux-gate-head-and-before",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "Ubuntu 24.04 の docker（bash 5.2.21、setsid あり、Python 3.12.3）で、worktree を e13b91e のまま container の /tmp に写して tools/test-shared-gate.sh と同じ置き方で回した。この版: test_suite_worker_starts_with_default_int_and_quit と ..._when_caller_ignores_them は OK。scripts/spawn-worker.sh だけを ada609a の版にした写し: 2件とも FAILED で全体試験の出力は int=0 quit=0",
+      "mapping": [
+        [
+          "C1",
+          "setsid がある Linux（Ubuntu 24.04 の docker）で、同じ2つの試験がこの版で通り、ada609a の spawn-worker.sh では int=0 quit=0 で落ちる",
+          "manual",
+          "linux-gate-head-and-before"
+        ]
+      ]
+    },
+    {
+      "test": "linux-resume-head-and-before",
+      "mode": "manual",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "Ubuntu 24.04 の docker で tests/spawn-worker/test-spawn-worker-resume.sh を回した。この版: SIGINT・SIGQUIT を無視する親から起動 の exec・review・claude の3場面が PASS、全体で PASS: spawn-worker capacity resume (98 cases)。spawn-worker.sh だけ ada609a の版: exec 初回・exec 再試行・review 初回・review 再試行・claude 初回の5回とも actual=<INT=False QUIT=False> で FAIL（5 failures / 98 cases）",
+      "mapping": [
+        [
+          "C2",
+          "setsid がある Linux（Ubuntu 24.04 の docker）で、同じ3つの場面がこの版で通り、直す前の版では5回とも無視して始まる",
+          "manual",
+          "linux-resume-head-and-before"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-worker-resume::AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: spawn-worker-resume::AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "tests/spawn-worker/test-spawn-worker-resume.sh"
+      ],
+      "junit": "<testcase classname=\"spawn-worker-resume\" name=\"AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換\" />",
+      "mapping": [
+        [
+          "C2",
+          "再開・起動し直しの引数、stdin、cwd、resume.log、--wait の出力、supervisor が受けた TERM・HUP・INT の記録が直す前と同じ（今の試験）",
+          "auto",
+          "spawn-worker-resume::AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (claude)",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (claude)",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "tests/spawn-worker/test-spawn-worker-resume.sh"
+      ],
+      "junit": "<testcase classname=\"spawn-worker-resume\" name=\"SIGINT・SIGQUIT を無視する親から起動 (claude)\" />",
+      "mapping": [
+        [
+          "C2",
+          "SIGINT・SIGQUIT を無視した親から起こした claude が既定の扱いで始まる（macOS）",
+          "auto",
+          "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (claude)"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (exec)",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (exec)",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "tests/spawn-worker/test-spawn-worker-resume.sh"
+      ],
+      "junit": "<testcase classname=\"spawn-worker-resume\" name=\"SIGINT・SIGQUIT を無視する親から起動 (exec)\" />",
+      "mapping": [
+        [
+          "C2",
+          "SIGINT・SIGQUIT を無視した親から起こした初回の codex exec と、混雑のあとの codex exec の再開が、どちらも既定の扱いで始まる（macOS）",
+          "auto",
+          "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (exec)"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (review)",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (review)",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/resume-junit.sh",
+        "tests/spawn-worker/test-spawn-worker-resume.sh"
+      ],
+      "junit": "<testcase classname=\"spawn-worker-resume\" name=\"SIGINT・SIGQUIT を無視する親から起動 (review)\" />",
+      "mapping": [
+        [
+          "C2",
+          "SIGINT・SIGQUIT を無視した親から起こした初回の codex exec review と、混雑のあとの起動し直しが、どちらも既定の扱いで始まる（macOS）",
+          "auto",
+          "spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (review)"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_suite_worker_has_no_terminal_or_stdin",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_suite_worker_has_no_terminal_or_stdin",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_constraint_suite_worker_has_no_terminal_or_stdin"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "tickets/261208-210904-worker-signals-default/tests/junit.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_suite_worker_has_no_terminal_or_stdin\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験の worker は端末を持たず stdin が /dev/null のまま（直す前と同じ）",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_suite_worker_has_no_terminal_or_stdin"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_constraint_suite_worker_has_no_terminal_or_stdin"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "tickets/261208-210904-worker-signals-default/tests/junit.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_keeps_running_after_the_callers_group_is_killed\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験の worker は、呼んだ側の process group を SIGKILL で止めても走り続けて通る（直す前と同じ。macOS で自動、docker で両版を比べた）",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_constraint_suite_worker_has_no_terminal_or_stdin"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "tickets/261208-210904-worker-signals-default/tests/junit.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_starts_with_default_int_and_quit\" />",
+      "mapping": [
+        [
+          "C1",
+          "pdh.py next が起こす全体試験の中で、製品の試験の sh -c 'kill -INT $$' と sh -c 'kill -QUIT $$' の $? が 130・131 になり、手で打ったとき（SIG_DFL から起こした ./scripts/test-all.sh）と同じ出力になり、suite-pass が記録される（macOS）",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+      "mode": "auto",
+      "sha": "e13b91e27dd1c2fa532fa771690fd2417d85283a",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+      "runner": [
+        "bash",
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_worker_keeps_running_after_the_callers_group_is_killed",
+        "test_pdh_status.NextTest.test_constraint_suite_worker_has_no_terminal_or_stdin"
+      ],
+      "sources": [
+        "tickets/261208-210904-worker-signals-default/tests/gate-junit.sh",
+        "tickets/261208-210904-worker-signals-default/tests/junit.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them\" />",
+      "mapping": [
+        [
+          "C1",
+          "pdh.py next を SIGINT・SIGQUIT を無視したプロセスから起こしても、全体試験の中の値が 130・131 で、手で打ったときと同じになる（macOS）",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them"
+        ]
+      ]
+    }
+  ]
+}

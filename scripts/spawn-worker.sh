@@ -280,11 +280,40 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
       exit 64
     fi
   fi
+
+  # job control のない bash は & の子で INT / QUIT を無視する。bash の trap では
+  # 起動時に無視された signal を戻せないので、子側で戻して同じ PID のまま exec する。
+  exec_worker() {
+    # Python が起動時に LC_CTYPE を書き換えないようにし、exec の前に元のロケールを戻す。
+    LC_ALL=C exec python3 -I -S -c '
+import os
+import signal
+import sys
+
+bash, script, locale_set, locale, *command = sys.argv[1:]
+if locale_set:
+    os.environ["LC_ALL"] = locale
+else:
+    os.environ.pop("LC_ALL", None)
+
+# Python が起動時に無視する signal も、外部コマンドを起こすときの既定の扱いに戻す。
+for name in ("SIGINT", "SIGQUIT", "SIGPIPE", "SIGXFZ", "SIGXFSZ"):
+    sig = getattr(signal, name, None)
+    if sig is not None:
+        signal.signal(sig, signal.SIG_DFL)
+try:
+    os.execvp(command[0], command)
+except (OSError, ValueError):
+    # ENOEXEC のシェル実行と exec 失敗時の診断・終了値は bash に任せる。
+    os.execv(bash, [bash, "-c", "exec \"$@\"", script, *command])
+' "$BASH" "$0" "${LC_ALL+x}" "${LC_ALL-}" "$@"
+  }
+
   started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ -n "$_child_stdin" ]; then
-    (cd "$first_cwd" && exec "${first_command[@]}") < "$_child_stdin" > "$out/stdout.txt" 2> "$out/stderr.txt" &
+    (cd "$first_cwd" && exec_worker "${first_command[@]}") < "$_child_stdin" > "$out/stdout.txt" 2> "$out/stderr.txt" &
   else
-    (cd "$first_cwd" && exec "${first_command[@]}") < /dev/null > "$out/stdout.txt" 2> "$out/stderr.txt" &
+    (cd "$first_cwd" && exec_worker "${first_command[@]}") < /dev/null > "$out/stdout.txt" 2> "$out/stderr.txt" &
   fi
   child=$!
   printf '%s\n' "$child" > "$out/child-pid.txt" 2>/dev/null || true
@@ -444,11 +473,11 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
         if [ "$retry_action" = review-restart ]; then
           # resume は reviewer の指示と元の review prompt を引き継がない。
           # ファイルを読み直さず、初回起動時に保存した stdin をそのまま渡す。
-          "$@" < <(printf '%s' "$original_stdin") > "$out/stdout.txt" 2> "$out/stderr.txt" &
+          exec_worker "$@" < <(printf '%s' "$original_stdin") > "$out/stdout.txt" 2> "$out/stderr.txt" &
         else
           (
             cd "$resume_cwd" || exit 1
-            exec "${resume_command[@]}"
+            exec_worker "${resume_command[@]}"
           ) < "$out/resume-$resume_round.prompt.txt" > "$out/stdout.txt" 2> "$out/stderr.txt" &
         fi
         child=$!

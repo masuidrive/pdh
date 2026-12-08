@@ -1,0 +1,15 @@
+ac	scenario	kind	test
+C1	pdh.py next が起こす全体試験の中で、製品の試験の sh -c 'kill -INT $$' と sh -c 'kill -QUIT $$' の $? が 130・131 になり、手で打ったとき（SIG_DFL から起こした ./scripts/test-all.sh）と同じ出力になり、suite-pass が記録される（macOS）	auto	test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit
+C1	pdh.py next を SIGINT・SIGQUIT を無視したプロセスから起こしても、全体試験の中の値が 130・131 で、手で打ったときと同じになる（macOS）	auto	test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them
+C1	直す前の版（ada609a の scripts）では、同じ2つの試験が int=0 quit=0 で落ちる（macOS）	manual	before-fix-gate-macos
+C1	setsid がある Linux（Ubuntu 24.04 の docker）で、同じ2つの試験がこの版で通り、ada609a の spawn-worker.sh では int=0 quit=0 で落ちる	manual	linux-gate-head-and-before
+C2	SIGINT・SIGQUIT を無視した親から起こした初回の codex exec と、混雑のあとの codex exec の再開が、どちらも既定の扱いで始まる（macOS）	auto	spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (exec)
+C2	SIGINT・SIGQUIT を無視した親から起こした初回の codex exec review と、混雑のあとの起動し直しが、どちらも既定の扱いで始まる（macOS）	auto	spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (review)
+C2	SIGINT・SIGQUIT を無視した親から起こした claude が既定の扱いで始まる（macOS）	auto	spawn-worker-resume::SIGINT・SIGQUIT を無視する親から起動 (claude)
+C2	直す前の版の spawn-worker.sh では、初回・再開・起動し直しの5回とも無視して始まり、3つの試験が落ちる（macOS）	manual	before-fix-resume-macos
+C2	setsid がある Linux（Ubuntu 24.04 の docker）で、同じ3つの場面がこの版で通り、直す前の版では5回とも無視して始まる	manual	linux-resume-head-and-before
+C1	全体試験の worker は、呼んだ側の process group を SIGKILL で止めても走り続けて通る（直す前と同じ。macOS で自動、docker で両版を比べた）	auto	test_pdh_status.NextTest::test_suite_worker_keeps_running_after_the_callers_group_is_killed
+C1	全体試験の worker は端末を持たず stdin が /dev/null のまま（直す前と同じ）	auto	test_pdh_status.NextTest::test_constraint_suite_worker_has_no_terminal_or_stdin
+C2	起こすコマンドが見つからない・実行できない・shebang が無いときの rc.txt と stderr、--stdin、子の環境、SIGPIPE の扱いが直す前の版と同じ（macOS と docker）	manual	launch-contract-unchanged
+C2	呼んだ側の group に送ったシグナルが worker に届かないことは、今の SIGKILL の試験で見分けられ、INT・QUIT を足しても見分ける失敗は増えない	manual	caller-group-kill-unchanged
+C2	再開・起動し直しの引数、stdin、cwd、resume.log、--wait の出力、supervisor が受けた TERM・HUP・INT の記録が直す前と同じ（今の試験）	auto	spawn-worker-resume::AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換
