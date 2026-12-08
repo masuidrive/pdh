@@ -93,9 +93,19 @@ def main() -> int:
          "--exclude-standard", "*.md"],
         capture_output=True, check=True,
     ).stdout
-    tracked = os.fsdecode(listing).split("\0")[:-1]
-    # The index can still list paths removed from the working tree.
-    files = [f for f in tracked if not f.startswith(SKIP_PREFIXES) and os.path.lexists(REPO / f)]
+    files = []
+    for rel in os.fsdecode(listing).split("\0")[:-1]:
+        if rel.startswith(SKIP_PREFIXES):
+            continue
+        try:
+            (REPO / rel).lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            # The index can still list paths removed from the working tree.
+            continue
+        except OSError:
+            # Let read_markdown report the error encountered while reading.
+            pass
+        files.append(rel)
 
     failures = []
     unreadable = set()
@@ -106,9 +116,10 @@ def main() -> int:
             return None
         try:
             return (REPO / rel).read_text(encoding="utf-8")
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
+            reason = exc.strerror if isinstance(exc, OSError) else str(exc)
             unreadable.add(rel)
-            failures.append(f"{rel}: cannot read: {exc.strerror}")
+            failures.append(f"{rel}: cannot read: {reason}")
             return None
 
     def anchors_of(rel: str):

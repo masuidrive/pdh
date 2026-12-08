@@ -1,0 +1,469 @@
+{
+  "rows": [
+    {
+      "test": "link-into-unsearchable-non-md",
+      "mode": "manual",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "反例の読み手 review-1 の場面を、この版の使い捨ての clone で打った（root ではない macOS）。x を外した tickets/done/261207-143547-request-tag-action/ の中の .md でないファイル tests/coverage.tsv を、読める links-fixture.md から指し、その6つの .md を指すリンクは無い。Python 3.14.2 では、この版は (1, 空, coverage.tsv を指すリンクの link target does not exist の1行と、6つの .md の cannot read: Permission denied の6行)、同じ clone の直す前（37bf17c）の check-links.py は link target does not exist の1行だけ。Python 3.12.8 では、この版も直す前の版も (1, 空, 13行の traceback で、最後の行は同じ PermissionError: [Errno 13] Permission denied: <clone>/tickets/done/261207-143547-request-tag-action/tests/coverage.tsv) で、cannot read の行は出ない。再合意した AC2 の除外（読める .md に検索の権限の無いディレクトリの下のファイルを指すリンクがあるとき）に当たり、リンク先を見つける所の動きは直す前と同じ。この場面は GitHub issue 166",
+      "mapping": [
+        [
+          "C2",
+          "再合意した AC2 の除外の場面（反例 review-1）: x を外したディレクトリの中の .md でないファイル tests/coverage.tsv を読める .md が指すとき、3.14 では link target does not exist の行と6つの .md の cannot read の行、3.12 では直す前の版と同じ PermissionError の traceback（リンク先を見つける所は変えない。GitHub issue 166）",
+          "manual",
+          "link-into-unsearchable-non-md"
+        ]
+      ]
+    },
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "直す前の版（初回合意 37bf17c。tools/check-links.py は main 67d45f4 と同じ）で同じ試験を回した。常設の試験 tests/test_check_links.py を 37bf17c の tools/check-links.py と組み合わせると、7件のうち足した3件が落ちた: 一覧の UTF-8 として読めない .md と、一覧から外したリンク先の UTF-8 として読めない .md は (1, 空, UnicodeDecodeError の traceback)、検索の権限の無いディレクトリの追跡している .md は (0, check-links: 0 files, all intra-repo links resolve, 空)。今ある4件（GitHub issue 141・148）は通った。チケットの試験 test_scenarios.py を REVISION=37bf17c（Python 3.14、PYTHON312 に 3.12.8）で回すと、10件のうち6件が落ちた: UTF-8 として読めない .md の3件（一覧の requests.md を index に載せる前とあと、見出しを指される USAGE.md と切れたリンク、一覧から外した sj.md とそれを指す sl.md）は traceback、x を外したディレクトリの追跡している6つの .md と、r を残して x を外したディレクトリの追跡していない .md は cannot read の行が出ずに終了コード 0、3.14 で x の無いディレクトリの .md を指すリンクは locked/a.md の cannot read の行が出ない。通った4件は、何も変えない clone、作業ツリーから消した .md と親をファイルに替えた .md を index に載せる前とあとで比べる2件（直す前の版どうしの比べ）、3.12 でリンク先の PermissionError の traceback が同じことを比べる1件で、どれも直す前と変わらないことを確かめる試験。置いた試験は、直す前のコードの2つの起きることを見分ける（再合意のあとの版で、同じ観察を結び直した。製品のファイルは 18adf1a から変わっていない）",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版（初回合意 37bf17c）では、UTF-8 として読めない .md の試験が UnicodeDecodeError の traceback で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の版（初回合意 37bf17c）では、検索の権限の無いディレクトリの中の .md の試験が、cannot read の行を出さずに終了コード 0 で落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_checks_tracked_files_with_spaces_and_non_ascii_names\" />",
+      "mapping": [
+        [
+          "C2",
+          "GitHub issue 141 の常設の試験（名前に空白と非 ASCII を含む追跡中の .md を外さずに調べる）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_directory_once_when_listed_and_linked\" />",
+      "mapping": [
+        [
+          "C1",
+          "GitHub issue 148 の常設の試験（見出しを2回指されるディレクトリの .md が cannot read の1行だけ）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_listed_dangling_symlink\" />",
+      "mapping": [
+        [
+          "C1",
+          "GitHub issue 148 の常設の試験（一覧の壊れたシンボリックリンク、見出しを指されるディレクトリの .md が cannot read の1行）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_listed_file_with_invalid_utf8",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_listed_file_with_invalid_utf8",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_listed_file_with_invalid_utf8\" />",
+      "mapping": [
+        [
+          "C1",
+          "一時の git repo で、一覧の .md が UTF-8 として読めないとき (1, 空, check-links: listed.md: cannot read: <str(UnicodeDecodeError)> の1行)（常設の試験）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_listed_file_with_invalid_utf8"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_markdown_file_under_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C2",
+          "一時の git repo で、mode 000 のディレクトリの中の追跡している locked/checked.md が (1, 空, check-links: locked/checked.md: cannot read: Permission denied の1行)（常設の試験。root では飛ばす）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_markdown_file_under_an_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_an_ignored_anchor_target_with_invalid_utf8",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_an_ignored_anchor_target_with_invalid_utf8",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_an_ignored_anchor_target_with_invalid_utf8\" />",
+      "mapping": [
+        [
+          "C1",
+          "一時の git repo で、一覧から外したリンク先の ignored.md が UTF-8 として読めず、README.md から見出しを2回指されるとき (1, 空, check-links: ignored.md: cannot read: … の1行だけ)（常設の試験）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_an_ignored_anchor_target_with_invalid_utf8"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_unstaged_deletion_or_rename_matches_staged_result\" />",
+      "mapping": [
+        [
+          "C2",
+          "GitHub issue 141 の常設の試験（index に載せる前に消した .md や名前を変えた .md を外し、index に載せたあとと同じ結果）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_clean_checkout",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_clean_checkout",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_clean_checkout\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で何も変えずに打つと、標準エラーは空で check-links: <数> files, all intra-repo links resolve と終了コード 0",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_clean_checkout"
+        ],
+        [
+          "C2",
+          "この版の clone で何も変えずに打つと、標準エラーは空で check-links: <数> files, all intra-repo links resolve と終了コード 0",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_clean_checkout"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_ignored_invalid_utf8_anchor_target_and_symlink",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_ignored_invalid_utf8_anchor_target_and_symlink",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_ignored_invalid_utf8_anchor_target_and_symlink\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、一覧から外した Shift_JIS の sj.md と、それを指すシンボリックリンク sl.md を、sj.md#x と sl.md#x で指すと、たどったあとのパスの check-links: sj.md: cannot read: … が1行だけ出て、標準出力は空で終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_ignored_invalid_utf8_anchor_target_and_symlink"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python312",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python312",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_link_into_unsearchable_directory_python312\" />",
+      "mapping": [
+        [
+          "C2",
+          "リンク先を見つける所は変えない: 一時の git repo で、README.md から x の無いディレクトリの中の locked/a.md を locked/a.md#x で指すと、Python 3.12.8 では直す前の版もこの版も PermissionError の traceback で、最後の行が同じ、終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python312"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python314",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python314",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_link_into_unsearchable_directory_python314\" />",
+      "mapping": [
+        [
+          "C2",
+          "リンク先を見つける所は変えない: 同じ一時の repo を Python 3.14 で打つと、README.md の link target does not exist の行は直す前の版と同じで、この版ではそれに加えて locked/a.md の cannot read: Permission denied の行が出て、終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_link_into_unsearchable_directory_python314"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_before_and_after_staging",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_before_and_after_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_invalid_utf8_before_and_after_staging\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、どこからもリンクされていない requests.md を「依頼」を含む Shift_JIS の中身に替え、index に載せる前と git add のあとに check-links.py を打つと、どちらも (1, 空, check-links: <パス>: cannot read: <同じバイト列の str(UnicodeDecodeError)> の1行)。直す前の版は2回とも UnicodeDecodeError の traceback",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_before_and_after_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_with_anchor_links_and_a_broken_link",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_with_anchor_links_and_a_broken_link",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_invalid_utf8_with_anchor_links_and_a_broken_link\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版の clone で、skills/pdh/SKILL.md などから USAGE.md#… で見出しを指される USAGE.md を Shift_JIS の中身に替え、切れたリンクを持つ links-fixture.md を置くと、USAGE.md の cannot read の1行と、links-fixture.md の link target does not exist の1行だけが出て、anchor not found は出ず、標準出力は空で終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_invalid_utf8_with_anchor_links_and_a_broken_link"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_markdown_with_replaced_parent_before_and_after_staging",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_markdown_with_replaced_parent_before_and_after_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_markdown_with_replaced_parent_before_and_after_staging\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で、tickets/done/261207-143547-request-tag-action/ を外へ移して同じ名前のファイルを置くと（中の .md の lstat が NotADirectoryError）、index に載せる前も git add -A -- tickets のあとも、直す前の版と同じ (0, <数> files, all intra-repo links resolve, 空)",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_markdown_with_replaced_parent_before_and_after_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_removed_markdown_before_and_after_staging",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_removed_markdown_before_and_after_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_removed_markdown_before_and_after_staging\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で、追跡中の requests.md を作業ツリーの外へ移すと（lstat が FileNotFoundError）、index に載せる前も git add -A -- tickets のあとも、直す前の版と同じ (0, <数> files, all intra-repo links resolve, 空)",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_removed_markdown_before_and_after_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_tracked_markdown_under_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_tracked_markdown_under_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_tracked_markdown_under_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で（root ではない）、tickets/done/261207-143547-request-tag-action/ の x を外し、切れたリンクを持つ links-fixture.md を置くと、そのディレクトリで git ls-files が挙げる6つの .md の cannot read: Permission denied の6行と、links-fixture.md の link target does not exist の1行だけが出て、標準出力は空で終了コード 1。同じ clone の直す前の check-links.py は、x を外すと6つ少ない数の all intra-repo links resolve で終了コード 0",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_tracked_markdown_under_an_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_untracked_markdown_listed_under_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "398ccd250b6a2417e1bd8e63969d42728206628b",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_untracked_markdown_listed_under_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-081714-links-non-utf8-unsearchable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_untracked_markdown_listed_under_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で、追跡していないディレクトリ zz-locked/ に a.md を置き、r を残して x を外すと、git ls-files --others が zz-locked/a.md を挙げ、check-links: zz-locked/a.md: cannot read: Permission denied の1行と終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_untracked_markdown_listed_under_an_unsearchable_directory"
+        ]
+      ]
+    }
+  ]
+}
