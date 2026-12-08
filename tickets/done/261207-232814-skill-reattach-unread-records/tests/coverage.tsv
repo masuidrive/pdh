@@ -1,0 +1,16 @@
+ac	scenario	kind	test
+C1	known-limits の「確かめていないこと」に SKILL.md の token 数の行が無い	auto	test_docs.KnownLimitsTest::test_the_unchecked_token_count_is_gone
+C1	「受け入れた制約」に6つの欄の行が1行あり、初回合意の版と候補版の文字数と Claude Code の見積もりがその版の SKILL.md と合い、token 数2つ・数えた手段・モデル・切り方・確かめた版・切られずに付け直されることを書く	auto	test_docs.KnownLimitsTest::test_one_accepted_row_has_the_counts_the_method_the_cut_and_the_version
+C1	行の token 数を、本物の claude で2つの版を3つのモデルで数え直した値と照合した	manual	token-count
+C1	初回合意の版の known-limits では2件とも落ちる	manual	docs-old-version
+C2	claude 2.1.334 の1つの会話で候補版のスキルを呼んで /compact を打つと、invoked_skills の中身は本文を最後の文まで含み切った印が無い。比べる側の長いスキルは 20,000 単位に切られる	manual	compact-check
+C3	候補版の SKILL.md に時間の予算の文が無い	auto	test_docs.SkillTest::test_the_time_budget_sentence_is_gone
+C3	初回合意の版では落ちる	manual	docs-old-version
+C4	SKILL.md の中断の文は最後に動いた場面だけを書かせ、基点・残る条件・一手・依頼を first-agreement、checklist.md の - [ ]、pdh.py status、pdh.py request show で読むと書く	auto	test_docs.SkillTest::test_interruption_writes_only_the_last_scene_and_reads_the_rest
+C4	USAGE.md の progress.md の項が中断時の次の一手を挙げず、中断時に最後に動いた場面を挙げる	auto	test_docs.UsageTest::test_progress_item_lists_the_last_scene_not_the_next_step
+C4	直した SKILL.md が文字数の上限 8,556 以下で、節の形の試験を通る	auto	test_pdh_status.SkillTest::test_skill_describes_evidence_and_counterexample_before_diff_review
+C4	初回合意の版では SKILL.md と USAGE.md の3件が落ちる	manual	docs-old-version
+C5	start 済みで初回合意と checklist.md の - [ ] の行があり、製品の差分と中断の記録が無いチケットで、status は implement-change の agent の番、missing: に first-agreement と同じ SHA、next: に next --request。人宛ての依頼を開くと waiting=human と missing: に番号と件名、request show に番号と件名	auto	test_resume_from_records.ResumeFromRecordsTest::test_status_and_request_show_give_what_resuming_needs
+C5	人宛ての依頼が開いているあいだは人の番で、閉じると agent の番に戻る（製品の試験）	auto	test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed
+C5	status の SHA を縮めた写しと、request show から件名を外した写しでは、上のチケットの試験が落ちる	manual	resume-mutation
+C6	初回合意の版から候補版までに github-bot/ の下の変更が無い	auto	test_docs.BotTest::test_the_bot_is_not_changed

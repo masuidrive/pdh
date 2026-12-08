@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "SKILL.md の token 数と、要約のあとに Claude Code が付け直す長さを確かめて known-limits に書き、読まれない記録の文（時間の予算・中断の記録）を消す・縮める（GitHub issue 118・119・117）"
 created_at: "2026-12-07T23:28:14Z"
 started_at: 2026-12-07T23:42:23Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T01:08:45Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -53,3 +53,22 @@ canceled_at: null # Do not modify manually
 - simple にするのは行数の話ではない。ステップや読み手や検査を減らして、Brief の AC を守る力を落とさない。
 - coding bot は触らなくていい（`github-bot/` は変えない）。
 - AC の読み手が挙げた「AC が扱っていない場面」は、この issue の起きることを直すのに要るものだけを AC に入れる。ほかは known-limits に書くか起票の候補にし、どちらにしたかと理由を `progress.md` に書く。
+
+## 結果（完了の承認を聞く時点）
+
+依頼者は会話の Q350=1 で、時間の予算の文を消し、段落は移さず、中断の記録の文を縮めると決めた（`progress.md` の `first-agreement`）。
+
+- `skills/pdh/SKILL.md`: 「時間の予算があれば開始時刻と人に戻す時点も控える。」を消した（#119）。中断の文を「中断するときは最後に動いた場面だけを同じファイルに書く。基点・残る条件・次の一手・依頼は `first-agreement`、`checklist.md` の `- [ ]`、`pdh.py status`・`pdh.py request show` で読む。」にした（#117）。8,556 文字で、製品の試験の上限（8,556）に収まる。
+- `USAGE.md`: `progress.md` の項の「中断時の次の一手」を「中断時に最後に動いた場面」にした。
+- `docs/known-limits.md`: 「確かめていないこと」の token 数の行を消し、「受け入れた制約」に1行足した（#118）。Claude Code 2.1.334 の切り方（文字数を 4 で割った見積もりが 5,000 を超えるスキルだけを 20,000 文字に切る）、SKILL.md の token 数（前 6,454、後 6,479。3つのモデルで同じ）と数えた手段、2.1.334 で SKILL.md が最後の文まで付け直されること、版を上げたときに数え直すことを書いた。
+  - 起票のときの 6,453 は、2回を別々の空のディレクトリで動かした測り方の揺れ（2 ほど）だった。1つのディレクトリで数え直して直した（チケットの `tests/count_tokens.py`）。
+- `github-bot/` は変えていない。
+
+確かめたこと（`evidence.md`、`tests/coverage.tsv`）:
+
+- AC1・3・4・6: チケットの `tests/test_docs.py`（6件）。初回合意の版の文書では5件が落ちる。token 数は `tests/count_tokens.py` で数え直して行と照合した。
+- AC2: `tests/compact_check.py` を claude 2.1.334 で回し、要約のあとの `invoked_skills` に SKILL.md の本文が丸ごと入り、切った印が無いことを見た。比べる側の長いスキルは 20,000 単位に切られた。
+- AC5: `tests/test_resume_from_records.py` を、この版の scripts の使い捨ての製品で回した。SHA を縮めた写し、`request show` から件名を外した写しでは落ちる。
+- 反例の読み手: pdh のあとに 20,000 文字を超えるスキルを5つ呼んで `/compact` を打つと、pdh のスキルが付け直されない（Claude Code の合計の上限 25,000）。PM が試して確かめた（`tests/compact_budget_trial.py`。4つなら丸ごと付け直される）。AC の操作の外で、前の版でも同じなので直さず、起票の候補にした。
+- 差分の読み手: 指摘なし。
+- 起票の候補は `progress.md` の「起票の候補」にある（bot の `_pdh.md` 71 行目との食い違い、Codex CLI の要約のあと、合計の上限）。
