@@ -53,7 +53,7 @@ class SkillTest(unittest.TestCase):
         agree = skill.split("## PDH-agree-scope", 1)[1].split("\n## ", 1)[0]
         work = next(line for line in agree.splitlines() if line.startswith("**作業**"))
         self.assertIn("](references/brief.md)", work)
-        for sentence in ("Brief を作るときは許せない失敗・許せる失敗・費用・外部制約と、製品の判断が変わる具体例も書く。",
+        for sentence in ("Brief を作るときは許せない失敗・許せる失敗・費用・外部制約も書く。",
                          "許せる失敗には、依頼者が受け入れて known-limits に書く制約の範囲を書く。", "実装手順は開発文書に置く。"):
             self.assertIn(sentence, rules)
             self.assertNotIn(sentence, agree)
@@ -303,7 +303,8 @@ class Fixture(unittest.TestCase):
                             "依頼を果たすのに要る場面だけを AC に入れ",
                             "ほかは AC に入れずに known-limits に書くか起票の候補にする",
                             "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き",
-                            "依頼者への問いにはしない"):
+                            "依頼者への問いにはしない",
+                            "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる"):
             self.assertIn(requirement, reading)
 
 
@@ -669,6 +670,45 @@ class StatusTest(Fixture):
         self.build("agreement")
         output = self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
         self.assertNotIn("証明にはならない", output)
+
+    def test_open_ac_range_stops_status_and_ready_at_the_agreed_scope(self):
+        """制約: 改訂した AC は、再合意を記録してから検査する。"""
+        self.ticket(started='"2026-12-01T00:00:00Z"')
+        base = self.commit("File the ticket")
+        open_line = f"- {CRITERION}。名前などを表示する"
+        for revised in (False, True):
+            with self.subTest(revised=revised):
+                self.git("reset", "--hard", base)
+                if revised:
+                    self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
+                    agreed = self.commit("Write the original scope")
+                    self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 進める\n")
+                self.write(f"{WORK}/scope.md", open_line + "\n")
+                revision = self.commit("Write an AC with an open range")
+                if revised:
+                    self.expect("PDH-agree-scope", "agent", AGENT, "has no committed re-agreement",
+                                "--ticket-dir", WORK)
+                    record = f"- re-agreement | {agreed} | {revision} | 範囲変更 | 維持 | 改訂 | Q2=1 改訂\n"
+                    self.write(f"{WORK}/progress.md", record, append=True)
+                else:
+                    agreed = revision
+                    self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 進める\n")
+                self.commit("Record the agreement")
+                self.expect("PDH-agree-scope", "agent", AGENT, open_line, "--ticket-dir", WORK)
+                ready = self.pdh("ready", WORK, agreed)
+                output = ready.stdout + ready.stderr
+                self.assertNotEqual(ready.returncode, 0, output)
+                self.assertIn(open_line, output)
+
+    def test_constraint_ready_checks_only_top_level_ac_lines(self):
+        """制約: 字下げした行は、範囲を検査する AC に数えない。"""
+        self.ticket()
+        self.write(f"{WORK}/scope.md", f"- {CRITERION}\n  - ID などを表示する\n")
+        agreed = self.commit("Write the scope")
+        ready = self.pdh("ready", WORK, agreed)
+        output = ready.stdout + ready.stderr
+        self.assertNotEqual(ready.returncode, 0, output)
+        self.assertIn(f"has no ac-check line for: {CRITERION}", output)
 
     def test_agreement_without_a_human_answer_waits_for_the_human(self):
         self.build("answer")
@@ -1781,6 +1821,138 @@ class NextTest(Fixture):
         self.assertTrue(any(line.startswith("needs: ") and BRIEF_GUIDE in line
                             and "product-brief.md を書いて commit する" in line for line in lines), output)
         self.assertEqual(self.workers(), [])
+
+    def test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked(self):
+        """制約: 列挙の表現は「など」だけを数える。"""
+        quoted = "`名前など` と `日付など` が表示され、等・たとえば・といった・ほかも表示される"
+        ignored = f"## ID など\n- {quoted}\n"
+        open_criteria = ("`名前など` のほかに日付などを表示する", "`名前など` と `時刻などを表示する")
+        self.ticket()
+        self.write(f"{WORK}/scope.md", ignored + "".join(f"- {ac}\n" for ac in open_criteria))
+        self.commit("Write the AC")
+        for records in ("none", "checked", "read"):
+            with self.subTest(records=records):
+                if records == "checked":
+                    self.write(f"{WORK}/progress.md",
+                               "".join(f"- ac-check | {ac} | 一覧画面 | 表示できる\n" for ac in (quoted, *open_criteria)))
+                    self.commit("Check the AC")
+                elif records == "read":
+                    self.record_brief_ac_read()
+                for run, prefix in ((self.status, "next: "), (self.next, "needs: ")):
+                    code, lines, output = run()
+                    self.assertEqual(code, AGENT, output)
+                    self.assertIn("step=PDH-agree-scope ", lines[0], output)
+                    self.assertIn("waiting=agent ", lines[0], output)
+                    [missing] = [line for line in lines if line.startswith("missing: ")]
+                    for ac in open_criteria:
+                        self.assertIn(f"- {ac}", missing)
+                    self.assertNotIn(quoted, missing)
+                    self.assertNotIn("ID など", missing)
+                    [action] = [line for line in lines if line.startswith(prefix)]
+                    for advice in ("`など` を消して", "全部書くか入る形を決める条件を書く",
+                                   "そのまま引く部分はバッククォートで囲む", "commit する"):
+                        self.assertIn(advice, action)
+                self.assertFalse((self.repo / WORK / "workers.json").exists())
+                self.assertFalse((self.repo / WORK / "tmp/workers").exists())
+        self.write(f"{WORK}/scope.md", ignored)
+        self.commit("Remove the open AC ranges")
+        self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
+
+    def assert_open_ac_turn(self, criteria, *, reagreed=False):
+        advice = ("`など` を消して", "全部書くか入る形を決める条件を書く",
+                  "そのまま引く部分はバッククォートで囲む", "commit する")
+        if reagreed:
+            advice = ("変えた AC の `ac-check` の行を progress.md に書き直して commit し",
+                      "人間（依頼者）に変更を選んでもらって", "`- re-agreement |")
+        for command, result, prefix in (("status", self.status(), "next: "),
+                                        ("next", self.next(), "needs: ")):
+            with self.subTest(command=command):
+                code, lines, output = result
+                self.assertIn("step=PDH-agree-scope ", lines[0], output)
+                self.assertIn("waiting=agent ", lines[0], output)
+                self.assertEqual(code, AGENT, output)
+                [missing] = [line for line in lines if line.startswith("missing: ")]
+                if reagreed:
+                    self.assertTrue(missing.startswith("missing: 合意した版の Brief・scope・ac-check（`など` で範囲が開いている AC: "),
+                                    missing)
+                for criterion in criteria:
+                    self.assertIn(f"- {criterion}", missing)
+                [action] = [line for line in lines if line.startswith(prefix)]
+                for instruction in advice:
+                    self.assertIn(instruction, action)
+
+    def test_open_ac_range_takes_priority_over_an_open_human_request(self):
+        criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")
+        self.ticket()
+        self.write(f"{WORK}/scope.md", "".join(f"- {ac}\n" for ac in criteria))
+        self.write(f"{WORK}/progress.md",
+                   "".join(f"- ac-check | {ac} | 画面 | 表示できる\n" for ac in criteria))
+        self.commit("Write and check the AC")
+        code, lines, output = self.request("open", "この AC に合意してください。")
+        self.assertEqual(code, 0, output)
+        self.assertIn("state=open to=human", lines[0], output)
+        self.assert_open_ac_turn(criteria)
+        self.assertEqual(self.workers(), [])
+
+    def test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader(self):
+        self.file_for_brief_agreement()
+        release = self.fake / "release-reader"
+        hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done\n'
+        (self.fake / "bin/claude").write_text(CLAUDE.replace("\n", "\n" + hold, 1), encoding="utf-8")
+        self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait ac-read-1")
+        worker, = self.workers()
+        run = self.repo / worker["dir"]
+        criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")
+        self.write(f"{WORK}/scope.md", "".join(f"- {ac}\n" for ac in criteria))
+        self.commit("Open the range after starting the reader")
+        with self.subTest(reader="running"):
+            self.assertFalse((run / "rc.txt").exists())
+            self.assert_open_ac_turn(criteria)
+        release.touch()
+        self.ended("ac-read-1")
+        with self.subTest(reader="unreceived"):
+            self.assert_open_ac_turn(criteria)
+        self.assertEqual(self.workers(), [worker])
+
+    def record_open_ac_reagreement(self):
+        criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")
+        self.write(f"{WORK}/scope.md", "".join(f"- {ac}\n" for ac in criteria))
+        self.write(f"{WORK}/progress.md",
+                   "".join(f"- ac-check | {ac} | 画面 | 表示できる\n" for ac in criteria), append=True)
+        revision = self.commit("Revise the scope with open AC ranges")
+        self.write(f"{WORK}/progress.md",
+                   f"- re-agreement | {self.agreed} | {revision} | 範囲変更 | 維持 | 改訂 | Q2=1 改訂\n", append=True)
+        self.commit("Record the re-agreement")
+        return criteria
+
+    def test_reagreed_open_ac_range_takes_priority_over_an_open_human_request(self):
+        self.build("product", "suite", "approval")
+        criteria = self.record_open_ac_reagreement()
+        self.asked()
+        self.assert_open_ac_turn(criteria, reagreed=True)
+        self.assertEqual(self.workers(), [])
+
+    def test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker(self):
+        self.build("product", "suite", "approval")
+        release = self.fake / "release-worker"
+        hold = 'while [ ! -f "$FAKE_DIR/release-worker" ]; do sleep 0.05; done\n'
+        (self.fake / "bin/codex").write_text(CODEX.replace("\n", "\n" + hold, 1), encoding="utf-8")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        self.advance(WORKER, "step=PDH-implement-change did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", request)
+        worker, = self.workers()
+        run = self.repo / worker["dir"]
+        criteria = self.record_open_ac_reagreement()
+        with self.subTest(worker="running"):
+            self.assertFalse((run / "rc.txt").exists())
+            self.assert_open_ac_turn(criteria, reagreed=True)
+        release.touch()
+        self.ended("implement-1")
+        with self.subTest(worker="unreceived"):
+            self.assert_open_ac_turn(criteria, reagreed=True)
+        self.assertEqual(self.workers(), [worker])
 
     def test_agreement_gets_one_reader_and_then_waits_for_the_human(self):
         self.ticket()

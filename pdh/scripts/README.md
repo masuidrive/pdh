@@ -48,6 +48,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
 | `scope.md` に AC の行がある | `PDH-agree-scope` | agent |
+| 今の版（初回合意後は最後に合意した版）の AC にバッククォートの外の `など` が無い。検査が入る前に初回合意したチケットは当時の決まりで通す | `PDH-agree-scope` | agent |
 | 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `ac-check` と `ac-read` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
 | `progress.md` に `- first-agreement \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは 全体試験を起こす前の検査や `ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |

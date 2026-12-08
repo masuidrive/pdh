@@ -18,6 +18,10 @@ class GateError(Exception):
     pass
 
 
+class OpenACRange(GateError):
+    pass
+
+
 ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 # Older approvals retain the record format in use when they were committed.
@@ -25,6 +29,7 @@ REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変�
 FIRST_AGREEMENT_FORMAT = ("完全SHA", "人の明示回答")
 AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
 AC_READING_FORMAT = ("読み手が答えた、誰が何をできるようになるか", "読み手の指摘", "処置")
+AC_RANGE_MARKER = "など"
 SECTIONS = {"counterexample": "判定 | SHA | 操作 | 観察結果 | 処置", "diff-review": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
 # The verdicts of those lines: the ones that pass, and the ones that send the work back.
 PASSING = ("ok", "accepted")
@@ -228,9 +233,18 @@ def check_ac_confirmations(work, agreed, agreement):
     # An AC is checked against the real product and read by someone outside the conversation
     # before a human agrees to it, so both records have to be in the agreed revision itself.
     progress = f"{work}/progress.md"
+    scope = None
+    if agreed_with(agreed, "AC_RANGE_MARKER"):
+        scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
+        # Consume complete pairs from left to right, leaving an unmatched backtick in the text.
+        open_lines = [line for line in scope if line.startswith("- ")
+                      and any(AC_RANGE_MARKER in part for part in re.split(r"`[^`]*`", line))]
+        if open_lines:
+            raise OpenACRange("`など` で範囲が開いている AC: " + " / ".join(open_lines))
     if agreed_with(agreed, "AC_CHECK_FORMAT"):
         confirmed = {fields[1] for fields in progress_records(work, agreement, "ac-check", AC_CHECK_FORMAT)}
-        scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
+        if scope is None:
+            scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
         missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
         if missing:
             raise GateError(f"{progress} at the agreement {agreement} has no ac-check line for: "

@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "10c87b2ec7fbd4ed67cff98ab24c8cf3f95fb48acb821a6fc0d9bafd0f6a64ee"
+      "sha256": "7437deccd079a7fd89001a2ccb77e522d9a53df6e05d07fad211a19a76883897"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -378,7 +378,7 @@
     "pdh/scripts/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "6dcb157a49f380b9272c2c83544bdf7b89a67cac5cf59864d8a6e287bcac3c05"
+      "sha256": "022107d2a763c221ac9fe7d4805525a1c44cc725be61a7af56fe35e7ac7a2ce1"
     },
     "pdh/scripts/check_ticket_name.py": {
       "executable": false,
@@ -408,7 +408,7 @@
     "pdh/scripts/pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "93a670830f0739cc20b27b7eb84309fd7993af706ccc8c38f5e5010c2a983047"
+      "sha256": "20f0c31fa372fefcca070aa30a4bd711ef6ce8067da25678374ccb161359bdbf"
     },
     "pdh/scripts/pdh_coverage.py": {
       "executable": false,
@@ -418,7 +418,7 @@
     "pdh/scripts/pdh_next.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "908a4686da555f4705075cc0680e983626fbbfdcdb688dcd5189ab33d592579c"
+      "sha256": "86fdfdac1a70a80a9e0fc5bb6dccb65720db796e39de32647ce5f50c1d3fc8ef"
     },
     "pdh/scripts/pdh_relabel.py": {
       "executable": false,
@@ -433,7 +433,7 @@
     "pdh/scripts/pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "cbf33568a9075369a09a4513735094e880c98b6d60fc8015d035f8a01028dd5e"
+      "sha256": "caf68de13a63426c197e1e5c4c2ba7835304c086861e3f9355f66cfaa3e4a66d"
     },
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
@@ -473,7 +473,7 @@
     "pdh/skills/pdh/references/brief.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "685b5a022ad2ba22b911e93417712f314b08c4644e132929dfd2d06a63950892"
+      "sha256": "61d3cf6902606f3ac91041b1438f589a15b2c985324ce1bc1f0517883ea12d28"
     },
     "pdh/skills/pdh/references/implementation.md": {
       "executable": false,
@@ -498,7 +498,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "4cb3f230aafc4c985dd2f1dce88e3e36424d501ab23a36a91c2cfc30ad8131bd"
+      "sha256": "5f5de4861944206f4849e2e831a15a2192407b2d3be1575d8529676eec3f4825"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -661,7 +661,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "604615637c70b572d3b82a87ac460c8195b81c8b",
+  "release": "0be9a056113fe6111e08116d66f69ff8058ae3c1",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

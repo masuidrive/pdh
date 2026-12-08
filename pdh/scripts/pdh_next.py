@@ -457,7 +457,10 @@ def main(argv):
         notes, context = located.notes, {}
         unmet, first = pdh_status.examine(located, notes, context)
         step, missing = unmet.step, unmet.missing
-        if first:
+        open_ac_range = unmet.key == pdh_status.OPEN_AC_RANGE
+        if open_ac_range:
+            outcome = Outcome("agent", "needs-pm", needs=unmet.action)
+        elif first:
             waiting, missing, action = first
             outcome = Outcome(waiting, "worker-running" if waiting == "worker" else "result-unreceived", action,
                               needs="worker の結果を受け取ってから、" + NEXT + " をもう一度実行する")
@@ -493,8 +496,9 @@ def main(argv):
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     # An open request to the human is the human's turn for `next` as it is for `status`; what can go on is still said.
-    asking = [] if first else [entry for entry in pdh_status.requests(located.work)
-                               if entry["state"] == "open" and entry["to"] == "human"]
+    asking = [] if first or open_ac_range else [
+        entry for entry in pdh_status.requests(located.work) if entry["state"] == "open" and entry["to"] == "human"
+    ]
     waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")

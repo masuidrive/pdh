@@ -28,6 +28,7 @@ FAILED = 2
 MOVED = "moved-worktree"
 APPROVAL = "- approval | 対象の版の完全SHA | 人の返事"
 INITIAL = "- first-agreement | 完全SHA | 人の明示回答"
+OPEN_AC_RANGE = "open-ac-range"
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
@@ -264,13 +265,15 @@ REFLECT = {
 
 
 def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
-    """Put the recorded requests into the answer: an open one to the human is the human's turn.
+    """Put the recorded requests into the answer once any open AC range has been corrected.
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
     A closed request for this turn leaves the agent something to record while the work is unchanged.
     For agreement and approval, a later cancelled request to the human leaves the turn with the human.
     """
+    if key == OPEN_AC_RANGE:
+        return waiting, missing, action, needs, "none"
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
     answered = [entry for entry in asked if entry["state"] == "closed" and entry["to"] == "human"]
@@ -340,7 +343,8 @@ def forms(key, work, agreed=None):
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れ、"
                 "ほかは AC に入れずに known-limits に書くか起票の候補にする。"
-                "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き、依頼者への問いにはしない",
+                "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
+                "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
@@ -912,14 +916,21 @@ def inspect(work, notes, context=None):
         # Before the agreement is recorded, the revision to be agreed is the current one.
         pdh.check_ac_confirmations(work, agreed or head, agreement)
     except pdh.GateError as error:
+        open_ac_range = isinstance(error, pdh.OpenACRange)
+        if not agreed and open_ac_range:
+            raise Unmet(step, "agent", str(error),
+                        "`など` を消して AC に入る形を全部書くか入る形を決める条件を書く。"
+                        "ファイルや画面の文をそのまま引く部分はバッククォートで囲む。直したら commit する",
+                        OPEN_AC_RANGE) from None
         if not agreed and not labelled(progress, "ac-read"):
             unreflected_note(work, "ac-read", notes)
         if agreed:
             # After the first agreement: the reader of the AC is not started again (once, before the agreement).
-            raise Unmet(step, "agent", f"合意した版の Brief・scope・ac-check（{one_line(error)}）",
+            reason = str(error) if open_ac_range else one_line(error)
+            raise Unmet(step, "agent", f"合意した版の Brief・scope・ac-check（{reason}）",
                         "変えた AC の `ac-check` の行を progress.md に書き直して commit し、人間（依頼者）に変更を選んでもらって、"
                         f"`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | {' | '.join(pdh.REAGREEMENT_FORMAT)}` を記録して commit する",
-                        "ac-records") from None
+                        OPEN_AC_RANGE if open_ac_range else "ac-records") from None
         raise Unmet(step, "agent", f"合意した版の Brief・scope・ac-check・ac-read（{one_line(error)}）",
                     "AC ごとの `ac-check` の行を progress.md に書いて commit し、"
                     f"{NEXT} で `ac-read` の読み手を起こす",
@@ -1152,11 +1163,12 @@ def examine(located, notes, context=None):
         raise AssertionError("inspect always names what comes next")
     except Unmet as found:
         unmet = found
-    if located.before_start and unmet.key not in ("scope", "agreement-shape", "ac-records", "human-agreement"):
+    if located.before_start and unmet.key not in ("scope", OPEN_AC_RANGE, "agreement-shape", "ac-records", "human-agreement"):
         name = Path(located.work).name
         unmet = Unmet(unmet.step, "agent", f"作業用の worktree（初回合意の記録はあるが、{name} は start されていない）",
                       f"./ticket.sh start {name} で worktree に移り、そこで続ける", "start", f"./ticket.sh start {name}")
-    return unmet, recorded_workers(located, notes)
+    # Both status and next return the scope correction before waiting for workers.
+    return unmet, None if unmet.key == OPEN_AC_RANGE else recorded_workers(located, notes)
 
 
 NEEDS_ROLE = {"product": ("implement",), "diff-review": ("review",), "reread-limit": ("review",),
