@@ -27,7 +27,9 @@ flowchart TD
     ready["PDH-check-readiness<br/>全体試験を通して提出可否を確かめる"]
     close["PDH-close-ticket<br/>人の承認を記録して閉じる"]
 
-    agree --> plan --> build --> verify --> review --> diff --> ready
+    agree --> plan --> build --> verify
+    verify --> review & diff & ready
+    review & diff --> ready
     diff -->|指摘を直す| build
     build -->|約束を変える必要がある| agree
     verify -->|実装がACに違反| build
@@ -93,37 +95,37 @@ flowchart TD
 
 **成果物**　AC ごとの証拠（`evidence.md` の1条件1行と、`tests/coverage.tsv` の対応付け）と、根拠を書いた `checklist.md`。[実行結果の収集と対応付け](../../USAGE.md#シナリオと実行結果)
 
-**次へ**　各 AC を裏付けたら `PDH-review-counterexample` へ。違反は `PDH-implement-change` に戻す。実機や予算の制約で確かめられない条件は、候補版・必要な操作・観察したい結果を人に渡す。
+**次へ**　証拠と検査が通れば `next` が必要な読み手と全体試験を同時に起こし、各 `worker wait` を返す。実行中は新たに起こさない。違反は実装へ戻す。確認に人の操作が要るなら候補版・操作・期待結果を渡す。
 
 ## PDH-review-counterexample
 
 **目的**　AC の試験は通るのに AC を満たしていない場面が無いかを、利用者と同じ入口で確かめる。
 
-**作業**　`next` が、実装時の会話を引き継がない読み手に、試す場面を一つと、その操作で何が見えれば失敗かを選ばせる。PM はその場面を利用者と同じ入口で試す。
+**作業**　`next` は反例の記録が今の版を覆わず、DONE の反例読み手がまだいなければ起こす。PM は選ばれた反例を利用者の入口で試す。
 
 **成果物**　`evidence.md` の `## counterexample` の判定1行と、AC を満たして残る制約を書いた製品の known-limits の行。再現できる制約には[見張りの試験](references/implementation.md#試験を選ぶ)を置く。
 
-**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope`、`unverified` は `PDH-verify-behavior` に戻す。判定が `ok` または `accepted` になったら `PDH-review-change` へ。
+**次へ**　3つの結果がそろってから直しと AC を変える問いをまとめる。`needs-fix` は実装、`rescope` は合意、`unverified` は証拠に戻す。`ok`・`accepted` は判定を記録する。
 
 ## PDH-review-change
 
 **目的**　AC どおりにコードが書けているかを確かめ、試験が通っても残る誤りを見つける。
 
-**作業**　`next` が、会話を引き継がない読み手に、このチケットの差分全体を読ませる。ベースからの変更は除く。PM は指摘の処置を決める。
+**作業**　`next` は反例の行が通ると仮定し、差分レビューの番なら会話を引き継がない読み手に差分全体を読ませる。以後は修正差分を自動で2回まで。
 
 **成果物**　`evidence.md` の `## diff-review` の判定1行。
 
-**次へ**　`needs-fix` は `PDH-implement-change`、`rescope` は `PDH-agree-scope` に戻す。判定が `ok` または `accepted` になったら `PDH-check-readiness` へ。
+**次へ**　`needs-fix` は実装、`rescope` は合意に戻す。`ok`・`accepted` は判定を記録する。
 
 ## PDH-check-readiness
 
 **目的**　候補版を人に完了として提示できるか、全体試験と記録の照合で判断する。
 
-**作業**　worktree で `next` を実行し、出力に従って全体試験と `suite-pass` の commit へ進む。
+**作業**　`suite-pass` が古いか無ければ、読み手と同時か全体試験の番で起動する。成功記録は再利用する。記録・チケット試験だけの変更なら結果を受け取り、成功時は起動時の SHA を記録する。失敗は `test-failed`、照合対象の変更は `head-changed`。
 
 **成果物**　`suite-pass` は全体試験に通った版を示す。`ready` は記録と候補版を照合し、close 先とのぶつかりを確かめる。
 
-**次へ**　`ready` が通ったら `PDH-close-ticket` へ進む。
+**次へ**　3つの結果を受け取り `ready` が通れば `PDH-close-ticket` へ。
 
 ## PDH-close-ticket
 

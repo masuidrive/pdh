@@ -308,10 +308,10 @@ class WorkerTest(unittest.TestCase):
             "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions", "--effort", "high"])
         # A reader works in a checkout of the commit made for it, and its commands get a CODEX_HOME of their own.
         run = self.repo / ".git/pdh-workers/review-1"
-        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(run / "tree"))
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(run / ".tree"))
         self.assertEqual((self.fake / "claude.head").read_text().strip(), self.head)
         self.assertEqual((self.fake / "claude.codex_home").read_text(), str(run / "codex-home"))
-        self.assertEqual(self.record(name)["tree"], ".git/pdh-workers/review-1/tree")
+        self.assertEqual(self.record(name)["tree"], ".git/pdh-workers/review-1/.tree")
         self.assertEqual((self.fake / "claude.worker").read_text(), name)
         prompt = (self.fake / "claude.stdin").read_text(encoding="utf-8")
         self.assertTrue(prompt.endswith("\n\n" + REQUEST), prompt)
@@ -321,7 +321,7 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual((self.repo / ".git/pdh-workers/review-1/result.md").read_text(encoding="utf-8"), "claude の結果\n")
         self.assertFalse(any(line.startswith("note: ") for line in done), done)
         # Its checkout is gone once it has ended.
-        self.assertFalse((run / "tree").exists())
+        self.assertFalse((run / ".tree").exists())
         self.assertEqual(self.git("worktree", "list", "--porcelain").count("worktree "), 1)
         self.assertEqual(self.start("review"), "review-2")
 
@@ -373,9 +373,9 @@ class WorkerTest(unittest.TestCase):
         name = self.start("review", mode="write", extra=extra)
         self.finish(name)
         done = self.worker("wait", name, "--seconds", "0", extra=extra).stdout
-        self.assertIn(f"note: 読み手は、読むために作った checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: request.md、scratch.txt。", done)
+        self.assertIn(f"note: 読み手は、読むために作った checkout（{TICKET}/tmp/workers/{name}/.tree）を変えた: request.md、scratch.txt。", done)
         self.assertIn(f"note: 利用者の設定 {home / 'config.toml'} が、読み手を起こしたときから変わった", done)
-        self.assertFalse((self.run_dir(name) / "tree").exists())
+        self.assertFalse((self.run_dir(name) / ".tree").exists())
         # The PM's checkout is not the reader's.
         self.assertEqual(self.git("status", "--porcelain"), f"M {TICKET}/workers.json")
         # 製品の CLAUDE.md・AGENTS.md の1行を読ませるため、Codex の読み手の起動場所と引数を確かめる。
@@ -387,23 +387,23 @@ class WorkerTest(unittest.TestCase):
             "exec", "--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="high"',
             "-c", f'shell_environment_policy.set.CODEX_HOME="{run / "codex-home"}"', "-o", str(run / "result.md"), "-"])
         self.assertEqual(((self.fake / "codex.cwd").read_text().strip(), (self.fake / "codex.head").read_text().strip()),
-                         (str(run / "tree"), head))
+                         (str(run / ".tree"), head))
         self.worker("wait", name, "--seconds", "0")
 
         # Restoring the same bytes is a change to the reader's checkout.
         name = self.start("review", mode="restore-record", extra={"FAKE_TICKET": TICKET, "FAKE_RECORD_MARK": RECORD_MARK})
         self.finish(name)
         done = self.worker("wait", name, "--seconds", "0").stdout
-        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: {TICKET}/progress.md。", done)
+        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/.tree）を変えた: {TICKET}/progress.md。", done)
 
         name = self.start("review", mode="unskip-restore", extra={"FAKE_TICKET": TICKET, "FAKE_RECORD_MARK": RECORD_MARK})
         self.finish(name)
-        tree = self.run_dir(name) / "tree"
+        tree = self.run_dir(name) / ".tree"
         self.assertEqual((tree / TICKET / "progress.md").read_text(encoding="utf-8"), f"{RECORD_MARK}\n")
         status = subprocess.run(["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True, check=True)
         self.assertEqual(status.stdout, "")
         done = self.worker("wait", name, "--seconds", "0").stdout
-        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/tree）を変えた: ", done)
+        self.assertIn(f"checkout（{TICKET}/tmp/workers/{name}/.tree）を変えた: ", done)
         self.assertIn(f"{TICKET}/progress.md", done)
 
     def test_wait_names_how_the_worker_ended_and_shows_its_last_lines(self):

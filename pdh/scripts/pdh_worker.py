@@ -219,7 +219,7 @@ def reader_tree(run, commit, place=None, *, ticket=None):
 
     A reader that goes on with an earlier conversation gets its new checkout where that conversation's was
     (`place`): Claude finds a conversation by the directory it was held in."""
-    tree = place or run / "tree"
+    tree = place or run / ".tree"
     if place and place.exists():
         git("worktree", "remove", "--force", str(place), check=False)  # the earlier reading's, left when it could not be removed
     git("worktree", "add", "--quiet", "--detach", str(tree), commit)
@@ -434,9 +434,14 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
     ticket = ticket or active_ticket()
     record_path, runs, git_dir = places(ticket)
     with Locked(git_dir, record_path):
+        kind = (extra or {}).get("kind")
+        same_job = {"diff-full", "diff-fix"} if kind in ("diff-full", "diff-fix") else {kind}
         for path in dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)):
             for worker in read_record(path)["workers"]:
-                if isinstance(worker, dict) and worker.get("role") == role and observed(worker) == "RUNNING":
+                if not isinstance(worker, dict) or worker.get("role") != role:
+                    continue
+                other_kind = worker.get("kind")
+                if (not kind or not other_kind or other_kind in same_job) and observed(worker) == "RUNNING":
                     raise WorkerError(EX_TEMPFAIL, (
                         f"同じ役割（{role}）の worker {worker.get('name')} が走っているので、もう1つは起こさない。"
                         f"次に実行する: {ENTRY} wait {worker.get('name')}"))
