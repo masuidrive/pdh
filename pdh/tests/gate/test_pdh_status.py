@@ -1,5 +1,7 @@
 """Remove one record at a time from a ticket and see which step and whose turn status reports."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -10,6 +12,7 @@ import subprocess
 import sys
 import signal
 import tempfile
+from threading import Barrier, Timer
 import time
 import unittest
 from pathlib import Path
@@ -172,9 +175,29 @@ class Fixture(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def pdh(self, *args, cwd=None, env=None):
+    def pdh(self, *args, cwd=None, env=None, timeout=None):
         return subprocess.run([sys.executable, "pdh/scripts/pdh.py", *args], cwd=cwd or self.repo, capture_output=True,
-                              text=True, check=False, env={**os.environ, **(env or {})})
+                              text=True, check=False, timeout=timeout, env={**os.environ, **(env or {})})
+
+    def pdh_with_short_lock_wait(self, wait, *args, env=None):
+        script = ("import sys; sys.path.insert(0, 'pdh/scripts'); import pdh; "
+                  f"pdh.VALIDATION_LOCK_WAIT = {wait!r}; raise SystemExit(pdh.main())")
+        return subprocess.run([sys.executable, "-B", "-c", script, *args], cwd=self.repo, capture_output=True,
+                              text=True, timeout=wait + 15, env={**os.environ, **(env or {})})
+
+    def assert_lock_timeout(self, result, elapsed, wait, *, ready=False):
+        output = result.stdout + result.stderr
+        with self.subTest(check="waited", elapsed=elapsed):
+            self.assertGreaterEqual(elapsed, wait, output)
+            self.assertLess(elapsed, wait + 4, output)
+        message = f"チケットのディレクトリの lock が {wait} 秒以内に空かなかった"
+        if ready:
+            self.assertEqual(result.returncode, 1, output)
+            self.assertIn(message, result.stderr.splitlines()[-1])
+        else:
+            self.assertEqual(result.returncode, FAILED, output)
+            self.assertTrue(result.stdout.splitlines()[0].endswith(" error=busy"), output)
+            self.assertIn(f"detail: {message}", result.stdout)
 
     def evidence(self, omit, revision, observation="一覧に期待した結果が表示された"):
         text = "" if "evidence" in omit else f"- {CRITERION} | {revision} | {observation}\n"
@@ -1358,12 +1381,6 @@ class StatusTest(Fixture):
         returncode, lines, output = self.status("--ticket-dir", "tickets/absent")
         self.assertEqual(returncode, FAILED, output)
         self.assertEqual(lines[0], "pdh-status: ticket=none step=none waiting=none error=bad-ticket-dir", output)
-        lock = os.open(self.repo / WORK, os.O_RDONLY)
-        self.addCleanup(os.close, lock)
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        returncode, lines, output = self.status()
-        self.assertEqual(returncode, FAILED, output)
-        self.assertEqual(lines[0], f"pdh-status: ticket={NAME} step=none waiting=none error=busy", output)
 
     def test_status_writes_nothing_and_ignores_uncommitted_records(self):
         self.build("approval")
@@ -1380,6 +1397,149 @@ class StatusTest(Fixture):
         # What status says about itself: which record exists, not that everything was recorded.
         self.assertNotIn("数えない", output)
         self.assertEqual(snapshot(), before)
+
+
+@contextmanager
+def held_validation_lock(directory, release_after=None):
+    lock = os.open(directory, os.O_RDONLY)
+    release = None
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if release_after is not None:
+            release = Timer(release_after, fcntl.flock, (lock, fcntl.LOCK_UN))
+            release.start()
+        yield
+    finally:
+        if release is not None:
+            release.cancel()
+            release.join()
+        os.close(lock)
+
+
+class ValidationLockTest(Fixture):
+    def test_status_next_and_ready_wait_for_the_lock(self):
+        self.build("approval")
+        for command in (("status",), ("next",), ("ready", WORK, self.agreed)):
+            with self.subTest(command=command[0]):
+                baseline = self.pdh(*command)
+                expected_code = 0 if command[0] == "ready" else HUMAN
+                self.assertEqual(baseline.returncode, expected_code, baseline.stdout + baseline.stderr)
+                started = time.monotonic()
+                with held_validation_lock(self.repo / WORK, 3):
+                    result = self.pdh(*command, timeout=12)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, baseline.returncode, output)
+                if command[0] == "ready":
+                    self.assertEqual(result.stdout, baseline.stdout, output)
+                else:
+                    self.assertEqual(result.stdout.splitlines()[0], baseline.stdout.splitlines()[0], output)
+                self.assertGreaterEqual(time.monotonic() - started, 3, output)
+
+    def test_status_holds_the_lock_at_ready_launch(self):
+        self.build("approval")
+        script = """
+import subprocess
+import sys
+sys.path.insert(0, "pdh/scripts")
+import pdh
+
+contend = '''
+import fcntl, os, sys
+lock = os.open(sys.argv[1], os.O_RDONLY)
+try:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    print("contender blocked", flush=True)
+else:
+    print("contender acquired lock", flush=True)
+    sys.stdin.read()
+'''
+run = subprocess.run
+def at_launch(argv, *args, **kwargs):
+    if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
+        return run(argv, *args, **kwargs)
+    with subprocess.Popen([sys.executable, "-c", contend, argv[4]], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True) as contender:
+        try:
+            print(contender.stdout.readline().strip(), file=sys.stderr)
+            return run(argv, *args, **kwargs)
+        finally:
+            contender.communicate(timeout=5)
+
+subprocess.run = at_launch
+raise SystemExit(pdh.main())
+"""
+        result = subprocess.run([sys.executable, "-B", "-c", script, "status"], cwd=self.repo,
+                                capture_output=True, text=True, timeout=12)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, HUMAN, output)
+        self.assertIn("step=PDH-close-ticket waiting=human next=ask-human", result.stdout)
+        self.assertIn("contender blocked", result.stderr)
+
+    def test_approval_and_ready_lock_timeout(self):
+        """制約: lock が空かないと status と next は時間切れで busy を返す。"""
+        self.build("approval")
+        wait = 1.5
+        with held_validation_lock(self.repo / WORK):
+            for command in (("status",), ("next",), ("ready", WORK, self.agreed)):
+                with self.subTest(command=command[0]):
+                    started = time.monotonic()
+                    result = self.pdh_with_short_lock_wait(wait, *command)
+                    self.assert_lock_timeout(result, time.monotonic() - started, wait, ready=command[0] == "ready")
+
+    def test_stop_hook_times_out_while_status_waits(self):
+        self.build("approval")
+        with held_validation_lock(self.repo / WORK):
+            started = time.monotonic()
+            self.assertIsNone(self.stop())
+            elapsed = time.monotonic() - started
+        self.assertGreaterEqual(elapsed, 20)
+        self.assertLess(elapsed, 24)
+
+
+class ParallelValidationTest(Fixture):
+    def assert_parallel_turns(self, rounds, *, ready_fails):
+        # Hold the lock long enough for the other command to reach the ready launch.
+        check = 'if [ "$PDH_PHASE" = ready ]; then sleep 0.25; '
+        check += 'exit 6; fi\n' if ready_fails else 'fi\n'
+        self.write("pdh/checks/ready-only.sh", "# check: ready の検査\n# why: 並行実行を試す\n" + check)
+        self.commit("Configure the ready-only check")
+        self.build("approval")
+        baseline = {}
+        for command in ("status", "next"):
+            result = self.pdh(command, timeout=30)
+            output = result.stdout + result.stderr
+            if ready_fails:
+                self.assertEqual(result.returncode, AGENT, output)
+                self.assertIn("step=PDH-check-readiness", output)
+                self.assertIn("check failed (exit 6)", output)
+            else:
+                self.assertEqual(result.returncode, HUMAN, output)
+                self.assertIn("step=PDH-close-ticket", output)
+            baseline[command] = result.returncode, result.stdout.splitlines()[0]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for pair in (("status", "next"), ("status", "status"), ("next", "next")):
+                for round_number in range(rounds):
+                    barrier = Barrier(2, timeout=5)
+
+                    def run(command):
+                        barrier.wait()
+                        # Each command can use the full lock budget before running ready.
+                        return self.pdh(command, timeout=75)
+
+                    for command, result in zip(pair, list(pool.map(run, pair))):
+                        with self.subTest(pair=pair, round=round_number + 1, command=command):
+                            output = result.stdout + result.stderr
+                            self.assertEqual((result.returncode, result.stdout.splitlines()[0]), baseline[command], output)
+                            self.assertNotIn("validation is already running", output)
+                            if ready_fails:
+                                self.assertIn("check failed (exit 6)", output)
+
+    def test_parallel_approval_turn(self):
+        self.assert_parallel_turns(2, ready_fails=False)
+
+    def test_parallel_failed_readiness_turn(self):
+        self.assert_parallel_turns(2, ready_fails=True)
 
 
 class RequestTest(Fixture):
@@ -2100,7 +2260,7 @@ if fault.startswith("parent") or fault == "late-timeout":
     fcntl.flock = contend
     if fault == "parent":
         def release_after_wait_starts():
-            if waiting.wait(5):
+            if waiting.wait(30):
                 time.sleep(0.05)
                 flock(lock, fcntl.LOCK_UN)
                 print("released the lock after the request started waiting", file=sys.stderr)
@@ -2123,9 +2283,7 @@ elif fault.startswith("child"):
             except BlockingIOError:
                 print("competing validation could not take the lock", file=sys.stderr)
                 return run(argv, *args, **kwargs)
-            result = run(argv, *args, **kwargs)
-            assert "validation is already running" in result.stderr, result
-            return result
+            raise AssertionError("competing validation acquired the lock")
         finally:
             os.close(lock)
     pdh_status.subprocess.run = collide
@@ -2135,7 +2293,7 @@ if fault == "exception":
 raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じてよいですか。"]))
 """
         result = subprocess.run([sys.executable, "-B", "-c", script], cwd=self.repo,
-                                capture_output=True, text=True, timeout=15)
+                                capture_output=True, text=True, timeout=35)
         return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
 
     def test_approval_request_keeps_the_lock_through_child_validation(self):
@@ -3645,6 +3803,91 @@ class NextTest(Fixture):
                       "直すことと AC を変える問いを一度にまとめる", output)
         self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample", "diff-full"])
         self.assertFalse(self.workers(".git/pdh-workers/workers.json"))
+
+    def test_next_waits_to_start_suite_with_or_without_readers(self):
+        suite_record = ".git/pdh-workers/workers.json"
+        for readers in (False, True):
+            with self.subTest(readers=readers):
+                baseline, held = NextTest(), NextTest()
+                for fixture in (baseline, held):
+                    self.addCleanup(fixture.doCleanups)
+                    fixture.setUp()
+                    fixture.configure_counting_suite()
+                    omit = ("review", "counterexample") if readers else ()
+                    fixture.build(*omit, "suite", "approval")
+                expected = baseline.pdh("next", env=baseline.environment(), timeout=12)
+                started = time.monotonic()
+                with held_validation_lock(held.repo / WORK, 3):
+                    result = held.pdh("next", env=held.environment(), timeout=12)
+                output = result.stdout + result.stderr
+                self.assertEqual(expected.returncode, WORKER, expected.stdout + expected.stderr)
+                self.assertEqual(result.returncode, WORKER, output)
+                first = result.stdout.splitlines()[0]
+                self.assertEqual(first, expected.stdout.splitlines()[0], output)
+                worker = "review-1" if readers else "suite-1"
+                self.assertIn(f"did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait {worker}", first)
+                self.assertGreaterEqual(time.monotonic() - started, 3, output)
+                self.assertEqual(sum(line.startswith("did: ") for line in result.stdout.splitlines()), 3 if readers else 1, output)
+                self.assertEqual([entry["name"] for entry in held.workers(suite_record)], ["suite-1"])
+                self.assertEqual([entry["name"] for entry in held.workers()], ["review-1", "review-2"] if readers else [])
+
+    def test_suite_lock_timeout(self):
+        """制約: 全体試験の前に lock が空かないと next は時間切れで busy を返す。"""
+        self.build("suite", "approval")
+        wait = 1.5
+        with held_validation_lock(self.repo / WORK):
+            started = time.monotonic()
+            result = self.pdh_with_short_lock_wait(wait, "next", env=self.environment())
+            self.assert_lock_timeout(result, time.monotonic() - started, wait)
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+
+    def test_suite_lock_uses_the_time_left_after_locating_the_ticket(self):
+        self.build("suite", "approval")
+        script = """
+import sys
+import time
+from types import SimpleNamespace
+sys.path.insert(0, "pdh/scripts")
+import pdh
+import pdh_status
+
+locate = pdh_status.locate
+def slow_locate(ticket_dir):
+    located = locate(ticket_dir)
+    # Simulate using up the wait budget before reaching the validation.
+    pdh.time = SimpleNamespace(monotonic=lambda: time.monotonic() + 61)
+    return located
+
+pdh_status.locate = slow_locate
+raise SystemExit(pdh.main())
+"""
+        with held_validation_lock(self.repo / WORK):
+            result = subprocess.run([sys.executable, "-B", "-c", script, "next"], cwd=self.repo,
+                                    capture_output=True, text=True, timeout=8)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, FAILED, output)
+        self.assertTrue(result.stdout.splitlines()[0].endswith(" error=busy"), output)
+        self.assertIn("detail: チケットのディレクトリの lock が 60 秒以内に空かなかった", result.stdout)
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+
+    def test_suite_lock_timeout_keeps_started_reader_results(self):
+        self.build("review", "counterexample", "suite", "approval")
+        wait = 1.5
+        with held_validation_lock(self.repo / WORK):
+            started = time.monotonic()
+            result = self.pdh_with_short_lock_wait(wait, "next", env=self.environment())
+            elapsed = time.monotonic() - started
+        output = result.stdout + result.stderr
+        lines = result.stdout.splitlines()
+        self.assertEqual(result.returncode, WORKER, output)
+        self.assertIn("did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait review-1", lines[0])
+        self.assertEqual(sum(line.startswith("did: ") for line in lines), 2, output)
+        needs = [line for line in lines if line.startswith("needs: ") and "全体試験を起こさなかった" in line]
+        self.assertEqual(len(needs), 1, output)
+        self.assertIn(f"チケットのディレクトリの lock が {wait} 秒以内に空かなかった", needs[0], output)
+        self.assertGreaterEqual(elapsed, wait, output)
+        self.assertEqual([entry["name"] for entry in self.workers()], ["review-1", "review-2"])
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
 
     def test_readers_and_suite_start_together_and_block_all_new_work(self):
         self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')

@@ -7,6 +7,7 @@ the full suite together. It also reports what the PM or the human has to supply.
 It says which record exists and at which commit something was run. It never says that a step is done.
 """
 import argparse
+from functools import partial
 import hashlib
 import os
 from pathlib import Path
@@ -310,7 +311,8 @@ def suite_turn(located, unmet, context, *, start=False):
             return outcome
 
         try:
-            with pdh.ticket_validation("test", work, context["agreed"]) as (_, checked, _, _, _):
+            with pdh.ticket_validation("test", work, context["agreed"],
+                                       deadline=context["lock_deadline"]) as (_, checked, _, _, _):
                 if checked != head or head != context["head"]:
                     raise pdh.GateError("全体試験の前の検査中に HEAD が変わった")
                 _, described = pdh.suite_environment()
@@ -319,6 +321,8 @@ def suite_turn(located, unmet, context, *, start=False):
                 if commit and os.environ.get("PDH_SUITE_RERUN") != "1" and not pdh.suite_dirty():
                     return suite_pass(work, head, f"commit {commit} の全体試験の記録を使用した。記録は {pdh.display(result)}")
                 worker = pdh_worker.launch_suite(work, head, context["agreed"], record_path, record)
+        except pdh.ValidationLockTimeout:
+            raise
         except pdh.GateError as error:
             return Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
         wait = pdh_status.wait_command(located, worker["name"])
@@ -421,7 +425,10 @@ def post_evidence(args, located, unmet, context, notes):
         try:
             pdh_status.check_suite_pass(located.work, context["head"], context["allowed"], context["agreement"])
         except pdh.GateError:
-            return suite_turn(located, unmet, context, start=True)
+            try:
+                return suite_turn(located, unmet, context, start=True)
+            except pdh.ValidationLockTimeout as error:
+                return Outcome("agent", None, error="busy", detail=f"全体試験を起こさなかった。{error}")
 
     attempt(suite_if_needed)
 
@@ -510,7 +517,7 @@ def advance(args, located, unmet, context, notes):
     return Outcome("agent", "needs-pm", needs=unmet.action)
 
 
-def main(argv):
+def main(argv, *, deadline):
     parser = argparse.ArgumentParser(prog="pdh.py next", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR", help="ticket directory; defaults to the target of current-ticket")
     parser.add_argument("--request", metavar="FILE", help="依頼を書いたファイル。実装の worker を起こす")
@@ -549,9 +556,10 @@ def main(argv):
                 forwarded += ["--pm-engine", args.pm_engine]
             if args.allow_reread:
                 forwarded.append("--allow-reread")
-            return pdh_status.elsewhere(located, "next", forwarded)
-        notes, context = located.notes, {}
+            return pdh_status.elsewhere(located, "next", forwarded, deadline=deadline)
+        notes, context = located.notes, {"lock_deadline": deadline}
         unmet, first = pdh_status.examine(located, notes, context,
+                                          ready_check=partial(pdh_status.run_ready, deadline=deadline),
                                           parallel_readers=args.request is None and not args.alternatives)
         step, missing = unmet.step, unmet.missing
         open_ac_range = unmet.key == pdh_status.OPEN_AC_RANGE
@@ -587,6 +595,10 @@ def main(argv):
                                               [], notes, context, unmet.key)
             if reflected[0] == "agent":
                 outcome.waiting, outcome.reason, outcome.needs, missing = "agent", "answered", reflected[2], reflected[1]
+    except pdh.ValidationLockTimeout as error:
+        print(f"pdh-next: ticket={name} step={step} did=none waiting=none error=busy")
+        print(f"detail: {error}")
+        return pdh_status.FAILED
     except pdh_status.Failed as failed:
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")

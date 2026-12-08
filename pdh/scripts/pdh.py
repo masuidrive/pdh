@@ -25,6 +25,10 @@ class GateError(Exception):
     pass
 
 
+class ValidationLockTimeout(GateError):
+    pass
+
+
 class InvalidCommit(GateError):
     pass
 
@@ -127,7 +131,9 @@ def read_scope(path):
 INSTALL_LOCK = ".pdh-install.lock"
 # Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
 SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
-READY_LOCK_FD = "_PDH_READY_LOCK_FD"  # private handoff from request open via run_ready
+READY_LOCK_FD = "_PDH_READY_LOCK_FD"  # private handoff from run_ready to its child
+VALIDATION_LOCK_WAIT = 60
+VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another worktree
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
 
 
@@ -953,17 +959,48 @@ def display(path):
 
 
 @contextmanager
-def ticket_validation(command, work, agreed, *, lock_fd=None):
+def validation_lock(work, deadline=None, *, lock_fd=None):
+    """Hold the ticket lock, including across a ready subprocess that inherits it."""
+    if deadline is None:
+        deadline = time.monotonic() + VALIDATION_LOCK_WAIT
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
     # Reassert on the same open file description when inherited. It already owns the lock.
     lock = lock_fd if lock_fd is not None else os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise GateError(f"{work}: validation is already running") from error
+        except BlockingIOError:
+            timeout = ValidationLockTimeout(
+                f"チケットのディレクトリの lock が {VALIDATION_LOCK_WAIT} 秒以内に空かなかった"
+                f"（{work} で test か ready が実行中）")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise timeout from None
+
+            def timed_out(_signal, _frame):
+                raise timeout from None
+
+            # These validations run in the CLI's main thread. Only lock acquisition is timed.
+            previous_handler = signal.signal(signal.SIGALRM, timed_out)
+            try:
+                signal.setitimer(signal.ITIMER_REAL, remaining)
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+                signal.signal(signal.SIGALRM, previous_handler)
+        yield lock
+    finally:
+        if lock_fd is None:
+            os.close(lock)
+
+
+@contextmanager
+def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
+    with validation_lock(work, deadline, lock_fd=lock_fd):
+        directory = ROOT / work
         head = None
         if command == "ready":
             head = git("rev-parse", "HEAD").decode().strip()
@@ -977,13 +1014,11 @@ def ticket_validation(command, work, agreed, *, lock_fd=None):
         check_first_agreement(work, agreed, head)
         coverage = run_ticket_checks(work, agreed, head, command)
         yield directory, head, allowed, agreement, coverage
-    finally:
-        if lock_fd is None:
-            os.close(lock)
 
 
-def ready(work, agreed, *, lock_fd=None):
-    with ticket_validation("ready", work, agreed, lock_fd=lock_fd) as (directory, head, allowed, agreement, coverage):
+def ready(work, agreed, *, lock_fd=None, deadline=None):
+    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline) as (
+            directory, head, allowed, agreement, coverage):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
         allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
@@ -1001,15 +1036,16 @@ def ready(work, agreed, *, lock_fd=None):
 
 
 def main():
+    deadline = time.monotonic() + VALIDATION_LOCK_WAIT
     if sys.argv[1:2] == ["status"]:
         # status only reads; keep it from leaving bytecode in the product.
         sys.dont_write_bytecode = True
         import pdh_status
-        return pdh_status.main(sys.argv[2:])
+        return pdh_status.main(sys.argv[2:], deadline=forwarded_deadline(deadline))
     if sys.argv[1:2] == ["next"]:
         sys.dont_write_bytecode = True
         import pdh_next
-        return pdh_next.main(sys.argv[2:])
+        return pdh_next.main(sys.argv[2:], deadline=forwarded_deadline(deadline))
     if sys.argv[1:2] == ["worker"]:
         sys.dont_write_bytecode = True
         import pdh_worker
@@ -1039,7 +1075,7 @@ def main():
         lock_fd = int(inherited) if inherited is not None else None
         if lock_fd is not None:
             os.set_inheritable(lock_fd, False)
-        ready(args.work, args.agreed, lock_fd=lock_fd)
+        ready(args.work, args.agreed, lock_fd=lock_fd, deadline=deadline)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         stale = relabel_hint(args.work)
         if stale:  # before the reason: `status` reads the last line
@@ -1047,6 +1083,17 @@ def main():
         print(f"pdh: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def forwarded_deadline(deadline):
+    """Use the original command's deadline after forwarding to another worktree."""
+    inherited = os.environ.pop(VALIDATION_DEADLINE, None)
+    if inherited is not None:
+        try:
+            return min(deadline, float(inherited))
+        except ValueError:
+            pass
+    return deadline
 
 
 def relabel_hint(work):
