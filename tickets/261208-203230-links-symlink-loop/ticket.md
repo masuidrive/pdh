@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "check-links.py を、Python 3.12 以前でも、シンボリックリンクの輪を指すリンクで traceback を出さずに、3.14 と同じ行を出して終わらせる（GitHub issue 172）"
 created_at: "2026-12-08T20:32:30Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T20:44:29Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
