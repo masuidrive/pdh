@@ -126,3 +126,137 @@
 ## Q2 closed | human | 2026-12-08T08:02:22Z@520c716a29ed44a5c7be9ad7f86525079e09be80 | PDH の GitHub issue 157: Q420=1 の形（読み手の checkout を `.tree` に置く）に直した完了条件（AC）に合意してください
     Q2=1（d3fa857 の AC と known-limits の2行で合意する）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 依頼者が 12/08 に会話で Q420 に『1』と答え、読み手の checkout を `.` で始まるディレクトリの下に置く形を AC に足すと決めた。AC1 に足した文はその向きのとおりで、ほかの AC は Q420 のときと同じ。known-limits の2行目に残した『作業ツリーの外の決まった一時ファイル』は、GitHub issue 157 の本文が『一時ファイルやポート』と並べていて、依頼者はそれを承知のうえで直すと決めた（Q373）。ポートと同じく置き場所では無くならない。1行目も issue の本文に書いてある回し直しの費用。直した AC を AC の読み手に読ませていないのは、合意の前の読み手を1回にする pdh の形（next の ONCE）による。
 
+## Q3 open | human | 2026-12-08T10:16:51Z#reread-limit | 修正の差分を読ませる上限（2回）に届いたあと、main の取り込みで製品が変わりました。残りをどう扱うかを決めてください。
+    修正の差分を読ませる上限（2回）に届いたあと、main の取り込みで製品が変わりました。残りをどう扱うかを決めてください。
+    
+    背景:
+    - 差分の読み手は review-2（差分の全体）、review-3・review-4（修正の差分）の3回読んだ。最後の review-4 は f4d1828 を読み、指摘なしだった（diff-review の行は ok）。
+    - そのあと、main（efcbcb8）を取り込む merge commit ed9f02b で、ぶつかった3つの所を implement の worker が直した。scripts/pdh_status.py の inspect・examine の引数と suite-pass の照合、scripts/pdh_next.py の suite_turn の落ちた全体試験の文、docs/known-limits.md の1行。
+    - このため scripts/pdh_next.py・scripts/pdh_status.py が、読み手が最後に読んだ版から変わった。今の製品を読んだ読み手の記録が無いので、status は人の番（reread-limit）を返している。
+    - 合わせた版で、gate の試験189件（worker が回した）と、AC の試験と probe 27件（PM が回した）は通っている。
+    
+    選択肢:
+    1. 直す: 残っている指摘は無いので、直す物が無い。今の製品を読んだ読み手の記録が要ることも変わらない。
+    2. accepted にする: 読み手に読ませずに進める。ぶつかりの直しは AC の振る舞い（next が全体試験を受け取る所、status が suite-pass を照らす所）にかかわるが、試験だけで確かめることになる。今の製品を読んだ読み手の記録が要ることも変わらない。
+    3. 範囲外として起票する: 起票する欠陥が無い。
+    4. もう1回読ませる: review-5 に、ed9f02b でぶつかりを直した修正の差分だけを読ませる。読み手1人分の費用と数分の待ちがかかる。
+    
+    おすすめ: 4。status の needs: のとおり、どれを選んでも今の製品を読んだ読み手の記録が要り、それを満たすのは 4 だけ。
+    
+    答え方: Q3=4 のように番号で答える。
+
+## Q3 closed | human | 2026-12-08T10:16:57Z@b340be65a35eaff5408793efc07340793bf5df2e | 修正の差分を読ませる上限（2回）に届いたあと、main の取り込みで製品が変わりました。残りをどう扱うかを決めてください。
+    もう1回読ませる（review-5。読ませるのは main の取り込み ed9f02b でぶつかりを直した修正の差分だけ、読み手1人）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: needs: のとおり、直す・accepted・起票・もう1回読ませる のどれを選んでも今の製品を読んだ読み手の記録が要り、それを満たすのはもう1回読ませることだけ。ぶつかりを直した所（scripts/pdh_status.py の inspect・examine と suite-pass の照合、scripts/pdh_next.py の suite_turn の文）は AC の振る舞いにかかわるので、会話を引き継がない読み手に照らさせる。
+
+## Q4 open | human | 2026-12-08T11:26:59Z#approval | PDH の GitHub issue 157（証拠のあと、反例の読み手・差分の読み手・全体試験を同じ回の `next` で起こす）: commit e493b8d を完了としてよいか判断してください。
+    PDH の GitHub issue 157（証拠のあと、反例の読み手・差分の読み手・全体試験を同じ回の `next` で起こす）: commit e493b8d を完了としてよいか判断してください。
+    
+    **このチケットで達成したこと**
+    
+    - 対象: このチケットの版の PDH を入れた製品で、`pdh.py next` を打つ PM（agent や bot）と頼んだ人。
+    - 場面: 実装を確かめたあと、AC ごとの証拠と `verify-checklist.sh`・`verify-coverage.sh` の検査が今の版で通った回に、引数なしか `--allow-reread` だけを付けた `next` を打ったとき。
+    - できるようになったこと:
+      - 1回の `next` で、今の版に要るものを全部起こします。反例の読み手、差分の読み手（差分の全体か修正の差分）、全体試験の3つです。起こしたものごとに `did:` の行と `worker wait` のコマンドが出ます。前の版は1つずつ順に起こしていたので、待つ時間が3つの合計になっていました。
+      - どれかが走っているあいだ、`status` と `next` は `waiting=worker` と走っているものの名前と `worker wait` を返します。`next` は読み手・全体試験・実装の worker（`--request`）のどれも新たに起こしません。
+      - 反例の番の `next` は、反例の読み手の結果の場所と、今の製品を読んだ差分の読み手の結果の場所と、「3つの結果がそろってから、直すことと AC を変える問いを一度にまとめる」という行を返します。AC の書き直しと取り直しが読み手ごとに分かれずに済みます。
+      - 全体試験を起こしたあとに `progress.md` などの記録とチケットの試験だけを commit しても、終わった全体試験の結果を使えます。通っていれば、全体試験を起こした版の SHA を `suite-pass` に書きます。製品のファイルが変わっていれば、前の版と同じく `reason=head-changed` です。
+      - 読み手の checkout は `tickets/<名前>/tmp/workers/<worker>/.tree` に置きます。読み手が走っているあいだに製品の root で引数なしの `pytest` を回しても、読み手の写しを集めません。
+    - 変わらないもの:
+      - `ready` が求める記録。
+      - 読み手の回数の上限。反例の読み手はチケットで1回、差分の全体は1回、修正の差分は `next` が自分で2回まで、3回目は人の番です。
+      - `next` と `status` の1行目の形と終了コード。
+    - 変えたコード（main からの差分。8ファイル）:
+      - `scripts/pdh_next.py`: 証拠のあとの回に要るものを1回で起こす。全体試験を受け取る回も要る読み手と全体試験を起こし、受け取った理由（`reason=head-changed`・`reason=test-failed`）を1行目に残す。全体試験を受け取るとき、記録とチケットの試験だけの変更を受け入れる。
+      - `scripts/pdh_status.py`: 走っている worker の名前と待つコマンドを返す。読み手の続けて失敗した回数を、仕事ごと（反例と差分）に数える。`suite-pass` の照合をまとめた。
+      - `scripts/pdh_worker.py`: 読み手の checkout を `.tree` に置く。`next` は、同じ仕事の worker が走っていれば起こさない。
+      - `skills/pdh/SKILL.md`・`scripts/README.md`: 流れ図とステップの説明を同時に起こす形にした。SKILL.md は 8,535 文字です（試験の上限 8,556 文字以下）。
+      - `docs/known-limits.md`: 2行を足し、既にある2行を直した（下の「known-limits について」）。
+      - `tests/gate/test_pdh_status.py`・`tests/gate/test_pdh_worker.py`: 試験を13件足し、SKILL.md の試験1件の名前を変えた。
+    
+    **利用者が確かめる方法**
+    
+    - 実物で確かめる:
+      - 準備: この版の PDH を入れた製品で、PDH-verify-behavior まで進んだチケットを用意します。AC ごとの証拠を書き、検査を通して commit します。
+      - 操作: `python3 pdh/scripts/pdh.py next` を打ち、続けて `python3 pdh/scripts/pdh.py status` を打ちます。
+      - 成功の印: `next` が終了コード 11 で、`did:` が3行（反例の読み手、差分の読み手、全体試験）、`worker wait` が3つ出ます。`status` は `waiting=worker` と3つの名前を返します。
+    - 試験を回し直す: チケットの `tests/gate-junit.sh` に `tests/coverage.tsv` の試験の名前を渡します。`GATE_SCRIPTS_REVISION=d3fa857` を付けて、直す前の版（初回合意の版）の scripts・checks・skills で回すと、AC1・AC3・AC4・AC6 の試験が落ちます。
+    
+    **AC ごとの確かめ**（`evidence.md` の AC の行。確かめた版は main を取り込んだ e89012d。そのあとの commit はチケットの記録だけ）
+    
+    - AC1（証拠のあとの `next` が要るものを1回で全部起こす）: 確かめた。
+      - 使い捨ての製品（CLI は代役）で、証拠のあとの `next` が review-1（反例）・review-2（差分の全体）・suite-1 を起こし、終了コード 11 で `did:` が3行でした。
+      - 直したあとは diff-fix と全体試験だけ、上限のあとの `--allow-reread` では diff-fix と全体試験、使い回せる成功の記録があれば全体試験を起こさずに `suite-pass` を書く、などの場面も通りました。
+      - 本物の claude 2.1.334 でも、2人の読み手が 10:12:38 から重なって走り、両方 DONE で結果を返しました。
+      - 直す前の版の scripts では、起きる読み手が1人でした。
+    - AC2（走っているあいだは何も起こさない）: 確かめた。3つが走っているあいだの `status` と3通りの `next` が `waiting=worker` と3つの名前と `worker wait review-1` を返し、worker の記録は増えませんでした。
+    - AC3（反例の番の `next` がまとめる案内を出す）: 確かめた。反例の読み手と差分の読み手の結果の場所と、一度にまとめる行が出ました。差分の読み手が今の製品を読んでいない記録では、差分の読み手の結果の場所は出ません。直す前の版の scripts では落ちました。
+    - AC4（記録だけの commit のあとも全体試験の結果を使える）: 確かめた。通った全体試験は起こした版の SHA を `suite-pass` に書いて `ready` が通り、落ちた全体試験は `reason=test-failed` でした。製品のファイルを commit した記録は `reason=head-changed` でした。直す前の版の scripts では、記録だけの commit のあとも `reason=head-changed` でした。
+    - AC5（`ready` が求める記録と回数の上限は前の版と同じ）: 確かめた。このチケットの差分に `scripts/pdh.py` と `checks/` は無く、`ONCE`・`REREADS = 2`・`reread_limit` の行も変わっていません。回数を確かめる既存の試験3つが同じ assert で通りました。
+    - AC6（SKILL.md と README の説明）: 確かめた。流れ図は `verify --> review & diff & ready` と `review & diff --> ready` で、差し戻しの辺、8つのステップの目的・成果物・次へ、`ac-check` の工程、2か所の読み手が残っています。SKILL.md の試験は、直す前の版の SKILL.md では落ちました。
+    
+    **レビューの指摘と扱い**
+    
+    - 反例の読み手（review-1）: 前の版の全体試験を `next` で受け取らずに直し、証拠を取り直した版の最初の `next` が、`reason=head-changed` を返すだけで要る読み手と全体試験を起こさない場面を選びました。AC1 に反するので直しました（e00b850）。同じ型の、読み手が2人とも落ちた版の場面も直しました。直した版で同じ手順で打ち、要るものが同じ回に起きました。
+    - 差分の読み手（review-2、差分の全体）: 1件。同じ回に起こした2人の読み手が2人ともすぐ落ちると、1回の `next` で人の番になっていました。前の版では1回の `next` で起きる読み手は1人なので、このチケットが壊したものです。失敗の数を仕事ごとに数える形に直しました（aad9f63）。
+    - 修正の差分の読み手（review-3）: 1件。worker の記録（`workers.json`）が消えると、同じことが起きました。記録の無い出力のディレクトリも、渡した資料から仕事を読んで数える形に直しました（7be6ee1）。
+    - 修正の差分の読み手（review-4）: 指摘なし。ここで、修正の差分を読ませる上限（2回）に届きました。
+    - 修正の差分の読み手（review-5）: 指摘なし。下の main の取り込みでぶつかりを直した差分だけを読ませました。上限のあとの読み直しで、監督の Claude が依頼者に代わって選びました（依頼 Q3。依頼者の答えではありません）。
+    
+    **main の取り込み**
+    
+    - 承認の依頼の前に `git merge-tree` で確かめたところ、main とぶつかりました。監督の指示で、implement の worker が feature branch に main（efcbcb8）を取り込みました（merge commit ed9f02b）。両方の変更の目的を残し、新しい動きは足していません。
+    - ぶつかった3つの所と直し方:
+      1. `scripts/pdh_status.py`: `inspect`・`examine` は、main の `ready_check=run_ready` とこのチケットの `parallel_readers=False` の両方を受けます。`suite-pass` の照合はこのチケットの `check_suite_pass` で行い、main が完了承認の案内に使う `context["suite_pass"]` には、その返り値を入れます。
+      2. `scripts/pdh_next.py` の `suite_turn`: 落ちた全体試験の文は、main の「1行目と見分け方」の案内を使います。示す版は、このチケットの「全体試験を起こした版」です。
+      3. `docs/known-limits.md` の、要約のあとスキルを付け直す行: main の本文を使い、見張りの試験名だけをこのチケットで付け直した名前にしました。
+    - 取り込んだ版で、証拠と coverage と反例の行を取り直し、review-5 に読ませ、全体試験を回しました。
+    - そのあと main は 309ba70 まで進みました（`pdh/` の入れ替え、`check-links.py`、GitHub issue 158・160 のチケット。最後のものは `scripts/pdh_status.py` を変えています）。`git merge-tree --write-tree main HEAD` はぶつかりません。
+    - 合わせた木で、tests/gate の全体とチケットの probe を回しました。main が 6dc0286 のときの木（43d3480）で 257 件、309ba70 のときの木（a74aff5）で 259 件が OK でした。skip はどちらも1件で、本物の claude を動かす probe です（本物の claude では別に、上の AC1 のとおり確かめました）。
+    - 閉じる前に、309ba70 の main をこの branch にもう1回取り込みます。手順は監督から届きます。
+    
+    **全体試験**
+    
+    `next` が 1d077ce で起こした `scripts/test-all.sh`（macOS、suite-2）が exit 0（`test-all: all checks passed`）で、`suite-pass` に記録しました。tests/gate の全体を含みます。その中で、このチケットと関わらない spawn-worker の旧版比較16件は、この macOS の `ps` が `-o sid=` を受け付けないため SKIP と出ました。前からの扱いです。
+    
+    **known-limits について**
+    
+    本文の最後の節「合意のあとに known-limits に足した行」に、全文が出ます。
+    
+    - 3つ目と4つ目の行は、合意で受け入れた2行です。合意した文のままですが、3つ目の見張りの欄だけ、合意のときの「実装で足す `tests/gate/test_pdh_status.py` の試験（名前は完了承認の依頼に書く）」を、足した試験の名前 `test_constraint_counterexample_fix_uses_one_of_two_diff_rereads` にしました。
+    - 1つ目と2つ目は、既にある行を直したものです。1つ目は、待つ時間の行の「遅いときに検討する」から「読み手を並行で起こす、」を消しました。このチケットで入れたからです。2つ目は、見張りの試験名を付け直した名前にしました。
+    
+    **承認の前に伝えること**
+    
+    - 確かめていないこと:
+      - GitHub の bot の runner と Actions。bot は同じ `pdh.py next` の出力を読み、`github-bot/` は変えていません。
+      - codex を読み手にしたときの同時の起動。本物の CLI で確かめたのは claude だけです。
+      - 待つ時間が実際にどれだけ縮むか。AC は時間を約束しておらず、測っていません。同時に動くぶんそれぞれが延びることも測っていません（known-limits の4つ目）。
+    - 起票の候補: ありません。このチケットで起票した issue もありません。
+    - DB の変更: ありません。
+    
+    **依頼と返し方**
+    
+    候補の版は commit e493b8deae70d86ff21313bd9fa5e55b1ca08b16（ブランチ `features/261208-070119-readers-and-suite-start-together`。手元だけで push していません）です。
+    
+    1. (推奨) **この版で完了とする**。推す理由: 6つの AC を試験と本物の claude で確かめました。反例と差分の読み手の指摘は直し、main の取り込みのあとの読み手にも指摘は無く、全体試験が通りました。
+    2. **直してから閉じる**。直してほしい所をそのまま書いてください。
+    
+    `Q4=1` のように番号で返してください。1 なら、返事を `approval` の行に記録して commit します。閉じるのは、main をもう1回取り込んだあと、監督から番が来てからです。2 なら、直して確かめ直し、もう一度聞きます。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 読み手と実装の worker を待つ時間が、所要の大半を占める。読み手は製品を動かして確かめ、実行するコマンドの時間に上限が無い / 同じ製品・同じ題材（サブコマンド1つの追加）・同じ依頼文で、この手順より前の版は 724 秒、この版（読み手の既定の effort が `xhigh` のとき）は 3,491 秒（各1回。前の版は人の合意を取らずに実装した。差し戻しはどちらも3周）。この版の所要の 73% が worker の終了待ち。実走の記録 45 件の読み手（`xhigh`）は、所要の合計 8,246 秒の 84% がモデルの時間で、1件あたり平均 0.83 ドル、コマンドの実行は平均 10 回。1件は、10 億回の繰り返しを実際に走らせて 1,117 秒かかった / 製品の `.pdh-config.json` で、読み手の effort と model を変える。読み手の既定の effort は `high` に下げてある / `high` に下げたあとも遅いという報告が出たら、修正の差分を同じ読み手に続けて読ませる、読み手のコマンドに時間の上限を入れる、を検討する / `scripts/pdh_worker.py` の `ROLES`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_worker.py` の `test_implementation_runs_on_the_engine_the_pm_does_not_use`
+    - Claude Code は、会話を要約（compaction）したあとにスキルを付け直すとき、1つのスキルの本文の文字数（UTF-16 の単位）を 4 で割った値が 5,000 を超えると、先頭から 20,000 文字（末尾に足す切った印 `[... skill content truncated for compaction; …]` を含む）に切る。実際の tokenizer の token 数では数えない。12/08 に claude 2.1.334 の本体で確かめ、1つの会話の中でスキルを呼んでから `/compact` を打った transcript の `invoked_skills` で、`skills/pdh/SKILL.md` が最後の文まで丸ごと付け直され、24,056 文字の試験用のスキルが 20,000 文字に切られたことを見た。`skills/pdh/SKILL.md` は、GitHub issue 118・119・117 のチケットの前（初回合意の版）が 8,492 文字で実際の tokenizer では 6,454 token、後（そのチケットの版）が 8,556 文字で 6,479 token。どちらも `claude -p --output-format json` を1つの空のディレクトリで2回動かし、usage の、短い問いだけのときとの差で数えた（claude-opus-5-5・claude-sonnet-5-5・claude-haiku-5-5 で同じ値。ディレクトリを分けると、その名前の分だけ 2 ほど揺れる）。Claude Code の見積もりでは後の版が 2,139 で、5,000 を超えない。付け直すスキルの見積もりは新しく呼んだ順に足し、合計の上限 25,000 を超えたスキルは付け直さない。Claude Code 2.1.334 で、PDH のスキルのあとに 20,000 文字を超えるスキルを5つ呼ぶと、手で打った `/compact` と自動の要約のどちらでも PDH のスキルが付け直されなかった / Claude Code の版が数え方を実際の token 数に近いものに変えると、SKILL.md の後ろの節（「質問と引き継ぎ」など）が要約のあとに切られることがある。切られた本文の末尾には、スキルのファイルを読み直す案内が付く。合計の上限にかかると PDH の手順全体が付け直されない。Codex CLI にはこの hook を入れないため、要約のあとの案内は出ない / `pdh/scripts/pdh-compact-hook.sh` が要約のあとに案内を出す。PDH のチケットを進めていてスキルの本文が会話に無ければ、`pdh/skills/pdh/SKILL.md` を読み直して `python3 pdh/scripts/pdh.py status` を実行するよう伝える。agent が読み直すかは保証しない / Claude Code の版を上げたときか、要約のあとに SKILL.md が切られたか、hook の案内が出なかった報告が出たら、数え直し、後ろの節をスキルの外へ移すかを決める / `skills/pdh/SKILL.md`、`migration.py` の `SessionStart` 登録、`scripts/pdh-compact-hook.sh` / 見張り: `tests/test_entry_migration.py` の `test_hooks_are_added_once_beside_the_projects_own_settings` と `test_registered_compact_command_notifies_only_in_product_checkouts_outside_workers`、`tests/test_install_minimal.py` の `test_fresh_check_is_read_only_and_reapply_is_a_no_op` と `test_update_from_the_release_without_instructions`。SKILL.md の長さは `tests/gate/test_pdh_status.py` の `test_skill_describes_parallel_readers_and_suite` が 8,556 文字以下に抑える。通常の試験では本物の Claude Code を動かさない
+    - 反例を試して違反が見つかり直すと、同じ回の `next` で起こした差分の読み手と全体試験の結果は直す前の版のもので、直した版で修正の差分の読み手と全体試験を起こし直す。差分の全体に指摘が無く反例だけで直したときは、1つずつ起こしていた版より修正の差分の読み手が1回多く、修正の差分を読ませる上限（2回）に1回早く届く。12/08 に依頼者が起票を決めたときの条件（GitHub issue 157、会話の Q371=1） / 読み手1人分と全体試験1回分の計算料金が増え、まれに人に聞く番（`reread-limit`）が1回早く来る / 無し / 上限に早く届いた例が報告されたら、反例で直した版の修正の差分を上限に数えない形を検討する / `scripts/pdh_next.py` の `advance` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_counterexample_fix_uses_one_of_two_diff_rereads`
+    - 読み手と全体試験が同時に動くので、名前が `.` で始まるディレクトリにも入って作業ツリーの下を辿る全体試験（`find` で全部を辿るもの。読み手の checkout は `tickets/<名前>/tmp/workers/<worker>/.tree` にある）や、決まったポート・作業ツリーの外の決まった一時ファイルを使う全体試験は、読み手とぶつかって落ちることがある。同時に動くぶん、それぞれの所要が1つずつのときより延びることがある（測っていない） / 全体試験が読み手のせいで落ちると、PM が製品の誤りと読み違えて調べる時間がかかる / 全体試験が辿る範囲を、Git が追うファイルか決めたディレクトリに絞るか、`.` で始まるディレクトリを辿らない形にし（引数なしの `pytest` は辿らない）、ポートは空いているものを使う。落ちた全体試験は、読み手が終わってから `next` で回し直して確かめる / ぶつかった製品か、所要が延びた報告が出たら、読み手の checkout を作業ツリーの外に置くか、同時に起こさない設定を足すかを検討する / `scripts/pdh_next.py` の `advance`、`scripts/pdh_worker.py` の `reader_tree` / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e493b8deae70d86ff21313bd9fa5e55b1ca08b16`。初回合意の版 `d3fa857a13d87435c3324b4130537a1d5bbf0a7c`。
+    - 全体試験を通した版（`suite-pass`）`1d077cea25da1736ecfc7482245988cdd7c88379`。その版から候補版までに変わったファイルは `tickets/261208-070119-readers-and-suite-start-together/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q4 closed | human | 2026-12-08T11:32:41Z@43e31523771ce831edeef7888772f5cb89a7c917 | PDH の GitHub issue 157（証拠のあと、反例の読み手・差分の読み手・全体試験を同じ回の `next` で起こす）: commit e493b8d を完了としてよいか判断してください。
+    Q4=1（候補版 e493b8deae70d86ff21313bd9fa5e55b1ca08b16 で完了とする）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。取り込んだ main（efcbcb8）からのこのチケットの差分は8ファイル、今の main 309ba70 とぶつからない、初回合意の版 d3fa857 から github-bot/ の差分が無い、チケットの試験（coverage の試験22件と candidate_probes.py、計26件）は候補版で通り（本物の claude の probe 1件は飛ばした）、初回合意の版の scripts では19件が落ちる、suite-pass の 1d077ce と候補版で製品が同じ、合意のあとに known-limits に足した行は合意で受け入れた2行と既にある2行の直しで AC を打ち消さない、AC は閉じている。close の前に main をもう一度取り込むことはしない（merge-tree でぶつからず、合わせた木で試験が通っているので、ticket.sh close の squash で足りる）。
+

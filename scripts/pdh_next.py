@@ -1,9 +1,8 @@
 """The PM's signal that the current step is done: check what the step still lacks, then start what a machine can.
 
-`next` asks the same questions as `status`. When the record that is missing is one a machine can
-work towards, it starts that: a reader (through the worker entry, with the material built here from
-the records and the diff) or the full suite. Everywhere
-else it stops and says what the PM or the human has to supply.
+`next` asks the same questions as `status`. It can start readers with material built from the
+records and the diff. Once the AC evidence is in place, it starts the necessary readers and
+the full suite together. It also reports what the PM or the human has to supply.
 
 It says which record exists and at which commit something was run. It never says that a step is done.
 """
@@ -78,8 +77,9 @@ ASKS = {
         "試してよい環境は、このリポジトリの作業ツリーと、その中で起動できるものです。外部のサービスと本番のデータには触れません。\n\n"
         "実装者の合否の判断、試験の結果、依頼者が閉じるかどうかの判断は、この資料に入れていません。"),
 }
+REVIEW_TURNS = ("counterexample", "diff-review", "reread-limit", "reread-allowed")
 # Keep a stopped implementation in view before recording evidence or starting readers and the suite.
-AFTER_BUILD = ("evidence", "checks", "counterexample", "diff-review", "reread-limit", "reread-allowed", "suite")
+AFTER_BUILD = ("evidence", "checks", *REVIEW_TURNS, "suite")
 TITLES = {"ac-read": "合意の前に AC を読む", "alternatives": "別の進め方を返す", "diff-full": "差分の全体を読む",
           "diff-fix": "修正の差分を読む", "counterexample": "反例を1つ選ぶ"}
 
@@ -88,6 +88,8 @@ class Outcome:
     def __init__(self, waiting, reason, command=None, *, did="none", done=None, needs=None, error=None, detail=None):
         self.waiting, self.reason, self.command, self.did = waiting, reason, command, did
         self.done, self.needs, self.error, self.detail = done, needs, error, detail
+        self.additional = []
+        self.guidance = []
 
 
 def read(path):
@@ -182,7 +184,7 @@ EARLY = 2.0  # seconds `next` waits after a start, to see a worker that ended at
 PM_ENGINE = [None]  # --pm-engine, passed on to every worker this run starts
 
 
-def start_worker(kind, located, body, request, base=None, more=None, resume=None):
+def start_worker(kind, located, body, request, base=None, more=None, resume=None, *, early_checks=None):
     work = located.work
     if os.environ.get(pdh_worker.WORKER_MARK):
         return Outcome("agent", "refused", error="from-worker", detail=pdh_worker.from_worker())
@@ -200,31 +202,38 @@ def start_worker(kind, located, body, request, base=None, more=None, resume=None
         return Outcome("agent", "refused", error=word, detail=detail)
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
-    # A CLI that cannot log in or is refused by a sandbox ends within a moment: say so now, not at the first wait.
-    try:
-        early = float(os.environ.get("PDH_NEXT_EARLY_SECONDS", EARLY))
-    except ValueError:
-        early = EARLY
-    run, deadline, code = pdh_worker.run_directory(started), time.monotonic() + early, ""
-    while time.monotonic() < deadline and not (run / "rc.txt").exists():
-        time.sleep(0.1)
-    try:
-        code = (run / "rc.txt").read_text(encoding="utf-8").strip()
-    except OSError:
-        pass
-    if code not in ("", "0"):
-        cause = pdh_worker.cause_of(run)
-        return Outcome("agent", "worker-failed", wait, did="started-worker",
-                       done=f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした",
-                       needs=f"起こした worker {started['name']} は、すぐに 0 以外（rc={code}）で終わった。"
-                             + (f"原因: {cause}。" if cause else "") + f"{wait} で終わり方を受け取る")
-    return Outcome("worker", None, wait, did="started-worker",
+    outcome = Outcome("worker", None, wait, did="started-worker",
                    done=(f"worker {started['name']}（{kind}、engine={started['engine']}）を commit {started['commit']} で起こした"
                          + (f"（{resume['name']} の会話を再開した）" if resume else "") + "。"
                          f"渡した資料は {started['dir']}/prompt.md（役割の文を除いた資料の sha256={digest}）"
                          + (f"、差分の起点は {base}" if base else "")),
                    needs=f"{wait} を実行する。`RUNNING`（終了コード 75）が返ったら、同じコマンドをそのまま呼び直す"
                          "（1回の待ちは最大 150 秒。失敗ではない）。出力は捨てない: 終わり方と結果の場所は、その出力の1行目にある")
+    if early_checks is None:
+        check_early_starts([(started, outcome)])
+    else:
+        early_checks.append((started, outcome))
+    return outcome
+
+
+def check_early_starts(starts):
+    # Check for login and sandbox failures within one grace period after all launches.
+    try:
+        early = float(os.environ.get("PDH_NEXT_EARLY_SECONDS", EARLY))
+    except ValueError:
+        early = EARLY
+    deadline = time.monotonic() + early
+    for started, outcome in starts:
+        run = pdh_worker.run_directory(started)
+        while time.monotonic() < deadline and not (run / "rc.txt").exists():
+            time.sleep(0.1)
+        code = pdh_worker.text(run / "rc.txt").strip()
+        if code not in ("", "0"):
+            cause = pdh_worker.cause_of(run)
+            outcome.waiting, outcome.reason = "agent", "worker-failed"
+            outcome.needs = (
+                f"起こした worker {started['name']} は、すぐに 0 以外（rc={code}）で終わった。"
+                + (f"原因: {cause}。" if cause else "") + f"{outcome.command} で終わり方を受け取る")
 
 
 def used(kind, worker, then):
@@ -240,18 +249,18 @@ def suite_pass(work, head, detail):
                    needs=f"{work}/suite-pass を commit し、{NEXT} をもう一度実行する")
 
 
-def suite_turn(located, unmet, context):
+def suite_turn(located, unmet, context, *, start=False):
     """Start or receive the suite under one lock, even if HEAD has moved to an earlier step."""
     work = located.work
     _, _, git_dir = pdh_worker.places(work)
     record_path = git_dir / "pdh-workers" / pdh_worker.RECORD
-    if unmet.key != "suite" and not record_path.is_file():
+    if not start and not record_path.is_file():
         return None
     with pdh_worker.Locked(git_dir, record_path):
         record = pdh_worker.read_record(record_path)
         pending = next((entry for entry in record["workers"] if entry.get("role") == "suite"
                         and entry.get("ticket") == work and entry.get("state") == "RUNNING"), None)
-        if not pending and unmet.key != "suite":
+        if not pending and not start:
             return None
         head = pdh.git("rev-parse", "HEAD").decode().strip()
         if pending:
@@ -260,7 +269,16 @@ def suite_turn(located, unmet, context):
                 return Outcome("worker", "worker-running", pdh_status.wait_command(located, name))
             run = pdh_worker.run_directory(pending)
             rc = pdh_worker.text(run / "rc.txt").strip()
-            if head != pending["commit"]:
+            tested = pending["commit"]
+            covers_head = head == tested
+            if not covers_head and head == context.get("head") and "agreement" in context:
+                try:
+                    pdh_status.check_suite_revision(work, tested, head, pdh.exclusions(work, head),
+                                                    context["agreement"])
+                    covers_head = True
+                except pdh.GateError:
+                    pass
+            if not covers_head:
                 needs = f"全体試験の worker を起こしたときから HEAD が変わった（{pending['commit']} → {head}）"
                 # inspect sets agreed after checking the form of the first-agreement line.
                 if unmet.key == "agreement-shape" and context.get("agreed"):
@@ -271,12 +289,12 @@ def suite_turn(located, unmet, context):
                     checked, _, _ = pdh.check_tree(work, pending["agreed"])
                     if checked != head:
                         raise pdh.GateError("全体試験の worker を起こしたときから HEAD が変わった")
-                    outcome = suite_pass(work, head, f"commit {head} の全体試験が exit 0 で終わった。出力は {pdh.display(run)}")
+                    outcome = suite_pass(work, tested, f"commit {tested} の全体試験が exit 0 で終わった。出力は {pdh.display(run)}")
                 except pdh.GateError as error:
                     outcome = Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
             else:
                 end = f"exit {rc}" if rc else "終了コードなし"
-                done = f"commit {head} の全体試験が {end} で止まった。出力は {pdh.display(run)}"
+                done = f"commit {tested} の全体試験が {end} で止まった。出力は {pdh.display(run)}"
                 needs = f"出力を確認し、{NEXT} をもう一度実行する"
                 first_line = pending.get("first_line")
                 if rc and first_line is not None:
@@ -307,6 +325,114 @@ def suite_turn(located, unmet, context):
         return Outcome("worker", None, wait, did="started-worker",
                        done=f"commit {head} の全体試験を worker {worker['name']} で起こした",
                        needs=f"{wait} を実行する。RUNNING（75）が返ったら同じコマンドをもう一度実行する")
+
+
+def diff_turn(args, located, unmet, context, notes, early_checks):
+    work, head = located.work, context["head"]
+    comparison = context["comparison"]
+    readings = recorded(work, ("diff-full", "diff-fix"))
+    if not any(worker["kind"] == "diff-full" for worker in readings):
+        base = comparison.base(context["agreed"])
+        return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base,
+                            early_checks=early_checks)
+    last = readings[-1]
+    if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"]):
+        more = None
+        limit = pdh_status.reread_limit(work, context["allowed"], comparison)
+        if limit:
+            # Past the readings of a fix that are started here, one more takes the human's answer and the PM's word.
+            if not limit["by"]:
+                return Outcome("human", "reread-limit", needs=unmet.action if unmet.key == "reread-limit" else
+                               f"修正の差分を {len(limit['names'])} 回読ませた。次を読ませるかは、人間（依頼者）に決めてもらう")
+            if not args.allow_reread:
+                return Outcome("agent", "needs-allow", f"{NEXT} --allow-reread",
+                               needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
+            more = {"allowed_by": limit["by"]}
+        base = comparison.base(last["commit"])
+        notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
+        # The reader before goes on and checks its own findings, unless a re-agreement changed the AC it read against.
+        resume = (pdh_worker.continuing("review", last, PM_ENGINE[0])
+                  if criteria_at(work, last["commit"]) == criteria_at(work, head) else None)
+        tree = str(pdh_worker.absolute(resume["tree"])) if resume else None
+        results = None if resume else previous_review_results(readings, notes)
+        body = material("diff-fix", work, head, base, tree=tree, previous_results=results)
+        return start_worker("diff-fix", located, body, "next:diff-fix", base, more, resume,
+                            early_checks=early_checks)
+    return used("diff-full", last,
+                "製品はその版から変わっていない。指摘を直すなら直して commit し、"
+                "AC ごとの証拠と `counterexample` の行を今の版で取り直してから、"
+                f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## diff-review` に "
+                f"`- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
+                "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る")
+
+
+def counterexample_turn(located, context, early_checks):
+    work, head = located.work, context["head"]
+    comparison = context["comparison"]
+    earlier = recorded(work, ("counterexample",))
+    if not earlier:
+        base = comparison.base(context["agreed"])
+        return start_worker("counterexample", located, material("counterexample", work, head, base),
+                            "next:counterexample", base, early_checks=early_checks)
+    outcome = used("counterexample", earlier[-1],
+                   "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
+                   f"evidence.md の `## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
+                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
+    for reader in reversed(recorded(work, ("diff-full", "diff-fix"))):
+        try:
+            current = not pdh.product_paths(comparison.changed(reader["commit"]) - context["allowed"])
+        except pdh.GateError:
+            continue
+        if current and (pdh_worker.run_directory(reader) / "result.md").is_file():
+            outcome.guidance.append(f"今の製品を読んだ差分の読み手の結果は {result_of(reader)}")
+            break
+    outcome.guidance.append("反例を試した結果・差分の読み手の指摘・全体試験の結果がそろってから、直すことと AC を変える問いを一度にまとめる")
+    return outcome
+
+
+def post_evidence(args, located, unmet, context, notes):
+    early_checks, outcomes = [], []
+
+    def attempt(action, *params):
+        try:
+            result = action(*params)
+            if result is not None:
+                outcomes.append(result)
+        except OSError as error:
+            refused = pdh_worker.refused_write(error)
+            outcomes.append(Outcome("agent", "refused", error="sandbox" if refused else "internal",
+                                    detail=refused or pdh_status.one_line(error)))
+        except (pdh.GateError, pdh_worker.WorkerError, ValueError, RuntimeError) as error:
+            outcomes.append(Outcome("agent", "refused", error="internal", detail=pdh_status.one_line(error)))
+
+    if unmet.key == "counterexample":
+        attempt(counterexample_turn, located, context, early_checks)
+        diff = context.get("diff_turn")
+        if diff and (diff.key == "diff-review" or (diff.key == "reread-allowed" and args.allow_reread)):
+            attempt(diff_turn, args, located, diff, context, notes, early_checks)
+    else:
+        attempt(diff_turn, args, located, unmet, context, notes, early_checks)
+
+    started = [outcome for outcome in outcomes if outcome.did == "started-worker"]
+    if not started:
+        return next((outcome for outcome in outcomes if outcome.error), outcomes[0])
+
+    def suite_if_needed():
+        try:
+            pdh_status.check_suite_pass(located.work, context["head"], context["allowed"], context["agreement"])
+        except pdh.GateError:
+            return suite_turn(located, unmet, context, start=True)
+
+    attempt(suite_if_needed)
+
+    check_early_starts(early_checks)
+    primary = started[0]
+    primary.additional = [outcome for outcome in outcomes if outcome is not primary
+                          and (outcome.error or outcome.did != "none"
+                               or outcome.reason in ("test-failed", "head-changed", "worker-running"))]
+    if any(outcome.waiting == "worker" for outcome in (primary, *primary.additional)):
+        primary.waiting, primary.reason = "worker", None
+    return primary
 
 
 def advance(args, located, unmet, context, notes):
@@ -366,51 +492,10 @@ def advance(args, located, unmet, context, notes):
                        needs=f"実装の worker {stopped[0].get('name')} が止めた（{stopped[1]}。結果は {stopped[2]}）。"
                              f"止めた理由を解消する。依頼を出し直す（{NEXT} --request <依頼ファイル>）か、AC を変えるなら人に聞く")
 
-    if key in ("diff-review", "reread-limit", "reread-allowed"):
-        comparison = context["comparison"]
-        readings = recorded(work, ("diff-full", "diff-fix"))
-        if not any(worker["kind"] == "diff-full" for worker in readings):
-            base = comparison.base(context["agreed"])
-            return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base)
-        last = readings[-1]
-        if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"]):
-            more = None
-            limit = pdh_status.reread_limit(work, context["allowed"], comparison)
-            if limit:
-                # Past the readings of a fix that are started here, one more takes the human's answer and the PM's word.
-                if not limit["by"]:
-                    return Outcome("human", "reread-limit", needs=unmet.action if unmet.key == "reread-limit" else
-                                   f"修正の差分を {len(limit['names'])} 回読ませた。次を読ませるかは、人間（依頼者）に決めてもらう")
-                if not args.allow_reread:
-                    return Outcome("agent", "needs-allow", f"{NEXT} --allow-reread",
-                                   needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
-                more = {"allowed_by": limit["by"]}
-            base = comparison.base(last["commit"])
-            notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
-            # The reader before goes on and checks its own findings, unless a re-agreement changed the AC it read against.
-            resume = (pdh_worker.continuing("review", last, PM_ENGINE[0])
-                      if criteria_at(work, last["commit"]) == criteria_at(work, head) else None)
-            tree = str(pdh_worker.absolute(resume["tree"])) if resume else None
-            results = None if resume else previous_review_results(readings, notes)
-            body = material("diff-fix", work, head, base, tree=tree, previous_results=results)
-            return start_worker("diff-fix", located, body, "next:diff-fix", base, more, resume)
-        return used("diff-full", last,
-                    "製品はその版から変わっていない。指摘を直すなら直して commit し、"
-                    "AC ごとの証拠と `counterexample` の行を今の版で取り直してから、"
-                    f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## diff-review` に "
-                    f"`- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                    "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る")
-
-    if key == "counterexample":
-        earlier = recorded(work, ("counterexample",))
-        if earlier:
-            return used("counterexample", earlier[-1],
-                        "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
-                        f"evidence.md の `## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
-                        "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
-        base = context["comparison"].base(context["agreed"])
-        return start_worker("counterexample", located, material("counterexample", work, head, base),
-                            "next:counterexample", base)
+    if key in REVIEW_TURNS:
+        return post_evidence(args, located, unmet, context, notes)
+    if key == "suite":
+        return suite_turn(located, unmet, context, start=True)
 
     if key == "ready":
         return Outcome("agent", "needs-pm", needs=f"ready が止まった理由を担当するステップで直して commit し、{NEXT} をもう一度実行する")
@@ -466,7 +551,8 @@ def main(argv):
                 forwarded.append("--allow-reread")
             return pdh_status.elsewhere(located, "next", forwarded)
         notes, context = located.notes, {}
-        unmet, first = pdh_status.examine(located, notes, context)
+        unmet, first = pdh_status.examine(located, notes, context,
+                                          parallel_readers=args.request is None and not args.alternatives)
         step, missing = unmet.step, unmet.missing
         open_ac_range = unmet.key == pdh_status.OPEN_AC_RANGE
         if open_ac_range:
@@ -477,7 +563,16 @@ def main(argv):
                               needs="worker の結果を受け取ってから、" + NEXT + " をもう一度実行する")
         else:
             outcome = (None if args.request is not None or args.alternatives else suite_turn(located, unmet, context))
-            outcome = outcome or advance(args, located, unmet, context, notes)
+            if outcome is None:
+                outcome = advance(args, located, unmet, context, notes)
+            elif outcome.waiting != "worker" and unmet.key in REVIEW_TURNS:
+                launch_notes = []
+                started = advance(args, located, unmet, context, launch_notes)
+                if started.did == "started-worker":
+                    started.reason = outcome.reason or started.reason
+                    started.additional.append(outcome)
+                    notes.extend(launch_notes)
+                    outcome = started
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
         needs = []
@@ -517,11 +612,17 @@ def main(argv):
         print(f"goal: {line}")
     print("goal: このステップでしたことは、Brief と AC のどの行に向かっていたか。"
           "どの行にも向かっていないものは、消すか、known-limits か別のチケットの候補に回す")
-    if outcome.done:
-        print(f"did: {outcome.done}")
+    for item in (outcome, *outcome.additional):
+        if item.done:
+            print(f"did: {item.done}")
     print(f"missing: {missing}")
-    if outcome.needs:
-        print(f"needs: {outcome.needs}")
+    for item in (outcome, *outcome.additional):
+        if item.error:
+            print(f"needs: {item.error}: {item.detail}")
+        elif item.needs:
+            print(f"needs: {item.needs}")
+        for line in item.guidance:
+            print(f"needs: {line}")
     if not first and outcome.waiting != "worker":
         for line in needs:
             print(f"needs: {line}")

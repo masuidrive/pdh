@@ -201,11 +201,16 @@ FAILURES = 2  # workers of one role that failed in a row before the human is ask
 
 
 def failing_workers(work, notes, roles=None):
-    """(role, names, cause) when the last FAILURES or more workers of a role ended with a failure; else None.
+    """(role, names, cause) when FAILURES or more workers of the same job failed in a row; else None.
 
     The output a worker left counts as well as the record, so that a record that was rolled back or
-    rewritten does not hide the failures. Such a worker is named in a note.
+    rewritten does not hide the failures. A reader's prompt identifies its job if the record is missing.
     """
+    def job_for(role, kind):
+        if role != "review":
+            return role, ""
+        return role, "diff-full" if kind == "diff-fix" else kind
+
     try:
         import pdh_worker
         record_path, runs, _ = pdh_worker.places(work)
@@ -215,7 +220,9 @@ def failing_workers(work, notes, roles=None):
                 if isinstance(worker, dict) and isinstance(worker.get("name"), str) and (
                         path == record_path or worker.get("ticket") == work):
                     code = worker.get("exit_code")
-                    ended[worker["name"]] = (str(worker.get("role")), pdh_worker.run_directory(worker) if worker.get("dir") else None,
+                    role = str(worker.get("role"))
+                    job = job_for(role, str(worker.get("kind") or ""))
+                    ended[worker["name"]] = (job, pdh_worker.run_directory(worker) if worker.get("dir") else None,
                                              "failed" if worker.get("state") in ("FAILED", "EMPTY") else
                                              "done" if code == 0 and worker.get("state") == "DONE" else "other")
         unrecorded = []
@@ -228,13 +235,22 @@ def failing_workers(work, notes, roles=None):
                 code = (run / "rc.txt").read_text(encoding="utf-8").strip()
             except OSError:
                 code = ""
-            ended[run.name] = (named[1], run, "done" if code == "0" else
+            role, kind = named[1], ""
+            if role == "review":
+                try:
+                    material = material_kind((run / "prompt.md").read_text(encoding="utf-8"))
+                    prefix = "pdh-material: kind="
+                    if material and material.startswith(prefix):
+                        kind = material.removeprefix(prefix)
+                except (OSError, ValueError):
+                    pass
+            ended[run.name] = (job_for(role, kind), run, "done" if code == "0" else
                                "failed" if code.isdigit() and int(code) < 128 else "other")
         if unrecorded:
             notes.append(f"出力のディレクトリがあるのに {pdh_worker.display(record_path)} に記録が無い worker: "
                          + "、".join(unrecorded) + "。記録が巻き戻ったか、書き換えられている")
-        for role in sorted({role for role, _, _ in ended.values() if roles is None or role in roles}):
-            names = sorted((name for name, (owner, _, _) in ended.items() if owner == role),
+        for job in sorted({job for job, _, _ in ended.values() if roles is None or job[0] in roles}):
+            names = sorted((name for name, (owner, _, _) in ended.items() if owner == job),
                            key=lambda name: (int(name.rsplit("-", 1)[1]) if name.rsplit("-", 1)[-1].isdigit() else 0, name))
             streak = []
             for name in reversed(names):
@@ -243,7 +259,7 @@ def failing_workers(work, notes, roles=None):
                 streak.insert(0, name)
             if len(streak) >= FAILURES:
                 last = ended[streak[-1]][1]
-                return role, streak, pdh_worker.cause_of(last) if last else None
+                return job[0], streak, pdh_worker.cause_of(last) if last else None
     except Exception as error:  # an addition to the answer; it must never stop it
         notes.append(f"worker の終わり方を調べられなかった: {one_line(error)}")
     return None
@@ -935,7 +951,21 @@ def implementer_note(work, notes):
                  f"{work}/workers.json に無い。実装は {NEXT} --request <依頼ファイル> で起こした worker が行う")
 
 
-def inspect(work, notes, context=None, *, ready_check=run_ready):
+def check_suite_revision(work, revision, head, allowed, agreement):
+    observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
+    pdh.check_revision(revision, head, observed, agreement, ticket_tests=pdh.ticket_tests_prefix(work))
+
+
+def check_suite_pass(work, head, allowed, agreement):
+    marker = pdh.ROOT / work / "suite-pass"
+    if not marker.is_file():
+        raise pdh.GateError("suite-pass が無い")
+    revision = marker.read_text(encoding="utf-8").strip()
+    check_suite_revision(work, revision, head, allowed, agreement)
+    return revision
+
+
+def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=run_ready):
     """Walk the flow in order and raise Unmet at the first missing record.
 
     `context` receives what was established on the way (head, agreed, agreement, allowed).
@@ -1136,28 +1166,36 @@ def inspect(work, notes, context=None, *, ready_check=run_ready):
                         "checklist.md の各行を `[x]` か `[-]` にして根拠を書き、"
                         "tests/coverage.tsv と結果を対応付けて commit する", "checks")
 
+    def check_diff_review():
+        section_record("diff-review", "PDH-review-change",
+                       f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
+                       f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
+                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
+
     # PDH-review-counterexample
-    section_record("counterexample", "PDH-review-counterexample",
-                   f"{NEXT} で、会話を引き継がない読み手に反例を選ばせる。選ばれた反例を試し、evidence.md の "
-                   f"`## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
-                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、"
-                   "`unverified` は PDH-verify-behavior に戻る", "counterexample")
+    try:
+        section_record("counterexample", "PDH-review-counterexample",
+                       f"{NEXT} で、会話を引き継がない読み手に反例を選ばせる。選ばれた反例を試し、evidence.md の "
+                       f"`## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
+                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、"
+                       "`unverified` は PDH-verify-behavior に戻る", "counterexample")
+    except Unmet:
+        # Keep the counterexample as the current step. Only next needs the prospective diff turn.
+        if parallel_readers and review_required:
+            try:
+                check_diff_review()
+            except Unmet as diff:
+                context["diff_turn"] = diff
+        raise
 
     # PDH-review-change
-    section_record("diff-review", "PDH-review-change",
-                   f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
-                   f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
+    check_diff_review()
 
     # PDH-check-readiness
     step = "PDH-check-readiness"
     tests = pdh.ticket_tests_prefix(work)
     try:
-        marker = directory / "suite-pass"
-        if not marker.is_file():
-            raise pdh.GateError("suite-pass が無い")
-        suite_pass = marker.read_text(encoding="utf-8").strip()
-        pdh.check_revision(suite_pass, head, observed, agreement, ticket_tests=tests)
+        suite_pass = check_suite_pass(work, head, allowed, agreement)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
@@ -1242,10 +1280,10 @@ def recorded_workers(located, notes):
     return None
 
 
-def examine(located, notes, context=None, *, ready_check=run_ready):
+def examine(located, notes, context=None, *, parallel_readers=False, ready_check=run_ready):
     """What the ticket's own records say, then what its workers say: (unmet, worker turn or None)."""
     try:
-        inspect(located.work, notes, context, ready_check=ready_check)
+        inspect(located.work, notes, context, parallel_readers=parallel_readers, ready_check=ready_check)
         raise AssertionError("inspect always names what comes next")
     except Unmet as found:
         unmet = found

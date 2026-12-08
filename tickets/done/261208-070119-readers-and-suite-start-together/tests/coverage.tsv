@@ -1,0 +1,37 @@
+ac	scenario	kind	test
+C1	証拠のあと verify-checklist.sh と verify-coverage.sh が通るまでは何も起きず、通った回の引数なしの next が終了コード 11 で review-1（counterexample）・review-2（diff-full）・suite-1 を起こし、did: が3行と worker wait が3つ。2人の読み手の checkout は自分の出力のディレクトリの .tree で、その版の commit にある。走っているあいだの worker start review は 75 で断る	auto	test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work
+C1	反例の読み手を DONE で受け取ったあと製品を直して証拠を取り直すと、next は diff-fix と全体試験だけを同じ回に起こし、反例の読み手は起こさない。修正の差分を2回読ませたあとは差分の読み手も全体試験も起こさない	auto	test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads
+C1	上限で人の番になったあと人の返事を閉じた記録で next --allow-reread を打つと、diff-fix と全体試験が同じ回に起きる。すぐ落ちた読み手は回数に数えない	auto	test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide
+C1	--allow-reread だけを付けた証拠のあとの next で、使い回せる成功の記録があると、全体試験の worker を起こさずに suite-pass に今の版を書き、読み手は起こす	auto	test_pdh_status.NextTest::test_reader_launch_reuses_a_passing_suite_without_starting_it
+C1	diff-review の行を求めない初回合意のチケットでは、反例の読み手と全体試験だけを起こし、差分の読み手を起こさない	auto	test_pdh_status.NextTest::test_counterexample_and_suite_start_for_an_agreement_without_diff_review
+C1	全体試験の前の検査が落ちる版でも、同じ回に起こした読み手の worker wait を返し、落ちた理由を needs: に出す	auto	test_pdh_status.NextTest::test_suite_launch_error_returns_the_started_readers_and_waits
+C1	前の版で記録した tree（名前に . の無い場所）の読み手の会話を続ける修正の差分の読み手は、その場所の checkout で動く	auto	test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it
+C1	最後に受け取った実装の worker の結果が stop: で始まると、反例の番でも何も起こさない	auto	test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved
+C1	next 以外の worker start は、同じ役割の worker が走っているあいだはもう1つを起こさない	auto	test_pdh_worker.WorkerTest::test_second_worker_of_a_running_role_is_not_started
+C1	読み手が走っているあいだ製品の root で引数なしの pytest を回すと、.tree の写しを集めずに 1 passed。前の置き場所（tree）に checkout を足すと集めて止まる	auto	candidate_probes.Probe::test_pytest_does_not_collect_reader_checkouts
+C1	本物の claude で、証拠のあとの next が2人の読み手を同じ回に起こし、重なって走って両方 DONE で結果を返す	manual	real-claude-readers
+C1	直す前の版の scripts では、同じ試験で読み手が1人しか起きず、checkout が tree にできて pytest が止まる	manual	old-version
+C2	3つが走っているあいだ、status と next（引数なし、--request、--allow-reread）は waiting=worker と3つの名前と review-1 の worker wait を返し、ticket の worker も全体試験の worker も増えない	auto	test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work
+C3	反例の読み手と差分の読み手を受け取ったあとの反例の番の next（read-used）が、反例の読み手の結果の場所、今の製品を読んだ差分の読み手の結果の場所、まとめて直す行を出す	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C3	差分の読み手が今の製品を読んでいない記録の read-used では、差分の読み手の結果の場所を出さない	auto	test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads
+C4	全体試験のあとに progress.md とチケットの試験だけを commit すると、通った全体試験は起動した版の SHA を suite-pass に書いて ready が通り、落ちた全体試験は reason=test-failed で suite-pass を書かない	auto	test_pdh_status.NextTest::test_finished_suite_covers_record_and_ticket_test_commits
+C4	全体試験が走っているあいだに製品のファイルを commit すると、reason=head-changed で suite-pass を書かない	auto	test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head
+C4	直す前の版の scripts では、記録だけの commit のあとも reason=head-changed になる	manual	old-version
+C5	ready・check_evidence・unread_product・ONCE・REREADS の行が初回合意の版と同じで、回数の試験が同じ assert で通る	manual	limits-unchanged
+C5	差分の全体は1回、そのあとは修正の差分だけを読ませる	auto	test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix
+C5	修正の差分は next が自分で2回まで、3回目は人の番	auto	test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide
+C5	反例の読み手はチケットで1回	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C6	SKILL.md が 8,556 文字以下で、流れ図に verify --> review & diff & ready と review & diff --> ready、差し戻しの辺、8つの節の目的・成果物・次へ、3つの節の文、README の表の文がある	auto	test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite
+C6	SKILL.md の流れ図と3つの節、README の表と worker の節を読み、AC と同じことを言い、残すものが残ることを照らした	manual	docs-read
+C1	前の版の全体試験を next で受け取らずに直し、証拠を取り直した版の最初の引数なしの next は、終わった全体試験を受け取って reason=head-changed を1行目に残し、同じ回に diff-fix の読み手と新しい全体試験を起こす（終了コード 11）	auto	test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers
+C1	読み手が2人とも落ち、通った全体試験を受け取っていない版の next は、suite-pass に起動した版を書き、同じ回に反例と差分の読み手を起こし直し、全体試験は起こし直さない	auto	test_pdh_status.NextTest::test_unreceived_suite_does_not_hold_the_readers_that_failed
+C1	同じ2つの場面を、PM の probe でも利用者と同じ入口から打って通る	auto	candidate_probes.Probe::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers
+C1	読み手が落ちた版の probe	auto	candidate_probes.Probe::test_unreceived_suite_does_not_hold_the_readers_that_failed
+C1	直す前の候補版では、2つの場面の next が受け取るだけで、要る読み手を起こさなかった	manual	counterexample-repro
+C4	落ちた全体試験を受け取る回に読み手を起こしても、1行目に reason=test-failed を残し、suite-pass を書かない	auto	test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start
+C4	前の版の全体試験を受け取る回に読み手を起こしても、照合するファイルが変わっていれば1行目に reason=head-changed を残し、suite-pass を書かない	auto	test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers
+C1	同じ回に起こした2人の読み手が2人ともすぐ落ちても、status は人の番にならず、もう一度の next で2人とも落ちると人の番（読み手ごとに2回、初回合意の版と同じ数え方）	auto	test_pdh_status.NextTest::test_parallel_reader_failures_count_as_one_attempt_per_job
+C1	差分の全体と修正の差分の読み手の失敗は続けて数え、間の反例の読み手の成功では途切れない	auto	test_pdh_status.StatusTest::test_full_and_fix_diff_readers_share_a_failure_streak
+C1	同じ役割の worker が続けて2回落ちたら人の番、という既存の数え方（implement）が変わらない	auto	test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause
+C1	同じ回に起こした2人の読み手が1回ずつ落ちたあと workers.json が消えても、出力のディレクトリの prompt.md から仕事を読み、status は人の番にならない。記録の有無が混ざっても同じ仕事の2回目の失敗で人の番	auto	test_pdh_status.NextTest::test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job
+C1	記録が無く資料に仕事の印が無い（読めない）出力のディレクトリは、今までどおり役割ごとに数える	auto	test_pdh_status.StatusTest::test_unrecorded_review_without_material_kind_counts_by_role

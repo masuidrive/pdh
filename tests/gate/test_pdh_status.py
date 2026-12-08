@@ -63,14 +63,16 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(anchor, "実装中にacを見直すとき")
         self.assertIn(anchor, skill_anchors)
 
-    def test_skill_describes_evidence_and_counterexample_before_diff_review(self):
+    def test_skill_describes_parallel_readers_and_suite(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
         self.assertLessEqual(len(skill), 8556)
         self.assertNotIn("<report", skill)
         self.assertNotIn("report:", skill)
         self.assertIn("途中経過はタグで囲まず", skill)
         self.assertIn("`next` の `goal:` の問いを確かめる", skill)
-        self.assertIn("agree --> plan --> build --> verify --> review --> diff --> ready", skill)
+        for join in ("agree --> plan --> build --> verify", "verify --> review & diff & ready",
+                     "review & diff --> ready", "ready -->|達成したこと・証拠・対象版を提示| human"):
+            self.assertIn(join, skill)
         for edge in ("diff -->|指摘を直す| build", "build -->|約束を変える必要がある| agree",
                      "verify -->|実装がACに違反| build", "review -->|反例で違反を確認| build"):
             self.assertIn(edge, skill)
@@ -92,14 +94,24 @@ class SkillTest(unittest.TestCase):
         self.assertIn("会話を引き継がない読み手に Brief と AC の全文だけを読ませる", agree)
         verify = sections["PDH-verify-behavior"]
         self.assertNotIn("直した差分を `PDH-review-change` で読ませる", verify)
-        self.assertIn("各 AC を裏付けたら `PDH-review-counterexample` へ", verify)
+        self.assertIn("証拠と検査が通れば `next` が必要な読み手と全体試験を同時に起こし", verify)
         counterexample = sections["PDH-review-counterexample"]
         self.assertIn("AC の試験は通るのに AC を満たしていない場面が無いかを、利用者と同じ入口で確かめる", counterexample)
-        self.assertIn("になったら `PDH-review-change` へ", counterexample)
+        self.assertIn("3つの結果がそろってから直しと AC を変える問いをまとめる", counterexample)
         review = sections["PDH-review-change"]
         self.assertIn("AC どおりにコードが書けているかを確かめ、試験が通っても残る誤りを見つける", review)
-        self.assertIn("会話を引き継がない読み手に、このチケットの差分全体を読ませる", review)
-        self.assertIn("になったら `PDH-check-readiness` へ", review)
+        self.assertIn("会話を引き継がない読み手に差分全体を読ませる", review)
+        self.assertIn("修正差分を自動で2回まで", review)
+        readiness = sections["PDH-check-readiness"]
+        self.assertIn("読み手と同時か全体試験の番で起動", readiness)
+        self.assertIn("起動時の SHA", readiness)
+        self.assertIn("3つの結果を受け取り `ready` が通れば", readiness)
+        readme = (ROOT / "pdh/scripts/README.md").read_text(encoding="utf-8")
+        next_section = readme.split("## 今のステップを進める", 1)[1].split("\n## ", 1)[0]
+        for rule in ("必要な読み手と全体試験を同じ回に起こし",
+                     "待っている間は `--request` でも新しい worker を起こしません",
+                     "直すことと AC を変える問いをまとめる", "成功時は起動時の完全な SHA を書く"):
+            self.assertIn(rule, next_section)
         close = sections["PDH-close-ticket"]
         self.assertIn("PM が `next` の `needs:` にある記録を読み", close)
         self.assertIn("プロンプトに沿って完了承認の依頼", close)
@@ -683,6 +695,27 @@ class StatusTest(Fixture):
         self.write(f"{WORK}/workers.json", workers)
         self.worker("implement-3", exit_code=0, state="DONE", rc_txt=0)
         self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
+
+    def test_full_and_fix_diff_readers_share_a_failure_streak(self):
+        self.build("review", "approval")
+        workers = []
+        for number, kind, state in ((1, "diff-full", "FAILED"), (2, "counterexample", "DONE"),
+                                    (3, "diff-fix", "FAILED"), (4, "diff-fix", "DONE")):
+            name = f"review-{number}"
+            workers.append({"name": name, "role": "review", "kind": kind, "state": state,
+                            "ticket": WORK, "commit": self.candidate, "exit_code": int(state == "FAILED")})
+            self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": workers}))
+            if number == 3:
+                self.expect("PDH-review-change", "human", HUMAN, "続けて 2 回、0 以外で終わった（review-1、review-3）")
+        self.expect("PDH-review-change", "agent", AGENT, "diff-review")
+
+    def test_unrecorded_review_without_material_kind_counts_by_role(self):
+        self.build("review", "approval")
+        for name in ("review-1", "review-2"):
+            self.write(f"{WORK}/tmp/workers/{name}/rc.txt", "1\n")
+        self.write(f"{WORK}/tmp/workers/review-1/prompt.md", "差分を読んでください。\n")
+        (self.repo / WORK / "tmp/workers/review-2/prompt.md").write_bytes(b"\xff")
+        self.expect("PDH-review-change", "human", HUMAN, "続けて 2 回、0 以外で終わった（review-1、review-2）")
 
     def test_implementer_that_left_its_work_uncommitted_is_pointed_out(self):
         # A worker inside a sandbox may be unable to commit: it ends as DONE, and the change lies in the working tree.
@@ -2549,6 +2582,7 @@ class NextTest(Fixture):
         wait = "python3 pdh/scripts/pdh.py worker wait review-"
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
         self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         # `git stash -u` or a checkout takes the record away; the ignored output directory stays.
         (self.repo / WORK / "workers.json").unlink()
         self.assertTrue((self.repo / WORK / "tmp/workers/review-1").is_dir())
@@ -2557,7 +2591,7 @@ class NextTest(Fixture):
         self.receive("review-2")
 
     def test_reader_that_failed_or_returned_nothing_is_not_counted(self):
-        self.build("review", "suite", "approval")
+        self.build("review", "approval")
         wait = "python3 pdh/scripts/pdh.py worker wait review-"
         for number, (mode, code, state) in enumerate((("fail", 1, "FAILED"), ("empty", 4, "EMPTY")), 1):
             # The one that fails at once is told at the start; the one that ends with nothing is found by the wait.
@@ -2626,7 +2660,7 @@ class NextTest(Fixture):
         self.assertNotIn("実装の worker（implement）", output)
 
     def test_received_reader_without_its_line_is_named_with_the_place_of_its_result(self):
-        self.build("review", "suite", "approval")
+        self.build("review", "approval")
         output = self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
                                       "next=python3 pdh/scripts/pdh.py worker wait review-1")
         # The hash is of the material without the role's sentences, which is what the record holds.
@@ -2742,11 +2776,16 @@ class NextTest(Fixture):
         self.assertIn("止めた理由を解消する。依頼を出し直す（python3 pdh/scripts/pdh.py next --request <依頼ファイル>）か、"
                       "AC を変えるなら人に聞く", output)
         self.assertEqual(len(self.workers()), 1)
+        self.evidence(("review", "counterexample"), partially_fixed)
+        self.commit("Record AC evidence while the implementation is stopped")
+        self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=implement-stopped "
+                           "next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>")
+        self.assertEqual(len(self.workers()), 1)
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
         # A new request is taken, and once an implementer returns without stopping the reader starts.
-        self.advance(WORKER, "step=PDH-verify-behavior did=started-worker waiting=worker "
+        self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
                              "next=python3 pdh/scripts/pdh.py worker wait implement-2", "--request", request)
         self.receive("implement-2")
-        self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
         self.record_observations_for_review(partially_fixed)
         self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
                              "next=python3 pdh/scripts/pdh.py worker wait review-1")
@@ -2807,23 +2846,19 @@ class NextTest(Fixture):
         self.assertIn("step=PDH-verify-behavior", lines[0])
         self.evidence(("counterexample", "review"), revision)
         self.commit("Record observations")
-        for kind, name, step in (("counterexample", "review-1", "PDH-review-counterexample"),
-                                 ("diff-full", "review-2", "PDH-review-change")):
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1")
+        for kind, name in (("counterexample", "review-1"), ("diff-full", "review-2")):
             with self.subTest(kind=kind):
-                code, lines, output = self.next()
-                self.assertEqual(code, WORKER, output)
-                self.assertIn(f"step={step}", lines[0])
                 prompt = self.receive(name)
-                worker = self.workers()[-1]
+                worker = next(worker for worker in self.workers() if worker["name"] == name)
                 self.assertEqual(worker["kind"], kind)
                 self.assertIn("-before\n+this ticket", prompt)
                 self.assertNotIn("other.txt", prompt)
                 self.assertEqual(worker["base"], squash)
-            self.evidence(("review",) if kind == "counterexample" else (), revision)
-            self.commit(f"Record {kind}")
-        tested = self.git("rev-parse", "HEAD")
-        self.write(f"{WORK}/suite-pass", tested + "\n")
-        head = self.commit("Record the suite")
+        self.receive_passing_suite("suite-1")
+        self.evidence((), revision)
+        head = self.commit("Record the counterexample, diff review and suite")
         for command, (code, lines, output) in (("status", self.status()), ("next", self.next())):
             with self.subTest(command=command, state="approval"):
                 self.assertEqual(code, HUMAN, output)
@@ -3071,6 +3106,7 @@ class NextTest(Fixture):
         output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
         self.assertIn(f"差分の起点は {self.agreed}", output)
         prompt = self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         worker, = self.workers()
         self.assertEqual((worker["kind"], worker["base"], worker["commit"], worker["engine"]),
                          ("diff-full", self.agreed, head, "claude"))
@@ -3098,6 +3134,7 @@ class NextTest(Fixture):
         output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2")
         self.assertIn(f"{head} からの修正の差分だけを渡した", output)
         prompt = self.receive("review-2")
+        self.receive_passing_suite("suite-2")
         self.assertEqual([(worker["kind"], worker["base"], worker["commit"]) for worker in self.workers()],
                          [("diff-full", self.agreed, head), ("diff-fix", head, read_head)])
         self.assertIn("-after\n+fixed", prompt)
@@ -3106,9 +3143,7 @@ class NextTest(Fixture):
         # The record is the PM's to write; with it the next record that is missing comes up.
         self.evidence((), fixed)
         self.commit("Record the review")
-        output = self.start_suite("suite-1")
-        self.wait_suite("suite-1", 0, "DONE", 0)
-        self.assertEqual(self.next()[0], AGENT)
+        output = self.advance(HUMAN, "step=PDH-close-ticket did=none waiting=human reason=needs-human next=ask-human")
         # The review line names a product that a reader read; the counterexample line has no reader behind it.
         self.assertNotIn("note: `diff-review` の行はあるが、", output)
         self.assertIn("note: `counterexample` の行はあるが、", output)
@@ -3148,9 +3183,15 @@ class NextTest(Fixture):
         self.record_observations_for_review(implemented)
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
         self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         self.assertNotIn("--resume", self.argv("claude.argv"))
         first = self.workers()[-1]
-        self.assertEqual(first["tree"], f"{WORK}/tmp/workers/review-1/tree")
+        self.assertEqual(first["tree"], f"{WORK}/tmp/workers/review-1/.tree")
+        # An older PDH stored the same checkout without the leading dot.
+        first["tree"] = first["tree"].removesuffix(".tree") + "tree"
+        workers = self.workers()
+        workers[-1]["tree"] = first["tree"]
+        self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": workers}))
         # A fix goes on with the implementer's conversation: Codex is resumed with the id it printed.
         self.write(request, "読み手の指摘を直す。\n")
         output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}implement-2",
@@ -3169,6 +3210,7 @@ class NextTest(Fixture):
                      FAKE_SESSION=different_session, FAKE_TICKET=WORK, FAKE_RECORD_MARK="一覧の画面と保存の処理")
         self.assert_reader_checkout("review-2")
         prompt = self.receive("review-2")
+        self.receive_passing_suite("suite-2")
         argv = self.argv("claude.argv")
         self.assertEqual(argv[argv.index("--resume") + 1], CLAUDE_SESSION)
         tree = self.repo / first["tree"]
@@ -3230,6 +3272,7 @@ class NextTest(Fixture):
         self.record_observations_for_review(self.commit("Implement"))
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
         self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         for worker in self.workers():
             shutil.rmtree(self.repo / worker["dir"])
 
@@ -3259,10 +3302,12 @@ class NextTest(Fixture):
         wait = "python3 pdh/scripts/pdh.py worker wait "
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
         self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         self.write("app.txt", "fixed\n")
         self.record_observations_for_review(self.commit("Fix the first finding"))
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-2")
         self.receive("review-2")
+        self.receive_passing_suite("suite-2")
         # Give the two results distinct contents so one cannot be included in place of the other.
         previous = [("review-1", "全体の差分で見つけた指摘。\n一覧の表示を確かめる。\n"),
                     ("review-2", "修正の差分で見つけた指摘。\n")]
@@ -3306,16 +3351,22 @@ class NextTest(Fixture):
 
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}1")
         self.receive("review-1")
+        self.receive_passing_suite("suite-1")
         fix("first")
         # A reader that failed is not one of the two.
-        self.advance(AGENT, f"step=PDH-review-change did=started-worker waiting=agent reason=worker-failed next={wait}2",
-                     mode="fail", PDH_NEXT_EARLY_SECONDS="10")
-        self.pdh("worker", "wait", "review-2", "--seconds", "0", env=self.environment())
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2",
+                              mode="fail", PDH_NEXT_EARLY_SECONDS="10")
+        self.assertIn("needs: 起こした worker review-2 は、すぐに 0 以外", output)
+        failed = self.pdh("worker", "wait", "review-2", "--seconds", "0", env=self.environment())
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+        self.wait_suite("suite-2", 0, "DONE", 0)
+        output = self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
+        self.assertIn(f"needs: {WORK}/suite-pass を commit", output)
         self.receive("review-3")
         fix("second")
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}4")
         self.receive("review-4")
+        self.receive_passing_suite("suite-3")
         # No change of the product since: asking again starts nobody and counts nothing.
         self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=write-record")
         # An answer to another question, asked after that reading, is not an answer about reading once more.
@@ -3345,6 +3396,7 @@ class NextTest(Fixture):
         self.advance(AGENT, f"step=PDH-review-change did=none waiting=agent reason=needs-allow next={allow}")
         self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}5", "--allow-reread")
         self.receive("review-5")
+        self.receive_passing_suite("suite-4")
         self.assertEqual(self.workers()[-1].get("allowed_by"), "Q2")
         # That answer is used up: after another change the human is asked again.
         fix("fourth")
@@ -3373,7 +3425,7 @@ class NextTest(Fixture):
 
     def test_counterexample_is_looked_for_once(self):
         self.write(f"{WORK}/tests/sample.txt", "A ticket test\n")
-        self.build("evidence", "review", "counterexample", "suite", "approval")
+        self.build("evidence", "review", "counterexample", "approval")
         inspection = {"FAKE_TICKET": WORK, "FAKE_RECORD_MARK": "一覧の画面と保存の処理"}
         wait = "python3 pdh/scripts/pdh.py worker wait review-"
         self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
@@ -3383,8 +3435,9 @@ class NextTest(Fixture):
         self.commit("Record observations before looking for a counterexample")
         self.expect("PDH-review-counterexample", "agent", AGENT, "counterexample")
         self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}1", **inspection)
-        self.assert_reader_checkout("review-1")
         prompt = self.receive("review-1")
+        self.receive("review-2")
+        self.assert_reader_checkout("review-2")
         self.assertEqual(self.workers()[0]["kind"], "counterexample")
         for expected in ("AC の試験は通るのに AC を満たしていない場面を1つ選んで",
                          "AC の外の場面は選ばない",
@@ -3397,32 +3450,274 @@ class NextTest(Fixture):
         self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る", output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
         self.assert_filing_needs(output.splitlines())
-
-        self.write("app.txt", "before the first review\n")
-        before_review = self.commit("Fix the counterexample before the whole diff is read")
-        self.evidence(("review", "counterexample"), before_review)
-        self.commit("Refresh AC evidence before retrying the counterexample")
-        self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
-        self.assertEqual(len(self.workers()), 1)
-        self.record_observations_for_review(before_review)
-        self.expect("PDH-review-change", "agent", AGENT, "diff-review")
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}2", **inspection)
-        self.assert_reader_checkout("review-2")
-        self.assertIn("-before\n+before the first review", self.receive("review-2"))
-
-        self.write("app.txt", "after the first review\n")
-        after_review = self.commit("Fix what the diff reader found")
-        self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
-        self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
-        self.evidence(("review", "counterexample"), after_review)
-        self.commit("Refresh AC evidence after the diff fix")
-        self.expect("PDH-review-counterexample", "agent", AGENT, "counterexample")
-        self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
+        self.assertIn(f"needs: 今の製品を読んだ差分の読み手の結果は {WORK}/tmp/workers/review-2/result.md", output)
+        self.assertIn("needs: 反例を試した結果・差分の読み手の指摘・全体試験の結果がそろってから、"
+                      "直すことと AC を変える問いを一度にまとめる", output)
         self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample", "diff-full"])
-        self.record_observations_for_review(after_review)
-        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}3")
-        self.assertIn("-before the first review\n+after the first review", self.receive("review-3"))
-        self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample", "diff-full", "diff-fix"])
+        self.assertFalse(self.workers(".git/pdh-workers/workers.json"))
+
+    def test_readers_and_suite_start_together_and_block_all_new_work(self):
+        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
+        self.addCleanup(lambda: self.write(".git/suite-continue", ""))
+        self.write("pdh/checks/verify-coverage.sh",
+                   '# check: カバレッジの記録。\n# why: 記録がそろうまで起動を待つ。\n'
+                   'test -f .git/coverage-verified\n')
+        self.commit("Configure the fixture coverage check")
+        self.build("review", "counterexample", "suite", "approval", "checked")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        for check in ("verify-checklist.sh", "verify-coverage.sh"):
+            output = self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
+            self.assertIn(f"missing: {check} が通る記録", output)
+            self.assertEqual(self.workers(), [])
+            self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+            if check == "verify-checklist.sh":
+                self.write(f"{WORK}/checklist.md", "- [x] 一覧を開く。\n  basis: 一覧が開いた。\n")
+                self.commit("Check the observations")
+        self.write(".git/coverage-verified", "")
+        output = self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1",
+                              mode="sleep")
+        names = ("review-1", "review-2", "suite-1")
+        self.assertEqual(sum(line.startswith("did: ") for line in output.splitlines()), len(names))
+        for name in names:
+            self.assertTrue(any(line.startswith(f"needs: {wait}{name} ") for line in output.splitlines()), output)
+        readers = self.workers()
+        self.assertEqual([(worker["name"], worker["kind"]) for worker in readers],
+                         [("review-1", "counterexample"), ("review-2", "diff-full")])
+        for worker in readers:
+            self.assertEqual(worker["tree"], f"{worker['dir']}/.tree")
+            tree = self.repo / worker["tree"]
+            self.assertTrue(tree.is_dir())
+            self.assertEqual(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip(),
+                             worker["commit"])
+        status = self.expect("PDH-review-counterexample", "worker", WORKER, ", ".join(names))
+        self.assertIn(f"next={wait}review-1", status)
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "実装を直す。\n")
+        for args in ((), ("--request", request), ("--allow-reread",)):
+            output = self.advance(WORKER, "step=PDH-review-counterexample did=none waiting=worker reason=worker-running "
+                                  f"next={wait}review-1", *args)
+            self.assertIn(", ".join(names), output)
+        manual = self.pdh("worker", "start", "review", request, env=self.environment())
+        self.assertEqual(manual.returncode, 75, manual.stdout + manual.stderr)
+        self.assertIn("同じ役割（review）の worker review-1", manual.stderr)
+        self.assertEqual(self.workers(), readers)
+        self.assertEqual([worker["name"] for worker in self.workers(".git/pdh-workers/workers.json")], ["suite-1"])
+        self.write(".git/suite-continue", "")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+
+    def test_parallel_reader_failures_count_as_one_attempt_per_job(self):
+        self.check_parallel_reader_failures(rollback=False)
+
+    def test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job(self):
+        self.check_parallel_reader_failures(rollback=True)
+
+    def check_parallel_reader_failures(self, *, rollback):
+        self.build("review", "counterexample", "approval")
+        for first in (1, 3):
+            _, _, output = self.next(mode="fail")
+            names = [f"review-{first}", f"review-{first + 1}"]
+            self.assertEqual([(worker["name"], worker["kind"]) for worker in self.workers()][-2:],
+                             list(zip(names, ("counterexample", "diff-full"))), output)
+            for name in names:
+                self.ended(name)
+                waited = self.pdh("worker", "wait", name, "--seconds", "0", env=self.environment())
+                self.assertEqual(waited.returncode, 1, waited.stdout + waited.stderr)
+                self.assertIn(f"FAILED name={name}", waited.stdout)
+            if rollback:
+                if first == 3:
+                    # The first pair has only output directories, and the second still has its records.
+                    mixed = self.expect("PDH-review-counterexample", "human", HUMAN, "続けて 2 回")
+                    self.assertRegex(mixed, r"終わった（(?:review-1、review-3|review-2、review-4)）")
+                (self.repo / WORK / "workers.json").unlink()
+            if first == 1:
+                status = self.expect("PDH-review-counterexample", "agent", AGENT, "counterexample")
+                self.assertIn("waiting=agent next=python3 pdh/scripts/pdh.py next", status)
+            else:
+                status = self.expect("PDH-review-counterexample", "human", HUMAN,
+                                     "review の worker が続けて 2 回、0 以外で終わった")
+                self.assertRegex(status, r"終わった（(?:review-1、review-3|review-2、review-4)）")
+            if rollback:
+                missing = "、".join(f"review-{number}" for number in range(1, first + 2))
+                self.assertIn(f"note: 出力のディレクトリがあるのに {WORK}/workers.json に記録が無い worker: {missing}", status)
+
+    def test_constraint_counterexample_fix_uses_one_of_two_diff_rereads(self):
+        """制約: 反例だけで修正した版にも修正の差分の読み手を起こし、上限に数える。"""
+        self.build("review", "counterexample", "suite", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1")
+        self.receive("review-1")
+        self.receive("review-2")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        self.assertEqual(self.next()[0], AGENT)
+
+        for index, (content, name) in enumerate((("counterexample fixed", "review-3"), ("diff fixed", "review-4")), 2):
+            old_text = (self.repo / "app.txt").read_text().strip()
+            self.write("app.txt", content + "\n")
+            fixed = self.commit(f"Fix: {content}")
+            self.evidence(("review", "counterexample"), fixed)
+            self.commit("Refresh AC evidence")
+            output = self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}{name}")
+            self.assertIn(f"needs: {wait}suite-{index}", output)
+            self.assertIn(f"-{old_text}\n+{content}", self.receive(name))
+            self.wait_suite(f"suite-{index}", 0, "DONE", 0)
+            self.assertEqual(self.next()[0], AGENT)
+        self.write("app.txt", "third fix\n")
+        fixed = self.commit("Fix a third time")
+        self.evidence(("review", "counterexample"), fixed)
+        self.commit("Refresh AC evidence again")
+        output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
+        self.assertNotIn("needs: 今の製品を読んだ差分の読み手の結果は", output)
+        self.record_observations_for_review(fixed)
+        self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human")
+        self.assertEqual([worker["kind"] for worker in self.workers()],
+                         ["counterexample", "diff-full", "diff-fix", "diff-fix"])
+        self.assertEqual(len(self.workers(".git/pdh-workers/workers.json")), 3)
+
+    def test_suite_launch_error_returns_the_started_readers_and_waits(self):
+        self.build("review", "counterexample", "suite", "approval")
+        self.write("pdh/checks/test-phase.sh",
+                   '# check: 全体試験の前の検査。\n# why: 起動の一部が失敗する場面を試す。\n'
+                   'test "${PDH_PHASE:-}" != test\n')
+        revision = self.commit("Refuse the suite precheck")
+        self.evidence(("review", "counterexample"), revision)
+        self.commit("Refresh the observations")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        output = self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1")
+        self.assertIn(f"needs: {wait}review-2", output)
+        self.assertIn("needs: pdh/checks/test-phase.sh: check failed", output)
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+
+    def test_reader_launch_reuses_a_passing_suite_without_starting_it(self):
+        self.configure_counting_suite()
+        (self.repo / "scripts/test-all.sh").chmod(0o755)
+        self.commit("Make the suite executable")
+        self.build("review", "counterexample", "suite", "approval")
+        head = self.git("rev-parse", "HEAD")
+        subprocess.run(["./scripts/test-all.sh"], cwd=self.repo, timeout=10, check=True)
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        output = self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1",
+                              "--allow-reread")
+        self.assertIn(f"needs: {wait}review-2 ", output)
+        self.assertIn(f"needs: {WORK}/suite-pass を commit", output)
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text(), head + "\n")
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
+
+    def test_counterexample_and_suite_start_for_an_agreement_without_diff_review(self):
+        gate = self.repo / "pdh/scripts/pdh.py"
+        original = gate.read_bytes()
+        gate.unlink()
+        self.commit("Use an agreement from before the diff review gate")
+        self.build("review", "counterexample", "suite", "approval")
+        gate.write_bytes(original)
+        candidate = self.commit("Install the current gate")
+        self.evidence(("review", "counterexample"), candidate)
+        self.commit("Record the observations under the current gate")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        output = self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1")
+        self.assertIn(f"needs: {wait}suite-1 ", output)
+        self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample"])
+        self.receive("review-1")
+        self.receive_passing_suite("suite-1")
+
+    def test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers(self):
+        self.build("review", "counterexample", "suite", "approval")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        start = "step=PDH-review-counterexample did=started-worker waiting=worker"
+        self.advance(WORKER, f"{start} next={wait}review-1")
+        self.receive("review-1")
+        self.receive("review-2")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "読み手の指摘を直す。\n")
+        self.advance(WORKER, f"{start} next={wait}implement-1", "--request", request)
+        self.receive("implement-1")
+        suite_record = ".git/pdh-workers/workers.json"
+        self.assertEqual([worker["state"] for worker in self.workers(suite_record)], ["RUNNING"])
+        self.write("app.txt", "fixed after the diff review\n")
+        fixed = self.commit("Fix the product after reading the diff")
+        self.evidence(("review", "counterexample"), fixed)
+        head = self.commit("Refresh AC evidence on the fixed version")
+
+        output = self.advance(WORKER, f"{start} reason=head-changed next={wait}review-3")
+        self.assertIn("HEAD が変わった", output)
+        self.assertIn(f"needs: {wait}review-3 ", output)
+        self.assertIn(f"needs: {wait}suite-2 ", output)
+        self.assertEqual(sum(line.startswith("did: ") for line in output.splitlines()), 2)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+        self.assertEqual([(worker["name"], worker["kind"]) for worker in self.workers()][-1],
+                         ("review-3", "diff-fix"))
+        self.assertEqual([(worker["name"], worker["state"]) for worker in self.workers(suite_record)],
+                         [("suite-1", "DONE"), ("suite-2", "RUNNING")])
+        self.assertEqual(self.workers(suite_record)[-1]["commit"], head)
+
+    def test_unreceived_suite_does_not_hold_the_readers_that_failed(self):
+        self.build("review", "counterexample", "suite", "approval")
+        head = self.git("rev-parse", "HEAD")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        start = "step=PDH-review-counterexample did=started-worker waiting=worker"
+        self.advance(WORKER, f"{start} next={wait}review-1", mode="fail")
+        for name in ("review-1", "review-2"):
+            self.ended(name)
+            result = self.pdh("worker", "wait", name, "--seconds", "0", env=self.environment())
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"FAILED name={name}", result.stdout)
+        self.wait_suite("suite-1", 0, "DONE", 0)
+
+        output = self.advance(WORKER, f"{start} next={wait}review-3", mode="sleep")
+        self.assertIn(f"did: commit {head} の全体試験が exit 0 で終わった", output)
+        self.assertIn(f"needs: {WORK}/suite-pass を commit", output)
+        self.assertIn(f"needs: {wait}review-3 ", output)
+        self.assertIn(f"needs: {wait}review-4 ", output)
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text(), head + "\n")
+        self.assertEqual([(worker["name"], worker["kind"]) for worker in self.workers()][-2:],
+                         [("review-3", "counterexample"), ("review-4", "diff-full")])
+        self.assertEqual([(worker["name"], worker["state"]) for worker in self.workers(".git/pdh-workers/workers.json")],
+                         [("suite-1", "DONE")])
+
+    def test_failed_suite_receipt_keeps_its_reason_when_readers_start(self):
+        self.build("suite", "approval")
+        tested = self.git("rev-parse", "HEAD")
+        self.start_suite("suite-1", PDH_FIXTURE_SUITE="3")
+        self.wait_suite("suite-1", 1, "FAILED", 3)
+        self.evidence(("review", "counterexample"), self.candidate)
+        self.commit("Return the reader records for correction")
+
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        output = self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
+                              f"reason=test-failed next={wait}review-1", "--allow-reread", mode="sleep")
+        self.assertIn(f"did: commit {tested} の全体試験が exit 3 で止まった", output)
+        self.assertIn("needs: 出力を確認し", output)
+        self.assertIn(f"needs: {wait}review-2 ", output)
+        self.assertIn(f"needs: {wait}suite-2 ", output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+
+    def test_finished_suite_covers_record_and_ticket_test_commits(self):
+        self.configure_counting_suite('exit "${PDH_FIXTURE_SUITE:-0}"\n')
+        self.build("suite", "approval")
+        marker = self.repo / WORK / "suite-pass"
+        for index, rc in enumerate((3, 0), 1):
+            with self.subTest(rc=rc):
+                suite_head = self.git("rev-parse", "HEAD")
+                self.start_suite(f"suite-{index}", PDH_SUITE_RERUN="1", PDH_FIXTURE_SUITE=str(rc))
+                self.wait_suite(f"suite-{index}", int(bool(rc)), "FAILED" if rc else "DONE", rc)
+                self.write(f"{WORK}/progress.md", f"試験後の記録 {index}。\n", append=True)
+                self.write(f"{WORK}/tests/new-test.txt", f"試験 {index}\n")
+                new_head = self.commit("Record ticket notes and test changes")
+                self.assertNotEqual(new_head, suite_head)
+                self.evidence((), new_head)
+                self.commit("Refresh AC evidence for the changed ticket tests")
+                code, lines, output = self.next()
+                self.assertEqual(code, AGENT, output)
+                if rc:
+                    self.assertIn("reason=test-failed", lines[0])
+                    self.assertFalse(marker.exists())
+                else:
+                    self.assertEqual(marker.read_text(), suite_head + "\n")
+                    ready = self.pdh("ready", WORK, self.agreed)
+                    self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+                    self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認")
 
     def start_suite(self, name, **options):
         output = self.advance(WORKER, "step=PDH-check-readiness did=started-worker waiting=worker "
@@ -3437,6 +3732,13 @@ class NextTest(Fixture):
         self.assertTrue(first.startswith(f"{state} name={name}"), result.stdout)
         if rc is not None:
             self.assertIn(f"rc={rc}", first)
+
+    def receive_passing_suite(self, name):
+        self.wait_suite(name, 0, "DONE", 0)
+        code, lines, output = self.next()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("did=ran-test", lines[0])
+        self.assertIn(f"next=git add {WORK}/suite-pass", lines[0])
 
     def configure_counting_suite(self, body="", *, helper=True):
         header = SUITE_HEADER + "\n" if helper else ""
@@ -3805,7 +4107,7 @@ class NextTest(Fixture):
         self.assertNotIn("すべてある", output)
 
     def test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers(self):
-        # The full suite runs once, at the end: when it fails there, the work goes back without getting stuck.
+        # A failure can send work back to implementation; the fixed version is reviewed and tested together.
         self.build("suite", "approval")
         self.start_suite("suite-1", PDH_FIXTURE_SUITE="1")
         self.wait_suite("suite-1", 1, "FAILED", 1)
@@ -3820,17 +4122,18 @@ class NextTest(Fixture):
         fixed = self.commit("Fix what the suite found")
         self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
         self.record_observations_for_review(fixed)
-        # The changed product is read after the observations, before the suite runs on it.
-        self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
-                             "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        # The changed product is read and tested after the observations.
+        head = self.git("rev-parse", "HEAD")
+        output = self.advance(WORKER, "step=PDH-review-change did=started-worker waiting=worker "
+                              "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        self.assertIn("needs: python3 pdh/scripts/pdh.py worker wait suite-2 ", output)
         self.assertIn("全体試験は最後の版で `pdh.py next` が回すので、自分では回さず", self.receive("review-1"))
         self.evidence((), fixed)
         self.commit("Record the observations of the fix")
         commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
-        self.start_suite("suite-2")
         self.wait_suite("suite-2", 0, "DONE", 0)
         output = self.advance(AGENT, f"step=PDH-check-readiness did=ran-test waiting=agent next={commit}")
-        self.assertIn(f"commit {self.git('rev-parse', 'HEAD')} の全体試験が exit 0 で終わった", output)
+        self.assertIn(f"commit {head} の全体試験が exit 0 で終わった", output)
 
     def test_requests_that_cannot_be_carried_out_name_the_reason(self):
         self.build("review", "suite", "approval")
@@ -3895,7 +4198,7 @@ class NextTest(Fixture):
             self.assertLess(time.monotonic(), deadline, "the worker did not end")
             time.sleep(0.05)
         # A reader works in a checkout of the commit made for it under the ticket's tmp/, not in the PM's.
-        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(place / record[1]["dir"] / "tree"))
+        self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(place / record[1]["dir"] / ".tree"))
         self.assertFalse((self.repo / WORK / "workers.json").exists())
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
 

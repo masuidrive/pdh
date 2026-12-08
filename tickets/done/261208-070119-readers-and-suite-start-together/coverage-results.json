@@ -1,0 +1,1410 @@
+{
+  "rows": [
+    {
+      "test": "candidate_probes.Probe::test_pytest_does_not_collect_reader_checkouts",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: candidate_probes.Probe::test_pytest_does_not_collect_reader_checkouts",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"candidate_probes.Probe\" name=\"test_pytest_does_not_collect_reader_checkouts\" />",
+      "mapping": [
+        [
+          "C1",
+          "読み手が走っているあいだ製品の root で引数なしの pytest を回すと、.tree の写しを集めずに 1 passed。前の置き場所（tree）に checkout を足すと集めて止まる",
+          "auto",
+          "candidate_probes.Probe::test_pytest_does_not_collect_reader_checkouts"
+        ]
+      ]
+    },
+    {
+      "test": "candidate_probes.Probe::test_unreceived_suite_does_not_hold_the_readers_that_failed",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: candidate_probes.Probe::test_unreceived_suite_does_not_hold_the_readers_that_failed",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"candidate_probes.Probe\" name=\"test_unreceived_suite_does_not_hold_the_readers_that_failed\" />",
+      "mapping": [
+        [
+          "C1",
+          "読み手が落ちた版の probe",
+          "auto",
+          "candidate_probes.Probe::test_unreceived_suite_does_not_hold_the_readers_that_failed"
+        ]
+      ]
+    },
+    {
+      "test": "candidate_probes.Probe::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: candidate_probes.Probe::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"candidate_probes.Probe\" name=\"test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ2つの場面を、PM の probe でも利用者と同じ入口から打って通る",
+          "auto",
+          "candidate_probes.Probe::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers"
+        ]
+      ]
+    },
+    {
+      "test": "counterexample-repro",
+      "mode": "manual",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "反例の読み手 review-1 が読んだ候補版（製品 597afcc）で、tests/candidate_probes.py の2つの probe を回した結果: 前の版の全体試験を受け取らずに直した版の最初の引数なしの next は終了コード 0、1行目 did=none waiting=agent reason=head-changed で、diff-fix の読み手も全体試験も起こさなかった。読み手が2人とも落ち、通った全体試験を受け取っていない版の next は終了コード 0、1行目 did=ran-test で、suite-pass を書くだけで読み手を起こさなかった。直した版（e00b850）とそのあとの版（aad9f63、7be6ee1、main を取り込んだ ed9f02b）では、同じ2つの probe と gate の試験が通った",
+      "mapping": [
+        [
+          "C1",
+          "直す前の候補版では、2つの場面の next が受け取るだけで、要る読み手を起こさなかった",
+          "manual",
+          "counterexample-repro"
+        ]
+      ]
+    },
+    {
+      "test": "docs-read",
+      "mode": "manual",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "main を取り込んだこの版の skills/pdh/SKILL.md（8,535 文字。main は変えていない）の流れ図は verify --> review & diff & ready と review & diff --> ready、ready -->|達成したこと・証拠・対象版を提示| human で、差し戻しの4本の辺が残る。8つのステップの節に目的・成果物・次へがあり、PDH-agree-scope の ac-check の工程と AC の読み手、PDH-review-change の差分の読み手が残る。3つの節と scripts/README.md の「今のステップを進める」の表と下の段落は、同じ回に要るものを起こすこと、全体試験を受け取る回も要るものを起こすこと、走っているあいだは何も起こさないこと、まとめて直すこと、記録だけの変更なら起動時の SHA を書くことを言い、1つずつ順に起こすと言う文は無い。worker の節は .tree/ と、会話の再開は記録にある場所、を言う。終了コード 10 の表と失敗の節は、同じ仕事の worker が続けて 2 回落ちたら人の番、反例と差分レビューは別々に数え、記録の無い読み手は prompt.md の資料から仕事を読む、と言う。main が足した README の文（全体試験の1行目の案内など）も残る",
+      "mapping": [
+        [
+          "C6",
+          "SKILL.md の流れ図と3つの節、README の表と worker の節を読み、AC と同じことを言い、残すものが残ることを照らした",
+          "manual",
+          "docs-read"
+        ]
+      ]
+    },
+    {
+      "test": "limits-unchanged",
+      "mode": "manual",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "git diff main HEAD（このチケットの差分）で、scripts/pdh.py（ready・check_evidence・unread_product を含む）と checks/ は差分なし。scripts/pdh_next.py の ONCE（反例はチケットで1回、差分の全体は1回）と scripts/pdh_status.py の REREADS = 2・reread_limit の行にも差分なし。初回合意の版 d3fa857 からの scripts/pdh.py の差分は、取り込んだ main の別のチケット（GitHub issue 149 の ticket.md を照合で数えない変更など）のもので、ready が求める記録の種類と読み手の回数の上限は変えていない。回数を確かめる既存の試験（test_counterexample_is_looked_for_once、test_whole_diff_is_read_once_and_then_only_the_fix、test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide）は、反例1回・差分の全体1回・修正の差分2回と3回目は人の番、の assert を残して通った",
+      "mapping": [
+        [
+          "C5",
+          "ready・check_evidence・unread_product・ONCE・REREADS の行が初回合意の版と同じで、回数の試験が同じ assert で通る",
+          "manual",
+          "limits-unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "初回合意の版（d3fa857）の scripts・checks・skills で、main を取り込んだこの版の試験を回した（GATE_SCRIPTS_REVISION=d3fa857 bash gate-junit.sh）。このチケットで足した試験のうち振る舞いを変えた12と、直した test_skill_describes_parallel_readers_and_suite・test_counterexample_is_looked_for_once・test_each_fix_goes_on_with_the_conversation_before_it、PM の probe 3つ（pytest、反例の2場面）はどれも落ちた（起きた読み手が1人、needs: に review-2 と suite-1 の worker wait が無い、記録だけの commit で reason=head-changed、流れ図に verify --> review & diff & ready が無い、読み手の checkout が tree にでき pytest が止まる、など）。今までの数え方を守る test_unrecorded_review_without_material_kind_counts_by_role は直す前の版でも通る",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版の scripts では、同じ試験で読み手が1人しか起きず、checkout が tree にできて pytest が止まる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C4",
+          "直す前の版の scripts では、記録だけの commit のあとも reason=head-changed になる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "real-claude-readers",
+      "mode": "manual",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "main（efcbcb8）を取り込んだ候補版（ed9f02b）を gate の NextTest の製品に入れ、代役でない claude 2.1.334 で、読み手を effort low にし、証拠のあとの next を1回打った（candidate_probes.py の test_real_claude_readers_start_together、PDH_PROBE_REAL_CLI=1）。終了コード 11、did: が review-1（counterexample）・review-2（diff-full）・suite-1 の3行。直後に2つの .tree があった。review-1 は 10:12:38〜10:13:04、review-2 は 10:12:38〜10:12:55 で重なって走り、どちらも wait の1行目が DONE rc=0、result.md は 2555 と 2015 バイト、wait のあと .tree は無かった。取り込む前の4つの候補版（597afcc、e00b850、aad9f63、7be6ee1）でも同じ形だった。~/.codex/config.toml の sha256 は 11298e4bbd7a8b3e で始まるまま",
+      "mapping": [
+        [
+          "C1",
+          "本物の claude で、証拠のあとの next が2人の読み手を同じ回に起こし、重なって走って両方 DONE で結果を返す",
+          "manual",
+          "real-claude-readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_counterexample_fix_uses_one_of_two_diff_rereads\" />",
+      "mapping": [
+        [
+          "C1",
+          "反例の読み手を DONE で受け取ったあと製品を直して証拠を取り直すと、next は diff-fix と全体試験だけを同じ回に起こし、反例の読み手は起こさない。修正の差分を2回読ませたあとは差分の読み手も全体試験も起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads"
+        ],
+        [
+          "C3",
+          "差分の読み手が今の製品を読んでいない記録の read-used では、差分の読み手の結果の場所を出さない",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_counterexample_fix_uses_one_of_two_diff_rereads"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_and_suite_start_for_an_agreement_without_diff_review\" />",
+      "mapping": [
+        [
+          "C1",
+          "diff-review の行を求めない初回合意のチケットでは、反例の読み手と全体試験だけを起こし、差分の読み手を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_and_suite_start_for_an_agreement_without_diff_review"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C3",
+          "反例の読み手と差分の読み手を受け取ったあとの反例の番の next（read-used）が、反例の読み手の結果の場所、今の製品を読んだ差分の読み手の結果の場所、まとめて直す行を出す",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ],
+        [
+          "C5",
+          "反例の読み手はチケットで1回",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_each_fix_goes_on_with_the_conversation_before_it\" />",
+      "mapping": [
+        [
+          "C1",
+          "前の版で記録した tree（名前に . の無い場所）の読み手の会話を続ける修正の差分の読み手は、その場所の checkout で動く",
+          "auto",
+          "test_pdh_status.NextTest::test_each_fix_goes_on_with_the_conversation_before_it"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_suite_receipt_keeps_its_reason_when_readers_start\" />",
+      "mapping": [
+        [
+          "C4",
+          "落ちた全体試験を受け取る回に読み手を起こしても、1行目に reason=test-failed を残し、suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_covers_record_and_ticket_test_commits",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_covers_record_and_ticket_test_commits",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_covers_record_and_ticket_test_commits\" />",
+      "mapping": [
+        [
+          "C4",
+          "全体試験のあとに progress.md とチケットの試験だけを commit すると、通った全体試験は起動した版の SHA を suite-pass に書いて ready が通り、落ちた全体試験は reason=test-failed で suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_covers_record_and_ticket_test_commits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_does_not_cover_a_different_head\" />",
+      "mapping": [
+        [
+          "C4",
+          "全体試験が走っているあいだに製品のファイルを commit すると、reason=head-changed で suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C1",
+          "上限で人の番になったあと人の返事を閉じた記録で next --allow-reread を打つと、diff-fix と全体試験が同じ回に起きる。すぐ落ちた読み手は回数に数えない",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ],
+        [
+          "C5",
+          "修正の差分は next が自分で2回まで、3回目は人の番",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved\" />",
+      "mapping": [
+        [
+          "C1",
+          "最後に受け取った実装の worker の結果が stop: で始まると、反例の番でも何も起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_parallel_reader_failures_count_as_one_attempt_per_job",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_parallel_reader_failures_count_as_one_attempt_per_job",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_parallel_reader_failures_count_as_one_attempt_per_job\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ回に起こした2人の読み手が2人ともすぐ落ちても、status は人の番にならず、もう一度の next で2人とも落ちると人の番（読み手ごとに2回、初回合意の版と同じ数え方）",
+          "auto",
+          "test_pdh_status.NextTest::test_parallel_reader_failures_count_as_one_attempt_per_job"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reader_launch_reuses_a_passing_suite_without_starting_it",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reader_launch_reuses_a_passing_suite_without_starting_it",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reader_launch_reuses_a_passing_suite_without_starting_it\" />",
+      "mapping": [
+        [
+          "C1",
+          "--allow-reread だけを付けた証拠のあとの next で、使い回せる成功の記録があると、全体試験の worker を起こさずに suite-pass に今の版を書き、読み手は起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_reader_launch_reuses_a_passing_suite_without_starting_it"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_readers_and_suite_start_together_and_block_all_new_work\" />",
+      "mapping": [
+        [
+          "C1",
+          "証拠のあと verify-checklist.sh と verify-coverage.sh が通るまでは何も起きず、通った回の引数なしの next が終了コード 11 で review-1（counterexample）・review-2（diff-full）・suite-1 を起こし、did: が3行と worker wait が3つ。2人の読み手の checkout は自分の出力のディレクトリの .tree で、その版の commit にある。走っているあいだの worker start review は 75 で断る",
+          "auto",
+          "test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work"
+        ],
+        [
+          "C2",
+          "3つが走っているあいだ、status と next（引数なし、--request、--allow-reread）は waiting=worker と3つの名前と review-1 の worker wait を返し、ticket の worker も全体試験の worker も増えない",
+          "auto",
+          "test_pdh_status.NextTest::test_readers_and_suite_start_together_and_block_all_new_work"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_launch_error_returns_the_started_readers_and_waits",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_launch_error_returns_the_started_readers_and_waits",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_launch_error_returns_the_started_readers_and_waits\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験の前の検査が落ちる版でも、同じ回に起こした読み手の worker wait を返し、落ちた理由を needs: に出す",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_launch_error_returns_the_started_readers_and_waits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_unreceived_suite_does_not_hold_the_readers_that_failed",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_unreceived_suite_does_not_hold_the_readers_that_failed",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_unreceived_suite_does_not_hold_the_readers_that_failed\" />",
+      "mapping": [
+        [
+          "C1",
+          "読み手が2人とも落ち、通った全体試験を受け取っていない版の next は、suite-pass に起動した版を書き、同じ回に反例と差分の読み手を起こし直し、全体試験は起こし直さない",
+          "auto",
+          "test_pdh_status.NextTest::test_unreceived_suite_does_not_hold_the_readers_that_failed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers\" />",
+      "mapping": [
+        [
+          "C1",
+          "前の版の全体試験を next で受け取らずに直し、証拠を取り直した版の最初の引数なしの next は、終わった全体試験を受け取って reason=head-changed を1行目に残し、同じ回に diff-fix の読み手と新しい全体試験を起こす（終了コード 11）",
+          "auto",
+          "test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers"
+        ],
+        [
+          "C4",
+          "前の版の全体試験を受け取る回に読み手を起こしても、照合するファイルが変わっていれば1行目に reason=head-changed を残し、suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ回に起こした2人の読み手が1回ずつ落ちたあと workers.json が消えても、出力のディレクトリの prompt.md から仕事を読み、status は人の番にならない。記録の有無が混ざっても同じ仕事の2回目の失敗で人の番",
+          "auto",
+          "test_pdh_status.NextTest::test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_whole_diff_is_read_once_and_then_only_the_fix\" />",
+      "mapping": [
+        [
+          "C5",
+          "差分の全体は1回、そのあとは修正の差分だけを読ませる",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_parallel_readers_and_suite\" />",
+      "mapping": [
+        [
+          "C6",
+          "SKILL.md が 8,556 文字以下で、流れ図に verify --> review & diff & ready と review & diff --> ready、差し戻しの辺、8つの節の目的・成果物・次へ、3つの節の文、README の表の文がある",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_full_and_fix_diff_readers_share_a_failure_streak",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_full_and_fix_diff_readers_share_a_failure_streak",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_full_and_fix_diff_readers_share_a_failure_streak\" />",
+      "mapping": [
+        [
+          "C1",
+          "差分の全体と修正の差分の読み手の失敗は続けて数え、間の反例の読み手の成功では途切れない",
+          "auto",
+          "test_pdh_status.StatusTest::test_full_and_fix_diff_readers_share_a_failure_streak"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_unrecorded_review_without_material_kind_counts_by_role",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_unrecorded_review_without_material_kind_counts_by_role",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_unrecorded_review_without_material_kind_counts_by_role\" />",
+      "mapping": [
+        [
+          "C1",
+          "記録が無く資料に仕事の印が無い（読めない）出力のディレクトリは、今までどおり役割ごとに数える",
+          "auto",
+          "test_pdh_status.StatusTest::test_unrecorded_review_without_material_kind_counts_by_role"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ役割の worker が続けて2回落ちたら人の番、という既存の数え方（implement）が変わらない",
+          "auto",
+          "test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_second_worker_of_a_running_role_is_not_started",
+      "mode": "auto",
+      "sha": "2052470305b349895b165f42d640f8d088a67473",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_second_worker_of_a_running_role_is_not_started",
+      "runner": [
+        "bash",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work",
+        "test_pdh_status.NextTest.test_constraint_counterexample_fix_uses_one_of_two_diff_rereads",
+        "test_pdh_status.NextTest.test_suite_launch_error_returns_the_started_readers_and_waits",
+        "test_pdh_status.NextTest.test_reader_launch_reuses_a_passing_suite_without_starting_it",
+        "test_pdh_status.NextTest.test_counterexample_and_suite_start_for_an_agreement_without_diff_review",
+        "test_pdh_status.NextTest.test_finished_suite_covers_record_and_ticket_test_commits",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_each_fix_goes_on_with_the_conversation_before_it",
+        "test_pdh_status.NextTest.test_implementer_that_stops_part_of_the_work_holds_next_until_the_reason_is_resolved",
+        "test_pdh_status.NextTest.test_unreceived_suite_of_an_earlier_version_does_not_hold_the_readers",
+        "test_pdh_status.NextTest.test_unreceived_suite_does_not_hold_the_readers_that_failed",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.NextTest.test_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_unrecorded_parallel_reader_failures_count_as_one_attempt_per_job",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted",
+        "test_pdh_status.StatusTest.test_full_and_fix_diff_readers_share_a_failure_streak",
+        "test_pdh_status.StatusTest.test_unrecorded_review_without_material_kind_counts_by_role",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.StatusTest.test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly",
+        "test_pdh_worker.WorkerTest.test_second_worker_of_a_running_role_is_not_started",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/candidate_probes.py",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/gate-junit.sh",
+        "tickets/261208-070119-readers-and-suite-start-together/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_second_worker_of_a_running_role_is_not_started\" />",
+      "mapping": [
+        [
+          "C1",
+          "next 以外の worker start は、同じ役割の worker が走っているあいだはもう1つを起こさない",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_second_worker_of_a_running_role_is_not_started"
+        ]
+      ]
+    }
+  ]
+}

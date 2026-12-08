@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "証拠のあと、反例の読み手・差分の読み手・全体試験を同じ回の next で起こし、待ち時間と依頼者への問いを1回にまとめる（GitHub issue 157）"
 created_at: "2026-12-08T07:01:19Z"
 started_at: 2026-12-08T08:02:37Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T11:53:12Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
