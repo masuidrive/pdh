@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "まれで1回の損失が小さいバグは起票せずに known-limits に再判断条件を付けて書けるように Brief とスキルを変え、起票の本文には、いつ見直すかを書かせる（GitHub issue 180）"
 created_at: "2026-12-08T20:21:52Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T21:01:46Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
