@@ -28,7 +28,7 @@ PDH を入れた製品で、AC の読み手（合意の前）か差分の読み�
 ## 今のコードで分かったこと（main b3af4e0 の scripts）
 
 - 起票を言う `needs:` は `scripts/pdh_status.py` の `forms` が返す。AC の読み手の番（343〜347 行）は「ほかは AC に入れずに known-limits に書くか起票の候補にする。どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き」と言う。差分の読み手の番（371〜378 行）は「手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする（起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`）」と言う。反例の読み手の番（404〜409 行）だけが「範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票し、close の依頼文に並べる」と、起票することを言う。読み直しの上限の番（392〜394 行）は、人に聞く選択肢の1つに「範囲外として起票する」を挙げる。
-- 合意の依頼に見せるものは、`scripts/pdh_status.py` の `inspect`（943〜948 行。`status` の `next:` と `next` の `needs:`）と、`scripts/pdh.py` の `check_first_agreement`（294〜302 行。`ready` と `test` の「次にすること」）が言う。どちらも「AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたかを含む」と言い、起票した番号は言わない。
+- 合意の依頼に見せるものは、`scripts/pdh_status.py` の `inspect`（943〜948 行。`status` の `next:` と `next` の `needs:`）と、`scripts/pdh.py` の `check_first_agreement`（294〜302 行。`ready` と、全体試験を起こす前の `next` の検査（`scripts/pdh_next.py` の 288〜297 行）の「次にすること」。`pdh.py test` というコマンドは無い）が言う。どちらも「AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたかを含む」と言い、起票した番号は言わない。
 - 完了承認の番の `needs:` は、`scripts/pdh_status.py` の `approval_needs`（413〜424 行）が、読む記録を言う1行（`progress.md` を含む）と、報告のプロンプト（`scripts/report-prompt.txt`。`.pdh-config.json` の `prompts.report` があればそれで置き換える）の各行を返す。どこにも起票や issue の番号の文が無い。
 - 差分の読み手と反例の読み手の番の `evidence.md` の行は、節ごとに1行で、前の判定の行を残さない（「経緯は progress.md に書く」。`forms` の 369〜370 行）。そこで、差分の読み手の番と反例の読み手の番で起票した番号を完了承認の番まで残す場所は、`progress.md` になる。
 - 使い捨ての製品（b3af4e0 の scripts・checks・skills を `pdh/` に置き、`tests/gate/test_pdh_status.py` の Fixture で記録を1つずつ欠いたもの）で `status` と `next` を回し、起票と issue の番号に触れる行を集めた（このチケットの `tests/filing_lines.py`）。上の文がそのまま出て、完了承認の番では `prompts.report` の有無によらず触れる行が無かった。
@@ -48,13 +48,18 @@ PDH を入れた製品で、AC の読み手（合意の前）か差分の読み�
 
 このチケットの読み手と全体試験は、この repo に入っている直す前の `pdh/` が起こす。このチケットの版の `status` と `next` の文は、`tools/test-shared-gate.sh` と同じく、候補の `scripts/` を使い捨ての製品の `pdh/` に入れて確かめる。
 
+## AC のほかにすること
+
+- `scripts/README.md` の「今のステップを進める」の表の `ac-read` の行（94 行）を、`next` の新しい文に合わせて書き直す。
+- `pdh/skills/pdh-file-issue/SKILL.md` で `gh` が issue を作れなかったときは、今までどおり、作れなかったことと本文を依頼者に渡す（番号は無い）。AC は変えない。
+
 ## 閉じたあとにすること
 
 閉じたあと、手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit する（push はしない）。チケットの中で入れ替えない理由は #113・#134・#138 と同じ（`./ticket.sh close` は squash merge で、チケットのブランチの commit は main の履歴に残らない。合意のあとに `pdh/` を入れ替えると、gate が記録の取り直しを求める）。
 
 ## このチケットで扱わないこと
 
-- ステップ、記録の行の種類（ラベル）、`ready` と `checks/` の検査を足すこと。起票したかどうかや、依頼に番号を並べたかを `pdh.py` が数えること。
+- ステップ、記録の行の種類（ラベル）、`ready` と `checks/` の検査を足すこと。起票したかどうかや、依頼に番号を並べたかを `pdh.py` が数えること。起票した番号を `pdh.py` が `progress.md` から拾って出すこと（番号を並べるのは PM）。
 - `skills/pdh/SKILL.md` と `skills/pdh-file-issue/SKILL.md` を変えること。
 - 読み直しの上限の番で、人が選ぶ選択肢（直す／`accepted` にする／範囲外として起票する／もう1回読ませる）を変えること。
 - `github-bot/` を変えること。
