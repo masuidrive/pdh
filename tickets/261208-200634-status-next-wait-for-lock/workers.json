@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "04dd56e927349ff47a574d192cd50fc24d1a1f6c",
+      "request": "next:alternatives",
+      "request_sha256": "abf85c33220b6b6e1b8c32432662f0a62a39a0c3ecd55397f455b3221e34f094",
+      "started_at": "2026-12-08T20:13:35Z",
+      "ended_at": "2026-12-08T20:13:56Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261208-200634-status-next-wait-for-lock/tmp/workers/alternatives-1",
+      "pdh_release": "ee4a138a78c936950f50f66a4303db9090f7e2d0",
+      "tree": "tickets/261208-200634-status-next-wait-for-lock/tmp/workers/alternatives-1/.tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261208-200634-status-next-wait-for-lock",
+      "base": null,
+      "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "d90a22d9aa49ff06a322e9a323e77995fdb450ad",
+      "request": "next:ac-read",
+      "request_sha256": "d6ac160bd8168c3cb308e1a873e0f96bf37d6ec715b823b7d7188552feb17f7a",
+      "started_at": "2026-12-08T20:14:09Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261208-200634-status-next-wait-for-lock/tmp/workers/ac-read-1",
+      "pdh_release": "ee4a138a78c936950f50f66a4303db9090f7e2d0",
+      "tree": "tickets/261208-200634-status-next-wait-for-lock/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261208-200634-status-next-wait-for-lock",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
