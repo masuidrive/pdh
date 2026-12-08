@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "導入・更新が、Linux では本体の前で止まる scripts/test-all.sh の1行目を note で知らせる（GitHub issue 168）"
 created_at: "2026-12-08T14:43:27Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T15:01:44Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
