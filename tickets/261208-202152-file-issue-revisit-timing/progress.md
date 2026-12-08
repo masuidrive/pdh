@@ -45,3 +45,4 @@
 - request | Q1 | cancelled | 範囲が変わったので取り下げる。2026-12-09、依頼者が会話の Q472=2（原文「472=2」）で、Brief の12行目を変え、まれで1回の損失が小さいバグは起票せずに known-limits に再判断条件を付けて書けるようにすると決めた（選択肢の文）。監督が issue 180 のコメントに範囲を書いた。この依頼（会話の Q570）は依頼者に出していない。AC を書き直し、新しい番号で合意を聞き直す
 - request | Q2 | open | human | pdh（GitHub issue 180）: まれで損失の小さいバグを known-limits に書けるようにし、起票に「いつ見直すか」を書かせる AC と、Brief・PRINCIPLES の変更に合意してください
 - request | Q2 | closed | Q571=1（依頼者が会話で答えた。原文: 1。開いていた問いは Q571 だけ）
+- first-agreement | ee615babff8edce8cd8ea11285a4d02e40f9e064 | Q2（会話の Q571）=1: 依頼者が会話で答えた（原文: 1。開いていた問いは Q571 だけ）。この AC と、Brief・PRINCIPLES の差分で進め、known-limits に足す2行（制約）も受け入れる
