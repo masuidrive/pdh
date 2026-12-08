@@ -335,15 +335,17 @@ def forms(key, work, agreed=None):
     Only the step at hand is explained, one `needs:` line each. These were sentences of skills/pdh/SKILL.md.
     """
     allowed = "`accepted` の処置は `impact: 利用者への影響 / workaround: 回避 / revisit: 再判断の条件` の形で書く"
+    issue_number = "起票した issue の番号（同じバグの issue に発生を足したならその番号、チケットに起票したならチケットの名前）"
     if key == "ac-records" and not agreed:
         return ["`ac-check`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
                 "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
                 "`- ac-check | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
-                "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れ、"
-                "ほかは AC に入れずに known-limits に書くか起票の候補にする。"
-                "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
+                "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
+                "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、"
+                "バグでなければ known-limits に書く。"
+                f"どちらにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
                 "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
@@ -374,8 +376,9 @@ def forms(key, work, agreed=None):
                 "(3) は、添えられた手順で、初回合意の版で動き今の版で動かないことを確かめてから直す。"
                 "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする。"
                 "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"
-                "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする"
-                "（起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`）"]
+                "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さない。"
+                "そのうち今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、"
+                f"{issue_number}を `progress.md` に書く。ほかは known-limits に書く"]
     if key == "reread-limit":
         lines = []
         try:
@@ -391,7 +394,8 @@ def forms(key, work, agreed=None):
             pass
         return lines + ["人に聞くこと: 残っている指摘を、直す／`accepted` にする／範囲外として起票する／もう1回読ませる、のどれにするか。"
                         "製品が最後に読ませた版から変わっているあいだは、どれを選んでも、今の製品を読んだ読み手の記録が要る。"
-                        "起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`"]
+                        "起票の手順は `pdh/skills/pdh-file-issue/SKILL.md`。"
+                        f"範囲外として起票したら、{issue_number}を `progress.md` に書く"]
     if key == "evidence":
         return [f"行の雛形は python3 {pdh.SCRIPTS}/pdh.py evidence-lines が出す（まだ行の無い AC ごとに、原文と今の commit を入れた1行）。"
                 "evidence.md の先頭（`## ` の節より前）に貼り、観察の欄だけを書く。AC の原文を自分で写すなら、行の途中で改行しない",
@@ -406,7 +410,8 @@ def forms(key, work, agreed=None):
                 "`ok` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
                 f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
-                "今回の変更が起こした退行は直す。範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票し、close の依頼文に並べる"]
+                "今回の変更が起こした退行は直す。範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票し、"
+                f"{issue_number}を `progress.md` に書き、close の依頼文に並べる"]
     return []
 
 
@@ -420,7 +425,8 @@ def approval_needs(work, context):
     if prompt is None:
         prompt = Path(__file__).with_name("report-prompt.txt").read_text(encoding="utf-8").splitlines()
     paths = "・".join(f"`{work}/{name}`" for name in ("scope.md", "progress.md", "evidence.md", "requests.md", "suite-pass"))
-    return [f"報告を書く前に読む記録: {paths} と `git diff {context['agreed']}..{context['head']}`",
+    return [f"報告を書く前に読む記録: {paths} と `git diff {context['agreed']}..{context['head']}`。"
+            "このチケットで起票した issue の番号（`progress.md` に書いたもの。`ac-read` の行の処置の欄を含む）を完了承認の依頼に並べる",
             *(" ".join(line.splitlines()) for line in prompt)]
 
 
@@ -962,7 +968,7 @@ def inspect(work, notes, context=None):
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
                     "人間（依頼者）に、誰が何をできるようになるか・AC の全文・今回やらないこと・"
                     "確かめられなかった前提・PM が決まりで選んだこと（`progress.md` の `ac-read` の行の処置の欄と、"
-                    "選んだことを書いた行にあるもの。AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたかを含む）"
+                    "選んだことを書いた行にあるもの。AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む）"
                     "を見せて返事を求める。返事を受けたら "
                     f"`{INITIAL}` を {work}/progress.md に記録して commit する", "human-agreement")
     notes.append("初回合意の人の明示回答を書くのは agent なので、この記録は人が承認した証明にはならない")

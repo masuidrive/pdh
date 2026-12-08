@@ -785,12 +785,15 @@ except (pdh.GateError, OSError) as error:
                     self.assertTrue(error.startswith(f"pdh: {TICKET}/progress.md: first-agreement | {self.agreed} "), error)
                     self.assertIn(message, error)
                     self.assertIn("次にすること", error.splitlines()[0])
+                    action = error.splitlines()[0].split("次にすること: ", 1)[1]
+                    with self.subTest(command=command):
+                        with self.subTest(requirement="処置と起票した issue の番号"):
+                            self.assertIn("AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む", action)
+                        self.assertNotIn("起票の候補", action)
                     if command == "ready" and label == "record without the answer field":
-                        action = error.splitlines()[0].split("次にすること: ", 1)[1]
                         for item in ("誰が何をできるようになるか", "AC の全文", "今回やらないこと",
                                      "確かめられなかった前提", "PM が決まりで選んだこと", "`progress.md`",
-                                     "`ac-read` の行の処置の欄", "選んだことを書いた行",
-                                     "AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたか"):
+                                     "`ac-read` の行の処置の欄", "選んだことを書いた行"):
                             self.assertIn(item, action)
                 self.assertFalse((self.repo / TICKET / "suite-pass").exists())
         # The answer may itself contain the field separator.

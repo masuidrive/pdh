@@ -1,0 +1,310 @@
+{
+  "rows": [
+    {
+      "test": "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_first_agreement_requires_the_humans_answer\" />",
+      "mapping": [
+        [
+          "C4",
+          "first-agreement の行が無い・人の明示回答が無い・複数あるときに、ready と全体試験の前の検査が止まる「次にすること」の文が同じことを言い、「起票の候補」と言わない",
+          "auto",
+          "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "AC の読み手を起こして結果を受け取ったあとの status と next の `- ac-read |` の needs: に同じ文があり「起票の候補」が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C4",
+          "AC の読み手の結果のあと初回合意を聞く番の status の next: と next の needs: が、known-limits に書いたか起票したかと起票した issue の番号を見せると言い、「起票の候補」と言わない",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C3",
+          "反例の読み手の結果を受け取ったあとの next（read-used）の needs: の範囲外の欠陥の行に同じ文がある",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C2",
+          "読み直しの上限で人の番になったときの status の needs: の人に聞くことの行に、範囲外として起票したら起票した issue の番号を progress.md に書く、がある",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_whole_diff_is_read_once_and_then_only_the_fix\" />",
+      "mapping": [
+        [
+          "C2",
+          "差分の読み手の結果を受け取ったあとの next（read-used）の needs: に同じ (1)〜(5) の行が出る",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_needs_initial_agreement_and_head_with_the_default_prompt\" />",
+      "mapping": [
+        [
+          "C5",
+          "完了承認を聞く番の status と next の needs: の読む記録の行に、起票した issue の番号（progress.md と ac-read の行の処置の欄）を完了承認の依頼に並べる、がある（既定の報告のプロンプト）",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_needs_initial_agreement_and_head_with_the_default_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_reads_the_prompt_from_the_product_on_each_run\" />",
+      "mapping": [
+        [
+          "C5",
+          "製品の report-prompt.txt を書き換えた製品でも、完了承認を聞く番の status と next に同じ文がある",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_uses_only_the_configured_report_prompt\" />",
+      "mapping": [
+        [
+          "C5",
+          ".pdh-config.json の prompts.report で報告のプロンプトを置き換えた製品でも、完了承認を聞く番の status と next に同じ文がある",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_uses_only_the_configured_report_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "1a899197e2859b4ca339f19cedf0c17506fe575d",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh.GateTest.test_first_agreement_requires_the_humans_answer",
+        "test_pdh_status.StatusTest.test_approval_needs_initial_agreement_and_head_with_the_default_prompt",
+        "test_pdh_status.StatusTest.test_approval_reads_the_prompt_from_the_product_on_each_run",
+        "test_pdh_status.StatusTest.test_approval_uses_only_the_configured_report_prompt"
+      ],
+      "sources": [
+        "tickets/261208-005850-reader-bugs-filed-at-step/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C1",
+          "ac-check の行まであり ac-read の行が無いチケットの status と next の `- ac-read |` の needs: に、この番で起票・pdh-file-issue・バグでなければ known-limits・起票した issue の番号を ac-read の行の処置の欄に書く、があり「起票の候補」が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ],
+        [
+          "C2",
+          "diff-review の行が無いチケットの status の (1)〜(5) の needs: に、直さない指摘のうち今の版でもおかしく動くバグはこの番で起票し、起票した issue の番号を progress.md に書き、ほかは known-limits に書く、があり「起票の候補」が無い",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ],
+        [
+          "C3",
+          "counterexample の行が無いチケットの status の needs: の範囲外の欠陥の行に、起票した issue の番号を progress.md に書く、がある",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    }
+  ]
+}

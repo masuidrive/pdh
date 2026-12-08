@@ -328,7 +328,7 @@ def check_first_agreement(work, agreed, head):
         raise GateError(f"{progress}: first-agreement | {agreed} {found}。"
                         "次にすること: 誰が何をできるようになるか・AC の全文・今回やらないこと・確かめられなかった前提・"
                         "PM が決まりで選んだこと（`progress.md` の `ac-read` の行の処置の欄と、選んだことを書いた行にあるもの。"
-                        "AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたかを含む）を"
+                        "AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む）を"
                         "人間（依頼者）に見せて返事を受け、'- first-agreement | " + " | ".join(FIRST_AGREEMENT_FORMAT)
                         + "' の1行に質問番号と本人が選んだ内容を書いて commit する。"
                         "PM と subagent の一致や agent 自身の判断は合意にあたらない")

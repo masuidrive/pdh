@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "AC の読み手と差分の読み手が挙げた範囲の外のバグを、その番で起票し、起票した番号を合意と完了承認の依頼に並べる（GitHub issue 145）"
 created_at: "2026-12-08T00:58:50Z"
 started_at: 2026-12-08T01:29:18Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T02:33:39Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
