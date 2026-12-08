@@ -11,7 +11,7 @@
 
 ## 決めたこと
 
-- PM が選んだ: `pdh.py next --alternatives` は回さない。DB のスキーマも、外部が使う API・CLI の契約も変えないため（`status` の needs が別の進め方を求める条件に当たらない）。`tools/check-links.py` は配布元の全体試験（`tools/test-all.sh`）の中で使う道具で、製品には入らず、製品の全体試験も呼ばない。変えるのは、今は traceback で落ちる場面と、知らせずに終了コード 0 で通る場面の出力と終了コードだけ。
+- PM が選んだ: `pdh.py next --alternatives` は回さない。DB のスキーマも、外部が使う API・CLI の契約も変えないため（`status` の needs が別の進め方を求める条件に当たらない）。`tools/check-links.py` は配布元の全体試験（`tools/test-all.sh`）の中で使う道具。製品の `pdh/tools/` にも写しが入るが、`scripts/`・`checks/` のどれも呼ばず、製品の全体試験も呼ばない。変えるのは、今は traceback で落ちる場面と、知らせずに終了コード 0 で通る場面の出力と終了コードだけ。
 - PM が選んだ: AC1 の `cannot read:` のあとの説明は、Python が UnicodeDecodeError に付ける文（str(exc)）にした。issue の「本来は」は「ほかの読めない .md と同じく」で、ほかの読めない .md の説明は Python の誤りが持つ説明（OSError の strerror）をそのまま使っている。UnicodeDecodeError には strerror が無く、同じ役の説明は str(exc) で、どのバイトの何番目で読めなかったかも分かる。自前の文を作るより少ないコードで済む。決めた決まり: issue の「本来は」と PRINCIPLES.md の 3（AC に要る以上のコードを書かない）。
 - PM が選んだ: AC2 で一覧から外すのは、lstat が FileNotFoundError か NotADirectoryError を返すパスだけにし、ほかの誤り（Permission denied のほか、親のディレクトリが自分を指すシンボリックリンクのときの Too many levels of symbolic links なども）は一覧に残して `cannot read` の行にする。同じ repo の `tools/check-shell-syntax.sh`（GitHub issue 147 の直し）が同じ分け方で、GitHub issue 141 の直しの目的（作業ツリーから消したパスだけを外し、消したことを index に載せたあとと同じ結果にする）も保てる。Permission denied だけを残す形より、AC が言う範囲とコードが見分ける範囲を同じにしやすい。決めた決まり: PM 共通の決まり「AC が言う範囲は、コードが見分ける範囲と同じにする」と PRINCIPLES.md の 3。
 - PM が選んだ: 読めるほかの .md が、検索の権限の無いディレクトリの中の .md を指すリンクを持つ場面は AC に入れない。直す前の版でも同じ動き（3.12 以前は PermissionError の traceback、3.14 は `link target does not exist`）で、issue 164 の起きること（知らせずに一覧から外し終了コード 0 で通る）にはならない。直すにはリンク先を見つける所（`dest.exists()`）を変える別のコードが要る。起票の候補にする。決めた決まり: PM 共通の決まり「AC の読み手の指摘の扱い」の (1)、Brief の費用の行。
