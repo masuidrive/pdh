@@ -250,6 +250,15 @@ class Fixture(unittest.TestCase):
         self.assertTrue(filing, lines)
         for line in filing:
             self.assertIn("pdh/skills/pdh-file-issue/SKILL.md", line)
+            with self.subTest(requirement="progress.md に番号を記録"):
+                self.assertRegex(line, r"起票した issue の番号（[^）]+）を `progress\.md` に書[くき]")
+            if line.startswith("needs: (1)・(2)"):
+                with self.subTest(requirement="この番で起票"):
+                    self.assertIn("今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票", line)
+                with self.subTest(requirement="バグ以外は known-limits"):
+                    self.assertIn("ほかは known-limits に書く", line)
+                with self.subTest(requirement="候補扱いを廃止"):
+                    self.assertNotIn("起票の候補", line)
 
     def expect(self, step, waiting, code, missing, *args):
         returncode, lines, output = self.status(*args)
@@ -301,11 +310,15 @@ class Fixture(unittest.TestCase):
         [reading] = [line for line in needs if line.startswith("needs: `- ac-read | ")]
         for requirement in ("Brief にあって AC が扱っていないと読み手が挙げた場面",
                             "依頼を果たすのに要る場面だけを AC に入れ",
-                            "ほかは AC に入れずに known-limits に書くか起票の候補にする",
-                            "どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き",
+                            "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票",
+                            "バグでなければ known-limits に書く",
+                            "どちらにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、"
+                            "チケットに起票したならチケットの名前）を `ac-read` の行の処置の欄に書き",
                             "依頼者への問いにはしない",
                             "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる"):
-            self.assertIn(requirement, reading)
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, reading)
+        self.assertNotIn("起票の候補", reading)
 
 
 class StatusTest(Fixture):
@@ -343,7 +356,7 @@ class StatusTest(Fixture):
                   "(3) は、添えられた手順で、初回合意の版で動き今の版で動かないことを確かめてから直す",
                   "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする",
                   "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す", "(5) は消す",
-                  "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さず、known-limits に書くか起票の候補にする")),
+                  "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さない。")),
                 (("evidence",), "PDH-verify-behavior",
                  ("`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか`", "1条件1行",
                   f"今回だけの試験は `{WORK}/tests/test-ticket-local.sh`", "needs: coverage の順: 1. 試験のコードを commit",
@@ -365,7 +378,8 @@ class StatusTest(Fixture):
                 returncode, lines, output = self.status()
                 self.assertIn(f"step={step} ", lines[0], output)
                 for text in expected:
-                    self.assertIn(text, output)
+                    with self.subTest(requirement=text):
+                        self.assertIn(text, output)
                 if omit in (("review",), ("counterexample",)):
                     self.assert_filing_needs(lines)
                 for old in ("読み手の答えに合わせて AC を足さない", "利用者への影響から `accepted` か範囲外かを決める"):
@@ -399,6 +413,8 @@ class StatusTest(Fixture):
         head = self.git("rev-parse", "HEAD")
         paths = "・".join(f"`{WORK}/{name}`" for name in ("scope.md", "progress.md", "evidence.md", "requests.md", "suite-pass"))
         records = f"needs: 報告を書く前に読む記録: {paths} と `git diff {self.agreed}..{head}`"
+        records += ("。このチケットで起票した issue の番号（`progress.md` に書いたもの。"
+                    "`ac-read` の行の処置の欄を含む）を完了承認の依頼に並べる")
         outputs = []
         for command in ("status", "next"):
             with self.subTest(command=command):
@@ -2020,8 +2036,10 @@ class NextTest(Fixture):
                             if line.startswith(prefix) and "誰が何をできるようになるか" in line]
                 for item in ("AC の全文", "今回やらないこと", "確かめられなかった前提", "PM が決まりで選んだこと",
                              "`progress.md`", "`ac-read` の行の処置の欄", "選んだことを書いた行",
-                             "AC に入れなかった読み手の場面を known-limits と起票の候補のどちらにしたか"):
-                    self.assertIn(item, action)
+                             "AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む"):
+                    with self.subTest(requirement=item):
+                        self.assertIn(item, action)
+                self.assertNotIn("起票の候補", action)
         self.assertNotIn("note: `ac-read` の行はあるが、", output)
         # No implementation before the human's answer, through `next` or through the entry itself.
         self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=out-of-order next=ask-human",

@@ -92,7 +92,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | 欠けている記録 | `next` がすること | 1行目の `did=` と `reason=` |
 | --- | --- | --- |
 | `scope.md` の AC、`ac-check` の行 | 止まる。行が無い AC を挙げる | `none`、`needs-pm` |
-| `ac-read` の行 | 読み手（`ac-read`）を起こす。資料は Brief と AC の全文。Brief にあって AC が扱っていない場面も挙げてもらう。PM は依頼を果たすのに要る場面だけを AC に入れ、ほかは AC に入れずに known-limits に書くか起票の候補にする。どちらにしたかと決めた決まりを `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
+| `ac-read` の行 | 読み手（`ac-read`）を起こす。資料は Brief と AC の全文。Brief にあって AC が扱っていない場面も挙げてもらう。PM は依頼を果たすのに要る場面だけを AC に入れる。ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、バグでなければ known-limits に書く。どちらにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、チケットに起票したならチケットの名前）を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。もう起こしてあれば、結果の場所を返す | `started-worker` / `none`、`read-used` |
 | （合意の前に `--alternatives` を付けたとき） | 別の進め方を返す役（`alternatives`）を起こす。資料は依頼の原文・Brief・AC | `started-worker` / `none`、`read-used` |
 | 初回合意の人の返事 | 止まる。人に見せるものを返す | `none`、`needs-human` |
 | 作業用の worktree（合意のあと `start` されていない） | 止まる。`./ticket.sh start <名前>` を返す | `none`、`needs-start` |
