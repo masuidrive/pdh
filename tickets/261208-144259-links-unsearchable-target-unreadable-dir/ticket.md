@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "check-links.py を、検索の権限の無いディレクトリの中を指すリンクで traceback を出さずに cannot check link target の1行で知らせ、git が開けなかったディレクトリを cannot read の1行で知らせて、どちらも終了コード 1 で終わらせる（GitHub issue 166・167）"
 created_at: "2026-12-08T14:42:59Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T14:54:22Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
