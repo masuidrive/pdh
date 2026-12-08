@@ -10,6 +10,17 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; while [ -n \"$root\" ]; do f=\"$root/pdh/scripts/pdh-compact-hook.sh\"; [ -f \"$f\" ] && exec sh \"$f\"; root=\"$(git -C \"$root\" rev-parse --show-superproject-working-tree 2>/dev/null)\" || exit 0; done; exit 0'"
+          }
+        ]
+      }
     ]
   }
 }

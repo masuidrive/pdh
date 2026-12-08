@@ -293,7 +293,22 @@ class InstallerTest(unittest.TestCase):
             (handler,), = [group["hooks"] for group in json.loads((self.project / name).read_text())["hooks"]["Stop"]]
             self.assertIn("pdh/scripts/pdh-stop-hook.py", handler["command"])
         self.assertTrue((self.project / "pdh/scripts/pdh-stop-hook.py").is_file())
+        self.assert_installed_compact_hook()
+        self.commit(self.project, "Install PDH")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
         self.assertEqual(self.install().stdout, "PDH already up to date\n")
+
+    def assert_installed_compact_hook(self):
+        claude = json.loads((self.project / ".claude/settings.json").read_text())
+        codex = json.loads((self.project / ".codex/hooks.json").read_text())
+        group, = claude["hooks"]["SessionStart"]
+        self.assertEqual(group["matcher"], "compact")
+        handler, = group["hooks"]
+        self.assertEqual(handler["type"], "command")
+        hook = "pdh/scripts/pdh-compact-hook.sh"
+        self.assertIn(hook, handler["command"])
+        self.assertTrue(os.access(self.project / hook, os.X_OK))
+        self.assertNotIn("SessionStart", codex["hooks"])
 
     def assert_installed_brief_guide(self):
         guide = Path("skills/pdh/references/brief.md")
@@ -820,9 +835,12 @@ class InstallerTest(unittest.TestCase):
             self.write(self.project / name, text)
         self.commit(self.project, "product instructions")
         self.install_former(revision="19cce4c")
+        claude = json.loads((self.project / ".claude/settings.json").read_text())
+        self.assertNotIn("SessionStart", claude["hooks"])
         for name, text in own.items():
             self.assertEqual((self.project / name).read_text(), text)
         self.install()
+        self.assert_installed_compact_hook()
         for name, text in own.items():
             self.assertEqual((self.project / name).read_text(), text + READ_BRIEF + "\n")
         self.assert_install_is_current()
