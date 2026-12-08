@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "AC の範囲を「など」で開いたまま合意を聞かず、Brief の書き方の決まりから具体例を外して pdh 自身の Brief に合わせる（GitHub issue 143）"
 created_at: "2026-12-07T23:10:30Z"
 started_at: 2026-12-07T23:18:04Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T00:26:48Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

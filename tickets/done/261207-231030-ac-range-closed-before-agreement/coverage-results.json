@@ -1,0 +1,454 @@
+{
+  "rows": [
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C3",
+          "読み手の結果を受け取ったあと（read-used）の next と status の ac-read の行の needs: に、足した句と今の5つの句がある",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader\" />",
+      "mapping": [
+        [
+          "C1",
+          "読み手を起こしたあとに範囲の開いた AC を commit すると、実行中と結果の未受領時の両方で status と next は PM の番を返し、該当する AC の全行と直し方を示す。next は次の worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_range_takes_priority_over_an_open_human_request\" />",
+      "mapping": [
+        [
+          "C1",
+          "人宛ての依頼が開いていても status と next は PM の番を返し、範囲の開いた AC の全行と直し方を示す。next は worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意の前、バッククォートの外に など がある AC の行2つ（奇数個のバッククォートの後ろを含む）を、ac-check なし・ac-check あり ac-read なし・両方あり、の3つの記録で status と next に通すと、1行目が PDH-agree-scope waiting=agent、missing: に2行とも、status の next: と next の needs: に直し方の4つが入り、読み手は起きない。バッククォートの中の など と 等・たとえば・といった・ほか と見出しの行は数えず、開いた行を消すと合意を聞く番になる",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker\" />",
+      "mapping": [
+        [
+          "C2",
+          "worker の実行中と結果の未受領時も、再合意の版の AC に など があれば status と next は PM の番を返し、該当する AC の全行と再合意の案内を出す。next は次の worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reagreed_open_ac_range_takes_priority_over_an_open_human_request\" />",
+      "mapping": [
+        [
+          "C2",
+          "再合意の版の AC に など があれば、人宛ての依頼が開いていても status と next は PM の番を返し、該当する AC の全行と再合意の案内を出す。next は worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_reagreed_open_ac_range_takes_priority_over_an_open_human_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_points_to_brief_rules_and_the_reagreement_instructions\" />",
+      "mapping": [
+        [
+          "C4",
+          "test-shared-gate と同じ写し方で、SKILL.md が brief.md を指し、brief.md が新しい文を持つ",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_points_to_brief_rules_and_the_reagreement_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_constraint_ready_checks_only_top_level_ac_lines",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_constraint_ready_checks_only_top_level_ac_lines",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_constraint_ready_checks_only_top_level_ac_lines\" />",
+      "mapping": [
+        [
+          "C2",
+          "字下げした行の など は数えない（known-limits の見張り）",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_ready_checks_only_top_level_ac_lines"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C3",
+          "ac-check の行が欠けているときの status と next の ac-read の行の needs: に、足した句と今の5つの句がある",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_open_ac_range_stops_status_and_ready_at_the_agreed_scope",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_open_ac_range_stops_status_and_ready_at_the_agreed_scope",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_a_running_or_unreceived_worker",
+        "test_pdh_status.NextTest.test_reagreed_open_ac_range_takes_priority_over_an_open_human_request",
+        "test_pdh_status.SkillTest.test_skill_points_to_brief_rules_and_the_reagreement_instructions",
+        "test_pdh_status.StatusTest.test_constraint_ready_checks_only_top_level_ac_lines",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.StatusTest.test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_open_ac_range_stops_status_and_ready_at_the_agreed_scope\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の gate で初回合意したチケットで、合意した版と、再合意の版の scope.md に など がある2つで、status が PDH-agree-scope waiting=agent と missing: にその行を返し、ready が 0 以外でその行を出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_open_ac_range_stops_status_and_ready_at_the_agreed_scope"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_agreement_made_with_the_former_version_keeps_status_next_and_ready",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_agreement_made_with_the_former_version_keeps_status_next_and_ready",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_agreement_made_with_the_former_version_keeps_status_next_and_ready\" />",
+      "mapping": [
+        [
+          "C2",
+          "6375771 の gate で初回合意し、あとで候補の scripts に入れ替えたチケット（AC に など がある）で、status・next・ready の1行目と終了コードが 6375771 の scripts と同じで、ready は通る",
+          "auto",
+          "test_ticket.TicketTest::test_agreement_made_with_the_former_version_keeps_status_next_and_ready"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_brief_changes_only_the_agreed_line",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_brief_changes_only_the_agreed_line",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_brief_changes_only_the_agreed_line\" />",
+      "mapping": [
+        [
+          "C4",
+          "候補の brief.md は初回合意の版の9行だけが新しい文に変わり、product-brief.md・SKILL.md・写しの pdh/ は初回合意から変わらない",
+          "auto",
+          "test_ticket.TicketTest::test_brief_changes_only_the_agreed_line"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_closed_ac_keeps_the_first_lines_from_the_former_version",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_closed_ac_keeps_the_first_lines_from_the_former_version",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_closed_ac_keeps_the_first_lines_from_the_former_version\" />",
+      "mapping": [
+        [
+          "C1",
+          "など の無い AC（バッククォートの中にだけある AC を含む）で、3つの記録の status と next の1行目と終了コードが 6375771 の scripts と同じ",
+          "auto",
+          "test_ticket.TicketTest::test_closed_ac_keeps_the_first_lines_from_the_former_version"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_former_version_reproduces_the_open_ac_failure",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_former_version_reproduces_the_open_ac_failure",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_former_version_reproduces_the_open_ac_failure\" />",
+      "mapping": [
+        [
+          "C1",
+          "6375771 の scripts では、同じ試験が waiting=human で落ち、ac-check と ac-read のある など の AC で status と next が合意を聞く番を返す（試験が直しを確かめている）",
+          "auto",
+          "test_ticket.TicketTest::test_former_version_reproduces_the_open_ac_failure"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket.TicketTest::test_install_and_update_deliver_the_new_brief_guide",
+      "mode": "auto",
+      "sha": "3d4e9f3424f27f9e0e8e6629503aa81dc9254b55",
+      "observation": "JUnit pass: test_ticket.TicketTest::test_install_and_update_deliver_the_new_brief_guide",
+      "runner": [
+        "bash",
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test-ticket-local.sh",
+        "HEAD",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261207-231030-ac-range-closed-before-agreement/tests/test_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket.TicketTest\" name=\"test_install_and_update_deliver_the_new_brief_guide\" />",
+      "mapping": [
+        [
+          "C5",
+          "候補を新しく入れた製品と、6375771 を入れてから候補に入れ替えた製品で、pdh/・.claude・.agents から読む brief.md の9行が新しい文で古い文が無く、2回目の --check が PDH already up to date",
+          "auto",
+          "test_ticket.TicketTest::test_install_and_update_deliver_the_new_brief_guide"
+        ]
+      ]
+    }
+  ]
+}
