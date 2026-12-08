@@ -29,3 +29,4 @@
 ## 起票の候補（AC の外。監督の決まりで起票はせず、報告に並べる）
 
 - `tools/check-links.py` は、Python 3.12 以前（GitHub Actions の CI の 3.12 を含む）で、読める .md のリンク先がシンボリックリンクの輪（自分を指すシンボリックリンクなど）だと、`Path.resolve()` が `RuntimeError: Symlink loop from ...` の traceback を出して落ち、ほかのリンクの結果も出ない。3.14 では traceback は出ず、今は `link target does not exist` の行（このチケットの AC1 のあとは `cannot check link target: ...: Too many levels of symbolic links`）。2026-12-08、このチケットの ac-check で、一時の git repo で Python 3.9.6・3.10.19・3.12.8 で確かめた。直す前の main（025a417）でも同じ。
+- request | Q1 | open | human | PDH GitHub issue 166・167（check-links.py が、検索の権限の無いディレクトリの中を指すリンクで traceback か誤った行を出し、読む権限の無いディレクトリの中の .md を知らせずに調べない）: 完了条件（AC）に合意してください。
