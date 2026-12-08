@@ -1,0 +1,13 @@
+ac	scenario	kind	test
+C1	PATH に codex の代わり、一時の CODEX_HOME（config.toml 無し・中身あり）で新規導入と更新（--check と適用）: 代わりは起こされず、config.toml は無いまま・bytes が同じ、codex とタブの行が無い	auto	tests.test_install_minimal.InstallerTest::test_installer_leaves_codex_config_to_the_user
+C1	前の版（main 025a417）の install.py では同じ試験が落ちる（代わりが起こされ config.toml を書く）	manual	old-install-025a417
+C2	create（新しい製品）・update（製品の Stop hook だけ、stage 版の SessionStart の補助）の実行で note がちょうど1行、変わらない再実行と hooks.json 以外だけの更新で0行（--check と適用）	auto	tests.test_install_minimal.InstallerTest::test_installer_notifies_codex_users_when_hooks_json_changes
+C2	--check と適用の出力が同じで、再実行は PDH already up to date のまま	auto	tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op
+C2	前の版（main 025a417）の install.py では create・update の実行で note が0行で落ちる	manual	old-install-025a417
+C3	INSTALL.md の Stop hook の節と USAGE.md の新しい節の3つの手順、古い記述が無いこと、リンクの検査	manual	docs-codex-pm-procedure
+C4	known-limits の書き直した行と足した行の中身、欄、見張りの試験の実在	manual	known-limits-codex-rows
+C2	標準出力の文字コードが UTF-8 でない子（PYTHONIOENCODING=latin-1）でも、新しい製品の --check と適用が終了コード 0 で、note がちょうど1行	auto	tests.test_install_minimal.InstallerTest::test_installer_writes_the_codex_hook_note_in_utf8
+C2	直す前の候補 2440cc4 の install.py では同じ試験が終了コード 1 で落ちる	manual	utf8-note-2440cc4
+C2	反例 review-1: LC_ALL=en_US.ISO8859-1 で新しい製品に --check・適用・--check。3回とも終了コード 0、note が1行ずつ（2440cc4 は終了コード 1 で note なし）	manual	locale-repro
+C2	issue 168 を取り込んだ版で、1行目の場面11種×ヘルパーの有無×（--check・適用・もう一度 --check）を標準出力が UTF-8 と latin-1 の子で回し、1行目の note はヘルパーの note のすぐ後に1つ、.codex/hooks.json の note は create のある回でちょうど1行・無い回で0行	auto	test_merged_notes.MergedNotesTest::test_linux_first_line_note_and_codex_hook_note_together
+C2	同じ試験が main 4fb1e19 の install.py（note が無い、latin-1 で終了コード 1）と f8a8e54 の install.py（1行目の note が無い）で落ちる	manual	merged-notes-older

@@ -1,0 +1,14 @@
+## 利用場面の試験計画
+
+- [x] 1つ目の AC: 使い捨ての製品と配布元の写し（tests/test_install_minimal.py の InstallerTest の setUp と同じ）から始め、PATH の先頭に、起こされたら引数を記録して `$CODEX_HOME/config.toml` に1行書き足す `codex` の代わりを置き、`CODEX_HOME` を一時のディレクトリにして、新規導入（`--check` と適用）、commit、配布元のファイルを1つ変えて commit、更新（`--check` と適用）を回す。`config.toml` が無い場合と、中身のある `config.toml` を置いた場合の2通り。照合する事実: 代わりの記録が空（起こされていない）、`config.toml` が無いまま、または bytes が前と同じ、出力に `codex` とタブで始まる行が無い。前の版（main の 025a417 の `install.py`）では同じ手順で代わりが起こされ `config.toml` が書かれることも確かめ、試験が誤りを見分けることを示す。失敗の見え方: 記録ができる、`config.toml` ができるか変わる、`codex` の行が出る。試験は tests/test_install_minimal.py に置き、説明を「制約: 」で始めて known-limits の見張りにする
+  basis: d42459f で test_installer_leaves_codex_config_to_the_user が通り、025a417 の install.py の写しでは6つの subTest で落ちた。evidence.md の1行目
+- [x] 2つ目の AC: 同じ使い捨ての製品で、新しい製品の `--check` と適用（`create .codex/hooks.json`）、入れて commit したあとの再実行（変わらない）、製品の Stop hook だけがある `.codex/hooks.json`（`update`）、stage 版の `pdh-session-hook.sh` を呼ぶ SessionStart がある `.codex/hooks.json`（`update`）、`.codex/hooks.json` は変わらず配布元の別のファイルだけが変わる更新、を回す。照合する事実: 出力に `create` か `update` の `.codex/hooks.json` の行がある実行に限って、AC の文言の `note` の行がちょうど1行あり、無い実行には0行。既存の test_fresh_check_is_read_only_and_reapply_is_a_no_op（`--check` と適用の出力が同じ）が通る。失敗の見え方: hooks.json の行が無い実行で note が出る、ある実行で0行か2行以上、文言が違う
+  basis: test_installer_notifies_codex_users_when_hooks_json_changes と test_fresh_check_is_read_only_and_reapply_is_a_no_op が通り、025a417 の写しでは create・update の4実行で落ちた。evidence.md の2行目
+- [x] 3つ目の AC: worktree の `INSTALL.md` の Stop hook の節と `USAGE.md` の「Codex を PM にするとき」の節を開き、最初の起動で project を信頼する、`/hooks` で PDH の Stop hook を信頼する、2つ目の AC の note が出たら `/hooks` で信頼し直す、の3つがあることを読む。`git grep` で `INSTALL.md` に、インストーラーが Codex の設定に信頼を書く記述（`app-server`、`trust_level`、「インストーラーは…信頼する」）と `codex` とタブで始まる出力の行の記述が無いことを確かめる。リンクの検査（全体試験の中）が通る。失敗の見え方: 3つのどれかが無い、古い記述が残る、節へのリンクが切れる
+  basis: 3つの手順が両方にあり、古い記述は0件、check-links と fast-checks が通った。evidence.md の3行目
+- [x] 4つ目の AC: worktree の `docs/known-limits.md` の「受け入れた制約」に、書き直した行と足した行があり、どちらも6つの欄（何が起きるか / 影響 / 回避 / 再判断条件 / 対象 / 見張り）の形で、1つ目の行の見張りが1つ目の AC の試験の名前で、その試験が tests/ に実在する（`git grep`）。AC の文の内容（取り込んだときも飛ばす、`codex exec` は何も表示しない、回避の3つ、信頼していないと足すことがあり確かめていない、12/08 の1回の観察）がそれぞれ入っている。消した試験 test_installer_keeps_a_project_the_user_marked_untrusted_in_codex を指す行が残っていない。失敗の見え方: 欄が足りない、見張りの試験が無い、古い見張りの名前が残る
+  basis: 23・24 行が6欄で、見張りの試験が実在し、古い見張りの名前は0件。evidence.md の4行目
+- [x] 仮定: `INSTALL.md`・`USAGE.md` に書く手順は、codex-cli 0.166.0 に最初の起動の project の信頼の確認と `/hooks` があることに頼る。画面は操作せず、ac-check の本体の文字列と Codex の文書を根拠にする。コードはこの仮定に頼らない
+  basis: コードはこの仮定に頼らない。根拠は ac-check の本体の文字列と文書のまま。画面は操作していない
+- [-] 通常の全体試験: `next` が起こす `scripts/test-all.sh` が、このチケットの版で通る（消した trust の試験のほかに落ちる試験が無い）
+  basis: 全体試験はこの checklist では回さず、PDH-check-readiness で `pdh.py next` が最後の版で `scripts/test-all.sh` を起こし、通った版を `suite-pass` に記録する
