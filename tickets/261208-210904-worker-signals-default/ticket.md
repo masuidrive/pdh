@@ -33,7 +33,7 @@ GitHub #181 は、依頼者が 12/09 に自分で起票した issue（作者は�
 
 - 直すのは上の起きることだけ。AC の起点は issue の「影響」の逆（`next` の全体試験でも、SIGINT・SIGQUIT を試す製品の試験が手で回したときと同じ結果になる）。AC に要る以上のコードを足さない（Brief の費用の行）。
 - 変えるのは `scripts/spawn-worker.sh` と、`scripts/pdh_worker.py` と試験の見込み。その外を変えることになったら、合意の依頼の前に監督に知らせる。
-- `github-bot/` は変えない（依頼者の決まり「coding botは触らなくていい」）。github-bot は spawn-worker.sh を使っていない。
+- `github-bot/` は変えない（依頼者の決まり「coding botは触らなくていい」）。bot のファイルは spawn-worker.sh を直接呼ばないが、bot も `pdh.py next`（`github-bot/_pdh.md` 75 行）を通して spawn-worker.sh を使うので、この変更を受ける。
 - 製品側の記録は非公開の repo にあるので読まず、その中身をこの repo に写さない。
 - 並行しているほかの PM（GitHub #170、#172、#178・#179、#180）は scripts/spawn-worker.sh と scripts/pdh_worker.py を変えない見込み。承認の前の main とのぶつかりは PDH が知らせる。
 
