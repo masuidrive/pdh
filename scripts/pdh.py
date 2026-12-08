@@ -2,16 +2,22 @@
 """Check recorded evidence against the current source."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
+import errno
 import fcntl
 import hashlib
+import json
 import os
 import platform
 from pathlib import Path, PurePosixPath
 import re
+import select
+import signal
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile
+import termios
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+import time
 
 
 class GateError(Exception):
@@ -539,6 +545,80 @@ SUITE = "scripts/test-all.sh"
 # `NAME=VALUE` lines, given to every run of the suite and counted in which stored result it may reuse.
 SUITE_ENV = "scripts/test-env.sh"
 SUITE_FORMAT = "pdh-suite-result 1"
+SUITE_PROBE = "--pdh-suite-probe="
+SUITE_PROBE_TIMEOUT = 10
+
+
+def suite_runs_itself(script):
+    """Whether executing the suite by path lets the OS read its shebang."""
+    try:
+        with script.open("rb") as source:
+            return source.read(2) == b"#!" and os.access(script, os.X_OK)
+    except OSError:
+        return False
+
+
+def suite_launch_settings(shell, flags, settings):
+    return [os.path.realpath(shell) if shell else "", flags, settings]
+
+
+def run_suite_probe(command, environment):
+    streams = dict(env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    if not os.isatty(2):
+        return subprocess.run(command, **streams, stderr=subprocess.DEVNULL,
+                              timeout=SUITE_PROBE_TIMEOUT, check=False).returncode
+
+    # Allocation failure leaves suite_probe without a result for comparison.
+    master, slave = os.openpty()
+    deadline = time.monotonic() + SUITE_PROBE_TIMEOUT
+    process = None
+    try:
+        try:
+            # Bash needs a controlling terminal for job control as well as a tty on stderr.
+            process = subprocess.Popen(command, **streams, stderr=slave, start_new_session=True,
+                                       preexec_fn=lambda: fcntl.ioctl(2, termios.TIOCSCTTY, 0))
+        finally:
+            os.close(slave)
+        while process.poll() is None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(command, SUITE_PROBE_TIMEOUT)
+            # Poll the child as well as the tty: a descendant can keep the tty open.
+            ready, _, _ = select.select([master], [], [], min(remaining, 0.05))
+            if ready:
+                try:
+                    if not os.read(master, 65536):
+                        break
+                except OSError as error:
+                    if error.errno != errno.EIO:
+                        raise
+                    break  # Linux reports EIO when the slave closes.
+        return process.wait(timeout=max(0, deadline - time.monotonic()))
+    finally:
+        running = process is not None and process.poll() is None
+        try:
+            if running:
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+        finally:
+            # On macOS a killed writer can still be waiting for the tty queue to drain.
+            os.close(master)
+        if running:
+            process.wait()
+
+
+def suite_probe(arguments):
+    path = arguments[0] if "/" in arguments[0] else f"./{arguments[0]}"
+    environment = os.environ.copy()
+    environment.pop("_PDH_SUITE_BODY", None)
+    try:
+        with TemporaryDirectory() as directory:
+            report = Path(directory) / "probe.json"
+            command = [path, SUITE_PROBE + str(report), *arguments[1:]]
+            if run_suite_probe(command, environment) == 0:
+                return json.loads(report.read_text(encoding="utf-8"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def suite_shebang_options(script):
@@ -655,8 +735,14 @@ def suite_dirty():
 def suite_entry(arguments, shell="bash", flags="", settings=""):
     """Called by the product script's first line. Run its body with the suite environment."""
     global ROOT
-    ROOT = (Path(arguments[0]).absolute().parent / "..").resolve()
     try:
+        # Pass the marker as an argument so even an env -S -i shebang keeps it.
+        if len(arguments) > 1 and arguments[1].startswith(SUITE_PROBE):
+            report = Path(arguments[1][len(SUITE_PROBE):])
+            report.write_text(json.dumps(suite_launch_settings(shell, flags, settings)), encoding="utf-8")
+            return 0
+        script = Path(arguments[0])
+        ROOT = (script.absolute().parent / "..").resolve()
         variables, described = suite_environment()
         environment = {**os.environ, **variables, "_PDH_SUITE_BODY": arguments[0]}
 
@@ -710,8 +796,10 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
             if commit and os.environ.get("PDH_SUITE_RERUN") != "1":
                 print(f"Suite passed at {commit}. Result kept in {display(path)}.")
                 return 0
-            can_record = suite_shebang_options_are_active(
-                suite_shebang_options(Path(arguments[0])), flags, enabled_settings)
+            if suite_runs_itself(script):
+                can_record = suite_probe(arguments) == suite_launch_settings(shell, flags, settings)
+            else:
+                can_record = suite_shebang_options_are_active(suite_shebang_options(script), flags, enabled_settings)
             status = run_body()
             if status == 0 and can_record and suite_result("HEAD", described) == path:
                 atomic_text(path, f"{SUITE_FORMAT}\n{head}\n")

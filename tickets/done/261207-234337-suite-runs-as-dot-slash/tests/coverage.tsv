@@ -1,0 +1,42 @@
+ac	scenario	kind	test
+C1	実行権限のある12の先頭の行（PATH の先頭が別の bash の #!/bin/bash、#!/bin/sh と process substitution、env -S LC_ALL=C bash -eu、env -S -i bash -eu、#!/bin/bash -e -u、#!/usr/bin/env bash -eu、-o errexit・-eu・-e -o pipefail、env bash、-E）とヘルパーの1行: next の worker の rc と stdout（$BASH・$-・set +o・LC_ALL を含む）が別の clone で打った ./scripts/test-all.sh と同じ。0 以外なら suite-pass を書かず exit と pdh-workers/suite-N を返し、0 なら suite-pass と記録1つ	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_with_helper
+C1	同じ12の先頭の行でヘルパーの1行なし	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_without_helper
+C1	実行権限のある #!/bin/zsh と zsh だけの書き方（ヘルパーなし）: worker も ./ と同じく zsh で回る	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang
+C1	実行権限の無い4つの先頭の行（-o errexit、-eu、-e -o pipefail、zsh -eu、env -S LC_ALL=C bash -eu）と #! で始まらない実行権限のあるファイル、ヘルパーあり: worker は前の版と同じ bash とオプションで回る	auto	test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_with_helper
+C1	同じ形でヘルパーなし	auto	test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_without_helper
+C1	今までの流れ（#!/usr/bin/env bash の実行権限のある全体試験が exit 3 で止まり、直したあと通って完了の承認へ進む）が変わらない	auto	test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans
+C1	制約の見張り: next の全体試験は stdin が /dev/null で端末が無い（known-limits）	auto	test_pdh_status.NextTest::test_constraint_suite_worker_has_no_terminal_or_stdin
+C1	Linux（ubuntu:24.04 の container）で同じ試験が通り、語が複数の先頭の行は worker も ./ と同じく本体の前で止まる	manual	linux-candidate
+C1	前の版（ff357ec）の scripts では worker の試験が rc か stdout の食い違いで落ち、実行権限の無いファイルの試験は通る（macOS）	manual	old-version-mac
+C1	前の版（ff357ec）の scripts で同じ（Linux）	manual	old-version-linux
+C2	実行権限のある21の先頭の行と起こし方で、手で打つ回の記録は、ヘルパーを外した同じ先頭の行のファイルで観測した3つの値が ./ と同じときだけ1つ。./ の回は通れば記録1つ。本体は1回だけ	auto	test_pdh.GateTest::test_suite_records_only_matching_launch_settings
+C2	AC の例ごとの記録の有無（-E・-T・-C・-f・-O extglob・-l・--posix・+B を bash で 0、env -S LC_ALL=C bash -eu を bash -e で 0・bash -eu で 1、-m を bash で 1、PATH の別の bash で 0、#!/bin/sh を bash で 0・sh で 1、env bash を bash -e で 0・bash で 1・scripts/ の中で 1、#!/bin/bash -e -u は macOS で 1・Linux で 0）	auto	launch-table.LaunchTable::test_records_follow_the_ac_examples
+C2	同じ表を Linux の container で取った	manual	launch-table-linux
+C2	INSTALL.md のヘルパーの1行と install.py の SUITE_HEADER が ff357ec とバイト単位で同じで、試験はその1行で回る	auto	compare-suites.Comparison::test_helper_line_is_byte_identical
+C2	21の起こし方と、通る本体・途中で失敗する本体で、終了コード・stdout・stderr が ff357ec の scripts と同じ	auto	compare-suites.Comparison::test_manual_exit_and_output_match_previous_version
+C2	もう1度起こす分の時間（macOS、各10回の中央値の差が 0.5 秒以下）	auto	compare-suites.Comparison::test_probe_overhead
+C2	制約の見張り: env -S LC_ALL=C bash -eu を bash -eu で打った回は LC_ALL が違っても記録が残り、そのあとの ./ が使う（依頼者が受け入れた）	auto	test_pdh.GateTest::test_constraint_suite_keeps_a_pass_with_different_shebang_environment
+C2	制約の見張り: 記録が無い回だけもう1度起こし、BASH_ENV がもう1回読まれる。記録がある回は bash・bash -e・./ のどれも本体ももう1度起こすこともしない	auto	test_pdh.GateTest::test_constraint_suite_probe_reads_bash_env_only_on_a_cache_miss
+C2	next の worker で通ったヘルパーのある全体試験は記録が1つ残り、#!/bin/bash -E を手で bash で打った回のあとの next は記録を使わず worker を起こす	auto	test_pdh_status.NextTest::test_suite_starts_a_worker_after_a_manual_run_without_shebang_errtrace
+C2	実行権限の無いファイルと #! でないファイルは、5つのオプションの検査のまま記録の有無と終了コードが前の版と同じ	auto	test_pdh.GateTest::test_suite_fallback_preserves_recording_without_the_checked_options
+C2	実行権限の無いファイルで5つのオプションを落として打った回は記録が残らない（前の版と同じ）	auto	test_pdh.GateTest::test_suite_does_not_record_success_with_missing_shebang_options
+C2	実行権限の無いファイルで同じオプションを付けて打った回は記録が残り使い回す（前の版と同じ）	auto	test_pdh.GateTest::test_suite_records_and_reuses_success_with_all_shebang_options
+C2	実行権限の無い #!/bin/sh を dash で打った回の記録と使い回し（前の版と同じ）	auto	test_pdh.GateTest::test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash
+C2	実行権限の無い #!/bin/sh を dash -e で打つと止まり記録が無い（前の版と同じ）	auto	test_pdh.GateTest::test_suite_preserves_dash_errexit_and_leaves_no_record
+C2	通った記録の使い回しは今までどおり（同じ tree と環境では本体を回さない）	auto	test_pdh.GateTest::test_suite_is_not_run_again_for_the_same_tree_and_environment
+C2	全体試験の途中でチケットのファイルだけを commit しても記録が残る（今までどおり）	auto	test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run
+C2	手で通した記録を next が使い、今の HEAD を suite-pass に書く（今までどおり）	auto	test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head
+C2	Linux（ubuntu:24.04 の container）で同じ試験が通る	manual	linux-candidate
+C2	前の版（ff357ec）の scripts では、記録が残らないはずの起こし方で記録が残って落ち、実行権限の無いファイルの試験は通る（macOS）	manual	old-version-mac
+C2	前の版（ff357ec）の scripts で同じ（Linux）	manual	old-version-linux
+C2	再合意（Q2）で足した例外の見張り: #!/usr/bin/env bash で BASH_ENV が PATH の先頭に別の bash を足すと、./scripts/test-all.sh が通っても記録0で2回目も本体が回る。同じ bash を初めから PATH の先頭に置いた対照は記録1で Suite passed	auto	test_pdh.GateTest::test_constraint_suite_does_not_record_when_startup_changes_bash_path
+C2	反例の場面（BASH_ENV が PATH を変える、macOS の env bash -l）を repro-startup-path.sh で候補と前の版で試し、候補は記録0、前の版は記録1	manual	startup-path-repro
+C2	端末から ./scripts/test-all.sh と打った #!/bin/bash -i・-m・#!/bin/bash は記録1で2回目は使い回し	auto	test_pdh.GateTest::test_suite_records_and_reuses_direct_passes_on_a_terminal
+C2	#!/bin/bash -m を端末から bash で打った回は、端末から ./ と bash で打った回の3つの値を別に取り、同じときだけ記録	auto	test_pdh.GateTest::test_suite_records_a_manual_terminal_pass_only_if_settings_match
+C2	端末から打った回で、もう1度起こす回の出力（-x のトレース、BASH_ENV の標準エラー、多い出力）が出ず、記録1	auto	test_pdh.GateTest::test_suite_probe_discards_terminal_output
+C2	もう1度起こす回が上限で終わらないと、端末なしでも端末ありでも記録0で本体1回	auto	test_pdh.GateTest::test_constraint_suite_probe_timeout_leaves_no_record
+C2	比較用の擬似端末を作れないとき、端末ありは再起動せず記録0、端末なしは記録1	auto	test_pdh.GateTest::test_constraint_suite_does_not_record_when_the_probe_cannot_open_a_terminal
+C2	端末から打った回の終了コードと出力（標準出力と端末に出たもの）が前の版と同じ（#!/bin/bash・-x・-i・-m・env bash、BASH_ENV あり・なし、通る本体と 23 で落ちる本体）	auto	compare-suites.Comparison::test_terminal_exit_and_output_match_previous_version
+C2	擬似端末を足す前の版 7bb947d では、端末から打った -i（macOS）・-m（Linux）の ./ が記録0、Linux の -m を bash で打った回が記録1で、足した試験が落ちる	manual	mid-version-terminal
+C2	擬似端末を作れない container でも試験が通り、飛ぶのは擬似端末から打つ部分だけ	manual	no-pty-linux
+C2	使い捨ての製品で、端末から打った -i・-m の ./ が記録1、Linux の -m を端末から bash で打った回が記録0、BASH_ENV が 11 秒の回が記録0	manual	terminal-repro
