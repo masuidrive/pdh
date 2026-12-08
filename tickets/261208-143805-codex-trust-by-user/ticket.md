@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "導入で Codex の信頼を書くのをやめ、PM の Codex は利用者が /hooks で信頼する（GitHub issue 114）"
 created_at: "2026-12-08T14:38:05Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T14:50:09Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
