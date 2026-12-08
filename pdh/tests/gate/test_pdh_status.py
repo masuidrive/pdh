@@ -14,7 +14,7 @@ import time
 import unittest
 from pathlib import Path
 
-from test_pdh import COUNT_SUITE, SHEBANG_CASES, SUITE_HEADER
+from test_pdh import COUNT_SUITE, PRINT_SHELL, SHEBANG_CASES, SUITE_HEADER, install_alternate_bash
 from test_pdh_worker import CLAUDE, CODEX, SESSION
 
 CLAUDE_SESSION = "22222222-2222-2222-2222-222222222222"  # what the stand-in for claude prints
@@ -1739,9 +1739,9 @@ class NextTest(Fixture):
         path = self.repo / record
         return json.loads(path.read_text(encoding="utf-8"))["workers"] if path.exists() else []
 
-    def ended(self, name):
+    def ended(self, name, record=f"{WORK}/workers.json"):
         """Let the worker end, without anybody receiving its result."""
-        run = self.repo / next(worker["dir"] for worker in self.workers() if worker["name"] == name)
+        run = self.repo / next(worker["dir"] for worker in self.workers(record) if worker["name"] == name)
         deadline = time.monotonic() + 30
         while not (run / "rc.txt").exists():
             self.assertLess(time.monotonic(), deadline, f"{name} did not end")
@@ -2747,83 +2747,105 @@ class NextTest(Fixture):
         self.evidence((), revision)
         return self.commit("Record the observations of the new suite")
 
-    def check_suite_worker_uses_shebang_options(self, *, helper, mode, interpreter="#!/bin/bash", cases=SHEBANG_CASES):
-        self.build("suite", "approval")
-        for number, (options, failing, _, prefix) in enumerate(cases, 1):
-            with self.subTest(interpreter=interpreter, options=options):
-                self.configure_shebang_suite(f"{interpreter} {' '.join(options)}", failing, helper=helper, mode=mode)
-                manual = subprocess.run(["bash", *options, "scripts/test-all.sh"], cwd=self.repo,
-                                        capture_output=True, text=True, timeout=10)
-                self.assertEqual((manual.returncode, manual.stdout), (1, prefix))
-                if (mode == 0o755 and interpreter == "#!/bin/bash" and
-                        os.path.samefile(shutil.which("bash"), "/bin/bash") and
-                        (sys.platform == "darwin" or len(options) == 1)):
-                    direct = subprocess.run(["./scripts/test-all.sh"], cwd=self.repo,
-                                            capture_output=True, text=True, timeout=10)
-                    self.assertEqual((direct.returncode, direct.stdout), (manual.returncode, manual.stdout))
-
-                name = f"suite-{number}"
-                self.start_suite(name)
-                result = self.pdh("worker", "wait", name, "--seconds", "8", env=self.environment())
-                self.assertIn(result.returncode, (0, 1), result.stdout + result.stderr)
-                code, lines, output = self.next()
-                suite_pass = self.repo / WORK / "suite-pass"
-                wrote_suite_pass = suite_pass.exists()
-                suite_pass.unlink(missing_ok=True)
-                run = self.repo / ".git/pdh-workers" / name
-                self.assertEqual(((run / "rc.txt").read_text().strip(), (run / "stdout.txt").read_text()),
-                                 (str(manual.returncode), manual.stdout), output)
-                self.assertEqual(code, AGENT, output)
-                self.assertIn("reason=test-failed", lines[0])
-                self.assertIn("exit 1", output)
-                self.assertIn(f"pdh-workers/{name}", output)
-                self.assertFalse(wrote_suite_pass)
-                self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
-
-    def test_suite_worker_uses_shebang_options_with_helper_and_execute_permission(self):
-        self.check_suite_worker_uses_shebang_options(helper=True, mode=0o755)
-
-    def test_suite_worker_uses_shebang_options_with_helper_without_execute_permission(self):
-        self.check_suite_worker_uses_shebang_options(helper=True, mode=0o644)
-
-    def test_suite_worker_uses_shebang_options_without_helper_with_execute_permission(self):
-        self.check_suite_worker_uses_shebang_options(helper=False, mode=0o755)
-
-    def test_suite_worker_uses_shebang_options_without_helper_or_execute_permission(self):
-        self.check_suite_worker_uses_shebang_options(helper=False, mode=0o644)
-
-    def test_suite_worker_uses_shebang_options_after_env_split_string(self):
-        self.check_suite_worker_uses_shebang_options(helper=True, mode=0o755,
-                                                     interpreter="#!/usr/bin/env -S bash", cases=SHEBANG_CASES[:1])
-
-    def test_suite_worker_uses_sh_shebang_options(self):
-        self.check_suite_worker_uses_shebang_options(helper=True, mode=0o755,
-                                                     interpreter="#!/bin/sh", cases=SHEBANG_CASES[1:2])
-
-    def check_suite_worker_records_success_with_shebang_options(self, *, helper):
-        self.build("suite", "approval")
+    def run_suite_worker(self, name, manual, head, *, helper, **environment):
+        self.start_suite(name, **environment)
+        run = self.ended(name, ".git/pdh-workers/workers.json")
+        rc = int((run / "rc.txt").read_text())
+        self.wait_suite(name, int(rc != 0), "FAILED" if rc else "DONE", rc)
+        code, lines, output = self.next(**environment)
         suite_pass = self.repo / WORK / "suite-pass"
-        for number, (options, _, passing, _) in enumerate(SHEBANG_CASES, 1):
-            with self.subTest(options=options):
-                head = self.configure_shebang_suite(f"#!/bin/bash {' '.join(options)}", passing,
-                                                    helper=helper, mode=0o755)
-                name = f"suite-{number}"
-                self.start_suite(name)
-                self.wait_suite(name, 0, "DONE", 0)
-                code, _, output = self.next()
-                self.assertEqual(code, AGENT, output)
-                self.assertEqual(suite_pass.read_text().strip(), head)
-                saved = list((self.repo / ".git/pdh-suite").glob("*.txt"))
-                self.assertEqual(len(saved), int(helper))
-                for path in saved:
+        passed_head = suite_pass.read_text().strip() if suite_pass.exists() else None
+        suite_pass.unlink(missing_ok=True)
+        saved = list((self.repo / ".git/pdh-suite").glob("*.txt"))
+        for path in saved:
+            path.unlink()
+
+        self.assertEqual((rc, (run / "stdout.txt").read_text()), (manual.returncode, manual.stdout), output)
+        self.assertEqual(code, AGENT, output)
+        self.assertIn(f"exit {rc}", output)
+        self.assertEqual(passed_head, None if rc else head)
+        if rc:
+            self.assertIn("reason=test-failed", lines[0])
+            self.assertIn(f"pdh-workers/{name}", output)
+        self.assertEqual(len(saved), int(helper and rc == 0))
+
+    def check_suite_worker_matches_direct_launch(self, cases, *, helper, **environment):
+        self.build("suite", "approval")
+        for number, (shebang, body) in enumerate(cases, 1):
+            with self.subTest(shebang=shebang, helper=helper):
+                head = self.configure_shebang_suite(shebang, body, helper=helper, mode=0o755)
+                with tempfile.TemporaryDirectory(dir=self.fake) as checkout:
+                    subprocess.run(["git", "clone", "-q", str(self.repo), checkout], check=True)
+                    direct = subprocess.run(["./scripts/test-all.sh"], cwd=checkout, stdin=subprocess.DEVNULL,
+                                            env={**os.environ, **self.environment(**environment)},
+                                            capture_output=True, text=True, timeout=20)
+                self.run_suite_worker(f"suite-{number}", direct, head, helper=helper, **environment)
+
+    def test_suite_worker_matches_direct_launch_with_helper(self):
+        self.check_suite_worker_launch_cases(helper=True)
+
+    def test_suite_worker_matches_direct_launch_without_helper(self):
+        self.check_suite_worker_launch_cases(helper=False)
+
+    def check_suite_worker_launch_cases(self, *, helper):
+        other_bash = self.fake / "bin/bash"
+        install_alternate_bash(other_bash)
+        print_environment = 'printf "%s\\n" "${LC_ALL:-unset}" "${PDH_TEST_VALUE:-unset}"\n'
+        unset_variable = 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n'
+        cases = (
+            ("#!/bin/bash", '[ "$BASH" = "$PDH_OTHER_BASH" ]\nexit $?\n'),
+            ("#!/bin/sh", "cat <(printf 'substitution\\n')\n"),
+            ("#!/usr/bin/env -S LC_ALL=C bash -eu", unset_variable),
+            ("#!/usr/bin/env -S -i bash -eu", "exit 0\n"),
+            ("#!/bin/bash -e -u", unset_variable),
+            ("#!/usr/bin/env bash -eu", unset_variable),
+            *(("#!/bin/bash " + " ".join(options), failing) for options, failing, _, _ in SHEBANG_CASES),
+            ("#!/usr/bin/env bash", "exit 0\n"),
+            ("#!/bin/bash -E", "exit 0\n"),
+        )
+        self.check_suite_worker_matches_direct_launch(
+            [(shebang, PRINT_SHELL + print_environment + body) for shebang, body in cases],
+            helper=helper, PDH_OTHER_BASH=str(other_bash), PDH_TEST_VALUE="inherited", LC_ALL="POSIX")
+
+    @unittest.skipUnless(os.access("/bin/zsh", os.X_OK), "requires /bin/zsh")
+    def test_suite_worker_matches_direct_launch_for_zsh_shebang(self):
+        self.check_suite_worker_matches_direct_launch(
+            [("#!/bin/zsh", 'print -r -- "zsh ${ZSH_VERSION}"\n')], helper=False)
+
+    def check_suite_worker_preserves_bash_fallback(self, *, helper):
+        self.build("suite", "approval")
+        unset_variable = 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n'
+        cases = (
+            ("#!/bin/bash -o errexit", ("-o", "errexit"), "false\n", 0o644),
+            ("#!/bin/bash -eu", ("-eu",), unset_variable, 0o644),
+            ("#!/bin/bash -e -o pipefail", ("-e", "-o", "pipefail"), "false | true\n", 0o644),
+            ("#!/bin/zsh -eu", ("-e",), unset_variable, 0o644),
+            ("#!/usr/bin/env -S LC_ALL=C bash -eu", ("-e",), unset_variable, 0o644),
+            ("# no shebang", (), "false\n", 0o755),
+        )
+        for number, (shebang, options, body, mode) in enumerate(cases, 1):
+            with self.subTest(shebang=shebang, helper=helper):
+                head = self.configure_shebang_suite(shebang, PRINT_SHELL + body, helper=helper, mode=mode)
+                manual = subprocess.run(["bash", *options, "scripts/test-all.sh"], cwd=self.repo,
+                                        env={**os.environ, **self.environment(), "PDH_SUITE_RERUN": "1"},
+                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+                for path in (self.repo / ".git/pdh-suite").glob("*.txt"):
                     path.unlink()
-                suite_pass.unlink()
+                self.run_suite_worker(f"suite-{number}", manual, head, helper=helper)
 
-    def test_suite_worker_records_success_with_shebang_options_and_helper(self):
-        self.check_suite_worker_records_success_with_shebang_options(helper=True)
+    def test_suite_worker_preserves_bash_fallback_with_helper(self):
+        self.check_suite_worker_preserves_bash_fallback(helper=True)
 
-    def test_suite_worker_records_success_with_shebang_options_without_helper(self):
-        self.check_suite_worker_records_success_with_shebang_options(helper=False)
+    def test_suite_worker_preserves_bash_fallback_without_helper(self):
+        self.check_suite_worker_preserves_bash_fallback(helper=False)
+
+    def test_constraint_suite_worker_has_no_terminal_or_stdin(self):
+        """制約: next は全体試験を端末なしで起こし、stdin に /dev/null を渡す。"""
+        self.build("suite", "approval")
+        body = '[[ ! -t 0 && ! -t 1 && ! -t 2 && /dev/null -ef /dev/fd/0 ]] || exit 7\n! read -r line || exit 8\n'
+        self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+        self.start_suite("suite-1")
+        self.wait_suite("suite-1", 0, "DONE", 0)
 
     def test_suite_worker_preserves_success_without_shebang_errexit(self):
         self.write("scripts/test-all.sh", '#!/bin/bash\necho "test A: fail"; false\necho "test B: ok"\n')
@@ -2837,34 +2859,27 @@ class NextTest(Fixture):
         self.assertIn("exit 0", output)
         self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
 
-    def test_suite_worker_preserves_bash_fallback_for_zsh_shebang(self):
+    def test_suite_starts_a_worker_after_a_manual_run_without_shebang_errtrace(self):
+        self.write("scripts/test-all.sh", "#!/bin/bash -E\n" + SUITE_HEADER + "\n" +
+                   COUNT_SUITE + 'echo "suite ran"\n')
+        (self.repo / "scripts/test-all.sh").chmod(0o755)
+        self.commit("Configure a suite that runs with shebang errtrace")
         self.build("suite", "approval")
-        head = self.configure_shebang_suite("#!/bin/zsh -eu", 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n',
-                                            helper=False, mode=0o755)
-        self.start_suite("suite-1")
-        self.wait_suite("suite-1", 0, "DONE", 0)
-        code, _, output = self.next()
-        self.assertEqual(code, AGENT, output)
-        self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
-
-    def test_suite_starts_a_worker_after_a_manual_run_without_shebang_errexit(self):
-        self.write("scripts/test-all.sh", "#!/bin/bash -o errexit\n" + SUITE_HEADER + "\n" +
-                   'echo "test A: fail"; false\necho "test B: ok"\n')
-        self.commit("Configure a suite that relies on shebang errexit")
-        self.build("suite", "approval")
-        manual = subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.repo,
+        manual = subprocess.run(["/bin/bash", "scripts/test-all.sh"], cwd=self.repo,
                                 capture_output=True, text=True, timeout=10)
-        self.assertEqual((manual.returncode, manual.stdout), (0, "test A: fail\ntest B: ok\n"))
+        self.assertEqual((manual.returncode, manual.stdout), (0, "suite ran\n"))
         output = self.start_suite("suite-1")
         self.assertNotIn("全体試験の記録を使用した", output)
         self.assertFalse((self.repo / WORK / "suite-pass").exists())
-        self.wait_suite("suite-1", 1, "FAILED", 1)
+        self.wait_suite("suite-1", 0, "DONE", 0)
 
     def test_suite_reuses_a_manual_success_and_writes_the_current_head(self):
         self.configure_counting_suite()
+        (self.repo / "scripts/test-all.sh").chmod(0o755)
+        self.commit("Make the suite executable")
         self.build("suite", "approval")
         passed = self.git("rev-parse", "HEAD")
-        subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.repo, check=True)
+        subprocess.run(["./scripts/test-all.sh"], cwd=self.repo, check=True)
         self.write(f"{WORK}/progress.md", "PM の確認。\n", append=True)
         head = self.commit("Record the PM's observation")
         self.assertNotEqual(passed, head)

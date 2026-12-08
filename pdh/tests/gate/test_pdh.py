@@ -27,8 +27,58 @@ SHEBANG_CASES = (
     (("-eu",), 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n', 'value=ok\n: "$value"\n', ""),
     (("-e", "-o", "pipefail"), "false | true\n", "true | true\n", ""),
 )
+PRINT_SHELL = """printf '%s\\n' "${BASH:-}" "$-" "$(if [ -n "${BASH:-}" ]; then set +o; shopt -p; fi)"
+"""
+
+RUN_ON_SUITE_TTY = """
+import errno
+import os
+import sys
+
+stdout = os.dup(1)
+pid, master = os.forkpty()
+if pid == 0:
+    os.dup2(stdout, 1)
+    os.close(stdout)
+    os.execvp(sys.argv[1], sys.argv[1:])
+os.close(stdout)
+try:
+    while True:
+        try:
+            chunk = os.read(master, 65536)
+        except OSError as error:
+            if error.errno != errno.EIO:
+                raise
+            break
+        if not chunk:
+            break
+        sys.stderr.buffer.write(chunk)
+finally:
+    os.close(master)
+    _, status = os.waitpid(pid, 0)
+sys.exit(os.waitstatus_to_exitcode(status))
+"""
 
 
+def install_alternate_bash(path):
+    # Preserve a different $BASH across exec, even where macOS refuses to run a copy of /bin/bash.
+    path.write_text('#!/bin/bash\nexec -a "$0" /bin/bash "$@"\n')
+    path.chmod(0o755)
+
+
+SHEBANG_LAUNCHES = (
+    *((f"#!/bin/bash {option}", ("/bin/bash",), "scripts/test-all.sh")
+       for option in ("-E", "-T", "-C", "-f", "-O extglob", "-l", "--posix", "+B", "-v", "-o emacs", "-m", "-e -u")),
+    ("#!/usr/bin/env -S LC_ALL=C bash -eu", ("bash", "-e"), "scripts/test-all.sh"),
+    ("#!/usr/bin/env -S LC_ALL=C bash -eu", ("bash", "-eu"), "scripts/test-all.sh"),
+    ("#!/usr/bin/env -S -i bash -eu", ("bash", "-eu"), "scripts/test-all.sh"),
+    ("#!/bin/bash", ("bash",), "scripts/test-all.sh"),
+    ("#!/bin/sh", ("bash",), "scripts/test-all.sh"),
+    ("#!/bin/sh", ("sh",), "scripts/test-all.sh"),
+    ("#!/usr/bin/env bash", ("bash", "-e"), "scripts/test-all.sh"),
+    ("#!/usr/bin/env bash", ("bash",), "scripts/test-all.sh"),
+    ("#!/usr/bin/env bash", ("bash",), "test-all.sh"),
+)
 
 ANSWER = "Q1=1 この完了条件で進める"
 CHECKED = "- [x] 結果を判別できる。\n  basis: 表示に対象の名前がある。\n"
@@ -319,7 +369,7 @@ except (pdh.GateError, OSError) as error:
 
     def test_suite_does_not_record_success_with_missing_shebang_options(self):
         script = self.repo / "scripts/test-all.sh"
-        script.chmod(0o755)
+        script.chmod(0o644)
         records = self.repo / ".git/pdh-suite"
         errexit = (("-e",), 'echo "test A: fail"; false\n', "", "test A: fail\n")
         nounset = (("-o", "nounset"), SHEBANG_CASES[1][1], "", "")
@@ -335,19 +385,15 @@ except (pdh.GateError, OSError) as error:
                                         capture_output=True, text=True, timeout=10)
                 self.assertEqual((manual.returncode, manual.stdout, manual.stderr),
                                  (0, prefix + "test B: ok\n", ""))
-                saved = list(records.glob("*.txt"))
-                direct = subprocess.run(["./scripts/test-all.sh"], cwd=self.repo,
-                                        capture_output=True, text=True, timeout=10)
-                self.assertNotIn("Suite passed at ", direct.stdout)
-                if sys.platform == "darwin" or len(options) == 1:
-                    self.assertEqual((direct.returncode, direct.stdout), (1, prefix), direct.stderr)
-                    self.assertEqual(self.suite_runs(), runs + 2)
-                self.assertEqual(saved, [])
+                matching = subprocess.run(["bash", *options, "scripts/test-all.sh"], cwd=self.repo,
+                                          capture_output=True, text=True, timeout=10)
+                self.assertEqual((matching.returncode, matching.stdout), (1, prefix), matching.stderr)
+                self.assertEqual(self.suite_runs(), runs + 2)
                 self.assertEqual(list(records.glob("*.txt")), [])
 
     def test_suite_records_and_reuses_success_with_all_shebang_options(self):
         script = self.repo / "scripts/test-all.sh"
-        script.chmod(0o755)
+        script.chmod(0o644)
         records = self.repo / ".git/pdh-suite"
         errexit = (("-e",), "", "", "")
         # Options the helper does not check, some of which Bash leaves out of $- and set +o even when
@@ -357,25 +403,23 @@ except (pdh.GateError, OSError) as error:
             script.write_text(f"#!/bin/bash {' '.join(options)}\n" + SUITE_HEADER + "\n" +
                               COUNT_SUITE + passing + 'echo "test B: ok"\n')
             head = self.commit("Use shebang options in a passing suite")
-            commands = [["bash", *options, "scripts/test-all.sh"]]
-            if sys.platform == "darwin" or len(options) == 1:
-                commands.append(["./scripts/test-all.sh"])
-            for command in commands:
-                with self.subTest(options=options, command=command):
-                    runs = self.suite_runs()
-                    result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
-                    self.assertEqual((result.returncode, result.stdout), (0, prefix + "test B: ok\n"), result.stderr)
-                    if not {"-m", "monitor"} & set(options):  # bash 5 can warn that there is no job control
-                        self.assertEqual(result.stderr, "")
-                    saved = list(records.glob("*.txt"))
-                    self.assertEqual(len(saved), 1)
-                    self.assert_reused(self.suite(), head)
-                    self.assertEqual(self.suite_runs(), runs + 1)
-                    saved[0].unlink()
+            with self.subTest(options=options):
+                runs = self.suite_runs()
+                result = subprocess.run(["bash", *options, "scripts/test-all.sh"], cwd=self.repo,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual((result.returncode, result.stdout), (0, prefix + "test B: ok\n"), result.stderr)
+                if not {"-m", "monitor"} & set(options):  # bash 5 can warn that there is no job control
+                    self.assertEqual(result.stderr, "")
+                self.assertEqual(len(list(records.glob("*.txt"))), 1)
+                self.assert_reused(self.suite(), head)
+                self.assertEqual(self.suite_runs(), runs + 1)
+                next(records.glob("*.txt")).unlink()
 
-    def test_suite_preserves_recording_without_the_checked_options(self):
+    def test_suite_fallback_preserves_recording_without_the_checked_options(self):
         for shebang in ("#!/usr/bin/env bash", "#!/bin/bash -O extglob", "#!/bin/bash -l",
-                        "#!/bin/sh -", "#!/bin/zsh -e", "#!/bin/bash -v", "#!/bin/bash -o emacs"):
+                        "#!/bin/sh -", "#!/bin/zsh -e", "#!/bin/bash -v", "#!/bin/bash -o emacs",
+                        "# no shebang"):
+            (self.repo / "scripts/test-all.sh").chmod(0o755 if shebang == "# no shebang" else 0o644)
             for errexit in (False, True):
                 for fails in (False, True):
                     with self.subTest(shebang=shebang, errexit=errexit, fails=fails):
@@ -394,6 +438,300 @@ except (pdh.GateError, OSError) as error:
                         for path in saved:
                             path.unlink()
 
+    def suite_launch_environment(self):
+        bindir = self.repo / ".git/suite-bin"
+        bindir.mkdir(exist_ok=True)
+        install_alternate_bash(bindir / "bash")
+        return {**os.environ, "PATH": str(bindir) + os.pathsep + os.environ["PATH"], "LC_ALL": "POSIX"}
+
+    def configure_launch_suite(self, shebang, body=PRINT_SHELL, *, mode=0o755):
+        self.write("scripts/test-all.sh", shebang + "\n" + SUITE_HEADER + "\n" + COUNT_SUITE + body)
+        (self.repo / "scripts/test-all.sh").chmod(mode)
+        return self.commit("Configure a suite to compare launch settings")
+
+    def run_launch_suite(self, command, script, environment):
+        cwd = self.repo if "/" in script.removeprefix("./") else self.repo / "scripts"
+        return subprocess.run([*command, script], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=20)
+
+    def suite_terminal_environment(self):
+        try:
+            master, slave = os.openpty()
+        except OSError as error:
+            self.skipTest(f"os.openpty failed: {error}")
+        os.close(master)
+        os.close(slave)
+        environment = {**os.environ, "HOME": str(self.repo / ".git"), "TERM": "dumb"}
+        environment.pop("BASH_ENV", None)
+        environment.pop("PDH_SUITE_RERUN", None)
+        return environment
+
+    def run_suite_on_terminal(self, command, environment):
+        return subprocess.run([sys.executable, "-S", "-c", RUN_ON_SUITE_TTY, *command],
+                              cwd=self.repo, env=environment, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=20)
+
+    def test_suite_records_and_reuses_direct_passes_on_a_terminal(self):
+        """Skip only when os.openpty() cannot allocate a test terminal."""
+        environment = self.suite_terminal_environment()
+        records = self.repo / ".git/pdh-suite"
+        for option in ("-i", "-m", ""):
+            with self.subTest(option=option):
+                head = self.configure_launch_suite(f"#!/bin/bash {option}".rstrip(), 'echo "suite ran"\n')
+                runs = self.suite_runs()
+                first = self.run_suite_on_terminal(["./scripts/test-all.sh"], environment)
+                self.assertEqual((first.returncode, first.stdout), (0, "suite ran\n"), first.stderr)
+                saved = list(records.glob("*.txt"))
+                self.assertEqual(len(saved), 1)
+                second = self.run_suite_on_terminal(["./scripts/test-all.sh"], environment)
+                self.assertEqual(second.returncode, 0, second.stderr)
+                self.assert_reused(second.stdout.splitlines(), head)
+                self.assertEqual(self.suite_runs(), runs + 1)
+                saved[0].unlink()
+
+    def test_suite_records_a_manual_terminal_pass_only_if_settings_match(self):
+        """Skip only when os.openpty() cannot allocate a test terminal."""
+        environment = self.suite_terminal_environment()
+        shebang = "#!/bin/bash -m"
+        self.configure_launch_suite(shebang, 'echo "suite ran"\n')
+        oracle = self.repo / ".git/launch-settings.sh"
+        oracle.write_text(shebang + "\n" + PRINT_SHELL)
+        oracle.chmod(0o755)
+        launches = [self.run_suite_on_terminal([*launcher, str(oracle)], environment)
+                    for launcher in ((), ("/bin/bash",))]
+        for result in launches:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        direct, manual = (result.stdout.split("\n", 1) for result in launches)
+        matches = (os.path.realpath(direct[0]), direct[1]) == (os.path.realpath(manual[0]), manual[1])
+
+        result = self.run_suite_on_terminal(["/bin/bash", "scripts/test-all.sh"], environment)
+        self.assertEqual((result.returncode, result.stdout), (0, "suite ran\n"), result.stderr)
+        self.assertEqual(len(list((self.repo / ".git/pdh-suite").glob("*.txt"))), int(matches))
+        self.assertEqual(self.suite_runs(), 1)
+
+    def test_suite_probe_discards_terminal_output(self):
+        """Skip only when os.openpty() cannot allocate a test terminal."""
+        environment = self.suite_terminal_environment()
+        self.configure_launch_suite("#!/bin/bash -x", 'echo "suite ran"\n')
+        startup = self.repo / ".git/startup"
+        startups = self.repo / ".git/outer-startups"
+        startup.write_text("""echo 'startup on stderr' >&2
+if [ -z "${_PDH_SUITE_BODY:-}" ]; then
+    echo startup >> .git/outer-startups
+    if [ "$(wc -l < .git/outer-startups)" -eq 2 ]; then
+        awk 'BEGIN { for (i = 0; i < 16384; i++) print "probe only" }' >&2
+    fi
+fi
+""")
+        environment["BASH_ENV"] = str(startup)
+        script = ["./scripts/test-all.sh"]
+        # A dirty tree takes the same body path without attempting to record.
+        dirty = self.repo / "dirty"
+        dirty.touch()
+        reference = self.run_suite_on_terminal(script, environment)
+        dirty.unlink()
+        startups.unlink()
+        clean = self.run_suite_on_terminal(script, environment)
+        self.assertEqual((reference.returncode, reference.stdout), (0, "suite ran\n"), reference.stderr)
+        self.assertEqual((clean.returncode, clean.stdout, clean.stderr),
+                         (reference.returncode, reference.stdout, reference.stderr))
+        self.assertIn("+ echo 'suite ran'", clean.stderr)
+        self.assertEqual(clean.stderr.splitlines().count("startup on stderr"), 2)
+        self.assertEqual(len(list((self.repo / ".git/pdh-suite").glob("*.txt"))), 1)
+
+    def test_constraint_suite_probe_timeout_leaves_no_record(self):
+        """制約: 比較用の起動が時間切れになると記録しない。os.openpty() が失敗した場合は端末ありの確認だけ飛ばす。"""
+        installed = self.repo / "pdh/scripts/pdh.py"
+        source = installed.read_text()
+        shortened = source.replace("SUITE_PROBE_TIMEOUT = 10", "SUITE_PROBE_TIMEOUT = 0.8")
+        if shortened == source:
+            # The comparison revision 7bb947d uses a literal timeout.
+            shortened = source.replace("timeout=10, check=False", "timeout=0.8, check=False")
+        installed.write_text(shortened)
+        self.configure_launch_suite("#!/bin/bash", 'echo "suite ran"\n')
+        startup = self.repo / ".git/startup"
+        startup.write_text("""if [ -z "${_PDH_SUITE_BODY:-}" ]; then
+    echo startup >> .git/outer-startups
+    if [ "$(wc -l < .git/outer-startups)" -eq 2 ]; then
+        if [ -t 2 ]; then
+            python3 -c 'import os, signal; signal.alarm(4)
+while True:
+    os.write(2, b"probe only\\n" * 1024)'
+        else
+            sleep 3
+        fi
+    fi
+fi
+""")
+        script = "./scripts/test-all.sh"
+        startups = self.repo / ".git/outer-startups"
+        records = self.repo / ".git/pdh-suite"
+        for terminal in (False, True):
+            with self.subTest(terminal=terminal):
+                environment = self.suite_terminal_environment() if terminal else os.environ.copy()
+                environment["BASH_ENV"] = str(startup)
+                startups.unlink(missing_ok=True)
+                for saved in records.glob("*.txt"):
+                    saved.unlink()
+                runs = self.suite_runs()
+                if terminal:
+                    result = self.run_suite_on_terminal([script], environment)
+                else:
+                    result = self.run_launch_suite((), script, environment)
+                self.assertEqual((result.returncode, result.stdout), (0, "suite ran\n"), result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(list(records.glob("*.txt")), [])
+                self.assertEqual(startups.read_text().splitlines(), ["startup"] * 2)
+                self.assertEqual(self.suite_runs(), runs + 1)
+
+    def test_constraint_suite_does_not_record_when_the_probe_cannot_open_a_terminal(self):
+        """制約: 比較用の擬似端末を作れない端末実行は記録しない。試験側の os.openpty() が失敗した場合だけ飛ばす。"""
+        environment = self.suite_terminal_environment()
+        self.configure_launch_suite("#!/bin/bash", 'echo "suite ran"\n')
+        self.write(".git/sitecustomize.py", """import os
+from pathlib import Path
+
+def unavailable():
+    Path(".git/openpty-attempted").touch()
+    raise OSError("no pseudo-terminal available")
+
+os.openpty = unavailable
+""")
+        environment["PYTHONPATH"] = str(self.repo / ".git")
+        startup = self.repo / ".git/startup"
+        startup.write_text('echo startup >> .git/probe-startups\n')
+        environment["BASH_ENV"] = str(startup)
+        startups = self.repo / ".git/probe-startups"
+        attempt = self.repo / ".git/openpty-attempted"
+        records = self.repo / ".git/pdh-suite"
+        script = "./scripts/test-all.sh"
+        nonterminal = self.run_launch_suite((), script, environment)
+        self.assertEqual((nonterminal.returncode, nonterminal.stdout), (0, "suite ran\n"), nonterminal.stderr)
+        self.assertFalse(attempt.exists())
+        saved = list(records.glob("*.txt"))
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(self.suite_runs(), 1)
+        saved[0].unlink()
+
+        for shebang, command in (("#!/bin/bash", [script]), ("#!/bin/bash -m", ["/bin/bash", "scripts/test-all.sh"])):
+            with self.subTest(shebang=shebang, command=command):
+                if shebang == "#!/bin/bash -m":
+                    self.configure_launch_suite(shebang, 'echo "suite ran"\n')
+                attempt.unlink(missing_ok=True)
+                startups.unlink()
+                runs = self.suite_runs()
+                terminal = self.run_suite_on_terminal(command, environment)
+                self.assertEqual((terminal.returncode, terminal.stdout, terminal.stderr), (0, "suite ran\n", ""))
+                self.assertTrue(attempt.exists())
+                self.assertEqual(self.suite_runs(), runs + 1)
+                saved = list(records.glob("*.txt"))
+                for path in saved:
+                    path.unlink()
+                self.assertEqual(saved, [])
+                self.assertEqual(startups.read_text().splitlines(), ["startup"] * 2)
+
+    def test_suite_records_only_matching_launch_settings(self):
+        environment = self.suite_launch_environment()
+        records = self.repo / ".git/pdh-suite"
+        oracle = self.repo / ".git/launch-settings.sh"
+
+        def settings(result):
+            shell, flags, options = result.stdout.split("\n", 2)
+            return os.path.realpath(shell) if shell else "", flags, options
+
+        for number, (shebang, command, script) in enumerate(SHEBANG_LAUNCHES):
+            with self.subTest(shebang=shebang, command=command, script=script):
+                self.configure_launch_suite(shebang, PRINT_SHELL + f"# launch case {number}\n")
+                runs = self.suite_runs()
+                direct = self.run_launch_suite((), f"./{script}", environment)
+                saved = list(records.glob("*.txt"))
+                for path in saved:
+                    path.unlink()
+                self.assertEqual(self.suite_runs(), runs + int(direct.returncode == 0), direct.stderr)
+                self.assertEqual(len(saved), int(direct.returncode == 0))
+
+                runs = self.suite_runs()
+                manual = self.run_launch_suite(command, script, environment)
+                saved = list(records.glob("*.txt"))
+                for path in saved:
+                    path.unlink()
+                self.assertEqual(manual.returncode, 0, manual.stderr)
+                self.assertEqual(self.suite_runs(), runs + 1)
+                # Bash can omit startup flags when the helper reconstructs the body command.
+                # Observe the shell before that reconstruction with the same shebang and cwd.
+                oracle.write_text(shebang + "\n" + PRINT_SHELL)
+                oracle.chmod(0o755)
+                cwd = self.repo if "/" in script else self.repo / "scripts"
+                launches = [subprocess.run([*launcher, oracle], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                                           capture_output=True, text=True, timeout=10)
+                            for launcher in ((), command)]
+                first, second = launches
+                self.assertEqual(second.returncode, 0, second.stderr)
+                matches = first.returncode == 0 and settings(first) == settings(second)
+                self.assertEqual(len(saved), int(matches))
+
+    def test_constraint_suite_keeps_a_pass_with_different_shebang_environment(self):
+        """制約: 3つの値が同じなら、環境変数が違っても成功を記録する。"""
+        environment = self.suite_launch_environment()
+        head = self.configure_launch_suite("#!/usr/bin/env -S LC_ALL=C bash -eu", 'printf "%s\\n" "$LC_ALL"\n')
+        direct = self.run_launch_suite((), "./scripts/test-all.sh", environment)
+        self.assertEqual((direct.returncode, direct.stdout), (0, "C\n"), direct.stderr)
+        next((self.repo / ".git/pdh-suite").glob("*.txt")).unlink()
+        manual = self.run_launch_suite(("bash", "-eu"), "scripts/test-all.sh", environment)
+        self.assertEqual((manual.returncode, manual.stdout), (0, "POSIX\n"), manual.stderr)
+        reused = self.run_launch_suite((), "./scripts/test-all.sh", environment)
+        self.assert_reused(reused.stdout.splitlines(), head)
+        self.assertEqual(self.suite_runs(), 2)
+
+    def test_constraint_suite_probe_reads_bash_env_only_on_a_cache_miss(self):
+        """制約: 記録可否を調べる起動でも BASH_ENV が読まれる。"""
+        head = self.configure_launch_suite("#!/usr/bin/env bash")
+        startup = self.repo / ".git/startup"
+        startup.write_text('echo startup >> "$(git rev-parse --git-path suite-startups)"\n')
+        environment = {**os.environ, "BASH_ENV": str(startup)}
+        command = "scripts/test-all.sh"
+        first = self.run_launch_suite((), f"./{command}", environment)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        launches = self.repo / ".git/suite-startups"
+        self.assertEqual(launches.read_text().splitlines(), ["startup"] * 3)
+        for shell, path in ((("bash",), command), (("bash", "-e"), command), ((), f"./{command}")):
+            result = self.run_launch_suite(shell, path, environment)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assert_reused(result.stdout.splitlines(), head)
+        self.assertEqual(launches.read_text().splitlines(), ["startup"] * 6)
+        self.assertEqual(self.suite_runs(), 1)
+
+    def test_constraint_suite_does_not_record_when_startup_changes_bash_path(self):
+        """制約: 起動ファイルが PATH を変え、比較用の起動で別の Bash が選ばれると記録しない。"""
+        head = self.configure_launch_suite("#!/usr/bin/env bash", 'echo "suite ran"\n')
+        bindir = self.repo / ".git/suite-bin"
+        bindir.mkdir()
+        install_alternate_bash(bindir / "bash")
+        startup = self.repo / ".git/startup"
+        startup.write_text('export PATH="$PWD/.git/suite-bin:$PATH"\n')
+        environment = {**os.environ, "PATH": f"/bin{os.pathsep}{os.environ['PATH']}"}
+        environment.pop("BASH_ENV", None)
+        environment.pop("PDH_SUITE_RERUN", None)
+        script = "./scripts/test-all.sh"
+        records = self.repo / ".git/pdh-suite"
+
+        changed_path = {**environment, "BASH_ENV": str(startup)}
+        runs = [self.run_launch_suite((), script, changed_path) for _ in range(2)]
+        for result in runs:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(records.glob("*.txt")), [])
+        self.assertEqual([result.stdout for result in runs], ["suite ran\n"] * 2)
+        self.assertEqual(self.suite_runs(), 2)
+
+        fixed_path = {**environment, "PATH": f"{bindir}{os.pathsep}{environment['PATH']}"}
+        first = self.run_launch_suite((), script, fixed_path)
+        self.assertEqual((first.returncode, first.stdout), (0, "suite ran\n"), first.stderr)
+        self.assertEqual(len(list(records.glob("*.txt"))), 1)
+        second = self.run_launch_suite((), script, fixed_path)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assert_reused(second.stdout.splitlines(), head)
+        self.assertEqual(self.suite_runs(), 3)
+
     def test_suite_reuses_a_pass_from_a_non_executable_script_run_with_dash(self):
         script = self.repo / "scripts/test-all.sh"
         script.write_text("#!/bin/sh\n" + SUITE_HEADER + "\n" + COUNT_SUITE + 'echo "suite ran"\nexit 0\n')
@@ -411,7 +749,7 @@ except (pdh.GateError, OSError) as error:
         script = self.repo / "scripts/test-all.sh"
         body = COUNT_SUITE + 'echo "test A: fail"; false\necho "test B: ok"\n'
         script.write_text("#!/bin/sh\n" + SUITE_HEADER + "\n" + body)
-        script.chmod(0o755)
+        script.chmod(0o644)
         self.commit("Run the suite with dash errexit")
         for _ in range(2):
             result = subprocess.run(["dash", "-e", "scripts/test-all.sh"], cwd=self.repo,
