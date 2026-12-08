@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	証拠・反例・差分レビューまで、suite-pass まで、approval まで記録した3つの段階で、ticket.md の本文にまとめを足して commit しても status が同じ step・waiting・missing を返す	auto	test_pdh_status.StatusTest::test_committed_ticket_summary_keeps_the_recorded_step
+C1	approval の行とまとめを同じ commit で書いたときと、承認のあとにさらに ticket.md を書き足したときに、next が step=PDH-close-ticket waiting=agent next=./ticket.sh close を返す	auto	test_pdh_status.StatusTest::test_next_keeps_the_approval_after_a_ticket_summary
+C1	直す前の pdh では同じ2つの試験が ticket.md を挙げて PDH-verify-behavior に戻り落ちる	manual	before-fix-summary
+C2	ticket.sh で start した worktree で、承認のあとに ticket.md へまとめを足して commit してから ./ticket.sh close すると、pre_close_command の ready が通り tickets/done/ の ticket.md にまとめが残る	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C2	直す前の pdh では同じ close が pre_close_command で ticket.md を挙げて止まる	manual	before-fix-close
+C3	ticket.md と app.txt を一緒に書き換えて commit すると status は PDH-verify-behavior、ready は 1 で終わり、どちらも app.txt を理由に挙げる。commit していない ticket.md は ready が今までどおり止める	auto	test_pdh_status.StatusTest::test_ticket_summary_with_a_product_change_still_requires_new_records
+C3	直す前の pdh でも同じ試験が通り、同じ step と app.txt の名前になる	manual	before-fix-product

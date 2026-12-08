@@ -1,0 +1,166 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-close",
+      "mode": "manual",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "同じく直す前の pdh で test_ticket_worktree_restore_and_normal_close を回すと、承認のあとに ticket.md へまとめを足して commit した worktree の ./ticket.sh close が Running pre_close_command のあと coverage: validated files differ since <版>: 'tickets/261125-120000-pdh-close/ticket.md' と Error: pre_close_command failed (exit 1) で止まった（1回目は負荷で next が 10 秒の timeout に当たり、2回目で確かめた）。この版では close が通り tickets/done/ の ticket.md にまとめが残る",
+      "mapping": [
+        [
+          "C2",
+          "直す前の pdh では同じ close が pre_close_command で ticket.md を挙げて止まる",
+          "manual",
+          "before-fix-close"
+        ]
+      ]
+    },
+    {
+      "test": "before-fix-product",
+      "mode": "manual",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "同じく直す前の pdh で test_ticket_summary_with_a_product_change_still_requires_new_records を回すと通った。直す前もこの版も、ticket.md と app.txt を一緒に commit すると status は step=PDH-verify-behavior、ready は終了コード 1 で、どちらも validated files differ since <版>: 'app.txt' から始まる理由を出す（直す前はそのあとに ticket.md も並ぶ）",
+      "mapping": [
+        [
+          "C3",
+          "直す前の pdh でも同じ試験が通り、同じ step と app.txt の名前になる",
+          "manual",
+          "before-fix-product"
+        ]
+      ]
+    },
+    {
+      "test": "before-fix-summary",
+      "mode": "manual",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "tests/gate-junit.sh を GATE_SCRIPTS_REVISION=d8fa8ba（初回合意の版、直す前の pdh）で回し、この版の試験と比べた。test_committed_ticket_summary_keeps_the_recorded_step は suite-pass の手前・approval の手前・全部そろった3つの段階すべてで status が step=PDH-verify-behavior（validated files differ since <版>: 'tickets/261201-000000-status/ticket.md'）に戻って落ちた。test_next_keeps_the_approval_after_a_ticket_summary は approval と同じ commit と承認のあとの両方で next が step=PDH-verify-behavior を返して落ちた。この版ではどちらも通る",
+      "mapping": [
+        [
+          "C1",
+          "直す前の pdh では同じ2つの試験が ticket.md を挙げて PDH-verify-behavior に戻り落ちる",
+          "manual",
+          "before-fix-summary"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_committed_ticket_summary_keeps_the_recorded_step",
+      "mode": "auto",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_committed_ticket_summary_keeps_the_recorded_step",
+      "runner": [
+        "bash",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_committed_ticket_summary_keeps_the_recorded_step",
+        "test_pdh_status.StatusTest.test_next_keeps_the_approval_after_a_ticket_summary",
+        "test_pdh_status.StatusTest.test_ticket_summary_with_a_product_change_still_requires_new_records",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/junit.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_committed_ticket_summary_keeps_the_recorded_step\" />",
+      "mapping": [
+        [
+          "C1",
+          "証拠・反例・差分レビューまで、suite-pass まで、approval まで記録した3つの段階で、ticket.md の本文にまとめを足して commit しても status が同じ step・waiting・missing を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_committed_ticket_summary_keeps_the_recorded_step"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_next_keeps_the_approval_after_a_ticket_summary",
+      "mode": "auto",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_next_keeps_the_approval_after_a_ticket_summary",
+      "runner": [
+        "bash",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_committed_ticket_summary_keeps_the_recorded_step",
+        "test_pdh_status.StatusTest.test_next_keeps_the_approval_after_a_ticket_summary",
+        "test_pdh_status.StatusTest.test_ticket_summary_with_a_product_change_still_requires_new_records",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/junit.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_next_keeps_the_approval_after_a_ticket_summary\" />",
+      "mapping": [
+        [
+          "C1",
+          "approval の行とまとめを同じ commit で書いたときと、承認のあとにさらに ticket.md を書き足したときに、next が step=PDH-close-ticket waiting=agent next=./ticket.sh close を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_next_keeps_the_approval_after_a_ticket_summary"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ticket_summary_with_a_product_change_still_requires_new_records",
+      "mode": "auto",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ticket_summary_with_a_product_change_still_requires_new_records",
+      "runner": [
+        "bash",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_committed_ticket_summary_keeps_the_recorded_step",
+        "test_pdh_status.StatusTest.test_next_keeps_the_approval_after_a_ticket_summary",
+        "test_pdh_status.StatusTest.test_ticket_summary_with_a_product_change_still_requires_new_records",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/junit.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ticket_summary_with_a_product_change_still_requires_new_records\" />",
+      "mapping": [
+        [
+          "C3",
+          "ticket.md と app.txt を一緒に書き換えて commit すると status は PDH-verify-behavior、ready は 1 で終わり、どちらも app.txt を理由に挙げる。commit していない ticket.md は ready が今までどおり止める",
+          "auto",
+          "test_pdh_status.StatusTest::test_ticket_summary_with_a_product_change_still_requires_new_records"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "mode": "auto",
+      "sha": "f38b235642f85843c1797e28ff901058cda979af",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "runner": [
+        "bash",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_committed_ticket_summary_keeps_the_recorded_step",
+        "test_pdh_status.StatusTest.test_next_keeps_the_approval_after_a_ticket_summary",
+        "test_pdh_status.StatusTest.test_ticket_summary_with_a_product_change_still_requires_new_records",
+        "test_pdh_ticket.TicketIntegrationTest.test_ticket_worktree_restore_and_normal_close"
+      ],
+      "sources": [
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/gate-junit.sh",
+        "tickets/261208-065547-ticket-md-summary-after-evidence/tests/junit.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_ticket_worktree_restore_and_normal_close\" />",
+      "mapping": [
+        [
+          "C2",
+          "ticket.sh で start した worktree で、承認のあとに ticket.md へまとめを足して commit してから ./ticket.sh close すると、pre_close_command の ready が通り tickets/done/ の ticket.md にまとめが残る",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ]
+      ]
+    }
+  ]
+}

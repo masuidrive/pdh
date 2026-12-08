@@ -282,6 +282,9 @@ class TicketIntegrationTest(unittest.TestCase):
             with (worktree / WORK / "progress.md").open("a", encoding="utf-8") as progress:
                 progress.write(f"- approval | {approval} | Q2=1 閉じてよい\n")
             self.commit(worktree, "Record simulated human approval")
+            with (worktree / WORK / "ticket.md").open("a", encoding="utf-8") as ticket:
+                ticket.write("\n一覧と再読込の結果を確認した。\n")
+            self.commit(worktree, "Summarize the results after approval")
             closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
             self.assertIn("Evidence and full suite recorded", closed)
             self.assertEqual(self.run_command(base, "git", "status", "--porcelain"), "")
@@ -300,6 +303,7 @@ class TicketIntegrationTest(unittest.TestCase):
             # ticket.sh runs no pre_close_command for a close on the base branch, so a
             # ticket closed there without the gate is reported by the next check run.
             done = Path("tickets/done") / TICKET
+            self.assertIn("一覧と再読込の結果を確認した。", (base / done / "ticket.md").read_text(encoding="utf-8"))
             self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
             self.run_command(base, "git", "rm", "-q", str(done / "suite-pass"))
             self.commit(base, "Lose the record of the suite")

@@ -329,6 +329,54 @@ class StatusTest(Fixture):
         self.assertNotIn("すべてある", output)
         self.assertIn("人が承認した証明にはならない", output)
 
+    def test_committed_ticket_summary_keeps_the_recorded_step(self):
+        for omit, step, waiting, code, missing in (
+                (("suite", "approval"), "PDH-check-readiness", "agent", AGENT, "suite-pass が無い"),
+                (("approval",), "PDH-close-ticket", "human", HUMAN, "完了の承認の記録"),
+                ((), "PDH-close-ticket", "agent", AGENT, "なし")):
+            with self.subTest(omit=omit):
+                self.setUp()
+                self.build(*omit)
+                self.expect(step, waiting, code, missing)
+                self.write(f"{WORK}/ticket.md", "\n一覧と再読込の結果を確認した。\n", append=True)
+                self.commit("Summarize the result")
+                self.expect(step, waiting, code, missing)
+
+    def test_next_keeps_the_approval_after_a_ticket_summary(self):
+        self.build("approval")
+        self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
+        approved = self.git("rev-parse", "HEAD")
+        self.write(f"{WORK}/ticket.md", "\n一覧と再読込の結果を確認した。\n", append=True)
+        self.write(f"{WORK}/progress.md", f"- approval | {approved} | Q2=1 閉じてよい\n", append=True)
+        self.commit("Record the approval with the result summary")
+        for summary in ("", "\n試験結果を追記した。\n"):
+            if summary:
+                self.write(f"{WORK}/ticket.md", summary, append=True)
+                self.commit("Add test details after approval")
+            with self.subTest(after_approval=bool(summary)):
+                result = self.pdh("next")
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, AGENT, output)
+                first = output.splitlines()[0]
+                self.assertIn("step=PDH-close-ticket ", first)
+                self.assertIn(" waiting=agent ", first)
+                self.assertTrue(first.endswith("next=./ticket.sh close"), output)
+
+    def test_ticket_summary_with_a_product_change_still_requires_new_records(self):
+        self.build()
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        self.write(f"{WORK}/ticket.md", "\n結果をまとめた。\n", append=True)
+        dirty = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(dirty.returncode, 1, dirty.stdout + dirty.stderr)
+        self.assertIn(f"uncommitted paths must be committed before validation: '{WORK}/ticket.md'", dirty.stderr)
+        self.write("app.txt", "changed after the observations\n")
+        self.commit("Summarize the result and change the product")
+        status = self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+        for output in (next(line for line in status.splitlines() if line.startswith("missing:")), ready.stderr):
+            self.assertRegex(output, r"validated files differ since [0-9a-f]+: 'app\.txt'")
+
     def test_reader_lines_without_a_reader_record_are_pointed_out_and_hold_nobody(self):
         # The lines were written, and no reader was started through `next`: the step is not held, the note says so.
         self.build()

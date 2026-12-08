@@ -285,8 +285,10 @@ def product_paths(paths):
     return {path for path in paths if not path.startswith(("tickets/", "work/")) and not installed_by_pdh(path)}
 
 
-def exclusions(work, head):
+def exclusions(work, head, *, working_tree=False):
     result = {f"{work}/{name}" for name in RECORDS}
+    if not working_tree:
+        result.add(f"{work}/ticket.md")
     ticket_tests = ticket_tests_prefix(work)
     if not git("ls-tree", "--name-only", head, "--", PROSE):
         return result
@@ -538,14 +540,15 @@ def check_tree(work, agreed, *, head=None):
         if (current != expected or git("show", f":{path}") != expected
                 or (ROOT / path).read_bytes() != expected):
             raise GateError(f"{path} differs from the agreement at {agreement}")
-    allowed = exclusions(work, head)
+    allowed = exclusions(work, head, working_tree=True)
     untracked = git("ls-files", "--others", "--exclude-standard", "-z")
     dirty = changed_paths() | changed_paths("--cached", head)
     if git("ls-files", "--others", "--", TICKET_NAME_EXCEPTIONS):
         dirty.add(TICKET_NAME_EXCEPTIONS)
     dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
     require_no_changes(dirty, allowed, "uncommitted paths must be committed before validation")
-    return head, allowed, agreement
+    # Require ticket.md to be committed, then leave it out of revision comparisons.
+    return head, allowed | {f"{work}/ticket.md"}, agreement
 
 
 def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, coverage_work=None, comparison=None):

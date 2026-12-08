@@ -7,3 +7,18 @@
 - request | Q1 | open | human | pdh の GitHub issue 149 を直すチケットの完了条件（AC）に合意してください（ticket.md へ結果をまとめても、証拠・全体試験・完了承認の取り直しを求めない）
 - request | Q1 | closed | Q1=1（この AC で進める）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: Brief の許せない失敗『承認していない版で閉じられる』の版は、approval の行が指す候補版の製品のことで、照合（check_revision）が守るのは製品である。progress.md・evidence.md を承認のあとに変えてよい今の扱いと、ticket.md を同じにするだけで、承認した製品は変わらない。2 は承認だけを分けて扱うコードを足すので、Brief の費用の行『AC に要る以上のコード』に当たる。
 - first-agreement | d8fa8ba1db371bd8e660e1ef86d42c0ee2c92b66 | Q1=1（この AC で進める）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: Brief の許せない失敗『承認していない版で閉じられる』の版は、approval の行が指す候補版の製品のことで、照合（check_revision）が守るのは製品である。progress.md・evidence.md を承認のあとに変えてよい今の扱いと、ticket.md を同じにするだけで、承認した製品は変わらない。2 は承認だけを分けて扱うコードを足すので、Brief の費用の行『AC に要る以上のコード』に当たる。
+- 実装試験: 初回合意の版で記録後に `ticket.md` のまとめを commit すると、`status` と `next` は `PDH-verify-behavior` に戻り、`./ticket.sh close` は `pre_close_command` が `ticket.md` を挙げて停止した。修正後は記録を使い続け、close でまとめごとアーカイブされた。`app.txt` も一緒に変えて commit した場合は両方の版で `status` と `ready` が `app.txt` を挙げて取り直しを求めた。
+
+## 結果のまとめ（完了承認の依頼の前に書いた）
+
+- 変えたこと: `scripts/pdh.py` の `exclusions()` が、記録の版どうしを比べるときに、そのチケットの `ticket.md` も取り直しの理由から外す（b5cbb67）。`check_tree` が作業ツリーを調べるときだけは外さないので、commit していない `ticket.md` は `ready` が今までどおり止める。`exclusions()` を使う `status`（証拠・反例・差分レビュー・suite-pass・approval の照合）、`ready`、`pdh_coverage.py` の verify と collect がそろって変わる。読み手に渡す差分（`pdh_next.py` の `RECORDS` を使う所）とステップの判定（`product_paths`）は変えていない。
+- 足した試験: `tests/gate/test_pdh_status.py` の `test_committed_ticket_summary_keeps_the_recorded_step`・`test_next_keeps_the_approval_after_a_ticket_summary`・`test_ticket_summary_with_a_product_change_still_requires_new_records`、`tests/gate/test_pdh_ticket.py` の `test_ticket_worktree_restore_and_normal_close` に承認のあとのまとめを足した。直す前の pdh（d8fa8ba）では AC1・AC2 の試験が `ticket.md` を理由に落ち、AC3 の試験は直す前も通る（evidence.md、coverage-results.json）。
+- 読み手: 実装の worker implement-1（codex）、反例の読み手 review-1（反例を選ばなかった、`ok`）、差分の読み手 review-2（5つに当たる指摘なし、`ok`）。
+- 全体試験: 790cab9 で `test-all: all checks passed`（suite-pass）。
+- 承認の依頼の前に `git merge-tree --write-tree main HEAD` で main 67d45f4 とぶつからないことを確かめた。
+- このチケットでは結果のまとめを `ticket.md` でなくここに書いた。この repo の `pdh/`（導入済みの写し）は直す前のもので、閉じたあとの入れ替えまでは、この worktree の status と close がその写しで動くため。
+- 起票の候補（起票していない）: 完了承認の返事を `pdh.py request close` で記録したあと、`approval` の行を書く前に `ticket.md` を commit すると、`settled()` が承認を聞き直す番（waiting=human）に戻す。PM が自分で作った `note.md` を証拠のあとに書き換えると、同じ取り直しになる見込み（試していない）。
+- 合意のあとに `docs/known-limits.md` に足した行: 無い。
+- request | Q2 | open | human | pdh の GitHub issue 149 を直すチケットを、候補版 6b7b121 で閉じてよいか承認してください（ticket.md へ結果をまとめても、証拠・全体試験・完了承認の取り直しを求めない）
+- request | Q2 | closed | Q2=1（承認して閉じる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。main...候補版 6b7b121 の製品の差分は scripts/pdh.py と試験2ファイル、main とぶつからない、初回合意の版 d8fa8ba から github-bot/ の差分が無い、coverage の4件は候補版で通り、初回合意の版の scripts（GATE_SCRIPTS_REVISION=d8fa8ba）では AC1 の2件と AC2 の1件が落ち、AC3 の1件は直す前と同じ動きを見る試験なので通る、suite-pass の 790cab9 と候補版で製品が同じ、known-limits に足した行は無い、AC は閉じている。
+- approval | 6b7b121034de00deeddba1287418465e9926aad6 | Q2=1（承認して閉じる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。main...候補版 6b7b121 の製品の差分は scripts/pdh.py と試験2ファイル、main とぶつからない、初回合意の版 d8fa8ba から github-bot/ の差分が無い、coverage の4件は候補版で通り、初回合意の版の scripts（GATE_SCRIPTS_REVISION=d8fa8ba）では AC1 の2件と AC2 の1件が落ち、AC3 の1件は直す前と同じ動きを見る試験なので通る、suite-pass の 790cab9 と候補版で製品が同じ、known-limits に足した行は無い、AC は閉じている。
