@@ -67,3 +67,6 @@
     
     返事を受けたら、合意を記録して `./ticket.sh start` し、worktree で実装に進みます。
 
+## Q1 closed | human | 2026-12-08T14:49:57Z@46f7cd3dd293853fd0e1a0a67ccb97fe142477b2 | pdh（GitHub issue 114）: 導入で Codex の信頼を書くのをやめる作業を、この AC で進めてよいかを決めてください
+    Q490=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 向きは依頼者が前の会話の Q76=1・Q78=1 で決めた（導入から Codex の設定を書く処理を消し、前に立つ Codex は /hooks で人が信頼する）。GitHub issue 114 の『変えること』『確かめ方』にも書いてあり、AC 1〜4 はその写しと、PM 共通の決まりで選んだ範囲だけ。Codex で信頼するまで Stop hook が飛ばされる制約は、Q76=1 の形から必ず出るもので、Brief の許せない失敗に当たらない（Stop hook は close の検査ではなく、完了・合意・範囲・承認は close の検査が見る）。そのため、Brief の許せる失敗として known-limits に書く。
+
