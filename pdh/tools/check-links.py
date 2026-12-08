@@ -34,6 +34,7 @@ SKIP_PREFIXES = ("github-bot/.github/",)
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 CODE_SPAN = re.compile(r"`[^`]*`")   # inline code is literal text, not a link
+DIRECTORY_WARNING = re.compile(r"warning: could not open directory '(.*)': (.*)")
 
 
 def slugify(heading: str) -> str:
@@ -91,10 +92,18 @@ def main() -> int:
     listing = subprocess.run(
         ["git", "-C", str(REPO), "ls-files", "-z", "--cached", "--others",
          "--exclude-standard", "*.md"],
-        capture_output=True, check=True,
-    ).stdout
+        capture_output=True, check=True, env={**os.environ, "LC_ALL": "C"},
+    )
+    failures = []
+    for line in os.fsdecode(listing.stderr).split("\n"):
+        match = DIRECTORY_WARNING.fullmatch(line)
+        if match:
+            directory, reason = match.groups()
+            if not directory.startswith(SKIP_PREFIXES):
+                failures.append(f"{directory}: cannot read: {reason}")
+
     files = []
-    for rel in os.fsdecode(listing).split("\0")[:-1]:
+    for rel in os.fsdecode(listing.stdout).split("\0")[:-1]:
         if rel.startswith(SKIP_PREFIXES):
             continue
         try:
@@ -107,7 +116,6 @@ def main() -> int:
             pass
         files.append(rel)
 
-    failures = []
     unreadable = set()
     anchor_cache = {}
 
@@ -146,8 +154,13 @@ def main() -> int:
                     dest_rel = str(dest.relative_to(REPO))
                 except ValueError:
                     continue                        # outside the repo
-                if not dest.exists():
+                try:
+                    dest.stat()
+                except (FileNotFoundError, NotADirectoryError):
                     failures.append(f"{rel}:{lineno}: link target does not exist: {target}")
+                    continue
+                except OSError as exc:
+                    failures.append(f"{rel}:{lineno}: cannot check link target: {target}: {exc.strerror}")
                     continue
                 if not anchor:
                     continue
