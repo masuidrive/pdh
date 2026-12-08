@@ -384,10 +384,15 @@ def forms(key, work, agreed=None):
                 "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
+    agreement_guidance = (
+        "合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
+        "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"
+    )
+    if agreed and key in ("ac-records", OPEN_AC_RANGE):
+        return ["再" + agreement_guidance]
     if key == "human-agreement":
         needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit",
-                 "合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
-                 "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"]
+                 agreement_guidance]
         changed = brief_diff_lines(work)
         if changed:
             needs.extend([f"合意の依頼に、下の Brief の差分の行を文字を変えずに入れ、変えた理由も書く。決まりは `{BRIEF_GUIDE}` を読む",
