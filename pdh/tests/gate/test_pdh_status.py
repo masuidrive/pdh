@@ -1830,6 +1830,117 @@ class RequestTest(Fixture):
 
     CHECKLIST_ITEM = "- [x] 一覧の件数を照合する。\n  basis: 件数が一致した。\n"
 
+    def answer_first_agreement_request(self, *, started=False):
+        self.ticket(started='"2026-12-01T00:00:00Z"' if started else "null")
+        if started:
+            (self.repo / "current-ticket").symlink_to(WORK)
+        self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
+        self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                   "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+        candidate = self.commit("File the ticket and record the AC checks")
+        code, lines, output = self.request("open", "この AC で進めてよいですか。\n{Q}=1 進めてよい")
+        self.assertEqual((code, lines[0]), (AGENT, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
+        code, _, output = self.request("close", "Q1", "Q1=1 進めてよい")
+        self.assertEqual(code, AGENT, output)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        return candidate
+
+    def assert_first_agreement_turn(self, waiting, code, *expected_lines):
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                first = result.stdout.splitlines()[0].split()
+                self.assertIn("step=PDH-agree-scope", first, output)
+                self.assertIn(f"waiting={waiting}", first, output)
+                self.assertEqual(result.returncode, code, output)
+                for expected_line in expected_lines:
+                    self.assertRegex(result.stdout, expected_line)
+
+    def test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit(self):
+        ticket = f"{WORK}/ticket.md"
+        checklist = f"{WORK}/checklist.md"
+        edits = {ticket: "\n一覧の確認結果を追記した。\n",
+                 checklist: "- [ ] 一覧の件数を照合する。\n",
+                 "untracked.txt": "追跡していないメモ\n"}
+        cases = (
+            ((ticket,), "committed", False),
+            ((checklist,), "committed", False),
+            ((ticket, checklist), "committed", False),
+            ((ticket,), "unstaged", False),
+            ((ticket,), "staged", False),
+            ((ticket,), "committed", True),
+            (("untracked.txt",), "untracked", False),
+        )
+        for paths, state, started in cases:
+            with self.subTest(paths=paths, state=state, started=started):
+                self.setUp()
+                self.answer_first_agreement_request(started=started)
+                for path in paths:
+                    self.write(path, edits[path], append=True)
+                if state == "committed":
+                    self.commit("Update the ticket records after the answer")
+                elif state == "staged":
+                    self.git("add", *paths)
+                self.assert_first_agreement_turn(
+                    "agent", AGENT,
+                    r"(?m)^missing: 人の返事（Q1: Q1=1 進めてよい）を記録に反映していない。初回合意の記録が無い")
+
+    def test_first_agreement_answer_returns_to_the_human_after_other_edits(self):
+        brief = "product-brief.md"
+        scope = f"{WORK}/scope.md"
+        ticket = f"{WORK}/ticket.md"
+        edits = {brief: "扱う一覧の説明を追記した。\n",
+                 "docs/known-limits.md": "- 一覧の件数に上限がある。\n",
+                 "app.txt": "after\n",
+                 scope: "\n",
+                 ticket: "\n一覧の確認結果を追記した。\n",
+                 "new.txt": "新しい製品ファイル\n"}
+        cases = (
+            ((brief,), "committed"),
+            (("docs/known-limits.md",), "committed"),
+            (("app.txt",), "committed"),
+            ((scope,), "committed"),
+            ((ticket, brief), "committed"),
+            ((brief,), "staged"),
+            ((scope,), "unstaged"),
+            (("new.txt",), "staged"),
+        )
+        for paths, state in cases:
+            with self.subTest(paths=paths, state=state):
+                self.setUp()
+                self.answer_first_agreement_request()
+                for path in paths:
+                    self.write(path, edits[path], append=True)
+                if state == "committed":
+                    self.commit("Change the product or scope after the answer")
+                elif state == "staged":
+                    self.git("add", *paths)
+                self.assert_first_agreement_turn(
+                    "human", HUMAN, r"(?m)^missing: 初回合意の記録が無い",
+                    r"(?m)^needs: python3 pdh/scripts/pdh\.py request open --file <質問のファイル> で番号を取")
+
+    def test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit(self):
+        edits = {"ticket.md": "\n一覧の確認結果を追記した。\n",
+                 "checklist.md": "- [ ] 一覧の件数を照合する。\n"}
+        for name, edit in edits.items():
+            with self.subTest(file=name):
+                self.setUp()
+                candidate = self.answer_first_agreement_request()
+                self.write(f"{WORK}/{name}", edit, append=True)
+                self.commit("Update the ticket record after the answer")
+                self.write(f"{WORK}/progress.md", f"- first-agreement | {candidate} | Q1=1 進めてよい\n", append=True)
+                self.commit("Record the first agreement at the original revision")
+                for command in ("status", "next"):
+                    with self.subTest(command=command):
+                        result = self.pdh(command)
+                        output = result.stdout + result.stderr
+                        self.assertEqual(result.returncode, AGENT, output)
+                        first = result.stdout.splitlines()[0]
+                        self.assertIn("waiting=agent", first.split(), output)
+                        self.assertTrue(first.endswith(f" next=./ticket.sh start {NAME}"), output)
+
     def answer_approval_request(self):
         self.build("approval")
         code, lines, opened = self.request("open", "この候補版を閉じてよいですか。\n{Q}=1 閉じてよい")
