@@ -20,3 +20,4 @@
 - PM が選んだ: supervisor 自身（`setsid` のある Linux で、supervisor が SIGINT・SIGQUIT を無視し、178 行の `trap 'on_signal INT 2' INT` が効かないこと）は AC に入れない。issue の起きること（製品の試験が落ちる）は、子を既定の扱いで起こせば直り、supervisor に SIGINT を送る呼び出し元は PDH に無い（`pdh_worker.py` は supervisor に `kill -0` だけを送る）。今の試験（`tests/spawn-worker/test-spawn-worker-resume.sh` 637〜638 行）もこの扱いを前提にしている。決めた決まり: PRINCIPLES.md の 3（AC に要る以上のコードを書かない）、PM 共通の決まり「この issue の起きることを直すのに要るものだけを AC に入れる」。
 - PM が選んだ: DB のスキーマと、外部が使う API・CLI の契約は変えない。spawn-worker.sh の引数、出力のファイル、rc.txt の値、`--wait` の出力は変えず、変わるのは起こした子の SIGINT・SIGQUIT の起動時の扱いだけなので、`next --alternatives` は回さない。
 - PM が選んだ: 変えるのは `scripts/spawn-worker.sh` と試験の見込みで、監督に知らせることは無い。この repo の `pdh/scripts/spawn-worker.sh`（製品として入れた写し）は close のあとの入れ替えの commit で変わるので、このチケットでは触らない。
+- request | Q1 | open | human | PDH GitHub issue 181（spawn-worker.sh が起こす worker が SIGINT・SIGQUIT を無視して始まり、シグナルを試す製品の試験が next の全体試験でだけ落ちる）: 完了条件（AC）に合意してください。
