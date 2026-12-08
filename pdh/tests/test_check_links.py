@@ -63,3 +63,31 @@ class CheckLinksTest(unittest.TestCase):
                         expected = (0, f"check-links: {count} files, all intra-repo links resolve\n", "")
                     self.assertEqual((staged.returncode, staged.stdout, staged.stderr), expected)
                     self.assertEqual((unstaged.returncode, unstaged.stdout, unstaged.stderr), expected)
+
+    def test_reports_a_listed_dangling_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            (repo / "dangling.md").symlink_to("missing.md")
+            subprocess.run(["git", "add", "--", "dangling.md"], cwd=repo, check=True)
+            result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "", "check-links: dangling.md: cannot read: No such file or directory\n"),
+            )
+
+    def test_reports_a_directory_once_when_listed_and_linked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            target = repo / "directory.md"
+            target.touch()
+            subprocess.run(["git", "add", "--", target.name], cwd=repo, check=True)
+            target.rename(repo / ".git" / target.name)
+            target.mkdir()
+            (repo / "README.md").write_text("[x](directory.md#x) [y](directory.md#y)\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "", "check-links: directory.md: cannot read: Is a directory\n"),
+            )
