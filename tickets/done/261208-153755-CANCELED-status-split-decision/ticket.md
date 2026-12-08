@@ -1,11 +1,11 @@
 ---
 priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
-description: "scripts/pdh_status.py を振る舞いを変えずに分けると、ステップを足すときや条件を変えるときに直す場所が減るかを、実際の変更で調べ、issue のとおり分けるか、別の形にするか、分けずに閉じるかを依頼者に決めてもらう（GitHub issue 102）"
+description: [CANCELED] scripts/pdh_status.py を振る舞いを変えずに分けると、ステップを足すときや条件を変えるときに直す場所が減るかを、実際の変更で調べ、issue のとおり分けるか、別の形にするか、分けずに閉じるかを依頼者に決めてもらう（GitHub issue 102）
 created_at: "2026-12-08T15:37:55Z"
 started_at: 2026-12-08T19:51:53Z # Do not modify manually
 closed_at: null   # Do not modify manually
-canceled_at: null # Do not modify manually
+canceled_at: 2026-12-08T19:51:58Z # Do not modify manually
 ---
 
 # pdh_status.py を分けるかを、直す場所が減るかで決める
