@@ -48,8 +48,9 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 調べる記録 | 欠けているときのステップ | 誰の番か |
 | --- | --- | --- |
 | `scope.md` に AC の行がある | `PDH-agree-scope` | agent |
-| 今の版（初回合意後は最後に合意した版）の AC にバッククォートの外の `など` が無い。検査が入る前に初回合意したチケットは当時の決まりで通す | `PDH-agree-scope` | agent |
-| 合意した版（合意の記録が無ければ今の版）の `progress.md` に、AC ごとの `ac-check` と `ac-read` がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
+| `first-agreement` の SHA は、この repo の commit であること、HEAD の祖先であること、チケットの `scope.md` を含むことの順に調べる | `PDH-agree-scope` | agent。SHA が指す版に問題があれば、合意を聞いた版の完全な SHA に直して commit する |
+| 今の版（初回合意後は最後に合意した版）の AC にバッククォートの外の `など` が無い。検査が入る前に初回合意したチケットは当時の決まりで通す。合意の前に `ac-check` か `ac-read` の行も足りなければ、それも合わせて示す | `PDH-agree-scope` | agent |
+| 合意の記録が無ければ今の版、あれば合意か再合意の版の `progress.md` に、AC ごとの `ac-check` と読み手の `ac-read` の行がある。Brief と scope が合意か再合意の版と同じ | `PDH-agree-scope` | agent |
 | `progress.md` に `- first-agreement \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは 全体試験を起こす前の検査や `ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
 | 初回合意の commit から、チケットと説明の文書を除いた差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。全体試験を起こす前の検査や `ready` では差分に数えるので、pdh を更新すると、前の版で取った記録（証拠、反例と差分レビューの行、`suite-pass`）は取り直しになる | `PDH-implement-change` | agent |

@@ -684,6 +684,20 @@ def initial_agreement(work, head, lines):
     return "answered", records[0][0]
 
 
+def agreement_sha_problem(work, agreed, head):
+    try:
+        pdh.ancestor(agreed, head)
+    except pdh.InvalidCommit:
+        return "この repo の commit を指していない"
+    except pdh.GateError:
+        return "HEAD の祖先でない"
+    try:
+        pdh.scope_at_agreement(work, agreed)
+    except pdh.GateError:
+        return f"{work}/scope.md を含まない"
+    return None
+
+
 def evidence_entries(path):
     """Locate the records in evidence.md. Whether they pass is left to the gate's own checks."""
     criteria, sections, section = {}, {}, None
@@ -903,9 +917,14 @@ def inspect(work, notes, context=None):
                     "agreement-shape")
     agreement = agreed or head
     context.update(scope=scope, agreed=agreed)
+    if agreed:
+        problem = agreement_sha_problem(work, agreed, head)
+        if problem:
+            raise Unmet(step, "agent", f"first-agreement の SHA {agreed}（{problem}）",
+                        f"{work}/progress.md の first-agreement の行の SHA を、合意を聞いた版の完全な SHA に直して commit する",
+                        "agreement-shape")
     try:
         if agreed:
-            pdh.ancestor(agreed, head)
             try:
                 agreement = pdh.check_tree(work, agreed)[2]
             except pdh.GateError as error:
@@ -914,7 +933,7 @@ def inspect(work, notes, context=None):
                     raise
                 agreement = pdh.revised_agreement(work, agreed, head)
         # Before the agreement is recorded, the revision to be agreed is the current one.
-        pdh.check_ac_confirmations(work, agreed or head, agreement)
+        pdh.check_ac_confirmations(work, agreed or head, agreement, before_agreement=not agreed)
     except pdh.GateError as error:
         open_ac_range = isinstance(error, pdh.OpenACRange)
         if not agreed and open_ac_range:
@@ -931,7 +950,7 @@ def inspect(work, notes, context=None):
                         "変えた AC の `ac-check` の行を progress.md に書き直して commit し、人間（依頼者）に変更を選んでもらって、"
                         f"`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | {' | '.join(pdh.REAGREEMENT_FORMAT)}` を記録して commit する",
                         OPEN_AC_RANGE if open_ac_range else "ac-records") from None
-        raise Unmet(step, "agent", f"合意した版の Brief・scope・ac-check・ac-read（{one_line(error)}）",
+        raise Unmet(step, "agent", f"合意前の AC の記録（{one_line(error)}）",
                     "AC ごとの `ac-check` の行を progress.md に書いて commit し、"
                     f"{NEXT} で `ac-read` の読み手を起こす",
                     "ac-records") from None

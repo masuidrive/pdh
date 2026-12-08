@@ -18,6 +18,10 @@ class GateError(Exception):
     pass
 
 
+class InvalidCommit(GateError):
+    pass
+
+
 class OpenACRange(GateError):
     pass
 
@@ -67,8 +71,12 @@ def tracked_at(revision, *paths):
 def ancestor(older, newer):
     if not SHA.fullmatch(older):
         raise GateError(f"expected a full commit SHA, got {older!r}")
-    if git("rev-parse", "--verify", f"{older}^{{commit}}").decode().strip() != older:
-        raise GateError(f"{older} does not identify a full commit SHA")
+    try:
+        resolved = git("rev-parse", "--verify", f"{older}^{{commit}}").decode().strip()
+    except GateError as error:
+        raise InvalidCommit(str(error)) from None
+    if resolved != older:
+        raise InvalidCommit(f"{older} does not identify a full commit SHA")
     result = subprocess.run(
         ["git", "merge-base", "--is-ancestor", older, newer], cwd=ROOT, check=False
     )
@@ -229,31 +237,55 @@ def progress_records(work, revision, label, names):
         yield fields
 
 
-def check_ac_confirmations(work, agreed, agreement):
+def check_ac_confirmations(work, agreed, agreement, *, before_agreement=False):
     # An AC is checked against the real product and read by someone outside the conversation
     # before a human agrees to it, so both records have to be in the agreed revision itself.
-    progress = f"{work}/progress.md"
     scope = None
+    open_range = None
     if agreed_with(agreed, "AC_RANGE_MARKER"):
         scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
         # Consume complete pairs from left to right, leaving an unmatched backtick in the text.
         open_lines = [line for line in scope if line.startswith("- ")
                       and any(AC_RANGE_MARKER in part for part in re.split(r"`[^`]*`", line))]
         if open_lines:
-            raise OpenACRange("`など` で範囲が開いている AC: " + " / ".join(open_lines))
+            open_range = "`など` で範囲が開いている AC: " + " / ".join(open_lines)
+            if not before_agreement:
+                raise OpenACRange(open_range)
+    try:
+        lacking = missing_ac_records(work, agreed, agreement, scope, before_agreement)
+    except GateError:
+        # A record line of the wrong form: the open range is told first, as when it is the only finding.
+        if open_range:
+            raise OpenACRange(open_range) from None
+        raise
+    if open_range:
+        # Before the agreement the PM writes both, so the open range and the missing records are told together.
+        raise OpenACRange(open_range + (f"。{lacking}" if lacking else ""))
+    if lacking:
+        raise GateError(lacking)
+
+
+def missing_ac_records(work, agreed, agreement, scope, before_agreement):
+    """What check_ac_confirmations reports of the ac-check and ac-read lines, or None. A line of the wrong form raises."""
+    progress = f"{work}/progress.md"
     if agreed_with(agreed, "AC_CHECK_FORMAT"):
         confirmed = {fields[1] for fields in progress_records(work, agreement, "ac-check", AC_CHECK_FORMAT)}
         if scope is None:
             scope = scope_at_agreement(work, agreement).decode("utf-8").splitlines()
         missing = [line[2:].strip() for line in scope if line.startswith("- ") and line[2:].strip() not in confirmed]
         if missing:
-            raise GateError(f"{progress} at the agreement {agreement} has no ac-check line for: "
-                            + " / ".join(missing)
-                            + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
+            if before_agreement:
+                return f"{progress} に ac-check の行が無い AC: " + " / ".join(missing)
+            return (f"{progress} at the agreement {agreement} has no ac-check line for: "
+                    + " / ".join(missing)
+                    + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
     if agreed_with(agreed, "AC_READING_FORMAT") and not list(
             progress_records(work, agreement, "ac-read", AC_READING_FORMAT)):
-        raise GateError(f"{progress} at the agreement {agreement} has no ac-read line。"
-                        "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
+        if before_agreement:
+            return f"{progress} に ac-read の行が無い"
+        return (f"{progress} at the agreement {agreement} has no ac-read line。"
+                "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
+    return None
 
 
 def first_agreements(lines):

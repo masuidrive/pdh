@@ -648,7 +648,7 @@ class StatusTest(Fixture):
         self.assertIn("欄の中に ` | `（前後に空白のある縦棒）を書かない", output)
         code, lines, opened = self.request("open", "この AC で進めてよいですか。")
         self.assertEqual(code, 0, opened)
-        self.assertIn(f"note: 初回合意の前の記録に欠けがある: 合意した版の Brief・scope・ac-check・ac-read（{WORK}/progress.md:1: expected ac-check", opened)
+        self.assertIn(f"note: 初回合意の前の記録に欠けがある: 合意前の AC の記録（{WORK}/progress.md:1: expected ac-check", opened)
 
     def test_scope_without_criteria(self):
         self.build("scope")
@@ -1844,9 +1844,11 @@ class NextTest(Fixture):
                     self.assertIn("step=PDH-agree-scope ", lines[0], output)
                     self.assertIn("waiting=agent ", lines[0], output)
                     [missing] = [line for line in lines if line.startswith("missing: ")]
+                    # Before the agreement the missing ac-check lines follow the open ranges; only the ranges are counted here.
+                    ranges = missing.split("。")[0]
                     for ac in open_criteria:
-                        self.assertIn(f"- {ac}", missing)
-                    self.assertNotIn(quoted, missing)
+                        self.assertIn(f"- {ac}", ranges)
+                    self.assertNotIn(quoted, ranges)
                     self.assertNotIn("ID など", missing)
                     [action] = [line for line in lines if line.startswith(prefix)]
                     for advice in ("`など` を消して", "全部書くか入る形を決める条件を書く",
@@ -3060,6 +3062,184 @@ class NextTest(Fixture):
         self.assertEqual((self.fake / "claude.cwd").read_text().strip(), str(place / record[1]["dir"] / "tree"))
         self.assertFalse((self.repo / WORK / "workers.json").exists())
         self.assertFalse((self.repo / ".git/pdh-workers").exists())
+
+    def test_missing_ac_records_before_agreement_do_not_call_for_reagreement(self):
+        self.build("agreement", "ac-check", "ac-reading", "product", "suite", "approval")
+        for execution, (code, lines, output) in (("status", self.status()), ("next", self.next())):
+            with self.subTest(command=execution, record="ac-check"):
+                self.assertEqual(code, AGENT, output)
+                missing, = [line for line in lines if line.startswith("missing: ")]
+                self.assertIn(f"ac-check の行が無い AC: {CRITERION}", missing)
+                for wording in ("at the agreement", "合意した版", "再合意"):
+                    self.assertNotIn(wording, missing)
+
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n")
+        self.commit("Check the AC")
+        status = self.status()
+        started = self.next()
+        self.assertIn("did=started-worker", started[1][0], started[2])
+        self.receive("ac-read-1")
+        for execution, (code, lines, output), expected_code in (
+                ("status", status, AGENT), ("next (start)", started, WORKER), ("next (received)", self.next(), AGENT)):
+            with self.subTest(command=execution, record="ac-read"):
+                self.assertEqual(code, expected_code, output)
+                missing, = [line for line in lines if line.startswith("missing: ")]
+                self.assertIn("ac-read の行が無い", missing)
+                for wording in ("at the agreement", "合意した版", "再合意"):
+                    self.assertNotIn(wording, missing)
+
+    def test_invalid_first_agreement_sha_is_repaired_before_work_can_continue(self):
+        before_ticket = self.git("rev-parse", "HEAD")
+        other = self.git("commit-tree", f"{before_ticket}^{{tree}}", "-p", before_ticket, "-m", "Work on another branch")
+        self.build("checklist", "product", "suite", "approval")
+        progress = (self.repo / WORK / "progress.md").read_text(encoding="utf-8")
+        unknown = self.agreed[:-1] + ("0" if self.agreed[-1] != "0" else "1")
+        self.write("request.md", "一覧の並び順を直す。\n")
+        for sha, reason in ((unknown, "この repo の commit を指していない"),
+                            ("a" * 64, "この repo の commit を指していない"),
+                            (other, "HEAD の祖先でない"),
+                            (before_ticket, f"{WORK}/scope.md を含まない")):
+            self.write(f"{WORK}/progress.md", progress.replace(self.agreed, sha))
+            self.commit("Record an invalid agreement SHA")
+            for command, (code, lines, output) in (
+                    ("status", self.status()), ("next", self.next()),
+                    ("next --request", self.next("--request", "request.md")),
+                    ("next --alternatives", self.next("--alternatives", "request.md"))):
+                with self.subTest(sha=sha, command=command):
+                    self.assertEqual(code, AGENT, output)
+                    self.assertIn("step=PDH-agree-scope", lines[0])
+                    self.assertIn("waiting=agent", lines[0])
+                    missing, = [line for line in lines if line.startswith("missing: ")]
+                    self.assertIn(sha, missing)
+                    self.assertIn(reason, missing)
+                    guidance = "\n".join(line for line in lines if line.startswith(("next: ", "needs: ")))
+                    self.assertIn("first-agreement", guidance)
+                    self.assertIn("合意を聞いた版の完全な SHA に直して commit する", guidance)
+                    self.assertNotIn("re-agreement", guidance)
+                    self.assertNotIn("変更を選んでもら", guidance)
+                    self.assertEqual(self.workers(), [])
+
+        self.write(f"{WORK}/progress.md", progress)
+        self.commit("Restore the correct agreement SHA")
+        self.expect("PDH-plan-tests", "agent", AGENT, "checklist.md")
+
+    def finish_suite_without_receiving(self, name, **options):
+        self.start_suite(name, **options)
+        rc = self.repo / ".git/pdh-workers" / name / "rc.txt"
+        deadline = time.monotonic() + 15
+        while not rc.is_file() or not rc.read_text().strip():
+            self.assertLess(time.monotonic(), deadline, f"{name} did not end")
+            time.sleep(0.05)
+        self.assertEqual(rc.read_text().strip(), "0")
+
+    def test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result(self):
+        before_ticket = self.git("rev-parse", "HEAD")
+        self.build("suite", "approval")
+        path = f"{WORK}/progress.md"
+        progress = (self.repo / path).read_text(encoding="utf-8")
+        unknown = self.agreed[:-1] + ("0" if self.agreed[-1] != "0" else "1")
+        repair = "first-agreement の行の SHA を、合意を聞いた版の完全な SHA に直して commit する"
+        for number, (sha, reason) in enumerate(((unknown, "この repo の commit を指していない"),
+                                               (before_ticket, f"{WORK}/scope.md を含まない")), 1):
+            with self.subTest(sha=sha):
+                name = f"suite-{number}"
+                suite_head = self.git("rev-parse", "HEAD")
+                self.finish_suite_without_receiving(name, PDH_SUITE_RERUN="1")
+                self.write(path, progress.replace(self.agreed, sha))
+                head = self.commit("Record an invalid agreement SHA after the suite")
+                status = self.expect("PDH-agree-scope", "agent", AGENT, f"{sha}（{reason}）")
+                self.assertIn(repair, status)
+                received = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=head-changed "
+                                              "next=python3 pdh/scripts/pdh.py next")
+                following = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=needs-pm next=write-record")
+                self.assertIn(f"needs: 全体試験の worker を起こしたときから HEAD が変わった（{suite_head} → {head}）", received)
+                # Restore the agreement so the next case can start its suite.
+                self.write(path, progress)
+                self.commit("Restore the correct agreement SHA")
+                for output in (received, following):
+                    self.assertIn(f"missing: first-agreement の SHA {sha}（{reason}）", output)
+                    needs = "\n".join(line for line in output.splitlines() if line.startswith("needs: "))
+                    self.assertIn(repair, needs)
+                    self.assertNotIn("re-agreement", needs)
+                    self.assertNotIn("変更を選んでもら", needs)
+
+    def test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite(self):
+        self.build("suite", "approval")
+        suite_head = self.git("rev-parse", "HEAD")
+        self.finish_suite_without_receiving("suite-1")
+        self.write("app.txt", "different\n")
+        product = self.commit("Change the product after the suite")
+        self.evidence((), product)
+        head = self.commit("Record the observations of the new product")
+        output = self.advance(AGENT, "step=PDH-check-readiness did=none waiting=agent reason=head-changed "
+                                      "next=python3 pdh/scripts/pdh.py next")
+        self.assertEqual([line for line in output.splitlines() if line.startswith("needs: ")],
+                         [f"needs: 全体試験の worker を起こしたときから HEAD が変わった（{suite_head} → {head}）"], output)
+
+    def test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule(self):
+        self.build("checklist", "product", "suite", "approval")
+        path = self.repo / WORK / "progress.md"
+        self.write(f"{WORK}/progress.md", path.read_text(encoding="utf-8").replace(self.agreed, self.agreed.upper()))
+        self.write("request.md", "一覧の並び順を直す。\n")
+        self.commit("Record the agreement SHA in uppercase")
+        output = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=out-of-order next=write-record",
+                              "--alternatives", "request.md")
+        self.assertEqual([line for line in output.splitlines() if line.startswith("needs: ")],
+                         ["needs: 別の進め方を聞くのは、AC を書いてから初回合意を記録するまでのあいだ"], output)
+
+    def test_finished_suite_with_malformed_agreement_reports_only_head_change(self):
+        self.build("suite", "approval")
+        suite_head = self.git("rev-parse", "HEAD")
+        self.finish_suite_without_receiving("suite-1")
+        path = self.repo / WORK / "progress.md"
+        self.write(f"{WORK}/progress.md", path.read_text(encoding="utf-8").replace(self.agreed, self.agreed.upper()))
+        head = self.commit("Record the agreement SHA in uppercase after the suite")
+        output = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=head-changed "
+                                      "next=python3 pdh/scripts/pdh.py next")
+        self.assertEqual([line for line in output.splitlines() if line.startswith("needs: ")],
+                         [f"needs: 全体試験の worker を起こしたときから HEAD が変わった（{suite_head} → {head}）"], output)
+
+    def test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together(self):
+        open_criterion = "一覧に名前などを表示する"
+        self.ticket()
+        self.write(f"{WORK}/scope.md", f"- {open_criterion}\n- {CRITERION}\n")
+        self.commit("Write the AC")
+        progress = f"{WORK}/progress.md"
+        for records, lacking in (
+                ("none", f"{progress} に ac-check の行が無い AC: {open_criterion} / {CRITERION}"),
+                ("one checked", f"{progress} に ac-check の行が無い AC: {CRITERION}"),
+                ("checked", f"{progress} に ac-read の行が無い"),
+                ("read", None),
+                ("malformed", None)):
+            with self.subTest(records=records):
+                if records == "one checked":
+                    self.write(progress, f"- ac-check | {open_criterion} | 一覧画面 | 表示できる\n")
+                    self.commit("Check one AC")
+                elif records == "checked":
+                    self.write(progress, f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n", append=True)
+                    self.commit("Check the other AC")
+                elif records == "read":
+                    self.record_brief_ac_read()
+                elif records == "malformed":
+                    self.write(progress, f"- ac-check | {CRITERION} | 一覧画面\n", append=True)
+                    self.commit("Write an ac-check line of the wrong form")
+                for run, prefix in ((self.status, "next: "), (self.next, "needs: ")):
+                    code, lines, output = run()
+                    self.assertEqual(code, AGENT, output)
+                    self.assertIn("step=PDH-agree-scope ", lines[0], output)
+                    self.assertIn("waiting=agent ", lines[0], output)
+                    [missing] = [line for line in lines if line.startswith("missing: ")]
+                    self.assertIn(f"`など` で範囲が開いている AC: - {open_criterion}", missing)
+                    if lacking:
+                        self.assertIn(lacking, missing)
+                    else:
+                        self.assertNotIn("の行が無い", missing)
+                        self.assertNotIn("expected ac-check", missing)
+                    for wording in ("at the agreement", "合意した版", "再合意"):
+                        self.assertNotIn(wording, missing)
+                    [action] = [line for line in lines if line.startswith(prefix)]
+                    self.assertIn("`など` を消して", action)
+                    self.assertFalse((self.repo / WORK / "workers.json").exists())
 
 
 if __name__ == "__main__":
