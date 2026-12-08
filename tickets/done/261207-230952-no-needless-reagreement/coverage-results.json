@@ -1,0 +1,709 @@
+{
+  "rows": [
+    {
+      "test": "before-counterexample-fix",
+      "mode": "manual",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=c21c8e5（反例の読み手の指摘を直す前の版）を渡し、この版（d41584f）の test_pdh_status の3件を回した。test_invalid_first_agreement_sha_is_repaired_before_work_can_continue は4つの SHA の next --alternatives の subTest が落ち（needs: が「別の進め方を聞くのは、AC を書いてから初回合意を記録するまでのあいだ」だけ）、test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result は2つの SHA の subTest が落ちた（全体試験を受け取った1回目の next の needs: が HEAD が変わったことだけ）。test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite は通った（製品を変えたときは今のまま）。この版では3件とも通った",
+      "mapping": [
+        [
+          "C2",
+          "反例の読み手の指摘を直す前の c21c8e5 の scripts では、next --alternatives と全体試験を受け取る1回目の next が SHA を直す案内を出さず、足した試験が落ちた",
+          "manual",
+          "before-counterexample-fix"
+        ]
+      ]
+    },
+    {
+      "test": "before-review-fix",
+      "mode": "manual",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=7ab0472（差分の読み手の指摘を直す前の版）を渡し、この版（d41584f）の test_pdh_status の2件を回した。first-agreement の行の SHA を大文字にした（形の誤り）ときの next --alternatives の needs: と、全体試験が終わって受け取っていないあいだに同じ形にしたときの1回目の next の needs: に、「first-agreement の行を1つにし、完全な commit SHA を書いて commit する」が付いて2件とも落ちた。0be9a05 と c21c8e5 の scripts では2件とも通った（needs: は1行だけ）。この版では2件とも通った",
+      "mapping": [
+        [
+          "C2",
+          "差分の読み手の指摘を直す前の 7ab0472 の scripts では、形の誤りのときの2つの出力に SHA の行を直す案内が付き、足した試験が落ちた",
+          "manual",
+          "before-review-fix"
+        ]
+      ]
+    },
+    {
+      "test": "guidance-before-agreement",
+      "mode": "manual",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "チケットの tests/test_unchanged_turns.py の土台（候補と 0be9a05 の scripts の出力を並べる）で、使い捨ての試験を回した（チケットの tmp/probe_guidance.py。commit していない）。この版（d41584f）で、first-agreement の行が無く ac-check の行も無いときと、ac-check の行まであり ac-read の行が無いときに status と next を回し、next: と needs: の行を2つの版で比べた。4つの組のどれも、終了コードと1行目と next: と needs: が同じだった。ac-check の行が無いときは、status の next: が「AC ごとの ac-check の行を progress.md に書いて commit し、python3 pdh/scripts/pdh.py next で ac-read の読み手を起こす」、next の needs: が「AC の前提を実物で確かめ、progress.md に ac-check の行を1行ずつ書いて commit する。行が無い AC: 利用者が結果を確認できる」。ac-read の行が無いときの next は、どちらの版も AC の読み手 ac-read-1 を起こして worker wait を案内した",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に ac-check の行が無いときと ac-read の行が無いときの status と next の終了コード・1行目・next:・needs: は、直す前の 0be9a05 の scripts と同じ（行を書いて commit する案内と、読み手を起こす案内）",
+          "manual",
+          "guidance-before-agreement"
+        ]
+      ]
+    },
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "main の 0be9a05（初回合意の 0b6beee の scripts に GitHub issue 143 の「など」の検査が入った版。このチケットはこれを取り込んだ）を直す前の版として、チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=0be9a05 を渡し、この版（d41584f）の試験を回した。test_pdh_status の8件のうち、直しを確かめる4件が落ち（26 の subTest）、今のままを確かめる3件と #143 の試験1件は通った。合意の前の status と next の missing: は「合意した版の Brief・scope・ac-check・ac-read（… at the agreement <SHA> has no ac-check line for: … 後から足すには再合意が要る）」で、ac-read の行が無いときも同じく at the agreement と再合意を書いた。合意の行の SHA が誤ったときは、4つの SHA の status・next・next --request・next --alternatives と全体試験を受け取る回のどれも SHA を直す案内が無かった。「など」の行と行の無い AC が両方あるときの missing: は「など」の行だけで、行の無い AC の原文も ac-read の行が無いことも出なかった（3つの subTest）。チケットの tests/test_unchanged_turns.py を、候補の場所に 0be9a05 の scripts を置いて回すと、直しを確かめる3件が落ち、今のままを確かめる4件は通った。初回合意の 0b6beee の scripts でも、取り込む前の版（7d3b912 まで）で同じ形の結果だった。この版では8件と7件がすべて通った",
+      "mapping": [
+        [
+          "C1",
+          "直す前の 0be9a05（0b6beee に #143 が入った版）の scripts では、合意の前の missing: が at the agreement と再合意を書き、足した試験が落ちた",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の 0be9a05（0b6beee に #143 が入った版）の scripts では、64桁の SHA で SHA も当たった形も出さず、どの SHA でも SHA を直す案内が無く、依頼が開いているときは re-agreement の案内を返した",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前の AC の読み手は1回だけ起こされ、結果のあとの ac-read の行の案内は今までどおり（回帰）",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule\" />",
+      "mapping": [
+        [
+          "C2",
+          "first-agreement の行の SHA を大文字にした（形の誤りで、3つの形ではない）ときの next --alternatives の needs: は、直す前の版と同じく別の進め方を聞く時期の1行だけ",
+          "auto",
+          "test_pdh_status.NextTest::test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験の番で起こした全体試験が終わって受け取っていないあいだに、first-agreement の行の SHA を存在しない40桁か起票する前の commit に変えて commit すると、status は agent の番で SHA を直す案内。1回目の next は結果を受け取って agent の番の head-changed、missing: は SHA と当たった形、needs: は HEAD が変わったことと SHA を直す案内の両方で、re-agreement も変更を選んでもらうことも出ない。2回目の next も SHA を直す案内",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験が終わって受け取っていないあいだに製品を変えて commit したとき（SHA は正しい）の1回目の next の needs: は、今までどおり HEAD が変わったことの1行だけ",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_with_malformed_agreement_reports_only_head_change",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_with_malformed_agreement_reports_only_head_change",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_with_malformed_agreement_reports_only_head_change\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験が終わって受け取っていないあいだに SHA を大文字にしたときの1回目の next の needs: は、直す前の版と同じく HEAD が変わったことの1行だけ",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_with_malformed_agreement_reports_only_head_change"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_invalid_first_agreement_sha_is_repaired_before_work_can_continue\" />",
+      "mapping": [
+        [
+          "C2",
+          "first-agreement の行の SHA を、存在しない40桁、64桁、別の branch の commit、起票する前の commit にすると、status・next・next --request・next --alternatives は agent の番で PDH-agree-scope、worker を起こさず、SHA を直して commit する案内を返し re-agreement も変更を選んでもらうことも案内しない。missing: はその SHA と、commit を指していない・HEAD の祖先でない・scope.md を含まないのうち書いた順で最初に当たったもの（別の branch の起票前の commit は HEAD の祖先でない）。SHA を戻すと PDH-plan-tests に進む",
+          "auto",
+          "test_pdh_status.NextTest::test_invalid_first_agreement_sha_is_repaired_before_work_can_continue"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_missing_ac_records_before_agreement_do_not_call_for_reagreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に ac-check の行が無い AC があるときの status と next、ac-check の行まで書いて ac-read の行が無いときの status と、読み手を起こした回と結果を受け取ったあとの next の missing: は、at the agreement・合意した版・再合意のどれも含まず、AC の原文か ac-read の行が無いことを示す",
+          "auto",
+          "test_pdh_status.NextTest::test_missing_ac_records_before_agreement_do_not_call_for_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together\" />",
+      "mapping": [
+        [
+          "C1",
+          "main（GitHub issue 143）を取り込んだ版で、合意の前に「など」の行と ac-check の行が無い AC が両方あるとき、status と next の missing: は「など」の行と行の無い AC の原文の両方を示し、ac-check がそろって ac-read が無いときは「など」の行と ac-read の行が無いことを示す。3つの語を含まず、案内は「など」を消すもの。ac-read まであるときと行の形が誤っているときは「など」の行だけ",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "#143 の、合意の前に「など」の行を読み手や人に聞く前に返す試験は、取り込んだ版でも通る（バッククォートで囲んだ AC を「など」の行に数えないことは、missing: の「など」の部分で確かめる）",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed\" />",
+      "mapping": [
+        [
+          "C2",
+          "人宛ての依頼が開いているときの human の番と、返事を待つあいだに進められる作業の案内は今までどおり（回帰）",
+          "auto",
+          "test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に ac-check の行の欄に縦棒の区切りが入った（形の誤り）とき、依頼の open の note は形の誤りを示し、見出しは合意前の AC の記録になる（形の誤りの案内は今までどおり）",
+          "auto",
+          "test_pdh_status.StatusTest::test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent\" />",
+      "mapping": [
+        [
+          "C2",
+          "worker が走っている・結果を受け取っていない・消えたときの番は今までどおり（回帰）",
+          "auto",
+          "test_pdh_status.StatusTest::test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_missing_ac_records_before_agreement_do_not_call_for_reagreement",
+        "test_pdh_status.NextTest.test_invalid_first_agreement_sha_is_repaired_before_work_can_continue",
+        "test_pdh_status.NextTest.test_finished_suite_reports_invalid_first_agreement_sha_when_receiving_result",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule",
+        "test_pdh_status.NextTest.test_finished_suite_with_malformed_agreement_reports_only_head_change",
+        "test_pdh_status.NextTest.test_open_ac_range_and_missing_ac_records_before_agreement_are_told_together",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+        "test_pdh_status.StatusTest.test_record_line_with_the_separator_inside_a_field_is_sent_back_before_the_human_is_asked",
+        "test_pdh_status.StatusTest.test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent",
+        "test_pdh_status.StatusTest.test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ役割の worker が続けて2回失敗したときの human の番と原因の案内は今までどおり（回帰）",
+          "auto",
+          "test_pdh_status.StatusTest::test_workers_of_a_role_that_keep_failing_are_the_humans_turn_with_the_cause"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_with_an_open_request_keeps_the_human_turn_and_tells_to_repair_the_sha",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_with_an_open_request_keeps_the_human_turn_and_tells_to_repair_the_sha",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_bad_sha_with_an_open_request_keeps_the_human_turn_and_tells_to_repair_the_sha\" />",
+      "mapping": [
+        [
+          "C2",
+          "commit を指さない SHA のまま人宛ての依頼が開いているとき、status と next は直す前の版と同じ1行目で human の番、status の missing: は直す前の版と同じ人の返事。status の needs: の進められる作業と next の needs: は SHA を直して commit する案内で、re-agreement も変更を選んでもらうことも出ない。next の missing: は SHA と当たった形を示す",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_with_an_open_request_keeps_the_human_turn_and_tells_to_repair_the_sha"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_worker_turns_are_unchanged",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_worker_turns_are_unchanged",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_bad_sha_worker_turns_are_unchanged\" />",
+      "mapping": [
+        [
+          "C2",
+          "commit を指さない SHA のまま、実装の worker が走っているあいだと結果を受け取っていないとき、status と next の出力は直す前の版と同じ",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_bad_sha_worker_turns_are_unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_open_request_is_unchanged_in_status_and_plain_in_next",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_open_request_is_unchanged_in_status_and_plain_in_next",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_before_agreement_open_request_is_unchanged_in_status_and_plain_in_next\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に人宛ての依頼が開いているとき、status は直す前の版と同じく人の返事を示して human の番。next は直す前の版と同じ1行目と needs: で、missing: は3つの語を含まず行の無い AC の原文を示す",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_open_request_is_unchanged_in_status_and_plain_in_next"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_stuck_reader_is_unchanged",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_stuck_reader_is_unchanged",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_before_agreement_stuck_reader_is_unchanged\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に AC の読み手が続けて2回失敗したとき、status は直す前の版と同じく起こせる worker を示して human の番。next は直す前の版と同じ1行目と needs: で3つ目の読み手を起こし、missing: は3つの語を含まず ac-read の行が無いことを示す",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_stuck_reader_is_unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_worker_turns_are_unchanged",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_worker_turns_are_unchanged",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_before_agreement_worker_turns_are_unchanged\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に AC の読み手が走っているあいだと結果を受け取っていないとき、status と next の1行目・missing:・next:・needs: は直す前の 0be9a05 の scripts と同じ（missing: は worker の終了と結果を受け取った記録を示す）",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_before_agreement_worker_turns_are_unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_ready_tells_a_missing_ac_check_line_at_the_agreement_as_before",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_ready_tells_a_missing_ac_check_line_at_the_agreement_as_before",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_ready_tells_a_missing_ac_check_line_at_the_agreement_as_before\" />",
+      "mapping": [
+        [
+          "C2",
+          "pdh.py ready の誤りの文（合意の版に ac-check の行が無いとき、後から足すには再合意が要る）は直す前の版と同じ",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_ready_tells_a_missing_ac_check_line_at_the_agreement_as_before"
+        ]
+      ]
+    },
+    {
+      "test": "test_unchanged_turns.UnchangedTurnsTest::test_records_of_a_valid_or_malformed_agreement_sha_are_told_as_before",
+      "mode": "auto",
+      "sha": "d41584f69bb57ff8a04a0f93d8b7aefa649cdb47",
+      "observation": "JUnit pass: test_unchanged_turns.UnchangedTurnsTest::test_records_of_a_valid_or_malformed_agreement_sha_are_told_as_before",
+      "runner": [
+        "bash",
+        "tickets/261207-230952-no-needless-reagreement/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py"
+      ],
+      "sources": [
+        "tickets/261207-230952-no-needless-reagreement/tests/test_unchanged_turns.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_unchanged_turns.UnchangedTurnsTest\" name=\"test_records_of_a_valid_or_malformed_agreement_sha_are_told_as_before\" />",
+      "mapping": [
+        [
+          "C2",
+          "SHA が正しいとき（合意のあとに scope.md を変えた、合意の版に ac-check か ac-read の行が無い、回答の欄が空の行を ac-read の行より先に書いた）と、SHA が大文字を含むときの status と next の出力は直す前の版と同じ",
+          "auto",
+          "test_unchanged_turns.UnchangedTurnsTest::test_records_of_a_valid_or_malformed_agreement_sha_are_told_as_before"
+        ]
+      ]
+    }
+  ]
+}

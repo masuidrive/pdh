@@ -265,8 +265,11 @@ def suite_turn(located, unmet, context):
             run = pdh_worker.run_directory(pending)
             rc = pdh_worker.text(run / "rc.txt").strip()
             if head != pending["commit"]:
-                outcome = Outcome("agent", "head-changed", NEXT,
-                                  needs=f"全体試験の worker を起こしたときから HEAD が変わった（{pending['commit']} → {head}）")
+                needs = f"全体試験の worker を起こしたときから HEAD が変わった（{pending['commit']} → {head}）"
+                # inspect sets agreed after checking the form of the first-agreement line.
+                if unmet.key == "agreement-shape" and context.get("agreed"):
+                    needs += f"。{unmet.action}"
+                outcome = Outcome("agent", "head-changed", NEXT, needs=needs)
             elif rc == "0":
                 try:
                     checked, _, _ = pdh.check_tree(work, pending["agreed"])
@@ -309,8 +312,10 @@ def advance(args, located, unmet, context, notes):
 
     if args.alternatives:
         if not before_agreement:
-            return Outcome(unmet.waiting, "out-of-order",
-                           needs="別の進め方を聞くのは、AC を書いてから初回合意を記録するまでのあいだ")
+            needs = "別の進め方を聞くのは、AC を書いてから初回合意を記録するまでのあいだ"
+            if key == "agreement-shape" and context.get("agreed"):
+                needs += f"。{unmet.action}"
+            return Outcome(unmet.waiting, "out-of-order", needs=needs)
         earlier = recorded(work, ("alternatives",))
         if earlier:
             return used("alternatives", earlier[-1], "採った案か、採らなかった理由を progress.md に1行残す")
