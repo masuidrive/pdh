@@ -3374,7 +3374,13 @@ class NextTest(Fixture):
         self.evidence((), revision)
         return self.commit("Record the observations of the new suite")
 
-    def run_suite_worker(self, name, manual, head, *, helper, **environment):
+    def assert_suite_first_line_guidance(self, output, first_line):
+        did = next(line for line in output.splitlines() if line.startswith("did: "))
+        self.assertIn(f"scripts/test-all.sh の1行目は `{first_line}`", did)
+        self.assertIn("needs: 全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に"
+                      "1行目のプログラムの誤りがあれば、本体の試験は回っておらず、1行目を直せば本体が回る。", output)
+
+    def run_suite_worker(self, name, manual, head, *, helper, first_line=None, **environment):
         self.start_suite(name, **environment)
         run = self.ended(name, ".git/pdh-workers/workers.json")
         rc = int((run / "rc.txt").read_text())
@@ -3393,8 +3399,23 @@ class NextTest(Fixture):
         self.assertEqual(passed_head, None if rc else head)
         if rc:
             self.assertIn("reason=test-failed", lines[0])
-            self.assertIn(f"pdh-workers/{name}", output)
+            if first_line is not None:
+                self.assertIn(f"出力は .git/pdh-workers/{name}", output)
+                self.assert_suite_first_line_guidance(output, first_line)
+            else:
+                self.assert_old_suite_failure_guidance(output, head, name, f"exit {rc}")
+        else:
+            self.assertIn(f"did: commit {head} の全体試験が exit 0 で終わった。出力は .git/pdh-workers/{name}。"
+                          f"{WORK}/suite-pass に {head} を書いた", lines, output)
+            self.assertIn(f"needs: {WORK}/suite-pass を commit し、python3 pdh/scripts/pdh.py next をもう一度実行する",
+                          lines, output)
         self.assertEqual(len(saved), int(helper and rc == 0))
+
+    def assert_old_suite_failure_guidance(self, output, head, name, end):
+        lines = output.splitlines()
+        self.assertIn(f"did: commit {head} の全体試験が {end} で止まった。出力は .git/pdh-workers/{name}", lines, output)
+        self.assertIn("needs: 出力を確認し、python3 pdh/scripts/pdh.py next をもう一度実行する", lines, output)
+        self.assertNotIn("stderr.txt", output)
 
     def check_suite_worker_matches_direct_launch(self, cases, *, helper, **environment):
         self.build("suite", "approval")
@@ -3406,7 +3427,84 @@ class NextTest(Fixture):
                     direct = subprocess.run(["./scripts/test-all.sh"], cwd=checkout, stdin=subprocess.DEVNULL,
                                             env={**os.environ, **self.environment(**environment)},
                                             capture_output=True, text=True, timeout=20)
-                self.run_suite_worker(f"suite-{number}", direct, head, helper=helper, **environment)
+                self.run_suite_worker(f"suite-{number}", direct, head, helper=helper, first_line=shebang, **environment)
+
+    def test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start(self):
+        self.build("suite", "approval")
+        for number, (shebang, displayed) in enumerate((
+            ("#!/pdh-test-interpreter-does-not-exist", "#!/pdh-test-interpreter-does-not-exist"),
+            ("#!/bin/bash\r", r"#!/bin/bash\r"),
+        ), 1):
+            with self.subTest(shebang=shebang):
+                head = self.configure_shebang_suite(shebang, "echo body\n", helper=False, mode=0o755)
+                name = f"suite-{number}"
+                self.start_suite(name)
+                run = self.ended(name, ".git/pdh-workers/workers.json")
+                rc = int((run / "rc.txt").read_text())
+                self.assertNotEqual(rc, 0)
+                self.assertEqual((run / "stdout.txt").read_text(), "")
+                self.assertIn("/scripts/test-all.sh", (run / "stderr.txt").read_text().splitlines()[0])
+                output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                                      "reason=test-failed next=write-record")
+                self.assertIn(f"commit {head} の全体試験が exit {rc} で止まった。出力は .git/pdh-workers/{name}", output)
+                self.assert_suite_first_line_guidance(output, displayed)
+                self.assertFalse((self.repo / WORK / "suite-pass").exists())
+
+    def test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch(self):
+        self.build("suite", "approval")
+        shebang = "#!/pdh-test-interpreter-does-not-exist -e -u"
+        self.write("ci/run-tests.sh", shebang + "\necho body\n")
+        (self.repo / "ci/run-tests.sh").chmod(0o755)
+        suite = self.repo / "scripts/test-all.sh"
+        suite.unlink()
+        suite.symlink_to("../ci/run-tests.sh")
+        revision = self.commit("Make the suite a symlink")
+        self.evidence((), revision)
+        self.commit("Record the observations of the symlinked suite")
+        self.start_suite("suite-1")
+        run = self.ended("suite-1", ".git/pdh-workers/workers.json")
+        self.assertNotEqual(int((run / "rc.txt").read_text()), 0)
+        self.assertEqual((run / "stdout.txt").read_text(), "")
+        self.write("ci/run-tests.sh", "#!/bin/bash\necho replacement\n")
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                              "reason=test-failed next=write-record")
+        self.assert_suite_first_line_guidance(output, shebang)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+
+    def test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter(self):
+        self.build("suite", "approval")
+        self.write("scripts/interpreter", "echo run >> .git/interpreter-runs\nexit 27\n")
+        shebang = "#!/bin/bash ./scripts/interpreter"
+        self.configure_shebang_suite(shebang, "echo body\n", helper=False, mode=0o755)
+        self.start_suite("suite-1")
+        self.wait_suite("suite-1", 1, "FAILED", 27)
+        self.write("scripts/test-all.sh", "#!/bin/bash\necho rerun >> .git/interpreter-runs\n")
+        (self.repo / "scripts/test-all.sh").chmod(0o644)
+        output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                              "reason=test-failed next=write-record")
+        self.assert_suite_first_line_guidance(output, shebang)
+        self.assertEqual((self.repo / ".git/interpreter-runs").read_text(), "run\n")
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+
+    def test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record(self):
+        self.build("suite", "approval")
+        head = self.configure_shebang_suite("#!/bin/bash", "exit 27\n", helper=False, mode=0o755)
+        record = ".git/pdh-workers/workers.json"
+        for number, end in enumerate(("終了コードなし", "exit 27"), 1):
+            with self.subTest(end=end):
+                name = f"suite-{number}"
+                self.start_suite(name)
+                self.wait_suite(name, 1, "FAILED", 27)
+                if number == 1:
+                    self.write(f".git/pdh-workers/{name}/rc.txt", "")
+                else:
+                    saved = json.loads((self.repo / record).read_text())
+                    del saved["workers"][-1]["first_line"]
+                    self.write(record, json.dumps(saved))
+                output = self.advance(AGENT, "step=PDH-check-readiness did=ran-test waiting=agent "
+                                      "reason=test-failed next=write-record")
+                self.assert_old_suite_failure_guidance(output, head, name, end)
+                self.assertFalse((self.repo / WORK / "suite-pass").exists())
 
     def test_suite_worker_matches_direct_launch_with_helper(self):
         self.check_suite_worker_launch_cases(helper=True)
@@ -3421,6 +3519,7 @@ class NextTest(Fixture):
         unset_variable = 'unset PDH_TEST_UNSET\n: "$PDH_TEST_UNSET"\n'
         cases = (
             ("#!/bin/bash", '[ "$BASH" = "$PDH_OTHER_BASH" ]\nexit $?\n'),
+            ("#!/bin/bash", 'echo "test body failed" >&2\nexit 2\n'),
             ("#!/bin/sh", "cat <(printf 'substitution\\n')\n"),
             ("#!/usr/bin/env -S LC_ALL=C bash -eu", unset_variable),
             ("#!/usr/bin/env -S -i bash -eu", "exit 0\n"),
@@ -3825,8 +3924,9 @@ class NextTest(Fixture):
 
     def test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite(self):
         self.build("suite", "approval")
-        suite_head = self.git("rev-parse", "HEAD")
-        self.finish_suite_without_receiving("suite-1")
+        suite_head = self.configure_shebang_suite("#!/bin/bash", "exit 27\n", helper=False, mode=0o755)
+        self.start_suite("suite-1")
+        self.wait_suite("suite-1", 1, "FAILED", 27)
         self.write("app.txt", "different\n")
         product = self.commit("Change the product after the suite")
         self.evidence((), product)
@@ -3835,6 +3935,7 @@ class NextTest(Fixture):
                                       "next=python3 pdh/scripts/pdh.py next")
         self.assertEqual([line for line in output.splitlines() if line.startswith("needs: ")],
                          [f"needs: 全体試験の worker を起こしたときから HEAD が変わった（{suite_head} → {head}）"], output)
+        self.assertNotIn("scripts/test-all.sh の1行目", output)
 
     def test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule(self):
         self.build("checklist", "product", "suite", "approval")

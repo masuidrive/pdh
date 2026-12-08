@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "next の全体試験が ./scripts/test-all.sh で落ちたとき、案内に1行目と、1行目で止まったときの見分け方と直し方を足す（GitHub issue 162）"
 created_at: "2026-12-08T06:57:49Z"
 started_at: 2026-12-08T07:15:02Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T09:40:46Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

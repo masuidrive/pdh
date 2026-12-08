@@ -1,0 +1,598 @@
+{
+  "rows": [
+    {
+      "test": "counterexample-symlink",
+      "mode": "manual",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "反例 review-1 の場面（scripts/test-all.sh が実行権限と1行目 #!/pdh-test-interpreter-does-not-exist -e -u のある ci/run-tests.sh への symlink）を tests/test_symlink_suite.py で macOS で回した。70e06d7（2419bec の scripts）では did: が「1行目は `../ci/run-tests.sh`」で FAIL、d0ac2c7 では「1行目は `#!/pdh-test-interpreter-does-not-exist -e -u`」で ok",
+      "mapping": [
+        [
+          "C1",
+          "反例 review-1 の場面を PM がチケットの試験で試した（直す前の候補で落ち、直したあと通る）",
+          "manual",
+          "counterexample-symlink"
+        ]
+      ]
+    },
+    {
+      "test": "linux-candidate",
+      "mode": "manual",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "ubuntu:24.04 の container（bash 5.2.21）で、d0ac2c7 の scripts と試験を tests/gate-linux.sh で置き、変えた試験と関わる試験の14件（macOS の collect と同じ14件）を回した。14件とも ok（29 秒）。-e -u・env bash -eu・-o errexit などの語が複数の1行目は、worker も ./ と同じく本体の前で止まり、案内に1行目と見分け方の文が出た。symlink の scripts/test-all.sh も向き先の1行目が出た",
+      "mapping": [
+        [
+          "C1",
+          "Linux（ubuntu:24.04 の container）で同じ14件が通る",
+          "manual",
+          "linux-candidate"
+        ]
+      ]
+    },
+    {
+      "test": "linux-next-output",
+      "mode": "manual",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "ubuntu:24.04 の container で、d0ac2c7 の scripts を使い捨ての製品の pdh/ に置き（tests/gate の部品）、next → worker wait → next を回した。#!/bin/bash -e -u: worker は FAILED rc=1、stderr.txt は /bin/bash: - : invalid option の1行、受け取った next の did: に「出力は .git/pdh-workers/suite-1。scripts/test-all.sh の1行目は `#!/bin/bash -e -u`」、needs: に「全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に1行目のプログラムの誤りがあれば、本体の試験は回っておらず、1行目を直せば本体が回る。」。#!/usr/bin/env bash -eu も rc=127 で同じ形。本体が exit 2 で落ちた #!/bin/bash も同じ文が出て、stderr.txt は空（1行目の誤りではないと読める）。前の版（bf5bb4c）では3つとも did: は終了コードと出力の場所だけ、needs: は「出力を確認し、… next をもう一度実行する」だった",
+      "mapping": [
+        [
+          "C1",
+          "Linux で next を通した実際の案内（-e -u、env bash -eu、本体が落ちる #!/bin/bash）と、前の版の案内との比較",
+          "manual",
+          "linux-next-output"
+        ]
+      ]
+    },
+    {
+      "test": "old-version-linux",
+      "mode": "manual",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "ubuntu:24.04 の container で、scripts を bf5bb4c にし試験は d0ac2c7 のもの（GATE_SCRIPTS_REVISION=bf5bb4c bash tests/gate-linux.sh）で7件を回した。1つ目の AC の5件（direct_launch の with_helper・without_helper の 0 以外で終わる subTest、interpreter_cannot_start の2つ、committed_line_without_restarting、symlinked_suite）は「scripts/test-all.sh の1行目は … が did: に無い」で FAIL。2つ目の AC の preserves_bash_fallback_with_helper と、keeps_the_old_guidance の終了コードが残っていない回の subTest は ok（同じ試験の記録の欄を消す subTest は、前の版の記録に first_line が無いので KeyError）",
+      "mapping": [
+        [
+          "C1",
+          "前の版（bf5bb4c）の scripts では1つ目の AC の試験が落ちる（Linux）",
+          "manual",
+          "old-version-linux"
+        ],
+        [
+          "C2",
+          "前の版（bf5bb4c）の scripts でも2つ目の AC の試験は通る（Linux）",
+          "manual",
+          "old-version-linux"
+        ]
+      ]
+    },
+    {
+      "test": "old-version-mac",
+      "mode": "manual",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "macOS で、scripts を bf5bb4c にし試験は d0ac2c7 のもの（GATE_SCRIPTS_REVISION=bf5bb4c bash tests/gate-junit.sh）で4件を回した。interpreter_cannot_start（1行目のプログラムが無いもの、CRLF）、committed_line_without_restarting、symlinked_suite は「1行目は … が did: に無い」で FAIL。keeps_the_old_guidance は終了コードが残っていない回の subTest が ok（記録の欄を消す subTest は前の版の記録に first_line が無いので KeyError）",
+      "mapping": [
+        [
+          "C1",
+          "前の版（bf5bb4c）の scripts では1つ目の AC の試験が落ちる（macOS）",
+          "manual",
+          "old-version-mac"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record\" />",
+      "mapping": [
+        [
+          "C2",
+          "終了コードが残っていない回（rc.txt が空）と、起こし方の記録が無い回は、前の版と同じ did:・needs: で stderr.txt の文が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start\" />",
+      "mapping": [
+        [
+          "C1",
+          "両 OS で1行目で止まる、1行目のプログラムが無いものと改行が CRLF のもの: stdout.txt が空で stderr.txt の最初が1行目の誤り、案内に1行目（CR は \\r と見える）と見分け方の文、suite-pass なし",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter\" />",
+      "mapping": [
+        [
+          "C1",
+          "起こし直さない: 1行目が指す偽の interpreter の回数が全体試験の1回だけ。受け取る前に作業ツリーの scripts/test-all.sh を変えても、案内は起こした commit の1行目",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch\" />",
+      "mapping": [
+        [
+          "C1",
+          "反例 review-1 の場面: scripts/test-all.sh が実行権限と #! のある別のファイルへの symlink のとき、案内の1行目は向き先のファイルの1行目（起こしたときのもの。受け取る前に向き先を書き換えても変わらない）",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_does_not_cover_a_different_head\" />",
+      "mapping": [
+        [
+          "C2",
+          "全体試験の途中で HEAD が変わった回は head-changed で suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite\" />",
+      "mapping": [
+        [
+          "C2",
+          "HEAD が変わった回は head-changed の needs: だけで1行目の文が無い",
+          "auto",
+          "test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_reuses_a_manual_success_and_writes_the_current_head\" />",
+      "mapping": [
+        [
+          "C2",
+          "手で打った回の記録を使い回す流れが変わらない",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_runs_and_then_the_approval_is_the_humans\" />",
+      "mapping": [
+        [
+          "C2",
+          "落ちたあと通って完了の承認へ進む流れが変わらない",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_matches_direct_launch_for_zsh_shebang\" />",
+      "mapping": [
+        [
+          "C2",
+          "0 で終わる #!/bin/zsh の回は suite-pass を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_with_helper",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_with_helper",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_matches_direct_launch_with_helper\" />",
+      "mapping": [
+        [
+          "C1",
+          "実行権限のある13の先頭の行とヘルパーの1行: 0 以外で終わる回（Linux の -e -u・env bash -eu・-o errexit・-eu・-e -o pipefail、env -S LC_ALL=C bash -eu、本体が exit 2 で落ちる #!/bin/bash）の next の did: に起こした commit の1行目、needs: に stderr.txt の見分け方と1行目を直せば回る文が出て suite-pass が無い。0 で終わる回は前の版の文",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_without_helper",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_without_helper",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_matches_direct_launch_without_helper\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ13の先頭の行でヘルパーの1行なし",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_with_helper",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_with_helper",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_preserves_bash_fallback_with_helper\" />",
+      "mapping": [
+        [
+          "C2",
+          "bash で起こした回（実行権限の無い5つの先頭の行と #! で始まらないファイル、ヘルパーあり）は前の版と同じ did:・needs:",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_without_helper",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_without_helper",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_preserves_bash_fallback_without_helper\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ形でヘルパーなし",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit",
+      "mode": "auto",
+      "sha": "d0ac2c7206cae0d6277a12d31749927509a54554",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit",
+      "runner": [
+        "bash",
+        "tickets/261208-065749-suite-stops-at-first-line/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_matches_direct_launch_for_zsh_shebang",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start",
+        "test_pdh_status.NextTest.test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter",
+        "test_pdh_status.NextTest.test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record",
+        "test_pdh_status.NextTest.test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite",
+        "test_pdh_status.NextTest.test_finished_suite_does_not_cover_a_different_head",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_with_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_bash_fallback_without_helper",
+        "test_pdh_status.NextTest.test_suite_worker_preserves_success_without_shebang_errexit",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_preserves_success_without_shebang_errexit\" />",
+      "mapping": [
+        [
+          "C2",
+          "0 で終わる #!/bin/bash の回は suite-pass を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit"
+        ]
+      ]
+    }
+  ]
+}

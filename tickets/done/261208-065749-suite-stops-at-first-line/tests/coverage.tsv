@@ -1,0 +1,21 @@
+ac	scenario	kind	test
+C1	実行権限のある13の先頭の行とヘルパーの1行: 0 以外で終わる回（Linux の -e -u・env bash -eu・-o errexit・-eu・-e -o pipefail、env -S LC_ALL=C bash -eu、本体が exit 2 で落ちる #!/bin/bash）の next の did: に起こした commit の1行目、needs: に stderr.txt の見分け方と1行目を直せば回る文が出て suite-pass が無い。0 で終わる回は前の版の文	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_with_helper
+C1	同じ13の先頭の行でヘルパーの1行なし	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_without_helper
+C1	両 OS で1行目で止まる、1行目のプログラムが無いものと改行が CRLF のもの: stdout.txt が空で stderr.txt の最初が1行目の誤り、案内に1行目（CR は \r と見える）と見分け方の文、suite-pass なし	auto	test_pdh_status.NextTest::test_failed_direct_suite_reports_its_first_line_even_when_the_interpreter_cannot_start
+C1	起こし直さない: 1行目が指す偽の interpreter の回数が全体試験の1回だけ。受け取る前に作業ツリーの scripts/test-all.sh を変えても、案内は起こした commit の1行目	auto	test_pdh_status.NextTest::test_failed_direct_suite_reports_the_committed_line_without_restarting_the_interpreter
+C1	反例 review-1 の場面: scripts/test-all.sh が実行権限と #! のある別のファイルへの symlink のとき、案内の1行目は向き先のファイルの1行目（起こしたときのもの。受け取る前に向き先を書き換えても変わらない）	auto	test_pdh_status.NextTest::test_failed_symlinked_suite_reports_the_first_line_of_its_target_at_launch
+C1	反例 review-1 の場面を PM がチケットの試験で試した（直す前の候補で落ち、直したあと通る）	manual	counterexample-symlink
+C1	Linux（ubuntu:24.04 の container）で同じ14件が通る	manual	linux-candidate
+C1	Linux で next を通した実際の案内（-e -u、env bash -eu、本体が落ちる #!/bin/bash）と、前の版の案内との比較	manual	linux-next-output
+C1	前の版（bf5bb4c）の scripts では1つ目の AC の試験が落ちる（Linux）	manual	old-version-linux
+C1	前の版（bf5bb4c）の scripts では1つ目の AC の試験が落ちる（macOS）	manual	old-version-mac
+C2	終了コードが残っていない回（rc.txt が空）と、起こし方の記録が無い回は、前の版と同じ did:・needs: で stderr.txt の文が無い	auto	test_pdh_status.NextTest::test_failed_direct_suite_keeps_the_old_guidance_without_an_exit_code_or_launch_record
+C2	HEAD が変わった回は head-changed の needs: だけで1行目の文が無い	auto	test_pdh_status.NextTest::test_finished_suite_reports_only_head_change_when_the_new_product_needs_its_suite
+C2	全体試験の途中で HEAD が変わった回は head-changed で suite-pass を書かない	auto	test_pdh_status.NextTest::test_finished_suite_does_not_cover_a_different_head
+C2	bash で起こした回（実行権限の無い5つの先頭の行と #! で始まらないファイル、ヘルパーあり）は前の版と同じ did:・needs:	auto	test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_with_helper
+C2	同じ形でヘルパーなし	auto	test_pdh_status.NextTest::test_suite_worker_preserves_bash_fallback_without_helper
+C2	0 で終わる #!/bin/zsh の回は suite-pass を書く	auto	test_pdh_status.NextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang
+C2	0 で終わる #!/bin/bash の回は suite-pass を書く	auto	test_pdh_status.NextTest::test_suite_worker_preserves_success_without_shebang_errexit
+C2	手で打った回の記録を使い回す流れが変わらない	auto	test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head
+C2	落ちたあと通って完了の承認へ進む流れが変わらない	auto	test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans
+C2	前の版（bf5bb4c）の scripts でも2つ目の AC の試験は通る（Linux）	manual	old-version-linux

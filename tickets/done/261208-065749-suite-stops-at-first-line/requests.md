@@ -111,3 +111,95 @@
 ## Q2 closed | human | 2026-12-08T07:14:44Z@999133e77cafdbd467d9c32ec62d56f45a7152a7 | PDH #162: Q450=1 で選んだ形（起こし直さず、案内に1行目と見分け方を足す）に書き直した完了条件（AC）に合意してください。
     Q2=1（de7e81f の AC で合意する）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 依頼者が 12/08 に会話で『450=1』と答え、直し方の向き（起こし直さず、案内に1行目と『標準エラーの最初に1行目のプログラムの誤りがあれば本体は回っておらず、1行目を直せば回る』を足すだけ。言い切らない。新しい制約は無い）を決めた。この AC はその向きのとおりで、閉じた言い方で、known-limits と Brief の差分は無い。書き直した AC を AC の読み手に読ませていないのは、合意の前の読み手を1回にする pdh の形（next の ONCE）による。
 
+## Q3 open | human | 2026-12-08T08:33:12Z#approval | PDH #162（next の全体試験が `scripts/test-all.sh` の1行目で本体の前に止まっても、本体の試験が落ちたときと同じ案内になる）: commit 0b537f4 を完了としてよいか判断してください。
+    PDH #162（next の全体試験が `scripts/test-all.sh` の1行目で本体の前に止まっても、本体の試験が落ちたときと同じ案内になる）: commit 0b537f4 を完了としてよいか判断してください。
+    
+    **このチケットで達成したこと**
+    
+    - 対象: このチケットの版の PDH を入れた製品で、`pdh.py next` の結果を読む PM（agent や bot）と頼んだ人。
+    - 場面: `suite-pass` を書く番（PDH-check-readiness）で、`next` が全体試験を `./scripts/test-all.sh` として起こしたとき。起こすのは、`scripts/test-all.sh` に回す人の実行権限があり、1行目が `#!` で始まるとき（GitHub #144 で決めた形。変えていない）。全体試験が 0 以外で終わり、結果を受け取る `next` の HEAD が起こした commit のままの場合に当たる。
+    - できるようになったこと: 結果を受け取る `next` の案内に、次の2つが足されます。
+      - `did:` の終わり: 「scripts/test-all.sh の1行目は `#!/bin/bash -e -u`」のような1行目そのもの。
+      - `needs:` の前: 「全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に1行目のプログラムの誤りがあれば、本体の試験は回っておらず、1行目を直せば本体が回る。」
+    
+      これで PM は、1行目と stderr.txt の最初の行を見比べて、本体の前で止まったのか本体の試験が落ちたのかを読み分けられます。落ちていない試験やコードを探しに行かずに済みます（Brief の許せない失敗「AC に要る以上の時間をかけられる」）。
+    
+    ubuntu:24.04 の container で `next` を通した実際の出力（`#!/bin/bash -e -u`）:
+    
+    - worker は `FAILED rc=1`、stderr.txt は `/bin/bash: - : invalid option` の1行です。
+    - did: 「commit … の全体試験が exit 1 で止まった。出力は .git/pdh-workers/suite-1。scripts/test-all.sh の1行目は `#!/bin/bash -e -u`」
+    - needs: 「全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に1行目のプログラムの誤りがあれば、本体の試験は回っておらず、1行目を直せば本体が回る。出力を確認し、python3 pdh/scripts/pdh.py next をもう一度実行する」
+    
+    `#!/usr/bin/env bash -eu`（exit 127、stderr.txt の最初は `/usr/bin/env: 'bash -eu': No such file or directory`）も同じ形です。本体が `exit 2` で落ちた `#!/bin/bash` も同じ文が出ますが、stderr.txt に1行目の誤りが無いので、本体の失敗と読めます。
+    
+    変わらないもの:
+    
+    - `next` が起こすプログラムと回数。1行目のプログラムを起こし直しません。
+    - `next` の1行目、`reason=test-failed`、`suite-pass` を書かないこと。
+    - 次の回の案内は前の版（bf5bb4c の scripts）と同じ文です。
+      - `bash` で起こした回（実行権限が無いか、1行目が `#!` で始まらない）
+      - 終了コードが残っていない回
+      - HEAD が変わった回
+      - 前の版が起こした全体試験を受け取る回
+    - 0 で終わった回の動き。
+    
+    変えたコード（起点 4f54976 からの差分）:
+    
+    - `scripts/pdh_worker.py`: 起こす直前に、OS が開くファイルの1行目を worker の記録に残す。symlink なら向き先のファイルの1行目です。
+    - `scripts/pdh_next.py`: 受け取るときに、記録の1行目を案内に足す。受け取るときにファイルを読み直さないので、受け取る前にファイルを書き換えても、案内は起こしたときの1行目です。
+    - `tests/gate/test_pdh_status.py`: 試験を5件足した。既存の全体試験の試験は、案内を前の版の文と完全に一致するか照合する形に強めた。
+    
+    **利用者が確かめる方法**
+    
+    - 実物で確かめる:
+      - 準備: Linux の、この版の PDH を入れた製品で、PDH-check-readiness まで進んだチケットを用意します。`scripts/test-all.sh` の1行目を `#!/bin/bash -e -u` にして、実行権限を付けて commit します。
+      - 操作: `python3 pdh/scripts/pdh.py next` → `python3 pdh/scripts/pdh.py worker wait suite-1`（FAILED）→ もう一度 `next` を実行します。
+      - 成功の印: 上の did:・needs: の文が出て、`suite-pass` が無いこと。
+    - 試験を回し直す: チケットの `tests/gate-junit.sh`（macOS）と `tests/gate-linux.sh`（docker の ubuntu:24.04。手元の image `pdh144-ubuntu-py:local` を使う）に、`tests/coverage.tsv` の試験の名前を渡します。全体試験の試験14件が通り、`GATE_SCRIPTS_REVISION=bf5bb4c` を付けると1つ目の AC の試験が落ちます。
+    
+    **AC ごとの確かめ**（`evidence.md` の AC の行。確かめた版は d0ac2c7。そのあとの commit はチケットの記録だけ）
+    
+    - AC1（`./scripts/test-all.sh` で起こした全体試験が落ちたときの案内）: 確かめた。
+      - macOS と ubuntu:24.04 の container で、tests/gate の全体試験の試験14件が通った。
+      - Linux で `next` を通した実際の出力は上のとおり。
+      - 両 OS で、1行目のプログラムが無いもの、CRLF（`#!/bin/bash\r` と出る）、symlink も1行目と見分け方の文が出た。
+      - 偽の interpreter で、1行目のプログラムが全体試験の1回しか起こされないことを数えた。
+      - 前の版の scripts では、同じ試験が両 OS で落ちた。
+    - AC2（ほかの回は前の版と同じ）: 確かめた。
+      - HEAD が変わった回、`bash` で起こした回、終了コードが残っていない回、前の版の記録の回は、案内が前の版の文と一致した。
+      - 0 で終わった回は `suite-pass` を書き、案内も前の版と同じだった。両 OS で通った。
+    
+    **レビューの指摘と扱い**
+    
+    - 反例の読み手（review-1）: `scripts/test-all.sh` が別のファイルへの symlink の製品では、案内の1行目が向き先のパス（例 `../ci/run-tests.sh`）になる場面を選びました。
+      - PM が macOS で再現しました。AC1 に反し、このチケットの変更で入ったものなので、直しました。
+      - 今の版は、OS が開く向き先のファイルの1行目を出します。
+      - 直したときに残った、このチケットの途中の版だけが通る読み直しのコードも消しました。
+      - 同じ場面を試験に足し、直した版で通りました。
+    - 差分の読み手（review-2）: 指摘なし。
+    
+    **全体試験**
+    
+    `next` が c6fdd4c で起こした `scripts/test-all.sh`（macOS）が exit 0（`test-all: all checks passed`）で、`suite-pass` に記録しました。その中で、このチケットと関わらない spawn-worker の旧版比較16件は、この macOS の `ps` が `-o sid=` を受け付けないため SKIP と出ました。前からの扱いです。
+    
+    **承認の前に伝えること**
+    
+    - 確かめていないこと:
+      - GitHub の bot の runner と Actions。bot は同じ `pdh.py next` の出力を読み、`github-bot/` は変えていません。ubuntu:24.04 の container と macOS で確かめました。
+      - symlink の場面を Linux で確かめたのは、container での tests/gate の試験だけです。
+    - 起票の候補（起票していない。閉じたあとに監督が扱う）: `install.py` がヘルパーの1行を足すときに、Linux で通らない1行目を知らせないこと。前の版も同じで、機能の足りなさです。
+    - DB の変更: ありません。
+    - 閉じたあとにすること（AC ではない）: 手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit します（push はしない）。
+    
+    **依頼と返し方**
+    
+    候補の版は commit 0b537f4（ブランチ `features/261208-065749-suite-stops-at-first-line`。手元だけで push していない。main とぶつからないことを `git merge-tree` で確かめた）です。
+    
+    1. (推奨) **この版で完了とする**。推す理由: 2つの AC を両 OS の試験と Linux の実際の出力で確かめ、反例は直し、差分の読み手の指摘は無く、全体試験が通りました。
+    2. **直してから閉じる**。直してほしい所をそのまま書いてください。
+    
+    `Q3=1` のように番号で返してください。1 なら、返事を `approval` の行に記録して commit し、`./ticket.sh close` を実行します。2 なら、直して確かめ直し、もう一度聞きます。
+
+## Q3 closed | human | 2026-12-08T08:41:18Z@ad93efc96866119c7a48a608fce027a4e6ab5db1 | PDH #162（next の全体試験が `scripts/test-all.sh` の1行目で本体の前に止まっても、本体の試験が落ちたときと同じ案内になる）: commit 0b537f4 を完了としてよいか判断してください。
+    Q3=1（候補版 0b537f4b2fbc3a6b8c0add55109698bcfb8b1d94 で完了とする）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。main...候補版の製品の差分は scripts/pdh_next.py・scripts/pdh_worker.py・試験の3ファイル、main とぶつからない、初回合意の版 de7e81f から github-bot/ の差分が無い、coverage の tests/gate の14件は候補版で通る。初回合意の版の scripts（GATE_SCRIPTS_REVISION=de7e81f）では AC1 の5件が落ち、AC2 の9件のうち8件は通り、1件（first_line の無い記録の場面）は前の版の記録に first_line の欄が無いため試験の準備で止まるだけで、前の版の案内を保つことは残りの場面で確かめられる。suite-pass の c6fdd4c と候補版で製品が同じ、known-limits の差分は無い、AC は閉じている。確かめていないこと（bot の runner と Actions、symlink の場面の Linux での本物の next）は依頼に書いてある。
+
