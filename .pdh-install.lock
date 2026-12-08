@@ -58,7 +58,7 @@
     "pdh/INSTALL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "7a0ccf1df79b6d663ab68fcfba5a949d6ca9fcacae3c348347472a00c673815c"
+      "sha256": "dc1ba955753025aaa06ee1ae9d0afbd0c791dbd04087f4414d6d37f35081b30c"
     },
     "pdh/PRINCIPLES.md": {
       "executable": false,
@@ -468,7 +468,7 @@
     "pdh/skills/pdh-update/SKILL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "befbbd76c7d15b42cd5e0d6891bbf9d7f69fbb613163a8a5d0b566fcad85b9ef"
+      "sha256": "ce81a1cbcc7919ae99177acb78077dd4d39ef774a87ac52bf74a35603efd7821"
     },
     "pdh/skills/pdh/SKILL.md": {
       "executable": false,
@@ -676,7 +676,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "3ec363a4bbb0f2fc99801d9ca21d8359564e517b",
+  "release": "797f421d55c5394e8f8c92473bfc06e69f23ceeb",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
