@@ -24,6 +24,7 @@
 ## 起票の候補（AC の外。監督の決まりで起票はせず、報告に並べる）
 
 - `tools/check-links.py` は、UTF-8 で読めない .md（調べる一覧の .md か、リンクの `#` が見出しを指す先の .md）があると、`UnicodeDecodeError` の traceback で終了コード 1 になる。OSError の仲間ではないので AC3 の外。直す前の main 45a1bd5 でも同じ（使い捨ての clone で、先頭が 0xff の追跡していない .md を置いて確かめた）。ac-read-1 の指摘 (9) から。
+- `tools/check-links.py` は、追跡している .md が検索の権限の無いディレクトリの中にあると、そのファイルを一覧から黙って外し、`cannot read` の行を出さずに終了コード 0 で通す（中の切れたリンクも知らせない）。一覧の絞り込みの `os.path.lexists`（GitHub issue 141 の処理）が、lstat の Permission denied を「無い」と扱うため。一覧から外れたファイルは check-links.py が読まないので AC3 の外。直す前の main 45a1bd5 でも同じ（194 files、終了コード 0）。直した版 038e937 でも同じ（210 files、終了コード 0）。反例の読み手 review-1 から。
 
 ## 依頼の記録
 
@@ -33,3 +34,31 @@
 ## 合意
 
 - first-agreement | 5306c0fe019683943783ca0c46d620de8e191301 | Q1=1（この AC で進める）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 3つの AC は issue の「本来は」の形で、AC3 の「開くか読むと OS が誤りを返す .md」は、PM 共通の決まり「AC が言う範囲はコードが見分ける範囲と同じにする」で 2 より 1 に決まる。AC は「など」で開いておらず、pdh が使う形（引数2つの verify-coverage.sh、切れたリンクの行、残りの .sh の構文の誤り）を変えず、github-bot/ を変えない。UTF-8 で読めない .md は直す前からの動きなので、起票で扱う
+
+## 実装と確かめたこと
+
+- 12/08 implement-1（codex）が 2fa0304 で直した。`checks/verify-coverage.sh` は `PDH_PHASE` の行のあとで引数が2つ未満なら `Usage: bash pdh/checks/verify-coverage.sh TICKET_DIR AGREED` を標準エラーに出して終了コード 2。最後の構文の確かめは `tools/check-shell-syntax.sh` に移し（`tools/test-all.sh` から `bash tools/check-shell-syntax.sh` で呼ぶ）、作業ツリーのそのパスに何も無いもの（`-e` も `-L` も偽）だけを外す。`tools/check-links.py` は .md を読む所を1つの関数にまとめ、OSError を受け止めて `<パス>: cannot read: <strerror>` をパスごとに1回だけ足し、読めないファイルの見出しを指すリンクの `#` は調べない。常設の試験は tests/gate/test_pdh.py の test_verify_coverage_with_too_few_arguments、tests/test_check_links.py の2件、tests/test_shell_syntax.py。チケットの試験は tests/test_scenarios.py（11件）。PM が差分を読んだ: 製品の変更は AC の3つの所だけで、`lexists` と同じ範囲（`-e || -L`）、読む所2つの両方を受け止める形。Codex の config.toml の sha256 は 11298e4bbd7a8b3e で始まるまま。
+- PM が候補版で確かめていて見つけた: 2fa0304 は tests/gate/test_pdh.py の `GateTest.setUp` が製品の配置に写す一覧に `pdh/checks/verify-coverage.sh` を足した。そのため `ready` を通す既存の gate 試験（test_ready_checks_each_qualitative_decision_without_repeating_the_suite など）で、`run_ticket_checks` が verify-coverage.sh を呼び、`pdh_coverage.py` が写されていないので終了コード 2 で落ちる（gate-junit.sh で 65d90a9 を回して再現）。初回合意の版ではこの試験は通るので、このチケットの変更で壊したもの（決まり: Brief の費用の「今のチケットの変更で壊したもの」、PRINCIPLES.md の 4）。PDH-implement-change に戻し、implement-2 で直させる。全体試験の最初の tools/test-shared-gate.sh で落ちるので、候補版で回し始めていた AC2 の全体試験2つ（消した .sh だけ、消した .sh と構文の誤りのある .sh）は止めた。
+- 12/08 implement-2（codex、implement-1 の会話を再開）が 862ccb2 で直した。`GateTest.setUp` の一覧を初回合意の版に戻し、test_verify_coverage_with_too_few_arguments は試験の中で verify-coverage.sh を製品の配置へ写して打つ。worker は gate の全 213 件を test-shared-gate.sh と同じ配置で通し、直した試験が 5306c0f の verify-coverage.sh で unbound variable で落ちることを確かめた。
+- PM が b3027cb で確かめた: チケットの試験 11 件・常設の試験（test_check_links 4件・test_shell_syntax 1件・gate の2件）を collect した。直す前の 5306c0f では、チケットの試験 10 件と常設の試験4件（gate の1件、test_check_links の2件、test_shell_syntax）が落ちた（coverage の old-version）。AC2 の全体試験2つを b3027cb の clone で回した（13:49〜14:11）: 消した .sh だけなら test-all: all checks passed で終了コード 0、構文の誤りのある .sh も置くとその syntax error で終了コード 2（coverage の suite-deleted-sh・suite-deleted-sh-syntax-error）。
+- 12/08 反例の読み手 review-1（claude）は、検索の権限を外したディレクトリの中の追跡している .md を選んだ。check-links.py は cannot read を出さずに通す（一覧の絞り込みの `os.path.lexists` が、lstat の Permission denied を「無い」と扱う）。PM が試した: 直す前の 45a1bd5 でも同じく通る（194 files、終了コード 0）ので、この場面は直さず起票の候補にした（監督の決まり: 読み手の指摘の (1)。一覧から外れたファイルは check-links.py が読まないので AC3 の外）。同じ型を AC2 に当てると、このチケットの `tools/check-shell-syntax.sh` が、検索の権限の無いディレクトリの .sh を黙って外す（直す前は `Permission denied`、終了コード 126 で落ちた）。そのパスには .sh があり、AC2 が外すと言う「何も無い」ものではないので、このチケットの変更で壊したものとして直す（Brief の費用の行、`next` の needs「今回の変更が起こした退行は直す」）。判定は needs-fix で PDH-implement-change に戻し、implement-3 で直させる。直したあと、AC2 の全体試験2つを新しい版で回し直す。
+- 12/08 implement-3（codex、implement-2 の会話を再開）が 889650e で直した: tools/check-shell-syntax.sh は Python で一覧を絞り、lstat が ENOENT か ENOTDIR のパスだけを外す。常設の試験 test_reports_a_script_under_an_unsearchable_directory を足し、test_skips_only_absent_paths_and_checks_the_remaining_scripts に親のディレクトリをファイルに替えた .sh を足した。PM が確かめた: 新しい1件は 2fa0304 の形で (0, 空, warning: could not open directory) で落ち、もう1件は 5306c0f の処理で (126, 空, Not a directory) で落ちる。反例の場面を 038e937 の clone で試し直し、構文の確かめは Permission denied、終了コード 126 で直す前の 45a1bd5 と同じになった（判定を ok に書き直した）。check-links.py の場面は直す前と同じ動きのまま（起票の候補）。チケットの試験・常設の試験・gate の1件を直した版で collect し直し、AC2 の全体試験2つも 038e937 の clone で回し直した（14:19〜14:42。消した .sh だけなら all checks passed で 0、構文の誤りもあればその syntax error で 2）。手で確かめた3つ（old-version、suite-deleted-sh、suite-deleted-sh-syntax-error）を今の版で observe し直して bind した。
+- 12/08 差分の読み手 review-2（claude）は指摘なし。判定は ok。
+
+## 結果
+
+- `checks/verify-coverage.sh`: `PDH_PHASE=test` で抜ける行のあとで、引数が2つ未満なら、標準エラーに `Usage: bash pdh/checks/verify-coverage.sh TICKET_DIR AGREED` の1行を出して終了コード 2（`ticket-name.sh`・`verify-checklist.sh` と同じ形）。引数が2つ以上のときは今までどおり。
+- `tools/check-shell-syntax.sh`（新規）: 全体試験の最後の構文の確かめを `tools/test-all.sh` から移した。`git ls-files --cached --others --exclude-standard` が挙げる .sh のうち、lstat が ENOENT か ENOTDIR で失敗するもの（作業ツリーのそのパスに何も無いもの）だけを外し、残りを1つずつ `bash -n` にかけて、最初の誤りで止まる。壊れたシンボリックリンク、ディレクトリ、検索の権限の無いディレクトリの中の .sh は外さずに落とす。`tools/test-all.sh` はこれを呼ぶ。
+- `tools/check-links.py`: .md を読む2か所（一覧の .md と、`#` が見出しを指す先の .md）を `read_markdown` にまとめ、OSError のとき、パスごとに1回 `<パス>: cannot read: <strerror>` を記録する。読めないファイルの中のリンクと、その見出しを指す `#` は調べない。リンク先を見つける所は変えていない。
+- 常設の試験: `tests/gate/test_pdh.py` の `test_verify_coverage_with_too_few_arguments`、`tests/test_shell_syntax.py`（2件）、`tests/test_check_links.py` の2件。どれも、直す前のコード（5306c0f）か、反例で見つけた退行の形（2fa0304 の check-shell-syntax.sh）で落ちることを確かめた。
+- AC ごとの証拠は evidence.md（038e937 で観察。チケットの試験 tests/test_scenarios.py 11 件と、AC2 の全体試験2つを含む）。全体試験は b37a326 で通った（suite-pass。gate 213 件・unittest 108 件・26 件、check-links 210 files、ほか 0 failures。SKIP は前からある AC5 旧版比較 16 件の1つ）。
+- 実装の退行: implement-1 の 2fa0304 は、`GateTest.setUp` が写すスクリプトに verify-coverage.sh を足し、ready を通す gate の試験を落とした。implement-2 が 862ccb2 で setUp を戻して直した。
+- 読み手: AC の読み手 ac-read-1 の指摘で、合意の前に AC2 と AC3 を直した。反例の読み手 review-1 の場面（検索の権限の無いディレクトリの中の .md）は直す前の版と同じ動きなので起票の候補にした。同じ型を AC2 に当てて見つけた退行（権限の無いディレクトリの .sh を黙って外す）は needs-fix にして、implement-3 が 889650e で直した（判定 ok）。差分の読み手 review-2 は指摘なし（判定 ok）。
+- 合意のあとに `docs/known-limits.md` に足した行は無い。
+- 起票の候補は上の「起票の候補」の2件（起票はしていない）。
+- request | Q2 | open | human | PDH GitHub issue 146・147・148（verify-coverage.sh、全体試験の構文の確かめ、check-links.py が、原因の分かりにくい誤りで落ちる）: 候補版 2240dc6 を閉じてよいか、承認をお願いします。
+- request | Q2 | closed | Q2=1（閉じてよい）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 3つの AC はチケットの試験11件（候補版で通り、5306c0f で10件落ちる）と常設の試験、AC2 の全体試験2つでそろい、全体試験は製品が同じ b37a326 で通った。反例の読み手の場面は直す前の版から同じ動きなので起票で扱い、同じ型でこのチケットの変更が壊した所は直した。差分の読み手の指摘は無く、known-limits に足した行も無い。監督は 2240dc6 の差分と merge-tree、チケットの試験と常設の試験を自分の clone で確かめた
+
+## 完了の承認
+
+- approval | 2240dc63658eee99213e43fcf1ce903f3bd6758a | Q2=1（閉じてよい）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 3つの AC はチケットの試験11件（候補版で通り、5306c0f で10件落ちる）と常設の試験、AC2 の全体試験2つでそろい、全体試験は製品が同じ b37a326 で通った。反例の読み手の場面は直す前の版から同じ動きなので起票で扱い、同じ型でこのチケットの変更が壊した所は直した。差分の読み手の指摘は無く、known-limits に足した行も無い。監督は 2240dc6 の差分と merge-tree、チケットの試験と常設の試験を自分の clone で確かめた

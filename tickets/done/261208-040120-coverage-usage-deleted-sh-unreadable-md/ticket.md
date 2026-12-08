@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "verify-coverage.sh を引数が足りないときに使い方を出し、全体試験の構文の確かめを消した .sh で落とさず、check-links.py を読めない .md で traceback を出さずに1行で知らせる（GitHub issue 146・147・148）"
 created_at: "2026-12-08T04:01:20Z"
 started_at: 2026-12-08T04:22:20Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T06:27:00Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

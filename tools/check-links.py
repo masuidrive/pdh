@@ -55,11 +55,11 @@ def slugify(heading: str) -> str:
     return re.sub(r"-+", "-", "".join(out)).strip("-")
 
 
-def headings(path: pathlib.Path) -> set:
+def headings(text: str) -> set:
     """Anchors defined by a file, including GitHub's -1/-2 duplicate suffixes."""
     anchors, seen = set(), {}
     in_fence = False
-    for line in path.read_text(encoding="utf-8").split("\n"):
+    for line in text.split("\n"):
         if FENCE.match(line):
             in_fence = not in_fence
             continue
@@ -74,10 +74,10 @@ def headings(path: pathlib.Path) -> set:
     return anchors
 
 
-def links(path: pathlib.Path):
+def links(text: str):
     """(line_number, target) for each Markdown link outside fenced code and code spans."""
     in_fence = False
-    for lineno, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+    for lineno, line in enumerate(text.split("\n"), 1):
         if FENCE.match(line):
             in_fence = not in_fence
             continue
@@ -97,17 +97,32 @@ def main() -> int:
     # The index can still list paths removed from the working tree.
     files = [f for f in tracked if not f.startswith(SKIP_PREFIXES) and os.path.lexists(REPO / f)]
 
+    failures = []
+    unreadable = set()
     anchor_cache = {}
+
+    def read_markdown(rel: str):
+        if rel in unreadable:
+            return None
+        try:
+            return (REPO / rel).read_text(encoding="utf-8")
+        except OSError as exc:
+            unreadable.add(rel)
+            failures.append(f"{rel}: cannot read: {exc.strerror}")
+            return None
 
     def anchors_of(rel: str):
         if rel not in anchor_cache:
-            anchor_cache[rel] = headings(REPO / rel)
+            text = read_markdown(rel)
+            anchor_cache[rel] = headings(text) if text is not None else None
         return anchor_cache[rel]
 
-    failures = []
     for rel in files:
+        text = read_markdown(rel)
+        if text is None:
+            continue
         path = REPO / rel
-        for lineno, target in links(path):
+        for lineno, target in links(text):
             if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("//"):
                 continue  # external scheme
             file_part, _, anchor = target.partition("#")
@@ -129,7 +144,7 @@ def main() -> int:
                     continue
                 dest_anchors = anchors_of(dest_rel)
 
-            if anchor and anchor not in dest_anchors:
+            if anchor and dest_anchors is not None and anchor not in dest_anchors:
                 failures.append(
                     f"{rel}:{lineno}: anchor not found: {target}"
                     f"  (見出しが改名された可能性。{dest_rel} の見出しを確認)"

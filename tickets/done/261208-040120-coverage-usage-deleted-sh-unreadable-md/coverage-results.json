@@ -1,0 +1,520 @@
+{
+  "rows": [
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "79f70bd10e80370516ec7cc33a0e57451bd608fd",
+      "observation": "直す前の版（初回合意 5306c0f。製品のファイルは main 45a1bd5 と同じ）で同じ試験を回した。チケットの試験 test_scenarios.py（REVISION=5306c0f で clone し、その版を install.py で入れた製品）は11件のうち10件が落ちた: 引数なしと引数1つの verify-coverage.sh が (1, 空, line 6: $1 または $2: unbound variable)。index に載せる前の構文の確かめが No such file or directory で落ちて、index に載せたあとと違う。読めない .md の6件（壊れたシンボリックリンクを載せる前とあと、ディレクトリ、一覧から外したリンク先、一覧に入れたリンク先、自分を指すリンク、読む権限なし）が traceback で落ちた。通ったのは、PDH_PHASE=test・引数2つ以上の比べ・何も変えない clone の3件と、構文の誤りがあるときの比べ。常設の試験: gate-junit.sh に GATE_SCRIPTS_REVISION=5306c0f を渡すと test_verify_coverage_with_too_few_arguments が (1, 空, unbound variable) で落ちた。tests/test_check_links.py を 5306c0f の tools/check-links.py と組み合わせると、読めない .md の2件が traceback で落ちた。今の tests/test_shell_syntax.py（implement-3 の 889650e で2件）を、5306c0f の tools/test-all.sh 22〜24 行を set -euo pipefail で包んだものと組み合わせると、test_skips_only_absent_paths_and_checks_the_remaining_scripts が (126, 空, bash: replaced/tracked.sh: Not a directory) で落ちた（implement-3 の前の形では (127, 空, bash: tracked script.sh: No such file or directory) で落ちた）。もう1件の test_reports_a_script_under_an_unsearchable_directory は、直す前の処理でも Permission denied で落ちるので通る。この1件は、反例の判定で直した 2fa0304 の tools/check-shell-syntax.sh と組み合わせると (0, 空, warning: could not open directory) で落ちた。置いた試験は、直す前のコードと、反例で見つけたこのチケットの退行の誤りを見分ける",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版（初回合意 5306c0f）では、引数なしと引数1つの試験が unbound variable と終了コード 1 で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C2",
+          "直す前の版（初回合意 5306c0f）では、index に載せる前の構文の確かめが No such file or directory と終了コード 127 で落ちる",
+          "manual",
+          "old-version"
+        ],
+        [
+          "C3",
+          "直す前の版（初回合意 5306c0f）では、読めない .md の試験が FileNotFoundError・IsADirectoryError などの traceback で落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "suite-deleted-sh",
+      "mode": "manual",
+      "sha": "79f70bd10e80370516ec7cc33a0e57451bd608fd",
+      "observation": "反例のあとに直した版（038e937。製品は今の版と同じ）の使い捨ての clone で、追跡している tickets/done/261207-230603-links-skip-deleted-checklist-usage/tests/test-ticket-local.sh を作業ツリーの外へ mv し、index に載せずに（git status は D の1行）bash scripts/test-all.sh を最後まで回した（14:19〜14:42、約 23 分。下の全体試験と並んで走った）。前の試験はすべて通った（gate 213 件・unittest 108 件・26 件が OK、check-links 210 files、coding-bot branch worktree 50 checks・pdh-hooks gate 55 checks・pdh-hooks ticket lookup 493 checks が 0 failures。SKIP は AC5 旧版比較 16 件の1つで、この環境の ps が -o sid= を受け付けないため。Traceback は0回）。最後の構文の確かめで No such file or directory は出ず、最後の行は test-all: all checks passed、終了コード 0。比べる相手: 同じ .sh を消した直す前の main 45a1bd5 は、前の試験がすべて通って最後の構文の確かめだけが bash: <そのパス>: No such file or directory、終了コード 127 で落ちた（ac-check の2行目）。直す前の b3027cb でも同じ操作で all checks passed、終了コード 0 だった（13:49〜14:11）",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で、追跡している tickets/done の下の test-ticket-local.sh を作業ツリーの外へ移し、index に載せずに bash scripts/test-all.sh を最後まで回す。前の試験がすべて通り、最後の構文の確かめも通って test-all: all checks passed、終了コード 0",
+          "manual",
+          "suite-deleted-sh"
+        ]
+      ]
+    },
+    {
+      "test": "suite-deleted-sh-syntax-error",
+      "mode": "manual",
+      "sha": "79f70bd10e80370516ec7cc33a0e57451bd608fd",
+      "observation": "直した版（038e937）の別の使い捨ての clone で、同じ test-ticket-local.sh を作業ツリーの外へ mv し、構文の誤りのある追跡していない syntax-fixture.sh（中身は if true; then の1行、ignore されない）を置き、index に載せずに bash scripts/test-all.sh を最後まで回した（14:19〜14:42）。前の試験はすべて通り（上と同じ件数と結果）、最後の構文の確かめが syntax-fixture.sh: line 2: syntax error: unexpected end of file を出して終了コード 2。test-all: all checks passed は出ず、No such file or directory も出ない",
+      "mapping": [
+        [
+          "C2",
+          "この版の別の clone で、同じ .sh を移し、構文の誤りのある追跡していない syntax-fixture.sh を置いて bash scripts/test-all.sh を最後まで回す。最後の構文の確かめが syntax-fixture.sh の構文の誤りを出し、test-all: all checks passed を出さずに 0 以外で終わる",
+          "manual",
+          "suite-deleted-sh-syntax-error"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_checks_tracked_files_with_spaces_and_non_ascii_names\" />",
+      "mapping": [
+        [
+          "C3",
+          "GitHub issue 141 の常設の試験（名前に空白と非 ASCII を含む追跡中の .md を外さずに調べる）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_directory_once_when_listed_and_linked\" />",
+      "mapping": [
+        [
+          "C3",
+          "一時の git repo で、一覧の .md がディレクトリで、ほかの .md から見出しを2回指されるとき (1, 空, check-links: directory.md: cannot read: Is a directory の1行だけ)（常設の試験）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_reports_a_listed_dangling_symlink\" />",
+      "mapping": [
+        [
+          "C3",
+          "一時の git repo で、一覧の .md が壊れたシンボリックリンクのとき (1, 空, check-links: dangling.md: cannot read: No such file or directory の1行)（常設の試験）",
+          "auto",
+          "test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink"
+        ]
+      ]
+    },
+    {
+      "test": "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_check_links.CheckLinksTest\" name=\"test_unstaged_deletion_or_rename_matches_staged_result\" />",
+      "mapping": [
+        [
+          "C3",
+          "GitHub issue 141 の常設の試験（index に載せる前に消した .md を外す）が今までどおり通る",
+          "auto",
+          "test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_verify_coverage_with_too_few_arguments",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_pdh.GateTest::test_verify_coverage_with_too_few_arguments",
+      "runner": [
+        "bash",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_verify_coverage_with_too_few_arguments"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_verify_coverage_with_too_few_arguments\" />",
+      "mapping": [
+        [
+          "C1",
+          "製品の配置（tools/test-shared-gate.sh と同じ）で、引数なしと引数1つが (2, 空, Usage の1行)、PDH_PHASE=test で引数0〜2個が (0, 空, 空)（常設の試験）",
+          "auto",
+          "test_pdh.GateTest::test_verify_coverage_with_too_few_arguments"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.InstalledCoverageTest::test_test_phase_does_nothing",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.InstalledCoverageTest::test_test_phase_does_nothing",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.InstalledCoverageTest\" name=\"test_test_phase_does_nothing\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ製品で、PDH_PHASE=test の引数なし・引数1つ・引数2つは (0, 空, 空)",
+          "auto",
+          "test_scenarios.InstalledCoverageTest::test_test_phase_does_nothing"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.InstalledCoverageTest::test_too_few_arguments_print_usage",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.InstalledCoverageTest::test_too_few_arguments_print_usage",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.InstalledCoverageTest\" name=\"test_too_few_arguments_print_usage\" />",
+      "mapping": [
+        [
+          "C1",
+          "この版を install.py で入れた使い捨ての製品のルートで、PDH_PHASE なしの引数なしと引数1つの verify-coverage.sh が (2, 空, Usage: bash pdh/checks/verify-coverage.sh TICKET_DIR AGREED の1行)。同じ製品の ticket-name.sh・verify-checklist.sh の引数なしも (2, 空, Usage で始まる1行) で同じ形",
+          "auto",
+          "test_scenarios.InstalledCoverageTest::test_too_few_arguments_print_usage"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.InstalledCoverageTest::test_two_or_more_arguments_behave_as_before",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.InstalledCoverageTest::test_two_or_more_arguments_behave_as_before",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.InstalledCoverageTest\" name=\"test_two_or_more_arguments_behave_as_before\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ製品で、引数2つと3つ（存在しない SHA と合意の SHA）、PDH_PHASE なしと ready の8通りで、直す前の版の verify-coverage.sh と出力・終了コードが同じ",
+          "auto",
+          "test_scenarios.InstalledCoverageTest::test_two_or_more_arguments_behave_as_before"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_clean_checkout",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_clean_checkout",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_clean_checkout\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で何も変えずに打つと、標準エラーは空で check-links: <数> files, all intra-repo links resolve と終了コード 0",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_clean_checkout"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_dangling_link_destinations_behave_as_before",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_dangling_link_destinations_behave_as_before",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_dangling_link_destinations_behave_as_before\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、一覧から外した壊れたシンボリックリンク（repo の中を指すものと外を指すもの）を #x 付きで指すと、直す前の版と同じく中を指すものだけ link target does not exist。中を指すものを index に載せると、その cannot read の行とリンクの行の両方が出る",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_dangling_link_destinations_behave_as_before"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_ignored_anchor_targets_are_reported_by_resolved_path",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_ignored_anchor_targets_are_reported_by_resolved_path",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_ignored_anchor_targets_are_reported_by_resolved_path\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、一覧から外したディレクトリ d.md と、それを指すシンボリックリンク s.md を、d.md#x と s.md#x で指すと、たどったあとのパスの check-links: d.md: cannot read: Is a directory が1行だけ出て終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_ignored_anchor_targets_are_reported_by_resolved_path"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_dangling_symlink_before_and_after_staging",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_dangling_symlink_before_and_after_staging",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_dangling_symlink_before_and_after_staging\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、どこからもリンクされていない requests.md を壊れたシンボリックリンクに替え、index に載せる前と git add のあとに check-links.py を打つと、どちらも (1, 空, check-links: <パス>: cannot read: No such file or directory の1行)",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_dangling_symlink_before_and_after_staging"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_directory_and_other_broken_link",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_directory_and_other_broken_link",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_directory_and_other_broken_link\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、ほかの .md から見出しを指される USAGE.md をディレクトリに替え、切れたリンクを持つ .md を置くと、USAGE.md の cannot read: Is a directory の1行と、置いた .md の link target does not exist の1行だけが出て、anchor not found は出ず、標準出力は空で終了コード 1",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_directory_and_other_broken_link"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_permission_denied",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_permission_denied",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_permission_denied\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、一覧の .md の読む権限を外すと (1, 空, cannot read: Permission denied の1行)（root では飛ばす）",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_permission_denied"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_listed_symlink_loop",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_listed_symlink_loop",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_listed_symlink_loop\" />",
+      "mapping": [
+        [
+          "C3",
+          "この版の clone で、一覧の .md を自分を指すシンボリックリンクにすると (1, 空, cannot read: Too many levels of symbolic links の1行)",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_listed_symlink_loop"
+        ]
+      ]
+    },
+    {
+      "test": "test_scenarios.ReleaseScenarioTest::test_shell_syntax_before_and_after_staging_deletion",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_scenarios.ReleaseScenarioTest::test_shell_syntax_before_and_after_staging_deletion",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "sources": [
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/test_scenarios.py"
+      ],
+      "junit": "<testcase classname=\"test_scenarios.ReleaseScenarioTest\" name=\"test_shell_syntax_before_and_after_staging_deletion\" />",
+      "mapping": [
+        [
+          "C2",
+          "この版の clone で同じ .sh を移し、構文の誤りのある .sh が無いときとあるときに、最後の構文の確かめを index に載せる前と git add -- <消したパス> のあとに回すと、出力と終了コードが同じ（無いときは (0, 空, 空)、あるときは syntax-fixture.sh の syntax error で 0 以外）",
+          "auto",
+          "test_scenarios.ReleaseScenarioTest::test_shell_syntax_before_and_after_staging_deletion"
+        ]
+      ]
+    },
+    {
+      "test": "test_shell_syntax.ShellSyntaxTest::test_reports_a_script_under_an_unsearchable_directory",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_shell_syntax.ShellSyntaxTest::test_reports_a_script_under_an_unsearchable_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_shell_syntax.ShellSyntaxTest\" name=\"test_reports_a_script_under_an_unsearchable_directory\" />",
+      "mapping": [
+        [
+          "C2",
+          "反例の場面: 一時の git repo で、追跡している .sh を検索の権限を外したディレクトリに置くと、構文の確かめはそれを外さず、そのパスを出して 0 以外で終わる（常設の試験。root では飛ばす）",
+          "auto",
+          "test_shell_syntax.ShellSyntaxTest::test_reports_a_script_under_an_unsearchable_directory"
+        ]
+      ]
+    },
+    {
+      "test": "test_shell_syntax.ShellSyntaxTest::test_skips_only_absent_paths_and_checks_the_remaining_scripts",
+      "mode": "auto",
+      "sha": "52a3bd5ce9bc84e382b10135fe261d1a36c76f4d",
+      "observation": "JUnit pass: test_shell_syntax.ShellSyntaxTest::test_skips_only_absent_paths_and_checks_the_remaining_scripts",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-040120-coverage-usage-deleted-sh-unreadable-md/tests/junit.py",
+        "{junit}",
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "sources": [
+        "tests/test_check_links.py",
+        "tests/test_shell_syntax.py"
+      ],
+      "junit": "<testcase classname=\"test_shell_syntax.ShellSyntaxTest\" name=\"test_skips_only_absent_paths_and_checks_the_remaining_scripts\" />",
+      "mapping": [
+        [
+          "C2",
+          "一時の git repo で、追跡している .sh を作業ツリーから消すか、親のディレクトリをファイルに替えて index に載せる前の構文の確かめが (0, 空, 空)、構文の誤りのある .sh があれば落ち、壊れたシンボリックリンクとディレクトリの .sh は外さずに落ちる（常設の試験）",
+          "auto",
+          "test_shell_syntax.ShellSyntaxTest::test_skips_only_absent_paths_and_checks_the_remaining_scripts"
+        ]
+      ]
+    }
+  ]
+}

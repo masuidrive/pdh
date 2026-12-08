@@ -1,0 +1,24 @@
+ac	scenario	kind	test
+C1	この版を install.py で入れた使い捨ての製品のルートで、PDH_PHASE なしの引数なしと引数1つの verify-coverage.sh が (2, 空, Usage: bash pdh/checks/verify-coverage.sh TICKET_DIR AGREED の1行)。同じ製品の ticket-name.sh・verify-checklist.sh の引数なしも (2, 空, Usage で始まる1行) で同じ形	auto	test_scenarios.InstalledCoverageTest::test_too_few_arguments_print_usage
+C1	同じ製品で、PDH_PHASE=test の引数なし・引数1つ・引数2つは (0, 空, 空)	auto	test_scenarios.InstalledCoverageTest::test_test_phase_does_nothing
+C1	同じ製品で、引数2つと3つ（存在しない SHA と合意の SHA）、PDH_PHASE なしと ready の8通りで、直す前の版の verify-coverage.sh と出力・終了コードが同じ	auto	test_scenarios.InstalledCoverageTest::test_two_or_more_arguments_behave_as_before
+C1	製品の配置（tools/test-shared-gate.sh と同じ）で、引数なしと引数1つが (2, 空, Usage の1行)、PDH_PHASE=test で引数0〜2個が (0, 空, 空)（常設の試験）	auto	test_pdh.GateTest::test_verify_coverage_with_too_few_arguments
+C1	直す前の版（初回合意 5306c0f）では、引数なしと引数1つの試験が unbound variable と終了コード 1 で落ちる	manual	old-version
+C2	この版の clone で、追跡している tickets/done の下の test-ticket-local.sh を作業ツリーの外へ移し、index に載せずに bash scripts/test-all.sh を最後まで回す。前の試験がすべて通り、最後の構文の確かめも通って test-all: all checks passed、終了コード 0	manual	suite-deleted-sh
+C2	この版の別の clone で、同じ .sh を移し、構文の誤りのある追跡していない syntax-fixture.sh を置いて bash scripts/test-all.sh を最後まで回す。最後の構文の確かめが syntax-fixture.sh の構文の誤りを出し、test-all: all checks passed を出さずに 0 以外で終わる	manual	suite-deleted-sh-syntax-error
+C2	この版の clone で同じ .sh を移し、構文の誤りのある .sh が無いときとあるときに、最後の構文の確かめを index に載せる前と git add -- <消したパス> のあとに回すと、出力と終了コードが同じ（無いときは (0, 空, 空)、あるときは syntax-fixture.sh の syntax error で 0 以外）	auto	test_scenarios.ReleaseScenarioTest::test_shell_syntax_before_and_after_staging_deletion
+C2	一時の git repo で、追跡している .sh を作業ツリーから消すか、親のディレクトリをファイルに替えて index に載せる前の構文の確かめが (0, 空, 空)、構文の誤りのある .sh があれば落ち、壊れたシンボリックリンクとディレクトリの .sh は外さずに落ちる（常設の試験）	auto	test_shell_syntax.ShellSyntaxTest::test_skips_only_absent_paths_and_checks_the_remaining_scripts
+C2	反例の場面: 一時の git repo で、追跡している .sh を検索の権限を外したディレクトリに置くと、構文の確かめはそれを外さず、そのパスを出して 0 以外で終わる（常設の試験。root では飛ばす）	auto	test_shell_syntax.ShellSyntaxTest::test_reports_a_script_under_an_unsearchable_directory
+C2	直す前の版（初回合意 5306c0f）では、index に載せる前の構文の確かめが No such file or directory と終了コード 127 で落ちる	manual	old-version
+C3	この版の clone で、どこからもリンクされていない requests.md を壊れたシンボリックリンクに替え、index に載せる前と git add のあとに check-links.py を打つと、どちらも (1, 空, check-links: <パス>: cannot read: No such file or directory の1行)	auto	test_scenarios.ReleaseScenarioTest::test_listed_dangling_symlink_before_and_after_staging
+C3	この版の clone で、ほかの .md から見出しを指される USAGE.md をディレクトリに替え、切れたリンクを持つ .md を置くと、USAGE.md の cannot read: Is a directory の1行と、置いた .md の link target does not exist の1行だけが出て、anchor not found は出ず、標準出力は空で終了コード 1	auto	test_scenarios.ReleaseScenarioTest::test_listed_directory_and_other_broken_link
+C3	この版の clone で、一覧から外したディレクトリ d.md と、それを指すシンボリックリンク s.md を、d.md#x と s.md#x で指すと、たどったあとのパスの check-links: d.md: cannot read: Is a directory が1行だけ出て終了コード 1	auto	test_scenarios.ReleaseScenarioTest::test_ignored_anchor_targets_are_reported_by_resolved_path
+C3	この版の clone で、一覧から外した壊れたシンボリックリンク（repo の中を指すものと外を指すもの）を #x 付きで指すと、直す前の版と同じく中を指すものだけ link target does not exist。中を指すものを index に載せると、その cannot read の行とリンクの行の両方が出る	auto	test_scenarios.ReleaseScenarioTest::test_dangling_link_destinations_behave_as_before
+C3	この版の clone で、一覧の .md を自分を指すシンボリックリンクにすると (1, 空, cannot read: Too many levels of symbolic links の1行)	auto	test_scenarios.ReleaseScenarioTest::test_listed_symlink_loop
+C3	この版の clone で、一覧の .md の読む権限を外すと (1, 空, cannot read: Permission denied の1行)（root では飛ばす）	auto	test_scenarios.ReleaseScenarioTest::test_listed_permission_denied
+C3	この版の clone で何も変えずに打つと、標準エラーは空で check-links: <数> files, all intra-repo links resolve と終了コード 0	auto	test_scenarios.ReleaseScenarioTest::test_clean_checkout
+C3	一時の git repo で、一覧の .md が壊れたシンボリックリンクのとき (1, 空, check-links: dangling.md: cannot read: No such file or directory の1行)（常設の試験）	auto	test_check_links.CheckLinksTest::test_reports_a_listed_dangling_symlink
+C3	一時の git repo で、一覧の .md がディレクトリで、ほかの .md から見出しを2回指されるとき (1, 空, check-links: directory.md: cannot read: Is a directory の1行だけ)（常設の試験）	auto	test_check_links.CheckLinksTest::test_reports_a_directory_once_when_listed_and_linked
+C3	GitHub issue 141 の常設の試験（index に載せる前に消した .md を外す）が今までどおり通る	auto	test_check_links.CheckLinksTest::test_unstaged_deletion_or_rename_matches_staged_result
+C3	GitHub issue 141 の常設の試験（名前に空白と非 ASCII を含む追跡中の .md を外さずに調べる）が今までどおり通る	auto	test_check_links.CheckLinksTest::test_checks_tracked_files_with_spaces_and_non_ascii_names
+C3	直す前の版（初回合意 5306c0f）では、読めない .md の試験が FileNotFoundError・IsADirectoryError などの traceback で落ちる	manual	old-version

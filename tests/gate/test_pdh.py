@@ -938,6 +938,26 @@ os.openpty = unavailable
                                     capture_output=True, text=True)
             self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
+    def test_verify_coverage_with_too_few_arguments(self):
+        env = os.environ.copy()
+        env.pop("PDH_PHASE", None)
+        script = "pdh/checks/verify-coverage.sh"
+        shutil.copyfile(ROOT / script, self.repo / script)
+        command = ["bash", script]
+        for args in ([], [self.ticket]):
+            with self.subTest(args=args):
+                result = subprocess.run(command + args, cwd=self.repo, env=env,
+                                        capture_output=True, text=True)
+                self.assertEqual(
+                    (result.returncode, result.stdout, result.stderr),
+                    (2, "", "Usage: bash pdh/checks/verify-coverage.sh TICKET_DIR AGREED\n"),
+                )
+        for args in ([], [self.ticket], [self.ticket, self.agreed]):
+            with self.subTest(args=args, phase="test"):
+                result = subprocess.run(command + args, cwd=self.repo, env=dict(env, PDH_PHASE="test"),
+                                        capture_output=True, text=True)
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_ready_checks_each_qualitative_decision_without_repeating_the_suite(self):
         self.move_ticket()
         path = f"{self.ticket}/checklist.md"
