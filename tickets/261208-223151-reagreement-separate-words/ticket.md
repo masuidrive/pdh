@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "再合意を求める番の status と next も、依頼者がすでに決めた向きと PM の解釈を見出しで分け、依頼者の言葉に出典を添えるよう案内する（GitHub issue 169）"
 created_at: "2026-12-08T22:31:51Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T22:39:03Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
