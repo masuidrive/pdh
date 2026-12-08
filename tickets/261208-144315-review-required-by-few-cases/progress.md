@@ -51,3 +51,4 @@
 - request | Q2 | open | human | PDH GitHub issue 101（必須にした仕組みの見直し）: 人への依頼を `pdh.py request` で記録することを、Stop hook で求め続けるかを決めてください。
 - request | Q3 | open | human | PDH GitHub issue 101（必須にした仕組みの見直し）: 初回合意の行の答えの欄が空なら止める検査を、残すかを決めてください。
 - 依頼 Q1・Q2・Q3 は、会話の Q480・Q481・Q482 にあたる。会話に出す形はチケットの `tmp/Q480.md`・`tmp/Q481.md`・`tmp/Q482.md`
+- request | Q1 | closed | Q480=1（依頼者が会話で答えた。原文: Q480=1 Q481=1 Q482=1 Q467=1）
