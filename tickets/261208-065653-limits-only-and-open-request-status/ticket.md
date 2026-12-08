@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "読み手が挙げた正しく動く場面を known-limits に回さず、人宛ての依頼を開いているあいだも status が欠けている記録と案内を出す（GitHub issue 158・160）"
 created_at: "2026-12-08T06:56:53Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T07:07:18Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
