@@ -1,1 +1,6 @@
-
+- インストーラー（`install.py`）で PDH を入れた製品と更新した製品の `.claude/settings.json` の `hooks.SessionStart` に、`matcher` が `compact` で `command` が `pdh/scripts/pdh-compact-hook.sh` を呼ぶ項目が1つある。製品がそのファイルに入れていた設定とほかの hook は残る。`hooks.SessionStart` のどれかの項目の `command` がすでに `pdh/scripts/pdh-compact-hook.sh` を含むときは足さない。導入を commit したあとの `install.py --check` は `PDH already up to date` を出す。`.codex/hooks.json` には `SessionStart` の項目を足さない。
+- 1つ目の AC で足した項目の `command` を、製品の checkout の中のディレクトリか、チケットの worktree の中のディレクトリで動かすと、次の3つを書いた文を標準出力に出して終了コード 0 で終わる: 会話の要約のあとに PDH のスキルが付け直されないことがあること、PDH のスキルの本文が会話に無ければ `pdh/skills/pdh/SKILL.md` を読み直すこと、`python3 pdh/scripts/pdh.py status` を実行すること。環境変数 `PDH_WORKER` があるときと、その checkout に `pdh/scripts/pdh-compact-hook.sh` が無いときは、何も出さずに終了コード 0 で終わる。
+- Claude Code 2.1.334 で、1つ目の AC のとおりに PDH を入れた使い捨ての製品の1つの会話の中で、PDH のスキル（`/pdh`）を呼び、そのあとに 20,000 文字を超えるスキルを5つ呼んでから `/compact` を打つと、要約のあとの transcript の `invoked_skills` に `pdh` が無く、`hookName` が `SessionStart:compact` の hook の出力として2つ目の AC の文が入っている。
+- `docs/known-limits.md` の「受け入れた制約」の、Claude Code が要約のあとにスキルを付け直す行に、次の4つが書いてある: 付け直すスキルの見積もりの合計の上限（25,000。新しく呼んだ順に足し、上限を超えたスキルは付け直さない）、それを確かめた Claude Code の版（2.1.334）と場面（PDH のスキルのあとに 20,000 文字を超えるスキルを5つ呼ぶと、PDH のスキルが付け直されない）、回避として1つ目の AC の hook が要約のあとに2つ目の AC の文を出すこと、Codex CLI の `.codex/hooks.json` にはこの hook を足さないこと。
+- `INSTALL.md` の導入先の表と hook の節に、インストーラーが `.claude/settings.json` に1つ目の AC の項目を足すこと、2つ目の AC の動き、外し方（項目を消すか、項目を残して `command` の先頭に `: ` を足す）が書いてある。
+- 初回合意の版から候補版までの差分に、`github-bot/` の下のファイルが無い。
