@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "aaeb355f4bfeedf961fe6745bb1d07e084f804cf",
+      "request": "next:ac-read",
+      "request_sha256": "d61808182b246867cbc9f7fb0fff19b8459fd98100cb9a621d63da94f697309b",
+      "started_at": "2026-12-08T20:47:40Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261208-204204-unagreed-done-and-limit-links/tmp/workers/ac-read-1",
+      "pdh_release": "ee4a138a78c936950f50f66a4303db9090f7e2d0",
+      "tree": "tickets/261208-204204-unagreed-done-and-limit-links/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261208-204204-unagreed-done-and-limit-links",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
