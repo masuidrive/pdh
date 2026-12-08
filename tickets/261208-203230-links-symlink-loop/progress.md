@@ -21,3 +21,4 @@
 - PM が選んだ: AC の Python の版は、3.12（GitHub Actions の CI の版）と 3.14 にした。監督の指示「Python 3.12 以前でも確かめる（CI は 3.12）」と、GitHub issue 166・167 のチケットと同じ選び方。README.md の 31 行は Python 3.11 以降を求めるが、3.11・3.13 は手元に無い。3.10〜3.12 の `Path.resolve()` は同じ作り（ソースで確かめた）。3.9.6・3.10.19 と Ubuntu の 3.12.3 は ac-check で打っただけで、AC には入れない。決めた決まり: PM 共通の決まり「AC の書き方」（確かめられる閉じた言い方）。
 - PM が選んだ: 変えるのは `tools/check-links.py` と `tests/test_check_links.py` の見込みで、監督に知らせることは無い。製品に入る `pdh/tools/check-links.py` の写しは、close のあとの入れ替えの commit で変わるので、このチケットでは触らない。DB のスキーマも、外部が使う API・CLI の契約も変えない（check-links.py を使うのは配布元の全体試験 `tools/test-all.sh` の 17 行だけ）。
 - request | Q1 | open | human | PDH GitHub issue 172（check-links.py が、Python 3.12 以前で、シンボリックリンクの輪を指すリンクで traceback を出して落ちる）: 完了条件（AC）に合意してください。
+- 依頼 Q1（初回合意を聞く）は、会話の Q580 にあたる。会話に出す形はチケットの `tmp/Q580.md`
