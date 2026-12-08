@@ -36,7 +36,8 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | 配布元の `integration/ticket.sh` を置く。PDH のテストを通した[上流](https://github.com/masuidrive/ticket.sh)の版の写しで、PDH は改変しない。写した上流の commit は `pdh/integration/ticket.sh.upstream` にある |
 | `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
-| `.claude/settings.json`、`.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
+| `.claude/settings.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) と [要約のあとの hook](#要約のあとの-hook) の項目を各1つ足す |
+| `.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
 | `product-brief.md`、`tickets/`、`scripts/test-all.sh` | 製品側で管理する目的・チケット・通常試験 |
 | `.pdh-config.json` | 製品側で管理する設定（任意）。[worker の役割ごとの engine・model・effort](scripts/README.md#役割ごとの割り当てを変える) |
@@ -125,6 +126,22 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
   - チケットの worktree で別に信頼する必要は無い。Codex は worktree でも元の checkout の `.codex/hooks.json` を読む（codex-cli 0.166.0 で確認）。
 
 外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh -c '…'` は何も実行しない）。
+
+## 要約のあとの hook
+
+インストーラーは、新規導入と更新で、製品の `.claude/settings.json` の `hooks.SessionStart` に `matcher` が `compact` の項目を1つ足す。どの `matcher` でも、`command` に `pdh/scripts/pdh-compact-hook.sh` を含む項目があれば、その項目を使う。
+
+Claude Code で手で `/compact` を打ったあとと、自動で要約されたあとに、hook が次の文を会話に入れる。
+
+> PDH: 会話が要約された。Claude Code が要約のあとに付け直すスキルには合計の上限があり、PDH のスキルが付け直されないことがある。この会話で PDH のチケットを進めていて、PDH のスキルの本文が今の会話に無ければ、続ける前に pdh/skills/pdh/SKILL.md を読み直し、python3 pdh/scripts/pdh.py status を実行する。
+
+製品の submodule の中で動いたときは、入れ子の submodule でも親の作業ツリーをたどり、製品のルートにある hook を使う。
+
+環境変数 `PDH_WORKER` が空でない worker や読み手の会話と、checkout に `pdh/scripts/pdh-compact-hook.sh` が無い場合は、何も出さずに終わる。GitHub の coding-bot で Claude Code を使う run でも、要約のあとに同じ文が出る。coding-bot が渡す `PDH_STOP_HOOK=off` は Stop hook を止める設定である。
+
+Codex CLI にこの hook は登録しない。新しい項目は利用者が信頼するまで実行されず、信頼の記録には `~/.codex/config.toml` への書き込みが必要になるため。
+
+外すには `hooks.SessionStart` から該当する項目を消す。消した項目は次の更新でまた足される。止めたままにするには、項目を残して `command` の先頭に `: ` を足す。
 
 ## `CLAUDE.md` と `AGENTS.md`
 

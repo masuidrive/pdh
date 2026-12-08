@@ -1,0 +1,17 @@
+ac	scenario	kind	test
+C1	計画が .claude/settings.json に matcher compact の項目を1つ足し、製品の設定と hook を残し、.codex/hooks.json には足さない。command にこのスクリプトを含む項目（: で止めたもの、matcher startup のもの）があれば足さない。消すと次の更新でまた足す	auto	tests.test_entry_migration.ProjectEntrypointTest::test_hooks_are_added_once_beside_the_projects_own_settings
+C1	旧版の SessionStart の command を移す製品でも、移したあとに matcher compact の項目を1つ足す	auto	tests.test_entry_migration.ProjectEntrypointTest::test_only_session_start_commands_using_the_project_helper_are_moved
+C1	新規導入で項目が入り、.codex/hooks.json に SessionStart が無く、commit 後の --check が PDH already up to date	auto	tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op
+C1	前の版の PDH を入れた製品（SessionStart が無い）を更新すると項目が入る	auto	tests.test_install_minimal.InstallerTest::test_update_from_the_release_without_instructions
+C1	この版の install.py で、model と製品の Stop・PreToolUse の hook を入れて commit した製品に導入すると、製品の設定と hook が残り、項目が1つ入り、commit 後の --check と2回目の導入が PDH already up to date で項目は1つのまま	auto	test_installed_hook.InstalledHookTest::test_installed_product_and_its_worktree_get_the_notice
+C2	登録された command を製品の下のディレクトリと、製品の submodule・入れ子の submodule のルートとその下で動かすと案内の全文を出して 0、PDH_STOP_HOOK=off でも同じ、PDH_WORKER があると何も出さず 0、スクリプトの無い git の repo と git でないディレクトリで何も出さず 0	auto	tests.test_entry_migration.ProjectEntrypointTest::test_registered_compact_command_notifies_only_in_product_checkouts_outside_workers
+C2	導入した製品の tickets/、linked worktree の tickets/、製品の submodule の vendor/lib と vendor/lib/src で動かすと同じ案内を出して 0（PDH_STOP_HOOK=off でも同じ）、PDH_WORKER があると何も出さない、PDH を入れていない git の repo で何も出さない	auto	test_installed_hook.InstalledHookTest::test_installed_product_and_its_worktree_get_the_notice
+C2	反例の読み手 review-1 の再現手順（製品の git submodule の中で command を動かす）を直したあとの版に当てると、vendor/lib と vendor/lib/src で案内が出る。直す前の版では出なかった	manual	submodule-recheck
+C3	claude 2.1.334 で導入した製品の1つの会話で /pdh、長いスキル5つ、/compact を送ると、要約のあとの invoked_skills に pdh が無く、SessionStart:compact の hook_success の content が登録された command の出力と同じ	manual	compact-manual
+C3	/compact を打たず CLAUDE_CODE_AUTO_COMPACT_WINDOW で自動の要約を起こすと、auto の要約のたびに同じ hook の出力が入り、pdh が付け直されなかった要約のあとにも入る	manual	compact-auto
+C4	known-limits の要約の行が6つの欄で、合計の上限 25,000 と順、2.1.334 と場面、hook による回避、Codex CLI では案内が出ないこと、見張りの欄の実在する試験の名前を書く	auto	test_docs.KnownLimitsTest::test_the_row_has_the_total_cap_the_scene_the_hook_and_codex
+C4	初回合意の版の文書では落ちる	manual	docs-old-version
+C5	導入先の表の .claude/settings.json の行が Stop hook と要約のあとの hook を挙げ、.codex/hooks.json の行は要約を挙げない	auto	test_docs.InstallTest::test_table_names_the_compact_hook_for_claude_only
+C5	Stop hook の次の節が要約のあとの hook で、項目の形、案内の全文、何も出さない2つの場合、消しても次の更新でまた足されること、: を足して止めることを書く	auto	test_docs.InstallTest::test_section_beside_the_stop_hook_says_what_is_added_how_it_runs_and_how_to_take_it_out
+C5	初回合意の版の文書では落ちる	manual	docs-old-version
+C6	初回合意の版から HEAD までに github-bot/ の下の変更が無い	auto	test_docs.BotTest::test_the_bot_is_not_changed

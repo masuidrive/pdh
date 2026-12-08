@@ -31,6 +31,15 @@ STOP_COMMAND = (
     """sh -c 'f="$(git rev-parse --show-toplevel 2>/dev/null)/""" + STOP_HOOK + """"; """
     """[ -f "$f" ] && command -v python3 >/dev/null 2>&1 && exec python3 "$f"; exit 0'"""
 )
+COMPACT_HOOK = "pdh/scripts/pdh-compact-hook.sh"
+COMPACT_COMMAND = (
+    """sh -c 'root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0; """
+    """while [ -n "$root" ]; do """
+    f"""f="$root/{COMPACT_HOOK}"; """
+    """[ -f "$f" ] && exec sh "$f"; """
+    """root="$(git -C "$root" rev-parse --show-superproject-working-tree 2>/dev/null)" || exit 0; """
+    """done; exit 0'"""
+)
 
 
 def invoked_session_helper(command, target):
@@ -74,19 +83,19 @@ def migrate_session_hooks(text, target):
     return text
 
 
-def register_stop_hook(text, name):
-    """Add the Stop hook to an engine's hook file and keep everything the project has there."""
+def register_hook(text, name, event, script, group, label):
+    """Add a hook group while keeping the project's settings and any existing command for the script."""
     try:
         settings = json.loads(text) if text is not None else {}
         hooks = settings.setdefault("hooks", {})
-        groups = hooks.setdefault("Stop", [])
-        if any(STOP_HOOK in handler.get("command", "")
-               for group in groups for handler in group.get("hooks", [])):
+        groups = hooks.setdefault(event, [])
+        if any(script in handler.get("command", "")
+               for existing in groups for handler in existing.get("hooks", [])):
             # Also a command the project rewrote, for example to switch the hook off.
             return text
-        groups.append({"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]})
+        groups.append(group)
     except (AttributeError, TypeError, ValueError) as error:
-        raise ValueError(f"{name}: cannot add the PDH Stop hook to this JSON ({error})") from error
+        raise ValueError(f"{name}: cannot add the PDH {label} hook to this JSON ({error})") from error
     indent = re.search(r"^([ \t]+)\S", text or "", re.M)
     return json.dumps(settings, indent=indent[1] if indent else 2, ensure_ascii=False) + "\n"
 
@@ -266,7 +275,15 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
     for name in HOOK_FILES:
         path = target / name
         old = path.read_text() if path.is_file() else None
-        new = register_stop_hook(migrate_session_hooks(old, target) if old else old, name)
+        new = register_hook(
+            migrate_session_hooks(old, target) if old else old, name, "Stop", STOP_HOOK,
+            {"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]}, "Stop",
+        )
+        if name == ".claude/settings.json":
+            new = register_hook(
+                new, name, "SessionStart", COMPACT_HOOK,
+                {"matcher": "compact", "hooks": [{"type": "command", "command": COMPACT_COMMAND}]}, "compact",
+            )
         if new != old:
             plan[name] = new.encode()
 

@@ -34,4 +34,47 @@ AC の読み手 ac-read-1 の指摘で AC を書き直したので、`ac-check` 
 ## 合意
 
 - 依頼の番号の対応: 記録の Q1 は、会話の Q440（監督が渡した番号）。
+- 依頼の番号の対応: 記録の Q2（完了の承認）は、会話の Q441（監督が渡した番号の範囲 Q440〜Q449 から）。
 - first-agreement | 76832ade60d45518d9b383007df893942e1f5c51 | Q1=1（AC 1〜6 のとおり、Claude Code の製品にだけ hook を入れる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 依頼者が 12/08 に会話で GitHub issue 161 を直すと決めた（Q373 への答え）。issue 161 は Claude Code の付け直しの上限の場面で、AC はそれを Claude Code の手で打った要約と自動の要約の両方で直す。2 は利用者の ~/.codex/config.toml に信頼をもう1件書く形で、導入で Codex の信頼を書くのをやめる方向の GitHub issue 114 と食い違い、Codex 側の動きも確かめていないので、Brief の費用の行『AC に要る以上のコード』に当たる。3 は issue が直らない。Codex CLI で要約のあとにスキルが残るかは前から known-limits の『確かめていないこと』にあり、このチケットで新しく生まれる制約ではない。
+
+## 実装者の確認
+
+- `tests/test_entry_migration.py` に置いた登録コマンドの試験は、旧実装で `hooks.SessionStart` が無いため失敗し、実装後は同じ入口で案内の全文、終了コード、案内が出ない条件を確認できた。設定の生成と shell の実行はこの試験で、導入・更新と再確認は既存の `tests/test_install_minimal.py` で確認した。
+- 反例 review-1 を受けて同じ試験に submodule と入れ子の submodule を足した。修正前は両方のルートと下のディレクトリの計4か所で出力が空のため失敗し、修正後は4か所すべてで案内の全文と終了コード 0 を確認した。
+
+## 反例と差分の読み手
+
+- 反例の読み手 review-1（1648d60）: 製品の checkout の git submodule の中で要約の hook が動くと、`git rev-parse --show-toplevel` が submodule のルートを返し、案内が出ない。PM が使い捨ての製品で再現した（`tickets/` では出て、`vendor/lib`・`vendor/lib/src` では出ない）。2つ目の AC の「製品の checkout の中のディレクトリ」に当たり、AC を満たしていないので直す（pm-common の、読み手の指摘を照らす順の (2)・(3)）。判定は needs-fix。
+- review-1 が「選ばなかった候補」に挙げた `PDH_WORKER=`（空の値）で案内が出ることは直さない。AC の「環境変数 `PDH_WORKER` があるとき」は、Stop hook と同じく空でない値を指す（`INSTALL.md` に「空でない」と書いた）。
+- 直し: implement-2（implement-1 の会話を再開）が `COMPACT_COMMAND` を、`git rev-parse --show-toplevel` から `--show-superproject-working-tree` で上の作業ツリーをたどって `pdh/scripts/pdh-compact-hook.sh` を探す形にした（2789c0f）。製品の試験に submodule と入れ子の submodule の場面を足し、直す前の command で落ちることを worker が確かめた。PM は同じ再現手順を直したあとの版に当て、`vendor/lib`・`vendor/lib/src` で案内が出ることと、PDH を入れていない repo・git でないディレクトリ・`PDH_WORKER` の動きが変わらないことを見た。チケットの試験にも submodule の場面を足し、3つ目の AC の Claude Code の回（manual・auto）も直したあとの版で回し直した。判定は ok に書き換えた（前の needs-fix の行は 6a8fc12 にある）。
+- 差分の読み手 review-2（1b8dc27）: 指摘なし。PDH_WORKER の空文字と bot の run を確かめていないことに挙げた。前者は Stop hook と同じ読み方で直さない。後者は承認の依頼に、確かめていないこととして書く。
+
+## 結果（完了の承認を聞く時点。候補版 6b56357）
+
+依頼は Q1=1（会話の Q440。監督が依頼者に代わって選んだ）で、AC 1〜6 のとおり Claude Code の製品にだけ hook を入れた（`first-agreement` の行）。
+
+- `scripts/pdh-compact-hook.sh`（新しい）: 要約のあとに「PDH のスキルが付け直されないことがある。PDH のチケットを進めていて本文が会話に無ければ、`pdh/skills/pdh/SKILL.md` を読み直して `python3 pdh/scripts/pdh.py status` を実行する」の1行を出す。`PDH_WORKER` が空でなければ何も出さない。transcript は読まない。
+- `migration.py`: インストーラーが `.claude/settings.json` の `hooks.SessionStart` に `matcher: compact` の項目を1つ足す（`command` にこのスクリプトを含む項目がどの `matcher` にもあれば足さない）。command は `git rev-parse --show-toplevel` から submodule の親の作業ツリーをたどってスクリプトを探し、無ければ何もせず 0 で終わる。Stop hook の登録と同じ関数（`register_hook`）にまとめた。`.codex/hooks.json` には足さない。
+- `INSTALL.md`: 導入先の表を2行に分け、「要約のあとの hook」の節を足した（項目、文、何も出さない場合、submodule、Codex に足さない理由、bot の run、外し方）。`scripts/README.md` の表に1行。
+- `docs/known-limits.md`: 「受け入れた制約」の要約の行に、合計の上限 25,000 と順、2.1.334 での場面、hook による回避、Codex CLI では案内が出ないこと、見張りの試験の名前を足した。
+- 試験: `tests/test_entry_migration.py`（登録、足さない条件、登録した command を submodule を含む場所で動かす）、`tests/test_install_minimal.py`（新規導入と前の版からの更新）。
+- `github-bot/`、`skills/pdh/SKILL.md`、`pdh/`、この repo 自身の hook の設定は変えていない。
+
+確かめたこと（`evidence.md`、`tests/coverage.tsv`、版 1e26a68）:
+
+- AC1・2: チケットの `tests/test_installed_hook.py`（install.py で入れた製品、linked worktree、submodule）と、製品の試験4件。
+- AC3: チケットの `tests/compact_hook_trial.py` を claude 2.1.334 で manual と auto の2回。どちらも9つの照合が真。
+- AC4〜6: チケットの `tests/test_docs.py`。初回合意の版の文書では3件が落ちる。
+- 反例の読み手 review-1: 製品の git submodule の中では案内が出なかった。2つ目の AC を満たさないので直し（2789c0f）、同じ手順で出ることを確かめて ok にした。
+- 差分の読み手 review-2: 指摘なし。
+- 全体試験: 824b707 で通った（`suite-pass`）。
+
+確かめていないこと: Claude Code の対話の画面そのもの（1つの process で続く `claude -p` の stream-json で確かめた）、GitHub の coding-bot の run（コードを読んだだけ）、2.1.334 より後の版、agent が案内どおりに読み直すか（LLM の動き）。
+
+起票の候補: 配布元の repo の `.claude/settings.json` にこの hook が入らない（インストーラーは配布元への導入を断る）。Codex CLI で要約のあとにスキルが残るか（known-limits に前からある）。どちらも監督が閉じたあとに扱う。
+- request | Q2 | open | human | PDH の GitHub issue 161（要約のあとに PDH のスキルが付け直されない）: チケットを閉じてよいか、完了を承認してください。
+- request | Q2 | closed | Q2=1（承認して閉じる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。main...候補版 d757724 の製品の差分は依頼の文の7ファイル、main とぶつからない、初回合意の版 76832ad から github-bot/ の差分が無い、チケットの試験は候補版で通り初回合意の版で落ちる（docs 3件と導入の1件）、suite-pass の 824b707 と候補版で製品が同じ、known-limits の行は AC の約束を打ち消さず、AC は閉じている（行の中の『など』は main の行から変わらない）。確かめていないこと（対話の画面、bot の run、後の版）は依頼に書いてあり、合意した AC の外。
+
+## 完了の承認
+
+- approval | d7577248a6a360dc088d52f3e83588a99ccacf9c | Q2=1（承認して閉じる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 監督が自分で確かめた。main...候補版 d757724 の製品の差分は依頼の文の7ファイル、main とぶつからない、初回合意の版 76832ad から github-bot/ の差分が無い、チケットの試験は候補版で通り初回合意の版で落ちる（docs 3件と導入の1件）、suite-pass の 824b707 と候補版で製品が同じ、known-limits の行は AC の約束を打ち消さず、AC は閉じている（行の中の『など』は main の行から変わらない）。確かめていないこと（対話の画面、bot の run、後の版）は依頼に書いてあり、合意した AC の外。
