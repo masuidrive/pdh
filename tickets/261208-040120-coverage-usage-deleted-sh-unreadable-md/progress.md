@@ -24,5 +24,12 @@
 ## 起票の候補（AC の外。監督の決まりで起票はせず、報告に並べる）
 
 - `tools/check-links.py` は、UTF-8 で読めない .md（調べる一覧の .md か、リンクの `#` が見出しを指す先の .md）があると、`UnicodeDecodeError` の traceback で終了コード 1 になる。OSError の仲間ではないので AC3 の外。直す前の main 45a1bd5 でも同じ（使い捨ての clone で、先頭が 0xff の追跡していない .md を置いて確かめた）。ac-read-1 の指摘 (9) から。
+
+## 依頼の記録
+
 - request | Q1 | open | human | PDH GitHub issue 146・147・148（verify-coverage.sh、全体試験の構文の確かめ、check-links.py が、原因の分かりにくい誤りで落ちる）: 完了条件（AC）に合意してください。
 - request | Q1 | closed | Q1=1（この AC で進める）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 3つの AC は issue の「本来は」の形で、AC3 の「開くか読むと OS が誤りを返す .md」は、PM 共通の決まり「AC が言う範囲はコードが見分ける範囲と同じにする」で 2 より 1 に決まる。AC は「など」で開いておらず、pdh が使う形（引数2つの verify-coverage.sh、切れたリンクの行、残りの .sh の構文の誤り）を変えず、github-bot/ を変えない。UTF-8 で読めない .md は直す前からの動きなので、起票で扱う
+
+## 合意
+
+- first-agreement | 5306c0fe019683943783ca0c46d620de8e191301 | Q1=1（この AC で進める）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 3つの AC は issue の「本来は」の形で、AC3 の「開くか読むと OS が誤りを返す .md」は、PM 共通の決まり「AC が言う範囲はコードが見分ける範囲と同じにする」で 2 より 1 に決まる。AC は「など」で開いておらず、pdh が使う形（引数2つの verify-coverage.sh、切れたリンクの行、残りの .sh の構文の誤り）を変えず、github-bot/ を変えない。UTF-8 で読めない .md は直す前からの動きなので、起票で扱う
