@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -90,4 +91,53 @@ class CheckLinksTest(unittest.TestCase):
             self.assertEqual(
                 (result.returncode, result.stdout, result.stderr),
                 (1, "", "check-links: directory.md: cannot read: Is a directory\n"),
+            )
+
+    def assert_reports_invalid_utf8(self, repo, filename):
+        data = "依頼\n".encode("shift_jis")
+        (repo / filename).write_bytes(data)
+        with self.assertRaises(UnicodeDecodeError) as error:
+            data.decode("utf-8")
+
+        result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                capture_output=True, text=True)
+        self.assertEqual(
+            (result.returncode, result.stdout, result.stderr),
+            (1, "", f"check-links: {filename}: cannot read: {error.exception}\n"),
+        )
+
+    def test_reports_a_listed_file_with_invalid_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assert_reports_invalid_utf8(self.init_repo(directory), "listed.md")
+
+    def test_reports_an_ignored_anchor_target_with_invalid_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            with (repo / ".git/info/exclude").open("a", encoding="utf-8") as exclude:
+                exclude.write("\n/ignored.md\n")
+            (repo / "README.md").write_text("[x](ignored.md#x) [y](ignored.md#y)\n",
+                                            encoding="utf-8")
+            self.assert_reports_invalid_utf8(repo, "ignored.md")
+
+    @unittest.skipIf(os.geteuid() == 0, "root can search a mode-000 directory")
+    def test_reports_a_markdown_file_under_an_unsearchable_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = self.init_repo(directory)
+            locked = repo / "locked"
+            locked.mkdir()
+            filename = "locked/checked.md"
+            (repo / filename).write_text("# Checked\n", encoding="utf-8")
+            subprocess.run(["git", "add", "--", filename], cwd=repo, check=True)
+
+            mode = locked.stat().st_mode
+            locked.chmod(0)
+            try:
+                result = subprocess.run([sys.executable, "tools/check-links.py"], cwd=repo,
+                                        capture_output=True, text=True)
+            finally:
+                locked.chmod(mode)
+
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (1, "", f"check-links: {filename}: cannot read: Permission denied\n"),
             )
