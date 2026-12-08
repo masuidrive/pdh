@@ -22,3 +22,4 @@
 - PM が選んだ: 変えるのは `scripts/spawn-worker.sh` と試験の見込みで、監督に知らせることは無い。この repo の `pdh/scripts/spawn-worker.sh`（製品として入れた写し）は close のあとの入れ替えの commit で変わるので、このチケットでは触らない。
 - request | Q1 | open | human | PDH GitHub issue 181（spawn-worker.sh が起こす worker が SIGINT・SIGQUIT を無視して始まり、シグナルを試す製品の試験が next の全体試験でだけ落ちる）: 完了条件（AC）に合意してください。
 - 依頼 Q1（初回合意を聞く）は、会話の Q600 にあたる。会話に出す形はチケットの `tmp/Q600.md`
+- request | Q1 | closed | Q600=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) AC1 は issue 181 の『影響』の逆（next の全体試験でも、SIGINT・SIGQUIT を試す製品の試験が手で回したときと同じ結果になる）を、そのまま確かめられる形にしたもの。(2) AC2 は、依頼者が issue に書いた直し方『worker の子を起こす直前に、SIGINT と SIGQUIT を既定の扱いに戻す』の範囲で、子を起こす4か所すべてに当てたもの。(3) 依頼者が Q373 で『ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して。なるべく並行して』と決めている。(4) Brief の差分は無い（チケットの起票は Brief を変えた ee615ba のあと）。(5) 監督が確かめた: scope.md の2つの AC が依頼の文と同じ、ac-check 2行と ac-read 1行がある、main の check-links が通る。
