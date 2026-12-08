@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "完了承認の依頼に、合意のあとに足した known-limits の行と機械で確かめたことの節を足し、合意の依頼で依頼者の言葉と PM の解釈を分け、依頼の印を確かに付ける（GitHub issue 159・156・150）"
 created_at: "2026-12-08T04:06:09Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-08T04:19:15Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
