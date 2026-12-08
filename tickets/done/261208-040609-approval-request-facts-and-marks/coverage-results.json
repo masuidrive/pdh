@@ -1,0 +1,410 @@
+{
+  "rows": [
+    {
+      "test": "concurrent_approval.ConcurrentApprovalTest::test_approval_waits_for_another_process_to_release_the_directory_lock",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: concurrent_approval.ConcurrentApprovalTest::test_approval_waits_for_another_process_to_release_the_directory_lock",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"concurrent_approval.ConcurrentApprovalTest\" name=\"test_approval_waits_for_another_process_to_release_the_directory_lock\" />",
+      "mapping": [
+        [
+          "C1",
+          "別のプロセスが lock を数秒持つあいだに開いて #approval",
+          "auto",
+          "concurrent_approval.ConcurrentApprovalTest::test_approval_waits_for_another_process_to_release_the_directory_lock"
+        ]
+      ]
+    },
+    {
+      "test": "concurrent_approval.ConcurrentApprovalTest::test_twelve_approval_requests_during_concurrent_status",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: concurrent_approval.ConcurrentApprovalTest::test_twelve_approval_requests_during_concurrent_status",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"concurrent_approval.ConcurrentApprovalTest\" name=\"test_twelve_approval_requests_during_concurrent_status\" />",
+      "mapping": [
+        [
+          "C1",
+          "status を2つ並行して回しながら12回開いて12回とも #approval",
+          "auto",
+          "concurrent_approval.ConcurrentApprovalTest::test_twelve_approval_requests_during_concurrent_status"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_appends_four_facts_with_full_agreement_and_suite_revisions",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_appends_four_facts_with_full_agreement_and_suite_revisions",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_appends_four_facts_with_full_agreement_and_suite_revisions\" />",
+      "mapping": [
+        [
+          "C5",
+          "候補版・初回合意・再合意・suite-pass と変わったファイル・ready・確かめていないことの4行",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_appends_four_facts_with_full_agreement_and_suite_revisions"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_appends_only_added_nonblank_known_limits_lines_verbatim",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_appends_only_added_nonblank_known_limits_lines_verbatim",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_appends_only_added_nonblank_known_limits_lines_verbatim\" />",
+      "mapping": [
+        [
+          "C4",
+          "足した行と書き換えた行をそのまま並べ、+++ と空白だけの行を除く",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_appends_only_added_nonblank_known_limits_lines_verbatim"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_known_limits_exclude_lines_from_the_merged_base",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_known_limits_exclude_lines_from_the_merged_base",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_known_limits_exclude_lines_from_the_merged_base\" />",
+      "mapping": [
+        [
+          "C4",
+          "初回合意のあとに取り込んだベースのブランチが足した行は出ず、チケットが足した行だけが出る",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_known_limits_exclude_lines_from_the_merged_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_lists_a_changed_japanese_filename_verbatim",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_lists_a_changed_japanese_filename_verbatim",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_lists_a_changed_japanese_filename_verbatim\" />",
+      "mapping": [
+        [
+          "C5",
+          "全体試験のあとに日本語の名前の文書を直した版で、変わったファイルの一覧に名前のまま出る（反例 review-1）",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_lists_a_changed_japanese_filename_verbatim"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_lists_both_paths_of_a_file_renamed_after_the_suite",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_lists_both_paths_of_a_file_renamed_after_the_suite",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_lists_both_paths_of_a_file_renamed_after_the_suite\" />",
+      "mapping": [
+        [
+          "C5",
+          "全体試験のあとに名前を変えたファイルは、元の名前と新しい名前の両方が出る",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_lists_both_paths_of_a_file_renamed_after_the_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_explains_failed_judgment_and_commits_question\" />",
+      "mapping": [
+        [
+          "C3",
+          "lock が上限を過ぎても空かない2つの経路と例外で #question と note を commit",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_keeps_the_lock_through_child_validation\" />",
+      "mapping": [
+        [
+          "C1",
+          "lock を取ったら子の ready の検査が終わるまで持ち、ほかの者が取れない",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_retries_both_validation_lock_races\" />",
+      "mapping": [
+        [
+          "C1",
+          "ほかのプロセスが持つ lock が空くのを待ち、ほかの者が子の ready の前に lock を取りに来ても #approval",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races"
+        ],
+        [
+          "C2",
+          "完了承認の番の1行目が for=approval",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_says_when_known_limits_has_no_added_lines",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_says_when_known_limits_has_no_added_lines",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_says_when_known_limits_has_no_added_lines\" />",
+      "mapping": [
+        [
+          "C4",
+          "足した行が無いときに無いと書く",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_says_when_known_limits_has_no_added_lines"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_says_when_no_known_limits_document_is_listed",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_says_when_no_known_limits_document_is_listed",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_says_when_no_known_limits_document_is_listed\" />",
+      "mapping": [
+        [
+          "C4",
+          "pdh-prose.txt に known-limits の文書が無いときに無いと書く",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_says_when_no_known_limits_document_is_listed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_custom_report_prompt_keeps_the_sections_and_approval_guidance",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_custom_report_prompt_keeps_the_sections_and_approval_guidance",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_custom_report_prompt_keeps_the_sections_and_approval_guidance\" />",
+      "mapping": [
+        [
+          "C6",
+          "prompts.report で置き換えた製品でも同じ",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_custom_report_prompt_keeps_the_sections_and_approval_guidance"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_open_reports_the_stored_mark_only_for_human_recipients",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_open_reports_the_stored_mark_only_for_human_recipients",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_open_reports_the_stored_mark_only_for_human_recipients\" />",
+      "mapping": [
+        [
+          "C2",
+          "人間宛ての1行目の for= が見出しの印と同じで、browser-agent 宛ては今の1行目",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_open_reports_the_stored_mark_only_for_human_recipients"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation\" />",
+      "mapping": [
+        [
+          "C7",
+          "初回合意を聞く番の status と next の needs が依頼者の言葉と PM の解釈を分けると言う",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_status_and_next_offer_the_same_sections_and_approval_guidance",
+      "mode": "auto",
+      "sha": "5fa62501dfcf86a2d17da582dfa705afc1ed299e",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_status_and_next_offer_the_same_sections_and_approval_guidance",
+      "runner": [
+        "bash",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ApprovalRequestTest",
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/concurrent_approval.py"
+      ],
+      "sources": [
+        "tickets/261208-040609-approval-request-facts-and-marks/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_status_and_next_offer_the_same_sections_and_approval_guidance\" />",
+      "mapping": [
+        [
+          "C6",
+          "status と next の needs が同じ2つの節と4つの案内を出す",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_status_and_next_offer_the_same_sections_and_approval_guidance"
+        ]
+      ]
+    }
+  ]
+}

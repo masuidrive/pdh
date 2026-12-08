@@ -278,10 +278,10 @@ class Fixture(unittest.TestCase):
                                 env={**os.environ, **(env or {})})
         return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
 
-    def asked(self):
+    def asked(self, mark="question"):
         """Record the question that ASKED puts into a reply."""
         code, lines, output = self.request("open", "進めてよいですか。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for={mark}"), output)
 
     def stop(self, *, tmpdir=None, **event):
         """Run the Stop hook as an engine does at the end of a reply, against the real status."""
@@ -391,8 +391,17 @@ class StatusTest(Fixture):
                         with self.subTest(command=command):
                             self.assert_ac_read_needs(shown)
                 # Only the step at hand is explained.
-                limit = 8 if "approval" in omit else 7
-                self.assertLessEqual(sum(line.startswith("needs: ") for line in lines), limit, output)
+                needs = [line for line in lines if line.startswith("needs: ")]
+                limit = 7
+                if "approval" in omit:
+                    # The two sections are generated from records. Count the guidance around them.
+                    start = needs.index("needs: ## 合意のあとに known-limits に足した行")
+                    facts = needs.index("needs: ## 機械で確かめたこと", start + 1)
+                    end = next(index for index in range(facts + 1, len(needs))
+                               if needs[index].startswith("needs: - 機械では確かめていないことは、"))
+                    del needs[start:end + 1]
+                    limit = 12
+                self.assertLessEqual(len(needs), limit, output)
 
     def test_product_changed_without_an_implement_worker_is_pointed_out_and_holds_nobody(self):
         self.build()
@@ -1007,7 +1016,7 @@ class StatusTest(Fixture):
         (place / WORK / "progress.md").write_text(re.sub(r" \| Q1=1[^\n]*", "", progress), encoding="utf-8")
         subprocess.run(["git", "commit", "-qam", "Lose the answer"], cwd=place, check=True)
         self.expect("PDH-agree-scope", "human", HUMAN, "人の明示回答")
-        self.asked()
+        self.asked("human-agreement")
         self.assertIsNone(self.stop(last_assistant_message=ASKED))
         # Without its link the worktree is still found by the ticket's branch, and says how to get the link back.
         (place / "current-ticket").unlink()
@@ -1120,7 +1129,7 @@ class StatusTest(Fixture):
 
     def test_stop_hook_lets_the_agent_stop_while_the_human_has_not_answered_before_start(self):
         self.build("agreement", link=False)
-        self.asked()
+        self.asked("human-agreement")
         self.assertIsNone(self.stop(last_assistant_message=ASKED))
         # The record holds the question, so a later reply without it is not held either.
         self.assertIsNone(self.stop())
@@ -1315,14 +1324,14 @@ class RequestTest(Fixture):
         # The complete diff may be quoted in the body.
         complete = "\n".join(f"> `{line}`" for line in BRIEF_DIFF)
         code, lines, output = self.request("open", "--file", "-", text=complete)
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
         self.assertIn(complete, output)
         code, lines, output = self.request("open", "公開日はいつですか。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for=human-agreement"), output)
         code, _, output = self.request("close", "Q1", "この Brief で進めてください。")
         self.assertEqual(code, 0, output)
         code, lines, output = self.request("open", "公開日の回答はいつ届きますか。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q3 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q3 state=open to=human for=human-agreement"), output)
 
         self.write("product-brief.md", BRIEF_AFTER + "あとから足した説明\n")
         head = self.commit("Update the Brief again")
@@ -1333,7 +1342,7 @@ class RequestTest(Fixture):
         self.assertEqual((requests.read_bytes(), progress.read_bytes()), previous)
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
         code, lines, output = self.request("open", "--file", "-", text=complete + "\n+あとから足した説明")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q4 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q4 state=open to=human for=human-agreement"), output)
 
     def test_brief_diff_with_request_number_placeholder_is_accepted_before_and_after_substitution(self):
         self.file_for_brief_agreement()
@@ -1349,13 +1358,13 @@ class RequestTest(Fixture):
         self.assertIn(f"detail: {diff_line}", lines, output)
 
         code, lines, output = self.request("open", "--file", "-", text=f"Brief の変更を確認してください。\n{diff_line}")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
         code, lines, output = self.request("show", "Q1")
         self.assertEqual(code, 0, output)
         self.assertIn("+- 返信の件名は Q1 を問い合わせ番号に置き換えて作る", lines, output)
 
         code, lines, output = self.request("open", "この AC で進めてよいですか。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for=human-agreement"), output)
 
     def test_brief_diff_request_exemptions_and_partial_bodies(self):
         self.write("product-brief.md", BRIEF_BEFORE)
@@ -1391,7 +1400,7 @@ class RequestTest(Fixture):
         self.assertEqual(code, HUMAN, output)
         self.assertFalse(any(line.startswith(("needs: -", "needs: +")) or BRIEF_GUIDE in line for line in lines), output)
         code, lines, output = self.request("open", "この AC で進めてよいですか。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
 
     def text_of(self, lines, mark):
         start = next(index for index, line in enumerate(lines) if line.startswith(f"--- {mark}"))
@@ -1401,7 +1410,7 @@ class RequestTest(Fixture):
     def test_numbers_continue_in_another_clone_and_the_text_comes_back_as_written(self):
         self.build("agreement")
         code, lines, output = self.request("open", "--file", "-", text=self.QUESTION + "\n")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
         # The question comes back ready for the conversation.
         self.assertEqual("\n".join(lines[1:-2]), f'<request id="Q1" action="open">\nQ1. {self.QUESTION}\n</request>')
         progress = (self.repo / WORK / "progress.md").read_text(encoding="utf-8")
@@ -1599,7 +1608,7 @@ class RequestTest(Fixture):
         self.addCleanup(git_dir.chmod, 0o755)
         self.addCleanup((git_dir / "objects").chmod, 0o755)
         code, lines, output = self.request("open", "もう1つ決めてください。")
-        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human"), output)
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for=question"), output)
         self.assertIn("note: commit できなかった（", output)
         self.assertIn(f"{WORK}/requests.md と {WORK}/progress.md を commit する", output)
         self.assertIn(f"{WORK}/requests.md", self.git("status", "--porcelain"))
@@ -1700,6 +1709,329 @@ class RequestTest(Fixture):
         self.assertEqual(code, 0, output)
         reason = self.stop(last_assistant_message='<request id="Q3" action="open">\nQ3. これで進めてよいですか。\n</request>')
         self.assertIn("pdh.py request open", reason or "")
+
+
+class ApprovalRequestTest(Fixture):
+    LIMITS = "## 合意のあとに known-limits に足した行"
+    FACTS = "## 機械で確かめたこと"
+
+    def assert_mark(self, result, mark, number="Q1"):
+        code, lines, output = result
+        self.assertEqual(code, 0, output)
+        record = (self.repo / WORK / "requests.md").read_text(encoding="utf-8")
+        self.assertRegex(record, rf"(?m)^## {number} open \| human \| [^#|]+#{mark} \| ")
+        self.assertEqual(lines[0], f"pdh-request: ticket={NAME} id={number} state=open to=human for={mark}", output)
+
+    def open_with_fault(self, fault):
+        # Run the real request command with control over the failure and release of the lock.
+        script = f"""
+import fcntl
+import os
+import sys
+from threading import Event, Thread
+import time
+from unittest.mock import patch
+sys.path.insert(0, "pdh/scripts")
+import pdh_request
+import pdh_status
+work = {WORK!r}
+fault = {fault!r}
+pdh_request.TURN_LOCK_WAIT = 0.2 if fault.endswith("timeout") or fault == "child-contender" else 5
+if fault.startswith("parent") or fault == "late-timeout":
+    lock = os.open(work, os.O_RDONLY)
+    flock = fcntl.flock
+    waiting = Event()
+    if fault != "late-timeout":
+        flock(lock, fcntl.LOCK_EX)
+    def contend(fd, operation):
+        if operation == fcntl.LOCK_EX and os.path.samestat(os.fstat(fd), os.fstat(lock)):
+            if fault == "late-timeout":
+                flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            waiting.set()
+        return flock(fd, operation)
+    fcntl.flock = contend
+    if fault == "parent":
+        def release_after_wait_starts():
+            if waiting.wait(5):
+                time.sleep(0.05)
+                flock(lock, fcntl.LOCK_UN)
+                print("released the lock after the request started waiting", file=sys.stderr)
+        Thread(target=release_after_wait_starts).start()
+elif fault.startswith("child"):
+    # Try to take the lock at every ready launch, where the preflight used to release it.
+    run = pdh_status.subprocess.run
+    attempts = 0
+    def collide(argv, *args, **kwargs):
+        global attempts
+        if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
+            return run(argv, *args, **kwargs)
+        attempts += 1
+        if fault == "child" and attempts > 2:
+            return run(argv, *args, **kwargs)
+        lock = os.open(work, os.O_RDONLY)
+        try:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print("competing validation could not take the lock", file=sys.stderr)
+                return run(argv, *args, **kwargs)
+            result = run(argv, *args, **kwargs)
+            assert "validation is already running" in result.stderr, result
+            return result
+        finally:
+            os.close(lock)
+    pdh_status.subprocess.run = collide
+if fault == "exception":
+    with patch.object(pdh_status, "judge", side_effect=RuntimeError("試験で発生させた例外")):
+        raise SystemExit(pdh_request.main(["open", "この版を閉じてよいですか。"]))
+raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じてよいですか。"]))
+"""
+        result = subprocess.run([sys.executable, "-B", "-c", script], cwd=self.repo,
+                                capture_output=True, text=True, timeout=15)
+        return result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
+
+    def test_approval_request_keeps_the_lock_through_child_validation(self):
+        self.build("approval")
+        result = self.open_with_fault("child-contender")
+        self.assert_mark(result, "approval")
+        self.assertIn("competing validation could not take the lock", result[2])
+        self.assert_approval_turn("status")
+
+    def test_approval_request_retries_both_validation_lock_races(self):
+        self.build("approval")
+        self.assert_approval_turn("status")
+        result = self.open_with_fault("parent")
+        self.assert_mark(result, "approval")
+        self.assertIn("released the lock after the request started waiting", result[2])
+        self.assertEqual(self.request("cancel", "Q1", "もう一方の経路を試す")[0], 0)
+        result = self.open_with_fault("child")
+        self.assert_mark(result, "approval", "Q2")
+        self.assertIn("competing validation could not take the lock", result[2])
+        self.assert_approval_turn("status")
+
+    def test_approval_request_explains_failed_judgment_and_commits_question(self):
+        self.build("approval")
+        for index, (fault, detail) in enumerate((
+                ("parent-timeout", "lock が 0.2 秒以内に空かなかった"),
+                ("late-timeout", "lock が 0.2 秒以内に空かなかった"),
+                ("exception", "試験で発生させた例外")), start=1):
+            with self.subTest(fault=fault):
+                before = self.git("rev-parse", "HEAD")
+                result = self.open_with_fault(fault)
+                self.assertEqual(result[0], 0, result[2])
+                self.assertEqual(set(self.git("diff", "--name-only", before, "HEAD").splitlines()),
+                                 {f"{WORK}/requests.md", f"{WORK}/progress.md"})
+                note = next((line for line in result[1] if "番を判定できなかった" in line), "")
+                for phrase in ("note: ", detail, "pdh.py status", f"pdh.py request cancel Q{index}", "開き直す"):
+                    self.assertIn(phrase, note, result[2])
+                self.assert_mark(result, "question", f"Q{index}")
+
+    def test_open_reports_the_stored_mark_only_for_human_recipients(self):
+        self.build("agreement")
+        self.assert_mark(self.request("open", "合意してください。"), "human-agreement")
+        self.write(f"{WORK}/progress.md", f"- first-agreement | {self.agreed} | Q1=1 合意\n", append=True)
+        self.commit("Record the agreement")
+        self.assert_mark(self.request("open", "--to", "human", "作業中の質問です。"), "question", "Q2")
+        code, lines, output = self.request("open", "--to", "browser-agent", "表示を確認してください。")
+        self.assertEqual((code, lines[0]), (0, f"pdh-request: ticket={NAME} id=Q3 state=open to=browser-agent"), output)
+
+    def assert_approval_turn(self, command):
+        result = self.pdh(command)
+        self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
+        self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-close-ticket .*waiting=human")
+        return result.stdout
+
+    def approval_body(self, number="Q1"):
+        code, lines, output = self.request("open", "この版を閉じてよいですか。")
+        self.assertEqual(code, 0, output)
+        tag = f'<request id="{number}" action="open">'
+        body = lines[lines.index(tag) + 1:lines.index("</request>")]
+        self.assertEqual(body[0], f"{number}. この版を閉じてよいですか。")
+        stored = (self.repo / WORK / "requests.md").read_text(encoding="utf-8")
+        saved_body = [body[0].removeprefix(f"{number}. "), *body[1:]]
+        self.assertIn("\n" + "\n".join("    " + line for line in saved_body) + "\n\n", stored)
+        return body
+
+    def observe_current_product(self):
+        revision = self.git("rev-parse", "HEAD")
+        self.evidence((), revision)
+        self.commit("Observe the product")
+        passed = self.git("rev-parse", "HEAD")
+        self.write(f"{WORK}/suite-pass", passed + "\n")
+        self.write(f"{WORK}/progress.md", "- 全体試験を通したあとに記録を追記\n", append=True)
+        return passed, self.commit("Record the suite and update progress")
+
+    def test_approval_appends_only_added_nonblank_known_limits_lines_verbatim(self):
+        self.write("docs/known-limits.md", "# 現在の制約\n- 残る行\n- 書き換える前の行\n- 消す行\n")
+        self.write("pdh/scripts/pdh-prose.txt", "docs/known-limits.md\ndocs/other-known-limits.md\n  # docs/ignored-known-limits.md\n")
+        self.commit("Prepare the known-limits documents")
+        self.build("approval")
+        changed = ["- 書き換えた行", "  - 足した行の {Q}  はそのまま", "++ plus signs in the document"]
+        self.write("docs/known-limits.md", "# 現在の制約\n- 残る行\n" + "\n \t\n".join(changed) + "\n")
+        other = "- もう一つの文書に足した行"
+        self.write("docs/other-known-limits.md", other + "\n")
+        self.write("docs/ignored-known-limits.md", "- 対象外の文書\n")
+        self.commit("Change the limits after agreement")
+        self.observe_current_product()
+        needs = self.assert_approval_turn("status").splitlines()
+        body = self.approval_body()
+        self.assertEqual(body[1:3], ["", self.LIMITS], body)
+        self.assertIn("閉じてよいと答えると", body[3])
+        self.assertIn("制約を受け入れたことになります", body[3])
+        self.assertIn(self.FACTS, body)
+        self.assertEqual(body[4:body.index(self.FACTS)], [*changed, other, ""])
+        for line in [*changed, other]:
+            self.assertIn(f"needs: {line}", needs)
+
+    def test_approval_known_limits_exclude_lines_from_the_merged_base(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.commit("Use main as the close target")
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "feature/known-limits")
+        self.build("approval")
+        self.git("checkout", "-q", "main")
+        self.write("docs/known-limits.md", "- ベースで受け入れた制約\n", append=True)
+        self.commit("Record a limit accepted by another ticket")
+        self.git("checkout", "-q", "feature/known-limits")
+        self.git("merge", "--no-edit", "main")
+        ticket_limit = "- このチケットで足した制約"
+        self.write("docs/known-limits.md", ticket_limit + "\n", append=True)
+        self.commit("Record this ticket's limit")
+        self.observe_current_product()
+
+        objects = self.git("count-objects", "-v")
+        status = self.assert_approval_turn("status")
+        self.assertEqual(self.git("count-objects", "-v"), objects)
+        needs = [line.removeprefix("needs: ") for line in status.splitlines() if line.startswith("needs: ")]
+        body = self.approval_body()
+        for source, lines in (("status", needs), ("request open", body)):
+            with self.subTest(source=source):
+                self.assertEqual(lines[lines.index(self.LIMITS) + 2:lines.index(self.FACTS)], [ticket_limit, ""])
+
+    def assert_no_added_limits(self):
+        body = self.approval_body()
+        self.assertIn(self.LIMITS, body)
+        self.assertIn(self.FACTS, body)
+        self.assertIn("合意のあとに足した行はありません。", body[body.index(self.LIMITS):body.index(self.FACTS)])
+
+    def test_approval_says_when_known_limits_has_no_added_lines(self):
+        self.build("approval")
+        self.assert_no_added_limits()
+
+    def test_approval_says_when_no_known_limits_document_is_listed(self):
+        self.write("pdh/scripts/pdh-prose.txt", "# docs/known-limits.md\n")
+        self.commit("Unlist the known-limits document")
+        self.build("approval")
+        self.write("docs/known-limits.md", "- 一覧にない文書に足した行\n", append=True)
+        self.commit("Change the unlisted document")
+        self.observe_current_product()
+        self.assert_no_added_limits()
+
+    def test_approval_appends_four_facts_with_full_agreement_and_suite_revisions(self):
+        self.build("approval")
+        reworded = "利用者が結果を一覧で確認できる"
+        self.write(f"{WORK}/scope.md", f"- {reworded}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {reworded} | 一覧の画面 | 表示できる\n", append=True)
+        revised = self.commit("Revise the wording")
+        self.write(f"{WORK}/progress.md",
+                   f"- re-agreement | {self.agreed} | {revised} | 文言の誤り | 今のまま | 直す | Q2=1 直す\n", append=True)
+        observed = self.commit("Record the re-agreement")
+        self.evidence((), observed)
+        evidence = self.repo / WORK / "evidence.md"
+        self.write(f"{WORK}/evidence.md", evidence.read_text(encoding="utf-8").replace(CRITERION, reworded))
+        suite = self.commit("Record the observations of the revised scope")
+        self.write(f"{WORK}/suite-pass", suite + "\n")
+        self.write(f"{WORK}/progress.md", "- 全体試験を通したあとに記録を追記\n", append=True)
+        head = self.commit("Record the suite and update progress")
+        changed = [f"{WORK}/progress.md", f"{WORK}/suite-pass"]
+        self.assert_approval_turn("status")
+        body = self.approval_body()
+        self.assertIn(self.FACTS, body)
+        self.assertIn(self.LIMITS, body)
+        self.assertLess(body.index(self.LIMITS), body.index(self.FACTS))
+        source, versions, suite_fact, ready, unchecked = body[body.index(self.FACTS) + 1:]
+        self.assertIn("request open` が記録から書いた", source)
+        self.assertIn(f"候補版 `{head}`。初回合意の版 `{self.agreed}`。再合意で改訂した版 `{revised}`", versions)
+        self.assertIn(f"`suite-pass`）`{suite}`", suite_fact)
+        self.assertEqual(re.findall(r"`([^`]+)`", suite_fact), ["suite-pass", suite, *changed])
+        self.assertIn("`pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）", ready)
+        self.assertIn("AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうか", unchecked)
+
+    def build_approval_with_prose(self, document, *listed_paths):
+        self.write(document, "# 設計\n")
+        self.write("pdh/scripts/pdh-prose.txt", "\n".join((document, *listed_paths)) + "\n", append=True)
+        self.commit("Register the prose paths before the suite")
+        self.build("approval")
+        return (self.repo / WORK / "suite-pass").read_text(encoding="utf-8").strip()
+
+    def assert_approval_changed_files(self, suite, *documents):
+        outputs = {command: self.assert_approval_turn(command).splitlines() for command in ("status", "next")}
+        body = self.approval_body()
+        files = "、".join(f"`{path}`" for path in (*documents, f"{WORK}/suite-pass"))
+        fact = f"- 全体試験を通した版（`suite-pass`）`{suite}`。その版から候補版までに変わったファイルは {files}。"
+        self.assertIn(fact, body[body.index(self.FACTS) + 1:])
+        for command, lines in outputs.items():
+            with self.subTest(command=command):
+                self.assertIn(f"needs: {fact}", lines)
+
+    def test_approval_lists_a_changed_japanese_filename_verbatim(self):
+        self.git("config", "core.quotePath", "true")
+        document = "docs/設計.md"
+        suite = self.build_approval_with_prose(document)
+        self.write(document, "- 全体試験のあとに追記\n", append=True)
+        self.commit("Edit the document after the suite")
+        self.assert_approval_changed_files(suite, document)
+
+    def test_approval_lists_both_paths_of_a_file_renamed_after_the_suite(self):
+        self.git("config", "diff.renames", "true")
+        original, renamed = "docs/design.md", "docs/architecture.md"
+        suite = self.build_approval_with_prose(original, renamed)
+        self.git("mv", original, renamed)
+        self.commit("Rename the document after the suite")
+        self.assert_approval_changed_files(suite, renamed, original)
+
+    def assert_approval_guidance(self):
+        self.build("approval")
+        outputs = [self.assert_approval_turn(command) for command in ("status", "next")]
+        guidance = (
+            "request open` が完了承認の依頼の本文の最後に下の2つの節を足す",
+            "本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す",
+            "request open` が返した本文を2つの節ごと人に見せる",
+            "`pr-merge` の PR の本文）は、下の2つの節を本文の最後に写す",
+        )
+        for output in outputs:
+            for phrase in guidance:
+                self.assertTrue(any(phrase in line for line in output.splitlines() if line.startswith("needs: ")), output)
+        body = self.approval_body()
+        self.assertIn(self.LIMITS, body)
+        sections = body[body.index(self.LIMITS):]
+        self.assertNotIn("再合意で改訂", "\n".join(sections))
+        for output in outputs:
+            self.assertIn("\n".join(f"needs: {line}" for line in sections) + "\n", output)
+
+    def test_status_and_next_offer_the_same_sections_and_approval_guidance(self):
+        self.assert_approval_guidance()
+
+    def test_custom_report_prompt_keeps_the_sections_and_approval_guidance(self):
+        self.write(".pdh-config.json", json.dumps({"prompts": {"report": ["独自の報告文"]}}))
+        self.commit("Configure the report prompt")
+        self.assert_approval_guidance()
+
+    def test_status_and_next_ask_to_separate_the_requesters_words_from_pm_interpretation(self):
+        self.build("agreement")
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
+                self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-agree-scope .*waiting=human")
+                line = next((line for line in result.stdout.splitlines()
+                             if line.startswith("needs: 合意の依頼では、依頼者がすでに言葉で決めた向き")), "")
+                for phrase in ("依頼の原文", "issue の本文に書いた直し方", "前の問いの答え",
+                               "PM が解釈して足した部分を見出しを分けて示す", "出典（どの文書か、どの問いの答えか）"):
+                    self.assertIn(phrase, line, result.stdout)
 
 
 class NextTest(Fixture):
