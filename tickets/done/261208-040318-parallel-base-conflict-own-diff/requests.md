@@ -47,3 +47,70 @@
 ## Q1 closed | human | 2026-12-08T04:23:58Z@0aa6db424440cd8050fdeb0484ae7b56e282da41 | Q1. PDH の GitHub issue 152・153（チケットを並行して進めると、ベースのブランチとぶつかる版で完了承認を聞き、別のチケットの変更をこのチケットの変更に数える）: 完了条件（AC）と、閉じたあとにすることに合意してください。
     Q1=1（この AC と閉じたあとにすることで合意する）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: AC1・2 は GitHub issue 152 の「本来は」で、機械で分かる確かめを ready に入れる向きは依頼者が Q370=1 で選んだ。AC3・4 は issue 153 の「本来は」。AC5 は、AC1 の案内どおりに取り込んだあとも issue 153 と同じことが起きないために要る。外すと、このチケットの変更が案内する操作で読み直しが起きるので、Brief の費用の行「今のチケットの変更で壊したもの」と許せない失敗「AC に要る以上の時間をかけられる」から、2 ではなく 1 に決まる。AC は「など」で開いておらず、github-bot/ を変えず、ステップと記録の種類も足さない。合意のあとに known-limits に足す5行は、全文を完了承認の依頼に並べる
 
+## Q2 open | human | 2026-12-08T05:56:59Z#approval | PDH の GitHub issue 152・153（チケットを並行して進めると、ベースのブランチとぶつかる版で完了承認を聞き、別のチケットの変更をこのチケットの変更に数える）: 候補版 081bbfccb5824f486e8b44d55e5e4d1856dd2341 を閉じてよいか答えてください。
+    PDH の GitHub issue 152・153（チケットを並行して進めると、ベースのブランチとぶつかる版で完了承認を聞き、別のチケットの変更をこのチケットの変更に数える）: 候補版 081bbfccb5824f486e8b44d55e5e4d1856dd2341 を閉じてよいか答えてください。
+    
+    ## このチケットで達成したこと
+    
+    対象は、同じ repo で複数のチケットを並行して進める PDH の利用者です。会話で PM に頼む人と、ticket.sh の worktree でチケットを進める人が当たります。結果を左右する条件は3つです。ticket.sh の設定ファイル（`.ticket-config.yaml` か `.ticket-config.yml`）があること、ベースのブランチ（close が squash merge する先）が手元の branch としてあること、Git が 2.38 以降であること。
+    
+    - GitHub issue 152: 候補版がベースのブランチとぶつかるとき、`pdh.py ready` はほかの検査より先にそれを見つけて止まります。最後の1行で、ぶつかるファイルの名前と、worktree で `git merge <ベースのブランチ>` を実行してぶつかりを直して commit し、`pdh.py status` に従って証拠と全体試験を取り直すことを言います。`status` と `next` は完了承認を聞く番を返さず、`step=PDH-check-readiness waiting=agent` と、その1行を `missing:` に返します。`./ticket.sh close` は `pre_close_command` で止まり、ベースのブランチの branch も作業ツリーも変えません。直す前は close が squash merge の途中で止まり、main の作業ツリーに `UU app.txt` が残りました。
+    - GitHub issue 153: 初回合意のあとにベースのブランチから入った別のチケットの変更を、このチケットの変更として数えなくなりました。対象は、PDH-implement-change の判定、差分の全体の読み手と反例の読み手に渡す差分、完了承認の番に読む `git diff` です。差分は「初回合意の版の比べる木」から数えます。比べる木は、初回合意の版と、HEAD とベースのブランチの merge-base を合わせた木です。
+    - 取り込んだあと: 上の案内どおりにベースのブランチを取り込んだだけなら、修正の差分の読み手は起きず、読み手の版を指す `## diff-review` の行がそのまま今の版を覆います。ぶつかりを直したときは、修正の差分の読み手に、ぶつかった印の入った内容から直した内容までの差分だけが渡ります。AC ごとの証拠、`## counterexample`、`suite-pass`、`approval` は、今までどおり取り込んだあとの版で取り直します。
+    
+    変えたファイル: `scripts/pdh.py`、`scripts/pdh_status.py`、`scripts/pdh_next.py`（読み手への依頼文の「初回合意から候補版までの差分の全体」を「このチケットの差分の全体」にした）、`skills/pdh/SKILL.md`、`scripts/README.md`、`docs/known-limits.md`、`tests/gate/test_pdh_status.py`、`tests/gate/test_pdh_ticket.py`。`github-bot/`、`pdh/`、`integration/ticket.sh` は変えていません。
+    
+    `skills/pdh/SKILL.md` の PDH-review-change の作業の文は、文字数の上限（試験が 8,556 文字に抑える）に収めるため、短く書き直しました。前は「`next` が、実装時の会話を引き継がない読み手に、初回合意から候補版までの差分全体を読ませる。PM は指摘ごとに、直すか、直さない理由を決める。」で、今は「`next` が、会話を引き継がない読み手に、このチケットの差分全体を読ませる。ベースからの変更は除く。PM は指摘の処置を決める。」です。
+    
+    ## 利用者が確かめる方法
+    
+    - 再現の道具: チケットの worktree のルートで `python3 -B tickets/261208-040318-parallel-base-conflict-own-diff/tests/parallel_repro.py` を打ちます。準備は要りません（`tmp/` に使い捨ての製品を作り、終わると消す）。成功すると、153 の場面で `step=PDH-implement-change`、152 の場面で ready が終了コード 1 になり、ぶつかりの1行が出ます。close も終了コード 1 で、ベースのブランチの checkout の `git status --porcelain` は空です。`--source <初回合意の版 327ac34 を展開した git の checkout>` を付けると、直す前の答え（153 は PDH-verify-behavior、152 は ready が通り close のあと `UU app.txt`）と比べられます。
+    - 例外の道具: `python3 -B tickets/261208-040318-parallel-base-conflict-own-diff/tests/base_exceptions.py` を打ちます。設定ファイルの無い製品は、ぶつかる main があっても ready が通ります。ベースのブランチの上で進めたチケットは、初回合意から数えます。
+    - gate の試験: `bash tickets/261208-040318-parallel-base-conflict-own-diff/tests/gate-junit.sh <JUnit の出力先の絶対パス> <試験の名前>…` で回します（名前は `tests/coverage.tsv` の test の列）。`GATE_SCRIPTS_REVISION=327ac34` を付けると直す前の scripts で回り、6件とも落ちます。
+    
+    ## AC ごとの確かめ（`evidence.md` の行。確かめた版は e3bd8b7d6350b3c7a5c08191964e3d44f1697265。候補版まで製品は変わっていない）
+    
+    1. ぶつかる版で ready が止まり、最後の1行で言うこと、止めない場面、ベースのブランチの決め方: gate の試験3件（ticket.sh で start した worktree、記録がそろった版と記録が古くなった版の両方。base_branch、merge_to、`.yml`、default_branch の行が無い設定。merge-tree を断る git の包み、手元に main が無い repo）と、2つの道具（設定ファイルの無い製品）で確かめました。直す前の scripts では試験が落ちました。
+    2. ぶつかる版の `status`・`next`・close: gate の試験1件で確かめました。approval の行の前と後の両方で PDH-check-readiness を返し、close は pre_close_command で止まりました。main の HEAD と `git status --porcelain` は close の前と同じで、`status` の前後で repo の object は増えませんでした。再現の道具でも直す前と比べました。
+    3. PDH-implement-change の判定: gate の試験4件で確かめました。場面は、main の上で合意し start の前に squash が入った branch、ticket.sh で start した worktree、agent/issue-N の上で合意し main を merge した branch、古い Git と手元に main が無い repo です。ベースのブランチの上で進めたチケットは例外の道具で確かめました。
+    4. 読み手に渡す差分と `workers.json` の `base`、完了承認の `git diff`: gate の試験2件で確かめました。prompt に app.txt の差分があり、other.txt は無く、base は merge-base でした。branch の上で合意した場合は base が合わせた木になり、完了承認の `git diff` のコマンドを打つと other.txt はありませんでした。
+    5. 取り込んだあとの修正の差分の読み手と `## diff-review` の照合: gate の試験1件で確かめました。merge しただけなら読み手を起こさずに PDH-close-ticket に進み、ready も通りました。ぶつかりを直すと diff-fix が起き、prompt には印の行から直した行までがあり、other.txt はありませんでした。
+    
+    ## レビューの指摘と扱い
+    
+    - AC の読み手（合意の前）: 指摘を受けて AC を書き直してから合意しました（`progress.md` の ac-read の行）。
+    - 反例の読み手 review-1: ぶつかる版でも、証拠・coverage・`suite-pass` が古いと、ready の最後の1行がぶつかりを言いませんでした（`verify-coverage.sh` の失敗を言った）。1つ目の AC には「ほかの記録がそろっている」前提が無いので、満たしていないと判断して直しました。ready はぶつかりをほかの検査より先に確かめます。直したあとの版で同じ手順を試し、最後の1行がぶつかりを言うことを見ました。
+    - 差分の読み手 review-2: 指摘はありませんでした。読み手が指摘にしなかった2点も直していません。1つ目は、古い Git で版と merge-base が分かれる枝に試験が無いことで、known-limits の Git 2.38 の行が受け入れています。2つ目は、close が base_branch を見つけられないと default_branch に戻る動きを pdh.py が持たないことで、AC の外です。
+    
+    ## 全体試験
+    
+    commit e41f82ef99ad7ad557dd9e98bedea8c5a6769b67 で `bash scripts/test-all.sh` が通りました（suite-1。`suite-pass` に記録）。そのあとの commit はチケットの記録だけです。
+    
+    ## 合意のあとに known-limits に足した行（`docs/known-limits.md`、全文）
+    
+    閉じてよいと答えると、この5行の制約を受け入れたことになります。4行目は、反例の直しに合わせて、合意の依頼で見せた内容から変えました。前は「ready が commit していないファイルで止まったと言う」で、今は「ready は取り込み前の HEAD とベースのブランチのぶつかりを言う」です。
+    
+    - Git 2.38 より前では `git merge-tree --write-tree` が使えない / `ready` はベースとのぶつかりを確かめず、比べる木には、元の版が merge-base の祖先なら merge-base、それ以外は元の版を使う / Git 2.38 以降を使う / 古い Git で並行作業を続ける必要が出たら見直す / `scripts/pdh.py` の `BaseComparison` / 見張り: `test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready`
+    - 手元のベースのブランチか ticket.sh の設定ファイルが無い / `ready` はベースとのぶつかりを確かめず、差分は初回合意の版から数える / 設定と手元のベースのブランチをそろえる / 手元にベースを置けない運用で問題が出たら見直す / `scripts/pdh.py` の `BaseComparison` / 見張り: `test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready`、`test_status_writes_nothing_and_ignores_uncommitted_records`（設定ファイル無し）
+    - GitHub bot の run で手元のベースのブランチが存在するか、古いかは確かめていない。bot は `origin/<ベースのブランチ>` を取り込む / 手元のベースが無いとぶつかりを検査できず、古いと最新のベースとの結果を見られない / 手元のベースのブランチを確認する / bot の run で並行作業時の問題が報告されたら調べる / `github-bot/.github/coding-bot/run-action.sh` / 見張り: 試験なし
+    - ベースを取り込んでいる途中で会話が切れると、`status` は取り込み中と表示しない / `ready` は取り込み前の HEAD とベースのブランチのぶつかりを表示する。取り込みが始まっていることは表示しない / worktree でぶつかりを直し、merge を commit してから `status` を実行する / 表示から作業を再開できない例が報告されたら見直す / `scripts/pdh_status.py`、`scripts/pdh.py` / 見張り: `test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader`
+    - rename や `.gitattributes` の merge driver がある場合に、`merge-tree` と close の squash merge の判定が一致するかは確かめていない / `ready` と close でぶつかりの判定が異なる可能性がある / 該当する変更は使い捨ての worktree でも squash merge を確かめる / 判定が異なる例が報告されたら調べる / `scripts/pdh.py`、`integration/ticket.sh` / 見張り: 試験なし
+    
+    ## 承認の前に知っておいてほしいこと
+    
+    - 本物の Git 2.38 より前、Linux、GitHub の bot の run では試していません。古い Git は、`merge-tree --write-tree` を断る git の包みで確かめました。
+    - 比べる木が「合わせた木」になる場合（branch の上で合意し、そのあとベースのブランチを取り込んだとき）、完了承認の番の `needs:` が言う `git diff` は、`"$(git merge-tree --write-tree --no-messages <初回合意> <merge-base> | sed -n '1p')"` で木を作り直すコマンドになります。`status` が repo に object を書かないためです。打つと repo に木の object ができます。
+    - この repo の `pdh/`（入れてある PDH の写し）は直す前の版なので、このチケットの読み手と全体試験は、直す前の数え方（初回合意から）で動きました。閉じたあとに `pdh/` を入れ替えると、新しい数え方になります。
+    - GitHub issue 159 のチケット（完了承認の依頼に「機械で確かめたこと」の節を足す）も `scripts/pdh_status.py` の `approval_needs` を変えます。あとで閉じる方が `git merge main` で合わせます。その節には、ぶつかりの確かめを別の行として足しません。このチケットはぶつかりの確かめを ready の中に置くので、「ready の検査が候補版で通ったこと」の行に含まれます。
+    - 起票した issue: ありません。起票の候補（閉じたあとに監督が扱う）は1件です。人宛ての依頼が開いているあいだ、`status` の人の番の案内が agent の番の理由（「上の理由」）を隠します。
+    
+    ## 閉じてよいか
+    
+    候補版 081bbfccb5824f486e8b44d55e5e4d1856dd2341 を閉じてよいか、番号で答えてください。
+    
+    - Q2=1 閉じてよい（推奨）。5つの AC を確かめ、全体試験も通っています。known-limits の5行の制約を受け入れることになります。
+    - Q2=2 閉じない。直すことか、確かめ直すことを添えてください。
+
+## Q2 closed | human | 2026-12-08T05:59:47Z@08e618ff0d6ddeb760949dc4489a1b7c8421646f | PDH の GitHub issue 152・153（チケットを並行して進めると、ベースのブランチとぶつかる版で完了承認を聞き、別のチケットの変更をこのチケットの変更に数える）: 候補版 081bbfccb5824f486e8b44d55e5e4d1856dd2341 を閉じてよいか答えてください。
+    Q2=1（閉じてよい）: 監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まりで決まった: 5つの AC は coverage.tsv の auto の試験6件（候補版で通り、327ac34 の scripts で6件とも落ちる）と2つの道具でそろい、全体試験は製品が同じ e41f82e で通った。反例の読み手の指摘は AC1 を満たしていないので直し、差分の読み手の指摘は無い。合意のあとに known-limits に足した5行は、どれも確かめられないときに今までの動きに戻るもので、通っていない試験を通ったとはしないので、監督が受け入れる。監督は 081bbfc の差分と merge-tree、AC の試験6件を自分の clone で確かめた
+

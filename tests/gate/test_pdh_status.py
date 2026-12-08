@@ -98,7 +98,7 @@ class SkillTest(unittest.TestCase):
         self.assertIn("になったら `PDH-review-change` へ", counterexample)
         review = sections["PDH-review-change"]
         self.assertIn("AC どおりにコードが書けているかを確かめ、試験が通っても残る誤りを見つける", review)
-        self.assertIn("会話を引き継がない読み手に、初回合意から候補版までの差分全体を読ませる", review)
+        self.assertIn("会話を引き継がない読み手に、このチケットの差分全体を読ませる", review)
         self.assertIn("になったら `PDH-check-readiness` へ", review)
         close = sections["PDH-close-ticket"]
         self.assertIn("PM が `next` の `needs:` にある記録を読み", close)
@@ -2328,6 +2328,253 @@ class NextTest(Fixture):
     def record_observations_for_review(self, revision):
         self.evidence(("review",), revision)
         return self.commit("Record observations and the counterexample before reviewing the diff")
+
+    def test_parallel_ticket_counts_its_own_changes_and_uses_the_start_base_for_readers_and_approval(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", 'default_branch: "main"\n')
+        self.commit("Use main as the close target")
+        self.build("product", "evidence", "counterexample", "review", "suite", "approval")
+        self.write("other.txt", "another ticket closed before start\n")
+        squash = self.commit("Squash a separate ticket")
+        self.git("checkout", "-qb", "feature")
+        self.assertIn("other.txt", self.git("diff", "--name-only", self.agreed, "HEAD").splitlines())
+        for command, (code, lines, output) in (("status", self.status()), ("next", self.next())):
+            with self.subTest(command=command, state="before implementation"):
+                self.assertEqual(code, AGENT, output)
+                self.assertIn("step=PDH-implement-change", lines[0])
+
+        self.write("app.txt", "this ticket\n")
+        revision = self.commit("Implement the ticket")
+        code, lines, output = self.status()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("step=PDH-verify-behavior", lines[0])
+        self.evidence(("counterexample", "review"), revision)
+        self.commit("Record observations")
+        for kind, name, step in (("counterexample", "review-1", "PDH-review-counterexample"),
+                                 ("diff-full", "review-2", "PDH-review-change")):
+            with self.subTest(kind=kind):
+                code, lines, output = self.next()
+                self.assertEqual(code, WORKER, output)
+                self.assertIn(f"step={step}", lines[0])
+                prompt = self.receive(name)
+                worker = self.workers()[-1]
+                self.assertEqual(worker["kind"], kind)
+                self.assertIn("-before\n+this ticket", prompt)
+                self.assertNotIn("other.txt", prompt)
+                self.assertEqual(worker["base"], squash)
+            self.evidence(("review",) if kind == "counterexample" else (), revision)
+            self.commit(f"Record {kind}")
+        tested = self.git("rev-parse", "HEAD")
+        self.write(f"{WORK}/suite-pass", tested + "\n")
+        head = self.commit("Record the suite")
+        for command, (code, lines, output) in (("status", self.status()), ("next", self.next())):
+            with self.subTest(command=command, state="approval"):
+                self.assertEqual(code, HUMAN, output)
+                self.assertIn("step=PDH-close-ticket", lines[0])
+                self.assertIn(f"git diff {squash}..{head}", output)
+
+    def test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready(self):
+        """制約: 手元のベースが無いか古い Git を使う場合は、ぶつかりの検査を省く。"""
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.commit("Use main as the close target")
+        self.build("product", "evidence", "counterexample", "review", "suite", "approval")
+        self.write("other.txt", "already on main at start\n")
+        self.commit("Squash a separate ticket")
+        self.git("checkout", "-qb", "feature")
+        git = shutil.which("git")
+        wrapper = self.fake / "bin/git"
+        wrapper.write_text('#!/usr/bin/env bash\n'
+                           'for arg in "$@"; do [[ "$arg" != --write-tree ]] || exit 129; done\n'
+                           'exec "$TEST_REAL_GIT" "$@"\n')
+        wrapper.chmod(0o755)
+        env = self.environment(TEST_REAL_GIT=git)
+        result = self.pdh("status", env=env)
+        self.assertIn("step=PDH-implement-change", result.stdout, result.stderr)
+        self.git("branch", "-m", "main", "parked-main")
+        self.assertIn("step=PDH-verify-behavior", self.status()[1][0])
+        self.git("branch", "-m", "parked-main", "main")
+
+        self.write("app.txt", "this ticket\n")
+        revision = self.commit("Implement the ticket")
+        self.evidence((), revision)
+        self.commit("Record observations")
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+        self.commit("Record the suite")
+        self.git("checkout", "-q", "main")
+        self.write("app.txt", "different change from main\n")
+        self.commit("Squash a conflicting change")
+        self.git("checkout", "-q", "feature")
+        ready = self.pdh("ready", WORK, self.agreed, env=env)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        self.git("branch", "-m", "main", "parked-main")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
+    def test_ready_resolves_the_same_base_branch_as_ticket_close(self):
+        self.git("branch", "-M", "main")
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "conflicting-target")
+        self.write("app.txt", "different change from the target\n")
+        self.commit("Squash a conflicting change")
+        self.git("checkout", "-qb", "feature", "main")
+        initial = self.git("rev-parse", "HEAD")
+        for config, setting, fields, expected in (
+            (".ticket-config.yaml", "default_branch: main\n",
+             "base_branch: 'conflicting-target' # ticket override\nmerge_to: main\n", "conflicting-target"),
+            (".ticket-config.yaml", "default_branch: main\n",
+             'base_branch: "DEFAULT"\nmerge_to: conflicting-target\n', "conflicting-target"),
+            (".ticket-config.yml", "default_branch: conflicting-target\n", "", "conflicting-target"),
+            (".ticket-config.yaml", "worktree_mode: true\n", "", "main"),
+            (".ticket-config.yaml", "default_branch: main\n", "", None),
+        ):
+            with self.subTest(config=config, fields=fields):
+                self.write(config, setting)
+                self.build("approval")
+                self.write(f"{WORK}/ticket.md", "---\n" + fields + "---\n[完了条件](scope.md)\n")
+                if expected == "main":
+                    self.git("branch", "-f", "main", "conflicting-target")
+                elif config.endswith(".yaml"):
+                    self.write(".ticket-config.yml", "default_branch: conflicting-target\n")
+                revision = self.commit("Set the ticket close target")
+                self.evidence((), revision)
+                self.commit("Record observations on this branch")
+                self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+                self.commit("Record the suite")
+                result = self.pdh("ready", WORK, self.agreed)
+                self.assertEqual(result.returncode, 1 if expected else 0, result.stdout + result.stderr)
+                if expected:
+                    self.assertIn(f"git merge {expected}", result.stderr.splitlines()[-1])
+            self.git("branch", "-f", "main", initial)
+            self.git("reset", "--hard", initial)
+            (self.repo / "current-ticket").unlink()
+
+    def test_agreement_on_the_feature_excludes_the_base_merge_and_approval_can_read_the_combined_tree(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.commit("Use main as the close target")
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "agent/issue-153")
+        self.build("product", "evidence", "counterexample", "review", "suite", "approval")
+        self.git("checkout", "-q", "main")
+        self.write("other.txt", "base change\n")
+        self.commit("Squash a separate ticket")
+        self.git("checkout", "-q", "agent/issue-153")
+        self.git("merge", "--no-edit", "main")
+        for command, (code, lines, output) in (("status", self.status()), ("next", self.next())):
+            with self.subTest(command=command, state="merge only"):
+                self.assertEqual(code, AGENT, output)
+                self.assertIn("step=PDH-implement-change", lines[0])
+
+        self.write("app.txt", "this ticket\n")
+        revision = self.commit("Implement the ticket")
+        self.evidence(("review",), revision)
+        self.commit("Record observations and counterexample")
+        code, lines, output = self.next()
+        self.assertEqual(code, WORKER, output)
+        self.assertIn("step=PDH-review-change", lines[0])
+        prompt = self.receive("review-1")
+        with self.subTest(state="reader"):
+            base = self.workers()[0]["base"]
+            self.assertEqual(self.git("cat-file", "-t", base), "tree")
+            self.assertIn("-before\n+this ticket", prompt)
+            self.assertNotIn("other.txt", prompt)
+        self.evidence((), revision)
+        self.commit("Record diff review")
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+        self.commit("Record the suite")
+        code, lines, output = self.status()
+        self.assertEqual(code, HUMAN, output)
+        command, = re.findall(r"`(git diff [^`]+)`", output)
+        diff = subprocess.run(["sh", "-c", command], cwd=self.repo, capture_output=True, text=True, check=True).stdout
+        self.assertIn("-before\n+this ticket", diff)
+        self.assertNotIn("other.txt", diff)
+
+    def test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.commit("Use main as the close target")
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "feature")
+        self.build("review", "approval")
+        code, lines, output = self.next()
+        self.assertEqual(code, WORKER, output)
+        self.assertIn("step=PDH-review-change", lines[0])
+        self.receive("review-1")
+        reviewed = self.workers()[0]["commit"]
+        self.evidence((), reviewed)
+        self.commit("Record the diff review")
+
+        self.git("checkout", "-q", "main")
+        self.write("other.txt", "another ticket\n")
+        self.commit("Squash a change to a different file")
+        self.git("checkout", "-q", "feature")
+        self.git("merge", "--no-edit", "main")
+        merged = self.git("rev-parse", "HEAD")
+        self.assertIn("step=PDH-verify-behavior", self.status()[1][0])
+        self.evidence((), merged)
+        path = self.repo / WORK / "evidence.md"
+        current_records = path.read_text()
+        summary, records = current_records.split("## counterexample", 1)
+        self.write(f"{WORK}/evidence.md", summary + "## counterexample" + records.replace(merged, reviewed))
+        self.commit("Refresh only the AC observations")
+        self.assertIn("step=PDH-review-counterexample", self.status()[1][0])
+        self.write(f"{WORK}/evidence.md", current_records.replace(f"- ok | {merged} | 合意から", f"- ok | {reviewed} | 合意から"))
+        self.commit("Refresh counterexample and keep the original review")
+        with self.subTest(state="suite needs refreshing"):
+            code, lines, output = self.status()
+            self.assertEqual(code, AGENT, output)
+            self.assertIn("step=PDH-check-readiness", lines[0])
+            self.assertIn("suite-pass", output)
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+        self.commit("Record the suite after bringing in main")
+        with self.subTest(state="merge only"):
+            for command in (self.status, self.next):
+                code, lines, output = command()
+                self.assertEqual(code, HUMAN, output)
+                self.assertIn("step=PDH-close-ticket", lines[0])
+                self.assertNotIn("今の版の製品を読んだもの", output)
+            self.assertEqual(len(self.workers()), 1)
+        with self.subTest(state="ready after merge"):
+            ready = self.pdh("ready", WORK, self.agreed)
+            self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
+        self.git("checkout", "-q", "main")
+        self.write("app.txt", "change from main\n")
+        self.write("other.txt", "another change from main\n")
+        self.commit("Squash a conflict and an independent change")
+        self.git("checkout", "-q", "feature")
+        merging = subprocess.run(["git", "merge", "--no-edit", "main"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(merging.returncode, 1, merging.stdout + merging.stderr)
+        self.assertIn("CONFLICT", merging.stdout)
+        with self.subTest(state="merge in progress"):
+            # 制約: status は取り込み前の HEAD のぶつかりを伝え、取り込み中とは案内しない。
+            code, lines, output = self.status()
+            self.assertEqual(code, AGENT, output)
+            self.assertIn("step=PDH-check-readiness", lines[0])
+            missing = next(line for line in lines if line.startswith("missing:"))
+            self.assertIn("app.txt", missing)
+            self.assertIn("git merge main", missing)
+        self.write("app.txt", "resolved content\n")
+        resolved = self.commit("Resolve the conflict")
+        self.evidence(("review",), resolved)
+        self.commit("Refresh observations after the resolution")
+        code, lines, output = self.next()
+        self.assertEqual(code, WORKER, output)
+        self.assertIn("step=PDH-review-change", lines[0])
+        worker = self.workers()[-1]
+        prompt = self.receive(worker["name"])
+        self.assertEqual(worker["kind"], "diff-fix")
+        self.assertIn("-<<<<<<< ", prompt)
+        self.assertIn("-change from main", prompt)
+        self.assertIn("+resolved content", prompt)
+        self.assertNotIn("other.txt", prompt)
 
     def assert_diff_review_request(self, prompt, *, fix=False):
         for text in ("AC に照らして次の5つだけ",

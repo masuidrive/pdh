@@ -60,7 +60,7 @@ ASKS = {
         "「作らない」も案に含めます。案ごとに、利用者が得るものと、元に戻す難しさ（既存データの移行、"
         "外部が使う API・CLI の契約）を書いてください。\n\n依頼者が考えている作り方の案は、この資料に入れていません。"),
     "diff-full": (
-        "下の Product Brief、今回の完了条件（AC）、既知の制約と、初回合意から候補版までの差分の全体を読んでください。\n\n"
+        "下の Product Brief、今回の完了条件（AC）、既知の制約と、このチケットの差分の全体を読んでください。\n\n"
         + DIFF_FINDINGS),
     # A reader of a fix goes on with the conversation of the reader before it, which holds the Brief, the AC and its findings.
     "diff-fix": (
@@ -233,10 +233,6 @@ def used(kind, worker, then):
                          f"結果は {result_of(worker)}。{then}")
 
 
-def product_changed(since, context):
-    return bool(pdh.product_paths(pdh.changed_paths(since, context["head"]) - context["allowed"]))
-
-
 def suite_pass(work, head, detail):
     pdh.atomic_text(pdh.ROOT / work / "suite-pass", f"{head}\n")
     return Outcome("agent", None, f'git add {work}/suite-pass && git commit -m "Record suite-pass"', did="ran-test",
@@ -364,14 +360,15 @@ def advance(args, located, unmet, context, notes):
                              f"止めた理由を解消する。依頼を出し直す（{NEXT} --request <依頼ファイル>）か、AC を変えるなら人に聞く")
 
     if key in ("diff-review", "reread-limit", "reread-allowed"):
+        comparison = context["comparison"]
         readings = recorded(work, ("diff-full", "diff-fix"))
         if not any(worker["kind"] == "diff-full" for worker in readings):
-            base = context["agreed"]
+            base = comparison.base(context["agreed"])
             return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base)
         last = readings[-1]
-        if product_changed(last["commit"], context):
-            base, more = last["commit"], None
-            limit = pdh_status.reread_limit(work, head, context["allowed"])
+        if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"]):
+            more = None
+            limit = pdh_status.reread_limit(work, context["allowed"], comparison)
             if limit:
                 # Past the readings of a fix that are started here, one more takes the human's answer and the PM's word.
                 if not limit["by"]:
@@ -381,9 +378,11 @@ def advance(args, located, unmet, context, notes):
                     return Outcome("agent", "needs-allow", f"{NEXT} --allow-reread",
                                    needs=f"人の返事（{limit['by']}）が記録にある。もう1回読ませるなら next= のコマンドを実行する")
                 more = {"allowed_by": limit["by"]}
+            base = comparison.base(last["commit"])
             notes.append(f"差分の全体は {readings[0]['name']} が読んだので、{base} からの修正の差分だけを渡した")
             # The reader before goes on and checks its own findings, unless a re-agreement changed the AC it read against.
-            resume = pdh_worker.continuing("review", last, PM_ENGINE[0]) if criteria_at(work, base) == criteria_at(work, head) else None
+            resume = (pdh_worker.continuing("review", last, PM_ENGINE[0])
+                      if criteria_at(work, last["commit"]) == criteria_at(work, head) else None)
             tree = str(pdh_worker.absolute(resume["tree"])) if resume else None
             results = None if resume else previous_review_results(readings, notes)
             body = material("diff-fix", work, head, base, tree=tree, previous_results=results)
@@ -402,7 +401,7 @@ def advance(args, located, unmet, context, notes):
                         "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
                         f"evidence.md の `## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
                         "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
-        base = context["agreed"]
+        base = context["comparison"].base(context["agreed"])
         return start_worker("counterexample", located, material("counterexample", work, head, base),
                             "next:counterexample", base)
 

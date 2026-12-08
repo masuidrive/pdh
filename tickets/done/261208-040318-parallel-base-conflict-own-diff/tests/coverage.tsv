@@ -1,0 +1,17 @@
+ac	scenario	kind	test
+C1	ticket.sh で start した worktree の候補版が、同じ行を変えた別のチケットの squash の入った main とぶつかると、ready が 1 で終わり、最後の1行に app.txt・git merge main・worktree・commit・pdh.py status・証拠と全体試験がある。別のファイルだけを変えた squash では ready は通る	auto	test_pdh_ticket.TicketIntegrationTest::test_conflicting_base_blocks_readiness_and_close_without_writing_objects_from_status
+C1	ready が比べる相手は、ticket.md の base_branch、default なら merge_to、設定の default_branch、その行が無ければ main で、.ticket-config.yaml が .ticket-config.yml に先立つ	auto	test_pdh_status.NextTest::test_ready_resolves_the_same_base_branch_as_ticket_close
+C1	merge-tree --write-tree を断る git と、手元に main が無い repo では、ぶつかる main があっても ready は通る	auto	test_pdh_status.NextTest::test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready
+C1	設定ファイルの無い製品では、ぶつかる main があっても ready は通る。ticket.sh の流れで直す前と後の ready・status・close を比べる	manual	設定無しとベースの上の例外
+C1	ticket.sh の流れで、ぶつかる候補版の ready の終了コードと最後の1行を直す前と比べる	manual	再現の道具で152と153
+C2	ぶつかる候補版で status と next が PDH-check-readiness waiting=agent と、missing: に app.txt と git merge main を返し、approval の行を足しても同じ。./ticket.sh close は pre_close_command で止まり、main の HEAD と git status --porcelain が変わらない。status の前後で repo の object が増えない	auto	test_pdh_ticket.TicketIntegrationTest::test_conflicting_base_blocks_readiness_and_close_without_writing_objects_from_status
+C2	ticket.sh の流れで、承認を記録したぶつかる候補版の status・next・close と main の checkout を直す前と比べる	manual	再現の道具で152と153
+C3	main の上で合意し、start の前に別のチケットの squash が入った feature の branch で、製品の変更が無い間は status と next が PDH-implement-change、実装すると PDH-verify-behavior	auto	test_pdh_status.NextTest::test_parallel_ticket_counts_its_own_changes_and_uses_the_start_base_for_readers_and_approval
+C3	ticket.sh で start した worktree で、checklist.md だけを commit した間は status と next が PDH-implement-change	auto	test_pdh_ticket.TicketIntegrationTest::test_conflicting_base_blocks_readiness_and_close_without_writing_objects_from_status
+C3	agent/issue-N の branch の上で合意し、main を merge しただけの間は status と next が PDH-implement-change	auto	test_pdh_status.NextTest::test_agreement_on_the_feature_excludes_the_base_merge_and_approval_can_read_the_combined_tree
+C3	merge-tree --write-tree を断る git では merge-base から数えて PDH-implement-change、手元に main が無いと初回合意から数えて PDH-verify-behavior	auto	test_pdh_status.NextTest::test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready
+C3	ベースのブランチの上で進めたチケットは初回合意から数える	manual	設定無しとベースの上の例外
+C3	ticket.sh の流れで、初回合意と start のあいだに別のチケットの squash が入った worktree の status を直す前と比べる	manual	再現の道具で152と153
+C4	diff-full と counterexample の読み手の prompt に app.txt の差分があり other.txt が無く、workers.json の base が merge-base。完了承認の番の status と next の needs: が git diff <merge-base>..<HEAD> を言う	auto	test_pdh_status.NextTest::test_parallel_ticket_counts_its_own_changes_and_uses_the_start_base_for_readers_and_approval
+C4	branch の上で合意し main を merge した版では、diff-full の base が合わせた木で、prompt に other.txt が無く、完了承認の番の git diff のコマンドを打つと other.txt が無い	auto	test_pdh_status.NextTest::test_agreement_on_the_feature_excludes_the_base_merge_and_approval_can_read_the_combined_tree
+C5	読み手のあとに main を merge しただけなら、読み手の版を指す diff-review の行のまま status と next が PDH-close-ticket に進み、修正の差分の読み手を起こさず、ready も通る。証拠・counterexample・suite-pass は取り直しを求める。ぶつかりを直して commit すると diff-fix の読み手を起こし、prompt に印の行から直した行までがあり other.txt が無い	auto	test_pdh_status.NextTest::test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader

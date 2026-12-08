@@ -12,6 +12,7 @@ import platform
 from pathlib import Path, PurePosixPath
 import re
 import select
+import shlex
 import signal
 import subprocess
 import sys
@@ -56,10 +57,14 @@ RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md
            "workers.json", "requests.md")
 
 
-def git(*args):
-    result = subprocess.run(
-        ["git", "--literal-pathspecs", *args], cwd=ROOT, capture_output=True, check=False
+def git_result(*args, env=None):
+    return subprocess.run(
+        ["git", "--literal-pathspecs", *args], cwd=ROOT, capture_output=True, check=False, env=env
     )
+
+
+def git(*args, env=None):
+    result = git_result(*args, env=env)
     if result.returncode:
         raise GateError(result.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
     return result.stdout
@@ -141,9 +146,133 @@ def installed_by_pdh(path):
     return any(path == name or path.startswith(f"{name}/") for name in listed)
 
 
-def changed_paths(*range_args):
-    output = git("diff", "--no-renames", "--name-only", "-z", *range_args, "--")
+def changed_paths(*range_args, env=None):
+    output = git("diff", "--no-renames", "--name-only", "-z", *range_args, "--", env=env)
     return {os.fsdecode(path) for path in output.split(b"\0") if path}
+
+
+def branch_fields(lines, *keys):
+    # ticket.sh reads the first value of these top-level scalars, removing comments and quotes.
+    fields = {}
+    for line in lines:
+        key, _, value = line.split("#", 1)[0].partition(":")
+        if key in keys and key not in fields:
+            value = value.strip()
+            if value.startswith(('"', "'")):
+                quote, value = value[0], value[1:]
+                if quote in value:
+                    value = value.rsplit(quote, 1)[0]
+            if value:
+                fields[key] = value
+    return fields
+
+
+def close_base_branch(work):
+    config = next((ROOT / name for name in (".ticket-config.yaml", ".ticket-config.yml")
+                   if (ROOT / name).is_file()), None)
+    if config is None:
+        return None
+    ticket = ROOT / work / "ticket.md"
+    lines = ticket.read_text(encoding="utf-8").splitlines() if ticket.is_file() else []
+    if lines[:1] == ["---"]:
+        end = lines.index("---", 1) if "---" in lines[1:] else len(lines)
+        fields = branch_fields(lines[1:end], "base_branch", "merge_to")
+        for key in ("base_branch", "merge_to"):
+            value = fields.get(key, "")
+            if value not in ("", "null") and value.lower() != "default":
+                return value
+    return branch_fields(config.read_text(encoding="utf-8").splitlines(), "default_branch").get("default_branch", "main")
+
+
+@contextmanager
+def temporary_objects():
+    objects = ROOT / os.fsdecode(git("rev-parse", "--git-path", "objects").rstrip(b"\n"))
+    alternates = json.dumps(str(objects), ensure_ascii=False)
+    if existing := os.environ.get("GIT_ALTERNATE_OBJECT_DIRECTORIES"):
+        alternates += os.pathsep + existing
+    with TemporaryDirectory(prefix="pdh-objects-") as directory:
+        yield {**os.environ, "GIT_OBJECT_DIRECTORY": directory, "GIT_ALTERNATE_OBJECT_DIRECTORIES": alternates}
+
+
+def merge_tree(left, right, *, env=None):
+    result = git_result("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", left, right, env=env)
+    tree, *paths = result.stdout.split(b"\0")
+    oid = tree.decode("ascii", errors="replace")
+    if result.returncode in (0, 1) and SHA.fullmatch(oid):
+        return oid, [os.fsdecode(path) for path in paths if path] if result.returncode == 1 else []
+    return None, []
+
+
+class BaseComparison:
+    """Compare a ticket revision after bringing in the base history already in HEAD."""
+
+    def __init__(self, work, head):
+        self.head = head
+        self.branch = close_base_branch(work)
+        self.tip = self.shared = None
+        if not self.branch:
+            return
+        ref = f"refs/heads/{self.branch}"
+        tip = git_result("show-ref", "--verify", "--hash", ref)
+        if tip.returncode:
+            return
+        self.tip = tip.stdout.decode().strip()
+        if git_result("symbolic-ref", "-q", "HEAD").stdout.decode().strip() != ref:
+            shared = git_result("merge-base", head, self.tip)
+            if shared.returncode == 0:
+                self.shared = shared.stdout.decode().strip()
+
+    def _commit_base(self, revision):
+        if self.shared is None or self.shared == revision:
+            return revision
+        common = git_result("merge-base", revision, self.shared).stdout.decode().strip()
+        if common == revision:
+            return self.shared
+        if common == self.shared:
+            return revision
+        return None
+
+    def base(self, revision, *, env=None):
+        """With the default Git environment the tree remains available to a worker."""
+        commit = self._commit_base(revision)
+        if commit is not None:
+            return commit
+        tree, _ = merge_tree(revision, self.shared, env=env)
+        if tree is None:
+            return revision
+        for commit in (revision, self.shared):
+            if git("rev-parse", f"{commit}^{{tree}}").decode().strip() == tree:
+                return commit
+        return tree
+
+    def changed(self, revision):
+        commit = self._commit_base(revision)
+        if commit is not None:
+            return changed_paths(commit, self.head)
+        with temporary_objects() as env:
+            tree = merge_tree(revision, self.shared, env=env)[0]
+            return changed_paths(tree or revision, self.head, env=env)
+
+    def diff_command(self, revision):
+        # status must leave no objects behind. Recreate a synthetic tree when the command is used.
+        base = self._commit_base(revision)
+        if base is None:
+            with temporary_objects() as env:
+                base = self.base(revision, env=env)
+        if base not in (revision, self.shared):
+            base = f'"$(git merge-tree --write-tree --no-messages {revision} {self.shared} | sed -n \'1p\')"'
+        return f"git diff {base}..{self.head}"
+
+    def check_conflicts(self):
+        if self.tip is None or self.tip == self.head:
+            return
+        with temporary_objects() as env:
+            _, conflicts = merge_tree(self.tip, self.head, env=env)
+        if conflicts:
+            files = ", ".join(repr(path) for path in conflicts)
+            raise GateError(f"ベースのブランチとぶつかるファイルは {files}。worktree で "
+                            f"`git merge {shlex.quote(self.branch)}` を実行し、ぶつかりを直して commit する。"
+                            "`pdh.py status` に従って証拠と全体試験を取り直す")
 
 
 def product_paths(paths):
@@ -389,8 +518,9 @@ def run_ticket_checks(work, agreed, head, command):
     return coverage
 
 
-def check_tree(work, agreed):
-    head = git("rev-parse", "HEAD").decode().strip()
+def check_tree(work, agreed, *, head=None):
+    if head is None:
+        head = git("rev-parse", "HEAD").decode().strip()
     ancestor(agreed, head)
     agreement = revised_agreement(work, agreed, head)
     original = (git("show", f"{agreed}:{BRIEF}"), scope_at_agreement(work, agreed))
@@ -417,7 +547,7 @@ def check_tree(work, agreed):
     return head, allowed, agreement
 
 
-def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, coverage_work=None):
+def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, coverage_work=None, comparison=None):
     ancestor(revision, head)
     try:
         ancestor(agreement, revision)
@@ -427,7 +557,7 @@ def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, cov
         # Made before the re-agreement: it counts only if the product is still the one it observed.
         ancestor(agreement.first, revision)
         allowed = allowed | agreement.files
-    changed = changed_paths(revision, head)
+    changed = comparison.changed(revision) if comparison else changed_paths(revision, head)
     if coverage_work:
         allowed = coverage_exclusions(coverage_work, revision, head, allowed)
     if ticket_tests:
@@ -443,7 +573,8 @@ def coverage_exclusions(work, revision, head, allowed):
         os.fsdecode(path) for path in additions.split(b"\0") if path}
 
 
-def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["counterexample"]):
+def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["counterexample"],
+                         *, comparison=None):
     fields = [field.strip() for field in record.split(" | ")]
     if len(fields) != 5 or not all(fields):
         raise GateError(f"{context}: expected {shape}")
@@ -457,10 +588,10 @@ def check_counterexample(record, context, head, allowed, agreement, work=None, s
         if len(details) != len(ALLOWED) or not all(
                 detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details)):
             raise GateError(f"{context}: accepted requires " + " / ".join(f"{name}: …" for name in ALLOWED))
-    check_revision(revision, head, allowed, agreement, coverage_work=work)
+    check_revision(revision, head, allowed, agreement, coverage_work=work, comparison=comparison)
 
 
-def unread_product(work, head, allowed, agreement, coverage=None):
+def unread_product(work, allowed, comparison):
     """Why the diff-review line has no reader of the present product behind it, or None.
 
     Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
@@ -484,7 +615,7 @@ def unread_product(work, head, allowed, agreement, coverage=None):
     for worker in readers:
         # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
         try:
-            if not product_paths(changed_paths(str(worker.get("commit")), head) - allowed):
+            if not product_paths(comparison.changed(str(worker.get("commit"))) - allowed):
                 return None
         except GateError:
             pass
@@ -492,7 +623,7 @@ def unread_product(work, head, allowed, agreement, coverage=None):
             "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
 
 
-def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False):
+def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False, comparison=None):
     seen = set()
     checked = set()
     entries = {}
@@ -537,7 +668,8 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
             continue
         if entries.get(name) is None:
             raise GateError(f"{path.relative_to(ROOT)}: expected a ## {name} section with one entry")
-        check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name])
+        check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name],
+                             comparison=comparison if name == "diff-review" else None)
 
 
 SUITE = "scripts/test-all.sh"
@@ -821,17 +953,21 @@ def ticket_validation(command, work, agreed):
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
-    for name in RECORDS:
-        path = directory / name
-        if path.is_symlink() or (path.exists() and not path.is_file()):
-            raise GateError(f"{work}/{name}: expected a regular file")
     lock = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise GateError(f"{work}: validation is already running") from error
-        head, allowed, agreement = check_tree(work, agreed)
+        head = None
+        if command == "ready":
+            head = git("rev-parse", "HEAD").decode().strip()
+            BaseComparison(work, head).check_conflicts()
+        for name in RECORDS:
+            path = directory / name
+            if path.is_symlink() or (path.exists() and not path.is_file()):
+                raise GateError(f"{work}/{name}: expected a regular file")
+        head, allowed, agreement = check_tree(work, agreed, head=head)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
         coverage = run_ticket_checks(work, agreed, head, command)
@@ -847,9 +983,10 @@ def ready(work, agreed):
         allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
         check_revision((directory / "suite-pass").read_text(encoding="utf-8").strip(), head, allowed, agreement,
                        ticket_tests=ticket_tests_prefix(work))
+        comparison = BaseComparison(work, head)
         check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None,
-                       review=agreed_with(agreed, "AC_READING_FORMAT"))
-        unread = unread_product(work, head, allowed, agreement, work if coverage else None)
+                       review=agreed_with(agreed, "AC_READING_FORMAT"), comparison=comparison)
+        unread = unread_product(work, allowed, comparison)
         if unread:
             raise GateError(f"{work}/evidence.md: {unread}")
         if check_tree(work, agreed)[0] != head:

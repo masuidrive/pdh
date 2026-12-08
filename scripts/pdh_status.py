@@ -153,7 +153,7 @@ def moment(text):
         return None
 
 
-def reread_limit(work, head, allowed):
+def reread_limit(work, allowed, comparison):
     """None while `next` may start a reading of a fix on its own. Otherwise what stands in the way:
     {"names": the readings of a fix that were received, "last": the last reading of the diff, "by": the id of
     the human's answer that allows one more, or None}. That answer is to a request opened while this limit
@@ -179,7 +179,7 @@ def reread_limit(work, head, allowed):
         if len(fixes) < REREADS or not readings:
             return None
         last = readings[-1]
-        if not pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head) - allowed):
+        if not pdh.product_paths(comparison.changed(str(last.get("commit"))) - allowed):
             return None  # the present product was read; nothing more is to be started
         since = max((when for when in fixes.values() if when is not None), default=0)
         used = {worker.get("allowed_by") for worker in readings}
@@ -425,7 +425,8 @@ def approval_needs(work, context):
     if prompt is None:
         prompt = Path(__file__).with_name("report-prompt.txt").read_text(encoding="utf-8").splitlines()
     paths = "・".join(f"`{work}/{name}`" for name in ("scope.md", "progress.md", "evidence.md", "requests.md", "suite-pass"))
-    return [f"報告を書く前に読む記録: {paths} と `git diff {context['agreed']}..{context['head']}`。"
+    diff = context["comparison"].diff_command(context["agreed"])
+    return [f"報告を書く前に読む記録: {paths} と `{diff}`。"
             "このチケットで起票した issue の番号（`progress.md` に書いたもの。`ac-read` の行の処置の欄を含む）を完了承認の依頼に並べる",
             *(" ".join(line.splitlines()) for line in prompt)]
 
@@ -983,7 +984,8 @@ def inspect(work, notes, context=None):
     # PDH-implement-change
     try:
         allowed = pdh.exclusions(work, head)
-        product = pdh.product_paths(pdh.changed_paths(agreed, head) - allowed)
+        comparison = pdh.BaseComparison(work, head)
+        product = pdh.product_paths(comparison.changed(agreed) - allowed)
         uncommitted_work(work, head, notes)
         stopped_work(work, notes)
         coverage = work if pdh.coverage_required(work, agreed, head) else None
@@ -992,7 +994,7 @@ def inspect(work, notes, context=None):
     except pdh.GateError as error:
         raise Unmet("PDH-verify-behavior", "agent", f"読める形の記録（{one_line(error)}）",
                     "上の理由を直して commit する", "records") from None
-    context.update(allowed=allowed)
+    context.update(allowed=allowed, comparison=comparison)
     if not product:
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
@@ -1003,7 +1005,7 @@ def inspect(work, notes, context=None):
 
     def reread(reason):
         """Past the readings of a fix that `next` starts on its own, the next one is the human's to decide."""
-        limit = reread_limit(work, head, allowed)
+        limit = reread_limit(work, allowed, comparison)
         if not limit:
             return
         count = f"修正の差分を {len(limit['names'])} 回読ませたが、今の製品を読んだ読み手の記録が無い（{reason}）"
@@ -1023,7 +1025,8 @@ def inspect(work, notes, context=None):
         try:
             if not entries or len(entries) != 1:
                 raise pdh.GateError(f"evidence.md の ## {name} に行が1つあること")
-            pdh.check_counterexample(*entries[0], head, observed, agreement, coverage, pdh.SECTIONS[name])
+            pdh.check_counterexample(*entries[0], head, observed, agreement, coverage, pdh.SECTIONS[name],
+                                     comparison=comparison if name == "diff-review" else None)
         except pdh.GateError as error:
             if not entries:
                 unreflected_note(work, name, notes)
@@ -1037,14 +1040,15 @@ def inspect(work, notes, context=None):
                         f"evidence.md の `## {name}` の行の、`TODO:` で始まる欄を書いて commit する", key)
 
         if name == "diff-review":
-            unread = pdh.unread_product(work, head, observed, agreement, coverage)
+            unread = pdh.unread_product(work, observed, comparison)
             if unread:
                 reread(unread)
                 raise Unmet(step, "agent", unread, action, key)
 
         def read_this_product(worker):
             try:
-                pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage)
+                pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage,
+                                   comparison=comparison)
             except pdh.GateError:
                 return False
             return True
