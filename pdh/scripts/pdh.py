@@ -127,6 +127,7 @@ def read_scope(path):
 INSTALL_LOCK = ".pdh-install.lock"
 # Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
 SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
+READY_LOCK_FD = "_PDH_READY_LOCK_FD"  # private handoff from request open via run_ready
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
 
 
@@ -949,11 +950,12 @@ def display(path):
 
 
 @contextmanager
-def ticket_validation(command, work, agreed):
+def ticket_validation(command, work, agreed, *, lock_fd=None):
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
-    lock = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    # Reassert on the same open file description when inherited. It already owns the lock.
+    lock = lock_fd if lock_fd is not None else os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -973,11 +975,12 @@ def ticket_validation(command, work, agreed):
         coverage = run_ticket_checks(work, agreed, head, command)
         yield directory, head, allowed, agreement, coverage
     finally:
-        os.close(lock)
+        if lock_fd is None:
+            os.close(lock)
 
 
-def ready(work, agreed):
-    with ticket_validation("ready", work, agreed) as (directory, head, allowed, agreement, coverage):
+def ready(work, agreed, *, lock_fd=None):
+    with ticket_validation("ready", work, agreed, lock_fd=lock_fd) as (directory, head, allowed, agreement, coverage):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
         allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
@@ -1029,7 +1032,11 @@ def main():
     parser.add_argument("agreed")
     args = parser.parse_args()
     try:
-        ready(args.work, args.agreed)
+        inherited = os.environ.pop(READY_LOCK_FD, None)
+        lock_fd = int(inherited) if inherited is not None else None
+        if lock_fd is not None:
+            os.set_inheritable(lock_fd, False)
+        ready(args.work, args.agreed, lock_fd=lock_fd)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         stale = relabel_hint(args.work)
         if stale:  # before the reason: `status` reads the last line

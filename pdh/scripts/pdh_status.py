@@ -66,13 +66,17 @@ def coverage_forms(work):
             "observe の名前"]
 
 
-def known_limits_place():
-    """Where the product keeps its accepted limits: the documents the gate lists that are named for them."""
+def known_limits_paths():
     try:
         listed = (pdh.ROOT / pdh.PROSE).read_text(encoding="utf-8").splitlines()
     except (OSError, ValueError):
         listed = []
-    names = [name.strip() for name in listed if "known-limits" in name and not name.lstrip().startswith("#")]
+    return [name.strip() for name in listed if "known-limits" in name and not name.lstrip().startswith("#")]
+
+
+def known_limits_place():
+    """Where the product keeps its accepted limits: the documents the gate lists that are named for them."""
+    names = known_limits_paths()
     return "・".join(f"`{name}`" for name in names) if names else f"{pdh.PROSE} に載せた文書"
 
 
@@ -350,7 +354,9 @@ def forms(key, work, agreed=None):
                 f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
                 "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
     if key == "human-agreement":
-        needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit"]
+        needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit",
+                 "合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
+                 "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"]
         changed = brief_diff_lines(work)
         if changed:
             needs.extend([f"合意の依頼に、下の Brief の差分の行を文字を変えずに入れ、変えた理由も書く。決まりは `{BRIEF_GUIDE}` を読む",
@@ -415,6 +421,37 @@ def forms(key, work, agreed=None):
     return []
 
 
+def approval_sections(context):
+    """The same two sections for the request body and the PM's instructions, at the judged HEAD."""
+    head, agreed, agreement, suite = (context[key] for key in ("head", "agreed", "agreement", "suite_pass"))
+    added = []
+    names = known_limits_paths()
+    if names:
+        with pdh.temporary_objects() as env:
+            base = context["comparison"].base(agreed, env=env)
+            diff = pdh.git("diff", "--no-ext-diff", "--no-textconv", "--no-color", base, head, "--", *names, env=env)
+        in_hunk = False
+        for line in diff.decode("utf-8").split("\n"):
+            if line.startswith("diff --git "):
+                in_hunk = False
+            elif line.startswith("@@ "):
+                in_hunk = True
+            elif in_hunk and line.startswith("+") and line[1:].strip():
+                added.append(line[1:])
+    changed = sorted(pdh.changed_paths(suite, head))
+    revised = f"。再合意で改訂した版 `{agreement}`" if agreement != agreed else ""
+    files = "、".join(f"`{name}`" for name in changed) or "無い"
+    return ["## 合意のあとに known-limits に足した行",
+            "閉じてよいと答えると、下の行の制約を受け入れたことになります。",
+            *(added or ["合意のあとに足した行はありません。"]), "",
+            "## 機械で確かめたこと",
+            "`pdh.py request open` が記録から書いた内容です。",
+            f"- 候補版 `{head}`。初回合意の版 `{agreed}`{revised}。",
+            f"- 全体試験を通した版（`suite-pass`）`{suite}`。その版から候補版までに変わったファイルは {files}。",
+            "- 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。",
+            "- 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。"]
+
+
 def approval_needs(work, context):
     import pdh_worker
 
@@ -428,7 +465,13 @@ def approval_needs(work, context):
     diff = context["comparison"].diff_command(context["agreed"])
     return [f"報告を書く前に読む記録: {paths} と `{diff}`。"
             "このチケットで起票した issue の番号（`progress.md` に書いたもの。`ac-read` の行の処置の欄を含む）を完了承認の依頼に並べる",
-            *(" ".join(line.splitlines()) for line in prompt)]
+            *(" ".join(line.splitlines()) for line in prompt),
+            "`pdh.py request open` が完了承認の依頼の本文の最後に下の2つの節を足す。",
+            "PM が書く本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す。",
+            "`pdh.py request open` が返した本文を2つの節ごと人に見せる。",
+            "`pdh.py request open` を使わずに完了承認の依頼を見せるとき（GitHub の bot の `pr-merge` の PR の本文）は、"
+            "下の2つの節を本文の最後に写す。",
+            *approval_sections(context)]
 
 
 class Failed(Exception):
@@ -737,19 +780,24 @@ def run_check(name, work, agreed):
     return one_line(output[-1]) if output else f"{name} が exit {result.returncode} で止まった"
 
 
-def run_ready(work, agreed):
-    directory = os.open(pdh.ROOT / work, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        raise Failed("busy", f"{work} で test か ready が実行中") from None
-    finally:
-        os.close(directory)
+def run_ready(work, agreed, *, lock_fd=None):
+    # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"}
+    env.pop(pdh.READY_LOCK_FD, None)
+    inherited = ()
+    if lock_fd is None:
+        directory = os.open(pdh.ROOT / work, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failed("busy", f"{work} で test か ready が実行中") from None
+        finally:
+            os.close(directory)
+    else:
+        env[pdh.READY_LOCK_FD] = str(lock_fd)
+        inherited = (lock_fd,)
     result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
-                            check=False, capture_output=True, text=True,
-                            # The check of every closed ticket of the product says nothing about this ticket's step; with
-                            # hundreds of them it alone takes longer than the Stop hook waits. `close` still runs it.
-                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"})
+                            check=False, capture_output=True, text=True, env=env, pass_fds=inherited)
     if result.returncode == 0:
         return None
     output = [line for line in result.stderr.splitlines() if line.strip()]
@@ -879,7 +927,7 @@ def implementer_note(work, notes):
                  f"{work}/workers.json に無い。実装は {NEXT} --request <依頼ファイル> で起こした worker が行う")
 
 
-def inspect(work, notes, context=None):
+def inspect(work, notes, context=None, *, ready_check=run_ready):
     """Walk the flow in order and raise Unmet at the first missing record.
 
     `context` receives what was established on the way (head, agreed, agreement, allowed).
@@ -1100,12 +1148,13 @@ def inspect(work, notes, context=None):
         marker = directory / "suite-pass"
         if not marker.is_file():
             raise pdh.GateError("suite-pass が無い")
-        pdh.check_revision(marker.read_text(encoding="utf-8").strip(), head, observed, agreement,
-                           ticket_tests=tests)
+        suite_pass = marker.read_text(encoding="utf-8").strip()
+        pdh.check_revision(suite_pass, head, observed, agreement, ticket_tests=tests)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
-    stopped = run_ready(work, agreed)
+    context["suite_pass"] = suite_pass
+    stopped = ready_check(work, agreed)
     if stopped:
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     "上の理由を担当するステップに戻って直す", "ready")
@@ -1185,10 +1234,10 @@ def recorded_workers(located, notes):
     return None
 
 
-def examine(located, notes, context=None):
+def examine(located, notes, context=None, *, ready_check=run_ready):
     """What the ticket's own records say, then what its workers say: (unmet, worker turn or None)."""
     try:
-        inspect(located.work, notes, context)
+        inspect(located.work, notes, context, ready_check=ready_check)
         raise AssertionError("inspect always names what comes next")
     except Unmet as found:
         unmet = found
@@ -1204,13 +1253,13 @@ NEEDS_ROLE = {"product": ("implement",), "diff-review": ("review",), "reread-lim
               "reread-allowed": ("review",), "counterexample": ("review",)}
 
 
-def judge(located, notes, context):
+def judge(located, notes, context, *, ready_check=run_ready):
     """Whose turn the ticket's records and its workers make it, before the recorded requests are looked at.
 
     `key` names what is waited for; `pdh.py request open` keeps it with a question to the human, so that the
     answer can be told from an answer to something else.
     """
-    unmet, first = examine(located, notes, context)
+    unmet, first = examine(located, notes, context, ready_check=ready_check)
     turn = {"step": unmet.step, "waiting": unmet.waiting, "missing": unmet.missing, "action": unmet.action,
             "key": unmet.key, "first": first, "needs": forms(unmet.key, located.work, context.get("agreed")),
             "command": move(unmet, context.get("agreed"))}

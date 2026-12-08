@@ -2,15 +2,18 @@
 
 `request open` gives the next number and stores the question; `request update` replaces it;
 `request close` stores the answer; `request cancel` stores the reason for withdrawing it.
-`request show` reads the text back. The text is kept as written in requests.md, with one
+`request show` reads the text back. The returned body is kept in requests.md, with one
 line in progress.md per change.
 
 The answer is written by the agent. The record does not prove that a human gave it.
 """
 import argparse
 from datetime import datetime, timezone
+import fcntl
+import os
 from pathlib import Path
 import re
+import signal
 import sys
 
 import pdh
@@ -23,6 +26,7 @@ HUMAN = "human"
 HEADING = re.compile(r"^## (Q[1-9][0-9]*) (open|updated|closed|cancelled) \| ([^|]*) \| ([^|]*) \| (.*)$")
 INDENT = "    "
 FAILED = 2
+TURN_LOCK_WAIT = 60
 
 
 class Refused(Exception):
@@ -171,6 +175,31 @@ def opened(args, located):
         return write_opening(args, located, body)
 
 
+def opening_turn(located, context):
+    return pdh_status.judge(located, [], context, ready_check=ready_for_open)
+
+
+def ready_for_open(work, agreed):
+    """Wait for the directory lock, then lend the same open descriptor to ready."""
+    def timed_out(_signal, _frame):
+        raise TimeoutError(f"チケットのディレクトリの lock が {TURN_LOCK_WAIT} 秒以内に空かなかった"
+                           f"（{work} で test か ready が実行中）")
+
+    lock_fd = os.open(pdh.ROOT / work, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        # request runs in the CLI's main thread. The alarm only bounds the lock wait.
+        previous_handler = signal.signal(signal.SIGALRM, timed_out)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, TURN_LOCK_WAIT)
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous_handler)
+        return pdh_status.run_ready(work, agreed, lock_fd=lock_fd)
+    finally:
+        os.close(lock_fd)
+
+
 def write_opening(args, located, body):
     work = located.work
     recorded = load(work)
@@ -178,13 +207,19 @@ def write_opening(args, located, body):
     number = f"Q{max(numbers, default=0) + 1}"
     unnumbered = re.search(r"(?<![A-Za-z0-9{])Q=[0-9]", body)  # a choice written before the number was known
     to = one_line(args.to)
+    reason = "question" if to == HUMAN else None
     turn, context = None, {}
+    sections, judgment_error = [], None
     if to == HUMAN:
         try:
-            turn = pdh_status.judge(located, [], context)
-        except Exception:  # the question is recorded even when the ticket cannot be judged
+            turn = opening_turn(located, context)
+            if turn["waiting"] == "human":
+                if turn["key"] == "approval":
+                    sections = pdh_status.approval_sections(context)
+                reason = turn["key"]
+        except Exception as error:  # the question is recorded even when the ticket cannot be judged
             turn = None
-    reason = turn["key"] if turn and turn["waiting"] == "human" else "question" if to == HUMAN else None
+            judgment_error = pdh_status.one_line(error) or type(error).__name__
     if reason == "human-agreement":
         changed = pdh_status.brief_diff_lines(work)
         missing = [line for line in changed if line not in body]
@@ -194,9 +229,15 @@ def write_opening(args, located, body):
             raise Refused("brief-diff", detail)
     subject = (args.subject or args.body) if args.file is not None else None
     body, subject = question(number, body, subject)
+    if sections:
+        body += "\n\n" + "\n".join(sections)
     store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
-    print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}")
+    mark = f" for={reason}" if reason else ""
+    print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}{mark}")
     print(tagged(number, "open", to, body))
+    if judgment_error:
+        print(f"note: 番を判定できなかった（{judgment_error}）。合意か完了承認を聞く依頼なら、"
+              f"`pdh.py status` で番を確かめてから `pdh.py request cancel {number}` で取り下げて開き直す")
     if unnumbered:
         print(f"note: 本文に番号の無い `Q=…` がある。返し方は `{number}=1` の形で書く（質問のファイルには `{{Q}}=1` と書けば、"
               "open が番号に置き換える）。会話に出す `<request>` では、番号を入れて直す")
