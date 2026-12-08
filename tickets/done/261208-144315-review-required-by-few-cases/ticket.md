@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "事例1件か事例なしで必須にした仕組み（Stop hook の登録、依頼の記録を Stop hook で求めること、初回合意の答えの欄の検査）を、閉じたチケットの記録で見直し、残すか勧める形に戻すかを依頼者に決めてもらう（GitHub issue 101）"
 created_at: "2026-12-08T14:43:15Z"
 started_at: null  # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T15:33:03Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
