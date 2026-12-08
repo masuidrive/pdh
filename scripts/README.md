@@ -41,7 +41,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 11 | worker の終了待ち。[worker の記録](#記録と出力の場所)に、走っている worker がある |
 | 12 | 調べるチケットが無い。start 済みで worktree がどこにも無いチケットしか無いときも、ここに入る |
 | 13 | 作業が始まっていて閉じていないチケットが2件以上あり、1つに決められない。1行目の末尾に `candidates=<件数>` が付く |
-| 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（全体試験を起こす前の検査か `ready` がチケットのロックを保持中）、`git`（git が失敗した）、`config`（承認の番で設定を読めないか形式が違う）、`internal`（そのほか） |
+| 2 | 実行できなかった。1行目の末尾に `error=<理由>` が付き、2行目が `detail: …` になります。理由は `bad-ticket-dir`（指定したディレクトリが無いかリポジトリの外）、`busy`（チケットのディレクトリの lock がコマンドを打ってから 60 秒以内に空かなかった）、`git`（git が失敗した）、`config`（承認の番で設定を読めないか形式が違う）、`internal`（そのほか） |
 
 調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`suite-pass` は作業ツリーのファイルを読むので、commit していない行も数えます。ただし `scope.md` は、commit した内容に AC の行が1つも無ければ、AC が無いものとして扱います。チケットに commit していない変更があるときは、そのファイルを `note:` に出します。
 

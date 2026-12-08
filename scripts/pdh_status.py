@@ -4,8 +4,9 @@ The answer is derived from the ticket's records each time; no state is stored.
 A record says that it exists and which commit it names. It does not say that a step is done.
 """
 import argparse
+from contextlib import nullcontext
 from datetime import datetime, timezone
-import fcntl
+from functools import partial
 import os
 from pathlib import Path
 import re
@@ -717,14 +718,16 @@ def unlocated(located, prefix):
     return None
 
 
-def elsewhere(located, command, arguments):
+def elsewhere(located, command, arguments, *, deadline=None):
     """Run the same command in the worktree that holds the started ticket, and pass its answer on."""
     script = located.elsewhere / pdh.SCRIPTS / "pdh.py"
     if not script.is_file():
         raise Failed("bad-ticket-dir", f"{located.elsewhere} に {pdh.SCRIPTS}/pdh.py が無い")
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    if deadline is not None:
+        env[pdh.VALIDATION_DEADLINE] = str(deadline)
     result = subprocess.run([sys.executable, "-B", str(script), command, *arguments], cwd=located.elsewhere,
-                            check=False, capture_output=True, text=True,
-                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                            check=False, capture_output=True, text=True, env=env)
     sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)
     print(f"note: この checkout に current-ticket のリンクが無いので、{located.work} を start した worktree "
@@ -810,24 +813,14 @@ def run_check(name, work, agreed):
     return one_line(output[-1]) if output else f"{name} が exit {result.returncode} で止まった"
 
 
-def run_ready(work, agreed, *, lock_fd=None):
+def run_ready(work, agreed, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"}
-    env.pop(pdh.READY_LOCK_FD, None)
-    inherited = ()
-    if lock_fd is None:
-        directory = os.open(pdh.ROOT / work, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        try:
-            fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise Failed("busy", f"{work} で test か ready が実行中") from None
-        finally:
-            os.close(directory)
-    else:
-        env[pdh.READY_LOCK_FD] = str(lock_fd)
-        inherited = (lock_fd,)
-    result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
-                            check=False, capture_output=True, text=True, env=env, pass_fds=inherited)
+    lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext(lock_fd)
+    with lock as inherited:
+        env[pdh.READY_LOCK_FD] = str(inherited)
+        result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
+                                check=False, capture_output=True, text=True, env=env, pass_fds=(inherited,))
     if result.returncode == 0:
         return None
     output = [line for line in result.stderr.splitlines() if line.strip()]
@@ -1332,7 +1325,7 @@ def judge(located, notes, context, *, ready_check=run_ready):
     return turn
 
 
-def main(argv):
+def main(argv, *, deadline):
     parser = argparse.ArgumentParser(prog="pdh.py status", description=__doc__.splitlines()[0])
     parser.add_argument("--ticket-dir", metavar="DIR",
                         help="ticket directory, absolute or relative to the repository root; "
@@ -1346,10 +1339,10 @@ def main(argv):
             return code
         name = Path(located.work).name
         if located.elsewhere:
-            return elsewhere(located, "status", [])
+            return elsewhere(located, "status", [], deadline=deadline)
         notes = located.notes
         context = {}
-        turn = judge(located, notes, context)
+        turn = judge(located, notes, context, ready_check=partial(run_ready, deadline=deadline))
         stale = pdh.relabel_hint(located.work)
         notes += [stale] if stale else []
         step, waiting, missing, action, needs, command, first = (
@@ -1361,6 +1354,10 @@ def main(argv):
             waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context,
                                                                 turn["key"])
             command = "ask-human" if waiting == "human" else "write-record" if before == "human" else command
+    except pdh.ValidationLockTimeout as error:
+        print(f"pdh-status: ticket={name} step=none waiting=none error=busy")
+        print(f"detail: {error}")
+        return FAILED
     except Failed as failed:
         print(f"pdh-status: ticket={name} step=none waiting=none error={failed.word}")
         print(f"detail: {failed.detail}")

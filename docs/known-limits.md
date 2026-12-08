@@ -6,6 +6,7 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 受け入れた制約
 
+- チケットのディレクトリの lock を 60 秒より長く持つ処理がある（閉じたチケットが数百ある製品での close の `ready`、テストを回す `pdh_coverage.py collect`） / そのあいだに打った `status`・`next` は、lock が打ってから 60 秒以内に空かなければ `error=busy` を返す / lock が空いたあとに同じコマンドを打ち直す / 時間切れが頻発したら lock を持つ処理の所要を見直す / `scripts/pdh.py`、`scripts/pdh_status.py`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_approval_and_ready_lock_timeout` と `test_suite_lock_timeout`
 - `claude -p` と `codex exec` が起動した場所の `CLAUDE.md`・`AGENTS.md` を読むことは試験で確かめていない。12/05 に claude 2.1.334 と codex-cli 0.166.0 で計4回確かめた。対話で起動したときと新しい版は未確認 / CLI の読み込み方が変わると、agent が Brief と PDH 原則を読む指示を受け取らないことがある / 製品のルートの `product-brief.md` と `pdh/PRINCIPLES.md` を開く / 指示が読み込まれない報告が出たら、報告があった版と起動方法で確かめる / `scripts/pdh_worker.py` / 見張り: 試験なし
 - Stop hook は、止めた回数を一時ディレクトリに置く / sandbox の中などでそこに書けないと、hook は回数を数えられない。engine が `stop_hook_active` を渡すときは1回止めてから通し、渡さないときは止めずに通す / 書ける `TMPDIR` を渡して CLI を起こす / Codex CLI の既定の sandbox で hook が働かない報告が出たら、置き場をチケットの `tmp/` へ移す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
 - Stop hook は、agent の番で3回止めても agent が続けなければ、4回目に通す / agent が人に聞かないまま返答を終えられる / 3回目の理由で `pdh.py request open` を求めている / 3回止めても進まなかった会話が報告されたら、上限と文面を見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_agent_turn_says_when_a_reply_may_end_and_how_to_end_it_otherwise`

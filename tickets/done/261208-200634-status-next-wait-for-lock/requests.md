@@ -79,3 +79,89 @@
 ## Q1 closed | human | 2026-12-08T20:25:11Z@f54eb645bc139152a083c315e10db5ca98b8ffdc | pdh（GitHub issue 170）: 同じチケットに status と next を並べて打っても、もう片方の検査を待ってから同じ番を返すようにする AC に合意してください
     Q560=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) AC1〜AC3 は issue 170 の本文の『本来は、もう片方の検査が終わるのを待ち、並べずに打ったときと同じ番を返す』を、そのまま観察できる形にしたもので、待つ上限は request open（97f038f）と同じ 60 秒。(2) AC4 は issue の外だが、同じ lock を待たずに取る同じ所（pdh.py の validation is already running）で起き、12/08 に GitHub issue 142 のチケットの close で1回起きた。依頼者が Q373 で決めた『ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して。なるべく並行して』に当たる。(3) 監督が確かめた: scope.md の4つの AC が合意の依頼の文と同じ、ac-check が4行と ac-read が1行ある、依頼を開いた commit は 8e70a8c。
 
+## Q2 open | human | 2026-12-08T21:49:06Z#approval | pdh（GitHub issue 170）: status と next を並べて打っても待ってから同じ番を返す版を閉じてよいですか
+    pdh（GitHub issue 170）: status と next を並べて打っても待ってから同じ番を返す版を閉じてよいですか
+    
+    ## このチケットで達成したこと
+    
+    対象は、PDH を入れた製品で coding agent に作業させる人と、その PM・Stop hook・監督の見張りです。macOS と Linux の、同じ機械の同じ worktree で、同じチケットに `pdh.py status`・`pdh.py next`・`pdh.py ready` を重ねて打つ場面です。
+    
+    - 同じチケットに `status` と `next` を並べて打っても（`status` 2つ、`next` 2つでも）、後から打ったほうはもう片方の検査が終わるのを待ち、1つずつ打ったときと同じ番を返すようになりました。今までは `error=busy` か、`validation is already running` を理由にした `PDH-check-readiness` の番（全体試験の番の `next` では `reason=test-failed`）が返っていました。
+    - ほかのプロセス（`./ticket.sh close` の `ready`、別の `status` など）がチケットのディレクトリの lock を持っているあいだに打った `status`・`next`・`pdh.py ready` も、lock が打ってから 60 秒以内に空けば、待ってから同じ結果を返します。12/08 に GitHub issue 142 のチケットで起きた「`./ticket.sh close` が見張りの `status` と重なって止まる」も、同じ仕組みで起きなくなります。
+    - 60 秒を過ぎても空かないときは、`status`・`next` は `error=busy`（終了コード 2）を返し、`detail:` で「チケットのディレクトリの lock が 60 秒以内に空かなかった」と言います。`pdh.py ready` は終了コード 1 で、標準エラーの最後の行で同じことを言います。読み手と全体試験を同じ回に起こす番の `next` だけは、読み手を起こした結果を返し、`needs:` で全体試験を起こさなかったことを言います。
+    - 直し方: 親の `status`・`next` が lock を待って取り、取ったまま子の `ready` に渡すようにしました（`request open` が 97f038f から使っている形と同じ）。今までは、lock を確かめてから子が取り直すまでのすき間で、もう片方に先を越されていました。
+    
+    結果を左右した試験の開始条件: 使い捨ての製品（`tools/test-shared-gate.sh` と同じ置き方で、この版の scripts を `pdh/` に入れる）で、別のプロセスがチケットのディレクトリに flock をかけて持つか、2つのコマンドを Barrier で同時に打ちます。権限は利用者のままで、特別な設定はありません。
+    
+    ### 利用者が確かめる方法
+    
+    worktree のルートで次を打ちます。どちらもチケットの `tmp/` に使い捨ての製品を作り、JUnit XML を書きます。
+    
+    - 通常の試験（約3分）: `bash tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh tmp/normal.xml test_pdh_status.ValidationLockTest test_pdh_status.ParallelValidationTest test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results`。最後に `OK` が出れば成功です。
+    - 実際に 60 秒待つ試験と `./ticket.sh close` の試験（約9分）: `bash tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh tmp/heavy.xml tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py`。途中に `status (test_status): 60.05 s` のような待った秒数が出て、最後に `OK` が出れば成功です。
+    - 直す前の版と比べるときは、頭に `GATE_SCRIPTS_REVISION=cb6bafc` を付けます。足した試験が落ちます。
+    
+    ## AC ごとの確かめ
+    
+    どれも `evidence.md` のその AC の行で、版は b3109c5（製品は 64b5acc から変わっていません）。
+    
+    - AC1（lock が 60 秒以内に空けば待ってから同じ1行目と終了コード）: lock を3秒持たせて、完了承認の番の `status`・`next`、全体試験の番の `next`、読み手と全体試験を同じ回に起こす番の `next` を打ち、lock なしと同じ1行目と終了コードを3秒以上かけて返した。`status` が子の `ready` を起こす瞬間に別のプロセスが lock を取りに来ても取れなかった。
+    - AC2（並べて打っても1つずつと同じ）: 完了承認の番と、`ready` の検査が落ちる番で、`status` と `next`・`status` 2つ・`next` 2つを組ごとに10回同時に打ち（120 の出力）、どれも1つずつ打ったときと同じだった。`validation is already running` は0回。
+    - AC3（60 秒で空かなければ `error=busy`）: 実際の上限で `status`・`next`（完了承認の番と全体試験の番）が 60.05 秒待って `error=busy`、終了コード 2、`detail:` の文を返した。読み手と同じ回の番は、上限を 1.5 秒に縮めた試験で、読み手の結果と `needs:` を返し、全体試験を起こさなかった。
+    - AC4（`pdh.py ready` も待つ）: lock を3秒持たせた `ready` は lock なしと同じ終了コード 0 と出力を返した。離さないと 60.05 秒で終了コード 1、標準エラーの最後の行に lock の文。lock を3秒持たせた `./ticket.sh close` は 4.58 秒で通り、離さないと 60.39 秒で止まって pre_close の出力にその行が出た。
+    
+    足した通常の試験10件は、初回合意の版 cb6bafc の scripts ではすべて落ちました（早すぎる `error=busy`、`validation is already running`、上限より早い戻り）。`request open` の試験（ApprovalRequestTest 14件）は前の版でも今の版でも通り、`request open` の動きは変わっていません。
+    
+    ## 読み手の指摘と扱い
+    
+    - 反例の読み手: 確定した反例なし。最有力の場面（下の「懸念」の3つ目）は、読み手が macOS で4回・Linux で3回、PM が macOS で4回試して、一度も起きませんでした。判定は ok です。
+    - 差分の読み手: 指摘なし。期限ちょうどに lock が取れた瞬間と時間切れが重なると `busy` を返しうること（AC3 の 60 秒の境目）を、確かめていないこととして挙げました。
+    
+    ## 全体試験
+    
+    0e1095a で `scripts/test-all.sh` が exit 0（`test-all: all checks passed`）。そのあとに変えたのはチケットの記録だけです。
+    
+    ## 懸念と起票の候補
+    
+    起票はしていません。どれも、このチケットの AC では直していません。
+    
+    1. `ready` の検査中に同じ worktree で commit すると、`HEAD changed during readiness validation` で `PDH-check-readiness` の番が返る（前からあるバグ。今回の待つ処理とは別の起き方）。
+       - 頻度: 実際の作業では観察していません。使い捨ての製品で 0.3 秒おきに commit しながら `status` を打つと、15回とも起きました。PM の commit と Stop hook や見張りの `status` が数秒のうちに重なると起きます。
+       - 1回の損失: 打ち直す1回。データは失いません。
+       - 見直す時期の案: 実際の作業で1回起きたら起票して直す。それまでは置く。
+    2. `pdh_coverage.py` の `collect`・`observe`・`bind` は、チケットのディレクトリの lock を待たずに取りにいき、取れないと `coverage: [Errno 35] Resource temporarily unavailable` で止まる（前からあるバグ）。
+       - 頻度: 実際の作業では観察していません。PM が `collect` を打った瞬間に、見張りの `status` や `close` の `ready` が検査を走らせているときだけ起きます。
+       - 1回の損失: 打ち直す1回。`collect` は lock を取ってから試験を回すので、回した試験は失いません。
+       - 見直す時期の案: 実際の作業で1回起きたら起票し、このチケットの `validation_lock` を使って待つようにする。
+    3. 全体試験の番の `next` は、worker の記録の lock を持ったまま、チケットのディレクトリの lock を最大 60 秒待つ。記録の lock を待っている別の `next` が、記録の lock が離れた瞬間に後から来た `next` に先を越されると、打ってから約 120 秒で `busy` を返す余地がコードの上に残る（このチケットで入ったもの）。
+       - 頻度: ディレクトリの lock を 60 秒より長く持つ処理があり、そのあいだに全体試験の番の `next` を3つ以上打ち、そのうち1つがちょうど lock が離れた瞬間に着いたときだけです。上限を 6 秒に縮め、離れる前後に後続の `next` を21〜22本打つ形で計11回試し、0回でした。
+       - 1回の損失: 最大でさらに 60 秒待ってから `busy` を返し、打ち直す1回。
+       - 見直す時期の案: 打ってから 60 秒を大きく超えて `busy` が返ったと報告されたら起票し、記録の lock を待つ時間も同じ期限で区切る。それまでは置く。
+    
+    ほかに受け入れる制約は、下の「合意のあとに known-limits に足した行」の1行（60 秒より長く lock を持つ処理のあいだは `busy` が返る）です。通常の試験は、足した試験の分だけ時間が延びます（Stop hook の 20 秒の打ち切りを待つ試験を含む）。
+    
+    ## 閉じたあとにすること
+    
+    監督の手順で、main に squash したあと、この repo の `pdh/` を INSTALL.md のとおり入れ替えます。push はしません。
+    
+    ## 聞きたいこと
+    
+    候補版 6d6bc3d224d2b6c3f5b0785b9383173131990de5 を閉じてよいですか。
+    
+    - Q2=1: 閉じてよい。起票の候補3つの行き先は監督が決める。
+    - Q2=2: 閉じない。直してほしい所を書く。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - チケットのディレクトリの lock を 60 秒より長く持つ処理がある（閉じたチケットが数百ある製品での close の `ready`、テストを回す `pdh_coverage.py collect`） / そのあいだに打った `status`・`next` は、lock が打ってから 60 秒以内に空かなければ `error=busy` を返す / lock が空いたあとに同じコマンドを打ち直す / 時間切れが頻発したら lock を持つ処理の所要を見直す / `scripts/pdh.py`、`scripts/pdh_status.py`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_approval_and_ready_lock_timeout` と `test_suite_lock_timeout`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `6d6bc3d224d2b6c3f5b0785b9383173131990de5`。初回合意の版 `cb6bafcc1cacdc6bbb44c0c90b8597855739e93e`。
+    - 全体試験を通した版（`suite-pass`）`0e1095afe22ed682cc03ed13332ac56a4b6148f0`。その版から候補版までに変わったファイルは `tickets/261208-200634-status-next-wait-for-lock/evidence.md`、`tickets/261208-200634-status-next-wait-for-lock/progress.md`、`tickets/261208-200634-status-next-wait-for-lock/suite-pass`、`tickets/261208-200634-status-next-wait-for-lock/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-08T21:55:45Z@c0a005558cc938ce106d64e05299cf1b5afc0ebb | pdh（GitHub issue 170）: status と next を並べて打っても待ってから同じ番を返す版を閉じてよいですか
+    Q561=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は scripts/pdh.py・pdh_next.py・pdh_status.py・scripts/README.md・docs/known-limits.md・tests/gate/test_pdh_status.py の6つで、AC1〜AC4 と合う。(2) git merge-tree で main とぶつからず、並行している #172・#180・#181 の branch ともぶつからない。#178・#179 の branch とは scripts/pdh_status.py でぶつかるが、後から main に入る側が合わせる。(3) github-bot/ と pdh/ の差分が無い。(4) チケットの gate-junit.sh で ValidationLockTest・ParallelValidationTest・NextTest の新しい9件を回すと、GATE_SCRIPTS_REVISION=6d6bc3d では通り、cb6bafc（初回合意の版）では落ちる（25 failures）。(5) 全体試験 suite-1 は 0e1095a で rc 0（test-all: all checks passed）、0e1095a と 6d6bc3d は tickets の外で同じ。(6) known-limits に足した1行は60秒より長く lock を持つ処理のあいだの busy で、AC3 の約束どおりで AC を打ち消さない。(7) scope.md に『など』は無い。
+

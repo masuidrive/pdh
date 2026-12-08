@@ -1,0 +1,537 @@
+{
+  "rows": [
+    {
+      "test": "acceptance_170.CloseWithLock::test_close_after_release",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.CloseWithLock::test_close_after_release",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.CloseWithLock\" name=\"test_close_after_release\" />",
+      "mapping": [
+        [
+          "C4",
+          "lock を3秒持たせて ./ticket.sh close を打つと close が通る",
+          "auto",
+          "acceptance_170.CloseWithLock::test_close_after_release"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.CloseWithLock::test_close_stops_on_timeout",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.CloseWithLock::test_close_stops_on_timeout",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.CloseWithLock\" name=\"test_close_stops_on_timeout\" />",
+      "mapping": [
+        [
+          "C4",
+          "lock を離さずに ./ticket.sh close を打つと 60 秒で止まり、pre_close の出力に lock が空かなかった行が出る",
+          "auto",
+          "acceptance_170.CloseWithLock::test_close_stops_on_timeout"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.ParallelTurns::test_parallel_approval_turn",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.ParallelTurns::test_parallel_approval_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.ParallelTurns\" name=\"test_parallel_approval_turn\" />",
+      "mapping": [
+        [
+          "C2",
+          "完了承認の番で3つの組を10回ずつ並べて打つ",
+          "auto",
+          "acceptance_170.ParallelTurns::test_parallel_approval_turn"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.ParallelTurns::test_parallel_failed_readiness_turn",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.ParallelTurns::test_parallel_failed_readiness_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.ParallelTurns\" name=\"test_parallel_failed_readiness_turn\" />",
+      "mapping": [
+        [
+          "C2",
+          "ready の検査が落ちる番で3つの組を10回ずつ並べて打つ",
+          "auto",
+          "acceptance_170.ParallelTurns::test_parallel_failed_readiness_turn"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.Timeouts::test_next_at_approval",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.Timeouts::test_next_at_approval",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.Timeouts\" name=\"test_next_at_approval\" />",
+      "mapping": [
+        [
+          "C3",
+          "実際の 60 秒で完了承認の番の next が error=busy",
+          "auto",
+          "acceptance_170.Timeouts::test_next_at_approval"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.Timeouts::test_next_at_suite",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.Timeouts::test_next_at_suite",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.Timeouts\" name=\"test_next_at_suite\" />",
+      "mapping": [
+        [
+          "C3",
+          "実際の 60 秒で全体試験の番の next が error=busy で suite-1 を起こさない",
+          "auto",
+          "acceptance_170.Timeouts::test_next_at_suite"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.Timeouts::test_ready",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.Timeouts::test_ready",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.Timeouts\" name=\"test_ready\" />",
+      "mapping": [
+        [
+          "C4",
+          "実際の 60 秒で ready が終了コード1で標準エラーの最後の行に lock が空かなかったこと",
+          "auto",
+          "acceptance_170.Timeouts::test_ready"
+        ]
+      ]
+    },
+    {
+      "test": "acceptance_170.Timeouts::test_status",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: acceptance_170.Timeouts::test_status",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py"
+      ],
+      "sources": [
+        "tickets/261208-200634-status-next-wait-for-lock/tests/acceptance_170.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"acceptance_170.Timeouts\" name=\"test_status\" />",
+      "mapping": [
+        [
+          "C3",
+          "実際の 60 秒で status が error=busy",
+          "auto",
+          "acceptance_170.Timeouts::test_status"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_waits_to_start_suite_with_or_without_readers",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_waits_to_start_suite_with_or_without_readers",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_waits_to_start_suite_with_or_without_readers\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験の番と、読み手と全体試験を同じ回に起こす番で lock を3秒持たせて next を打ち、lock なしと同じ1行目で suite-1（と review-1・review-2）を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_next_waits_to_start_suite_with_or_without_readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_lock_timeout",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_lock_timeout",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_lock_timeout\" />",
+      "mapping": [
+        [
+          "C3",
+          "上限を短くして、全体試験の番の next が error=busy で suite-1 を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_lock_timeout"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_lock_timeout_keeps_started_reader_results",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_lock_timeout_keeps_started_reader_results",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_lock_timeout_keeps_started_reader_results\" />",
+      "mapping": [
+        [
+          "C3",
+          "読み手と全体試験を同じ回に起こす番で時間切れになると、読み手の結果と did を返し、needs で全体試験を起こさなかったことと lock が空かなかったことを言う",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_lock_timeout_keeps_started_reader_results"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_lock_uses_the_time_left_after_locating_the_ticket\" />",
+      "mapping": [
+        [
+          "C3",
+          "打ってから 60 秒を使い切ったあとに全体試験の前の検査へ来た next はすぐ error=busy",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_lock_uses_the_time_left_after_locating_the_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ParallelValidationTest::test_parallel_approval_turn",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.ParallelValidationTest::test_parallel_approval_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ParallelValidationTest\" name=\"test_parallel_approval_turn\" />",
+      "mapping": [
+        [
+          "C2",
+          "完了承認の番と ready の検査が落ちる番で、status と next・status 2つ・next 2つを2回ずつ並べて打ち、1つずつ打ったときと同じ1行目と終了コード",
+          "auto",
+          "test_pdh_status.ParallelValidationTest::test_parallel_approval_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ParallelValidationTest\" name=\"test_parallel_failed_readiness_turn\" />",
+      "mapping": [
+        [
+          "C2",
+          "ready の検査が落ちる番で並べて打ち、1つずつ打ったときと同じ PDH-check-readiness の1行目と終了コード",
+          "auto",
+          "test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_approval_and_ready_lock_timeout\" />",
+      "mapping": [
+        [
+          "C3",
+          "上限を短くして、完了承認の番の status と next が上限まで待って error=busy、終了コード2、detail に lock が空かなかったこと",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout"
+        ],
+        [
+          "C4",
+          "上限を短くして、ready が終了コード1で標準エラーの最後の行に lock が空かなかったこと",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_status_holds_the_lock_at_ready_launch\" />",
+      "mapping": [
+        [
+          "C1",
+          "status が子の ready を起こす瞬間に別のプロセスが lock を取りに来ても取れず、status は完了承認の番を返す",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock",
+      "mode": "auto",
+      "sha": "b3109c506c93cc20d0876c93e7087951e005f054",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock",
+      "runner": [
+        "bash",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest",
+        "test_pdh_status.ParallelValidationTest",
+        "test_pdh_status.NextTest.test_next_waits_to_start_suite_with_or_without_readers",
+        "test_pdh_status.NextTest.test_suite_lock_timeout",
+        "test_pdh_status.NextTest.test_suite_lock_uses_the_time_left_after_locating_the_ticket",
+        "test_pdh_status.NextTest.test_suite_lock_timeout_keeps_started_reader_results",
+        "test_pdh_status.StatusTest.test_cannot_run",
+        "test_pdh_status.ApprovalRequestTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/gate-junit.sh",
+        "tickets/261208-200634-status-next-wait-for-lock/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_status_next_and_ready_wait_for_the_lock\" />",
+      "mapping": [
+        [
+          "C1",
+          "完了承認の番で lock を3秒持たせて status・next を打ち、lock なしと同じ1行目と終了コードを3秒以上かけて返す",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock"
+        ],
+        [
+          "C4",
+          "lock を3秒持たせて pdh.py ready を打ち、lock なしと同じ終了コード0と標準出力を3秒以上かけて返す",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock"
+        ]
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "同じチケットに status と next を並べて打っても、もう片方の検査を待ってから、並べずに打ったときと同じ番を返す（GitHub issue 170）"
 created_at: "2026-12-08T20:06:34Z"
 started_at: 2026-12-08T20:25:23Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T21:56:46Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -71,3 +71,12 @@ issue の本文（監督が書いたもの。依頼者の言葉ではない）�
 ## 閉じたあとにすること
 
 閉じたあと、手元の main の squash commit を配布元にして、この repo の `pdh/` を INSTALL.md の手順で入れ替え、手元の main に commit する（push はしない）。チケットの中で入れ替えない理由は、これまでのチケットと同じ（`./ticket.sh close` は squash merge で、チケットのブランチの commit は main の履歴に残らない。合意のあとに `pdh/` を入れ替えると、gate が記録の取り直しを求める）。
+
+## 結果
+
+- `scripts/pdh.py` に `validation_lock` を足した。コマンドを打ってからの 60 秒を期限に、チケットのディレクトリの lock を待って取る（時間切れは `ValidationLockTimeout`）。`ticket_validation` と、直接打った `pdh.py ready`（`./ticket.sh close` の pre_close を含む）が使う。
+- `scripts/pdh_status.py` の `run_ready` は、lock を待って取ったまま子の `ready` に fd を渡す。確かめてすぐ離していたすき間が、並べて打ったときの `error=busy` と `validation is already running` の原因だった。`status`・`next` は時間切れで `error=busy` と `detail:` を返し、`scripts/pdh_next.py` は読み手と全体試験を同じ回に起こす番だけ、読み手の結果を残して `needs:` で言う。`scripts/README.md` の `busy` の説明と `docs/known-limits.md` の1行（60 秒より長く lock を持つ処理のあいだは `busy`）を直した。
+- 試験: `tests/gate/test_pdh_status.py` に10件足し、`test_cannot_run` と `ApprovalRequestTest` の lock の形を直した。足した10件は初回合意の版 cb6bafc の scripts で落ち、この版で通る。チケットの `tests/acceptance_170.py` で、並べて打つ組ごとに10回、実際の 60 秒の時間切れ（`status`・`next` 2つの番・`ready` が 60.05 秒）、`./ticket.sh close`（3秒で離すと通り、離さないと 60.39 秒で止まる）を確かめた。
+- 全体試験は 0e1095a で通った（`suite-pass`）。差分の読み手は指摘なし。反例の読み手は確定した反例なし。
+- 直さずに完了承認の報告に並べたもの（行き先は監督が決める）: `ready` の検査中の commit で `HEAD changed during readiness validation` になる件、`pdh_coverage.py` が lock を待たない件、全体試験の番の `next` が worker の記録の lock を時間の上限なく待つので、先取りされると約 120 秒で `busy` を返す余地がある件（11回試して0回）。
+- 完了承認は Q561=1（監督が依頼者に代わって選んだ）。
