@@ -1,1 +1,3 @@
-
+- チケットの証拠（`evidence.md` の AC ごとの行、`## counterexample` の行、`## diff-review` の行）、`suite-pass`、完了承認（`progress.md` の `approval` の行）が指す版から、そのチケットの `ticket.md` だけを書き換えて commit しても、`pdh.py status` と `pdh.py next` は書き換える前と同じステップと番を返す
+- 同じ場面で、`./ticket.sh close` が close の前に呼ぶ `pdh.py ready` は、`ticket.md` を書き換える前に通っていれば、書き換えたあとも通る
+- それらの記録が指す版から、`ticket.md` のほかに、直す前の版で取り直しを求めていたファイルも書き換えて commit したときは、`pdh.py status` と `pdh.py ready` は直す前の版と同じく、そのファイルの名前を挙げて取り直しを求める
