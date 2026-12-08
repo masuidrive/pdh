@@ -585,6 +585,21 @@ except (pdh.GateError, OSError) as error:
         for command in ("test", "ready"):
             self.assertIn(f"{check}: check failed (exit 7)", self.gate(command, success=False))
 
+    def test_verify_checklist_without_arguments(self):
+        env = os.environ.copy()
+        env.pop("PDH_PHASE", None)
+        command = ["bash", "pdh/checks/verify-checklist.sh"]
+        with self.subTest(phase="default"):
+            result = subprocess.run(command, cwd=self.repo, env=env, capture_output=True, text=True)
+            self.assertEqual(
+                (result.returncode, result.stdout, result.stderr),
+                (2, "", "Usage: bash pdh/checks/verify-checklist.sh TICKET_DIR\n"),
+            )
+        with self.subTest(phase="test"):
+            result = subprocess.run(command, cwd=self.repo, env=dict(env, PDH_PHASE="test"),
+                                    capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_ready_checks_each_qualitative_decision_without_repeating_the_suite(self):
         self.move_ticket()
         path = f"{self.ticket}/checklist.md"

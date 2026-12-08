@@ -93,7 +93,7 @@
     "pdh/checks/verify-checklist.sh": {
       "executable": false,
       "kind": "file",
-      "sha256": "eb0ba09851cfbcb5f4475b7963c762fe861a22a303a00ac5408fdc22c95e4a31"
+      "sha256": "526784d05e8dacc72598eeb17cb0e2d4c191fecd73599f8a6b6d88d9c0e8b818"
     },
     "pdh/checks/verify-coverage.sh": {
       "executable": false,
@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "db5a18fd3f4d8a345ce4467616c022ef08362182e31bfec4e2ce1ba76b05f495"
+      "sha256": "10c87b2ec7fbd4ed67cff98ab24c8cf3f95fb48acb821a6fc0d9bafd0f6a64ee"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -488,7 +488,7 @@
     "pdh/tests/gate/test_pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "359c7265752e58081797a4d48e3aa1fc6a7a6ef3deea2cdc496ef3b41bcfbc3c"
+      "sha256": "34f03cb7838c4057062f315ba75ca21b02e4a9295323da9db2bf60e27e0bf85c"
     },
     "pdh/tests/gate/test_pdh_coverage.py": {
       "executable": false,
@@ -560,6 +560,11 @@
       "kind": "file",
       "sha256": "188ea6722bc0ecd577d4133c6a25b99b0301ad4b6f8f46c8fa11b7659ad8ed8a"
     },
+    "pdh/tests/test_check_links.py": {
+      "executable": false,
+      "kind": "file",
+      "sha256": "e3409d5a9be348d9e1fa1e50c150baf982780bbf15a7940a10b6416878100c8b"
+    },
     "pdh/tests/test_entry_migration.py": {
       "executable": false,
       "kind": "file",
@@ -593,7 +598,7 @@
     "pdh/tools/check-links.py": {
       "executable": true,
       "kind": "file",
-      "sha256": "06a561880aa00b73c611c049d72a7ddd69b23325a85c4fa9f56076d6ae1b4826"
+      "sha256": "234437d4afbd4ffbfa4e4a74d7e8d6860d7926f222237bac8dfb6bc7f0659f0e"
     },
     "pdh/tools/checks/README.md": {
       "executable": false,
@@ -656,7 +661,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "24e1fee04208e7674fde3ddb2f90de94b831b1e4",
+  "release": "604615637c70b572d3b82a87ac460c8195b81c8b",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

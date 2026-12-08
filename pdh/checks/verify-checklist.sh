@@ -3,6 +3,10 @@
 # why: 未確認の項目や根拠のない判断を残して完了承認を求めるのを防ぐ。
 set -euo pipefail
 [[ ${PDH_PHASE:-ready} != test ]] || exit 0
+if (( $# < 1 )); then
+    echo "Usage: bash pdh/checks/verify-checklist.sh TICKET_DIR" >&2
+    exit 2
+fi
 file="$1/checklist.md"
 fail() { echo "$file:${line_no:-1}: $*" >&2; exit 1; }
 [[ -f $file && ! -L $file ]] || fail "checklist.md が必要です"
