@@ -177,3 +177,6 @@
     
     Q2=1 なら、返事を `first-agreement` の行に記録し、`./ticket.sh start` して実装に進みます。Q2=2 なら、直してから聞き直します。
 
+## Q2 closed | human | 2026-12-08T21:01:23Z@f3be41c0456ff58ce761d497b87ff1ebbdf2cc41 | pdh（GitHub issue 180）: まれで損失の小さいバグを known-limits に書けるようにし、起票に「いつ見直すか」を書かせる AC と、Brief・PRINCIPLES の変更に合意してください
+    Q571=1（依頼者が会話で答えた。原文: 1。開いていた問いは Q571 だけ）
+
