@@ -24,3 +24,4 @@
 - 別の進め方（`next --alternatives`）は回していない。変えるのは `install.py` の出力に `note` の行を1つ足すことだけで、DB を持たず、既存の出力の行・終了コード・製品のファイルを変えない（元に戻す難しさが無い）。1行目まわりの別の形（減らす案）は Q466 の行で調べ、依頼 Q1 で依頼者に聞く
 - request | Q1 | open | human | PDH #168: `scripts/test-all.sh` の1行目まわりの処理（約160行）を、合意した約束を落として減らすかを決めてください。
 - request | Q2 | open | human | PDH #168（導入・更新が、Linux では本体の前で止まる `scripts/test-all.sh` の1行目を知らせない）: 完了条件（AC）と、known-limits に足す1行に合意してください。
+- 依頼 Q1 は会話の Q520、依頼 Q2 は会話の Q521 にあたる（監督が渡した Q520〜Q529 の1つ目と2つ目）。会話に出す形は tmp/Q520-conversation.md と tmp/Q521-conversation.md
