@@ -1828,6 +1828,85 @@ class RequestTest(Fixture):
                 self.assertIn(hint, output)
                 self.assertIn("次は agent の番です", self.stop())
 
+    CHECKLIST_ITEM = "- [x] 一覧の件数を照合する。\n  basis: 件数が一致した。\n"
+
+    def answer_approval_request(self):
+        self.build("approval")
+        code, lines, opened = self.request("open", "この候補版を閉じてよいですか。\n{Q}=1 閉じてよい")
+        self.assertEqual((code, lines[0]), (AGENT, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=approval"), opened)
+        code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+        self.assertEqual(code, AGENT, output)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        return opened
+
+    def assert_approval_turn(self, waiting, code, expected_line):
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                if command == "status":
+                    returncode, lines, output = self.status()
+                else:
+                    result = self.pdh("next")
+                    returncode, lines, output = result.returncode, result.stdout.splitlines(), result.stdout + result.stderr
+                self.assertIn("step=PDH-close-ticket", lines[0].split(), output)
+                self.assertIn(f"waiting={waiting}", lines[0].split(), output)
+                self.assertEqual(returncode, code, output)
+                self.assertRegex(output, expected_line)
+
+    def test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit(self):
+        edits = {"checklist.md": self.CHECKLIST_ITEM, "ticket.md": "\n一覧の確認結果を追記した。\n"}
+        for names in (("checklist.md",), ("ticket.md",), ("checklist.md", "ticket.md")):
+            with self.subTest(files=names):
+                self.setUp()
+                self.answer_approval_request()
+                for name in names:
+                    self.write(f"{WORK}/{name}", edits[name], append=True)
+                self.commit("Summarize the result after the answer")
+                self.assert_approval_turn("agent", AGENT,
+                                          r"(?m)^missing: 人の返事（Q1: Q1=1 閉じてよい）を記録に反映していない")
+
+    def test_approval_answer_returns_to_the_human_after_other_edits(self):
+        evidence = f"{WORK}/evidence.md"
+        checklist = f"{WORK}/checklist.md"
+        cases = (
+            ((evidence,), "committed"),
+            ((f"{WORK}/suite-pass",), "committed"),
+            (("docs/known-limits.md",), "committed"),
+            ((f"{WORK}/workers.json",), "committed"),
+            ((checklist, evidence), "committed"),
+            ((evidence,), "unstaged"),
+            ((evidence,), "staged"),
+        )
+        for paths, state in cases:
+            with self.subTest(paths=paths, state=state):
+                self.setUp()
+                self.answer_approval_request()
+                edits = {
+                    checklist: self.CHECKLIST_ITEM,
+                    f"{WORK}/suite-pass": self.git("rev-parse", "HEAD") + "\n",
+                    "docs/known-limits.md": "- 一覧に表示できる件数の制約を追記した。\n",
+                    f"{WORK}/workers.json": '{"version": 1, "workers": []}\n',
+                }
+                for path in paths:
+                    if path == evidence:
+                        self.evidence((), self.candidate, observation="一覧に期待した名前と件数が表示された")
+                    else:
+                        self.write(path, edits[path], append=path in (checklist, "docs/known-limits.md"))
+                if state == "committed":
+                    self.commit("Change the records after the answer")
+                elif state == "staged":
+                    self.git("add", *paths)
+                self.assert_approval_turn("human", HUMAN,
+                                          r"(?m)^needs: python3 pdh/scripts/pdh\.py request open --file <質問のファイル> で番号を取")
+
+    def test_approval_can_record_the_original_candidate_after_checklist_edit(self):
+        opened = self.answer_approval_request()
+        [candidate] = re.findall(r"候補版 `([0-9a-f]{40})`", opened)
+        self.write(f"{WORK}/checklist.md", self.CHECKLIST_ITEM, append=True)
+        self.commit("Summarize the result after the answer")
+        self.write(f"{WORK}/progress.md", f"- approval | {candidate} | Q1=1 閉じてよい\n", append=True)
+        self.commit("Record the approval of the candidate shown in Q1")
+        self.assert_approval_turn("agent", AGENT, r"(?m)^pdh-(?:status|next): .* next=\./ticket\.sh close$")
+
     def test_requests_opened_at_once_get_numbers_of_their_own(self):
         self.build("product")
         running = [subprocess.Popen([sys.executable, "pdh/scripts/pdh.py", "request", "open", f"質問 {index}"], cwd=self.repo,

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "完了承認の返事を記録したあと、approval の行の前に checklist.md か ticket.md を commit しても、承認を聞き直させない（GitHub issue 165）"
 created_at: "2026-12-08T14:40:46Z"
 started_at: 2026-12-08T14:51:30Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T16:17:21Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -47,3 +47,17 @@ PM が完了承認を `pdh.py request open` で聞き、人の返事（承認）
 ## 保証したいこと
 
 完了承認の返事を記録したあと、返事を反映する番（`waiting=agent`）のままにするのは、人に見せた承認の依頼の材料（製品、`scope.md`・`evidence.md`・`suite-pass`、known-limits、チケットの試験）が変わっていないときだけ。返事のあとに変えてよいのは、依頼の材料に入らないチケットの記録（`checklist.md`・`ticket.md`）と、返事と承認を書く `requests.md`・`progress.md` だけ。それ以外が1つでも変わったら、これまでどおり人に聞き直す。
+
+## 決めたことの出典
+
+- 依頼者の言葉は、会話の Q373 と 12/08 の Q466=1 だけ。
+- GitHub issue 165 の本文は監督が起票したもので、依頼者の言葉ではない。
+- 初回合意（Q500 = 記録の Q1）と再合意（Q501 = 記録の Q2）は、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。
+
+## 結果
+
+- `scripts/pdh_status.py` の `settled` は、完了承認の番（`key == "approval"`）のときだけ、返事のあとに変わってもよいファイルに、そのチケットの `checklist.md` と `ticket.md` を足す。初回合意と `stuck` の判定は変えていない。`scripts/README.md` の `open` の段落も合わせて直した。
+- 試験: `tests/gate/test_pdh_status.py` の `RequestTest` に3つ足した。AC1 の試験は直す前の版（8cdfaf7 の scripts）で6つの subTest とも落ち、この版で通る。AC2・AC3 の試験は直す前もこの版も通る。
+- 全体試験は b40f532 で通った（`suite-pass`）。差分の読み手は指摘なし。
+- 反例の読み手が、返事のあとに人宛ての別の依頼を開いた場面（取り下げると聞き直し、閉じるとその返事を反映する番）を見つけた。直す前の版と同じ動きなのでコードは直さず、Q501=1 の再合意で AC1・AC2 を「人宛ての依頼を新しく開かずに」の場面に限った。この動きは監督が GitHub #174 に起票した。
+- 初回合意の返事のあとに `ticket.md` を commit すると合意を聞き直す番に戻る動きは、このチケットでは直さず、監督が GitHub #171 に起票した。

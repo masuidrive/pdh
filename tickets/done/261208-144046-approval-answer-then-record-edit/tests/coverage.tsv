@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	完了承認の返事のあと checklist.md・ticket.md・その両方を書き換えて commit しても、status と next が1行目に step=PDH-close-ticket と waiting=agent を返し、missing: で返事を記録に反映していないと知らせる	auto	test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit
+C1	返事のあと requests.md・progress.md だけが変わったとき（今までの場面）も、初回合意と完了承認の両方で agent の番を返す	auto	test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn
+C1	直す前の scripts では同じ3つの場面で status と next が waiting=human に戻り、試験が落ちる	manual	before-fix-reask
+C2	返事のあと evidence.md・suite-pass・docs/known-limits.md・workers.json・checklist.md と evidence.md の両方を commit したときと、evidence.md を commit せずに作業ツリーか index に置いたときに、status と next が1行目に step=PDH-close-ticket と waiting=human を返し、needs: で request open の案内を出す	auto	test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits
+C2	直す前の scripts でも同じ試験が通り、同じ結果になる	manual	before-fix-same
+C3	返事のあと checklist.md を commit してから、request open が示した候補版の SHA で approval の行を書いて commit すると、status と next が1行目に step=PDH-close-ticket・waiting=agent・next=./ticket.sh close を返す	auto	test_pdh_status.RequestTest::test_approval_can_record_the_original_candidate_after_checklist_edit
+C3	直す前の scripts でも同じ試験が通り、同じ結果になる	manual	before-fix-same

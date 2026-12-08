@@ -1,0 +1,158 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-reask",
+      "mode": "manual",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "初回合意の版 8cdfaf7 の scripts（チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION を渡し、scripts/・checks/・skills/ だけをその版にし、試験はこの版のもの）で test_pdh_status.RequestTest の test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit を回すと、返事のあと checklist.md・ticket.md・その両方を commit した3つの場面で、status と next がどれも1行目に step=PDH-close-ticket と waiting=human（next=ask-human）を返して落ちた（6 つの subTest がすべて失敗）。この版では同じ試験が通り、waiting=agent と「人の返事（Q1: Q1=1 閉じてよい）を記録に反映していない」を返す",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では同じ3つの場面で status と next が waiting=human に戻り、試験が落ちる",
+          "manual",
+          "before-fix-reask"
+        ]
+      ]
+    },
+    {
+      "test": "before-fix-same",
+      "mode": "manual",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "同じく直す前の scripts で test_approval_answer_returns_to_the_human_after_other_edits（evidence.md・suite-pass・docs/known-limits.md・workers.json・checklist.md と evidence.md の両方を commit、evidence.md を作業ツリーと index に置いたままの7つの場面）と test_approval_can_record_the_original_candidate_after_checklist_edit を回すと、どちらも通った。直す前も waiting=human と request open の案内、候補版の SHA の approval の行で next=./ticket.sh close になり、この版と同じ結果",
+      "mapping": [
+        [
+          "C2",
+          "直す前の scripts でも同じ試験が通り、同じ結果になる",
+          "manual",
+          "before-fix-same"
+        ],
+        [
+          "C3",
+          "直す前の scripts でも同じ試験が通り、同じ結果になる",
+          "manual",
+          "before-fix-same"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+      "mode": "auto",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+      "runner": [
+        "bash",
+        "tickets/261208-144046-approval-answer-then-record-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "返事のあと requests.md・progress.md だけが変わったとき（今までの場面）も、初回合意と完了承認の両方で agent の番を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits",
+      "mode": "auto",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits",
+      "runner": [
+        "bash",
+        "tickets/261208-144046-approval-answer-then-record-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_answer_returns_to_the_human_after_other_edits\" />",
+      "mapping": [
+        [
+          "C2",
+          "返事のあと evidence.md・suite-pass・docs/known-limits.md・workers.json・checklist.md と evidence.md の両方を commit したときと、evidence.md を commit せずに作業ツリーか index に置いたときに、status と next が1行目に step=PDH-close-ticket と waiting=human を返し、needs: で request open の案内を出す",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-144046-approval-answer-then-record-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C1",
+          "完了承認の返事のあと checklist.md・ticket.md・その両方を書き換えて commit しても、status と next が1行目に step=PDH-close-ticket と waiting=agent を返し、missing: で返事を記録に反映していないと知らせる",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_can_record_the_original_candidate_after_checklist_edit",
+      "mode": "auto",
+      "sha": "369f4154238327a5a41af0924acb20f2a8f94c71",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_can_record_the_original_candidate_after_checklist_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-144046-approval-answer-then-record-edit/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_can_record_the_original_candidate_after_checklist_edit",
+        "test_pdh_status.RequestTest.test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn",
+        "test_pdh_status.RequestTest.test_open_followup_keeps_the_work_of_reflecting_the_previous_answer_visible",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_can_record_the_original_candidate_after_checklist_edit\" />",
+      "mapping": [
+        [
+          "C3",
+          "返事のあと checklist.md を commit してから、request open が示した候補版の SHA で approval の行を書いて commit すると、status と next が1行目に step=PDH-close-ticket・waiting=agent・next=./ticket.sh close を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_can_record_the_original_candidate_after_checklist_edit"
+        ]
+      ]
+    }
+  ]
+}

@@ -290,7 +290,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
     An open human request keeps the missing records and guidance visible while the agent can work.
-    A closed request for this turn leaves the agent something to record while the work is unchanged.
+    A closed request for this turn leaves the agent something to record while only allowed records have changed.
     For agreement and approval, a later cancelled request to the human leaves the turn with the human.
     """
     if key == OPEN_AC_RANGE:
@@ -304,7 +304,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
         entry["state"] == "cancelled" and entry["to"] == "human" and int(entry["id"][1:]) > int(last["id"][1:])
         for entry in asked)
     can_reflect = (was_human and key in REFLECT and last is not None and last.get("reason") == key
-                   and not cancelled_followup and settled(work, last, context))
+                   and not cancelled_followup and settled(work, last, context, key))
     agent_action = action
     if can_reflect:
         first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
@@ -328,13 +328,16 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     return waiting, missing, action, needs, told
 
 
-def settled(work, entry, context):
-    """True when nothing but the record of the requests changed since this one was closed."""
+def settled(work, entry, context, key):
+    """True when only the records allowed for this turn changed since the request was closed."""
+    allowed = {f"{work}/requests.md", f"{work}/progress.md"}
+    if key == "approval":
+        allowed.update({f"{work}/checklist.md", f"{work}/ticket.md"})
     try:
         since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])
     except (pdh.GateError, KeyError, TypeError):
         return False
-    return not since - {f"{work}/requests.md", f"{work}/progress.md"}
+    return not since - allowed
 
 
 def brief_diff_lines(work):
