@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "合意していない done のチケットで、後のチケットの全体試験と close を止めない。完了承認の依頼に写す known-limits の行の相対リンクで、check-links を落とさない（GitHub issue 178・179）"
 created_at: "2026-12-08T20:42:04Z"
 started_at: 2026-12-08T20:56:45Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-08T23:25:55Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -53,3 +53,11 @@ canceled_at: null # Do not modify manually
 - pdh.py のように毎回同じに動く所は、何を保証したいかを先に書き、それが仕組みで成り立つかを考えて決め、決めたことは試験で確かめる。
 - AC の読み手が挙げた「AC が扱っていない場面」は、この issue の起きることを直すのに要るものだけを AC に入れる。それ以外は AC に足さず、known-limits に書くか、起票の候補にする（依頼者には聞かない）。
 - checklist の効き目を数える（12/09 の Q473=1）: 完了の承認の依頼を開く前に、`progress.md` に `- checklist で変えたこと（Q473）: ` で始まる1行を書く。
+
+## 結果
+
+- GitHub issue 178: `checks/closed-with-acceptance.sh` は、done のチケットのうち HEAD の `scope.md` に `- ` で始まる行（AC の行）が無く、`pdh.py agreement` が返す commit を挙げた `first-agreement` の行も無いものには `suite-pass` を求めない。どちらかがあるチケットは今までどおり挙げる。起票しただけで start せずに base で `close --no-merge` したチケットがあっても、後のチケットの `next` の全体試験と `./ticket.sh close` は止まらない。`INSTALL.md` の説明の1文と、検査の先頭のコメントも合わせた。
+- GitHub issue 179: `scripts/pdh_status.py` の `approval_sections` は、合意のあとに known-limits の文書に足した行を写すとき、`tools/check-links.py` が調べる形の `[文字](先)` を「文字（パス）」に置き換える。パスは、その文書のディレクトリから求めた repo のルートからのパス。見分け方は check-links と同じ（バッククォートで囲んだ所を消してから探す。scheme・`//`・`/` で始まる先は置き換えない）。完了承認の依頼の本文（`requests.md` と `<request>`）と、`status`・`next` の `needs:` に同じ行が出る。pdh の repo で依頼を開いても、close で `tickets/done/` に移しても、check-links はその節の行を挙げない。
+- 試験: `tests/gate/test_pdh_ticket.py` の合意から close までの試験に、合意していない done のチケット2つを base で閉じる場面と、依頼の記録のリンクの行を足した。AC の行だけ・合意の行だけ・起票だけのチケットを並べる試験を足した。`tests/gate/test_pdh_status.py` に、置き換える形・置き換えない形・別のディレクトリの文書の試験を足した。チケットの試験（`tests/test-ticket-local.sh`）は、これらと AC4 の check-links を、候補版と初回合意の版（5c2277b）の製品で回せる。5c2277b では6件のうち5件が落ちる。
+- レビュー: 反例の読み手と差分の読み手が、リンクの文字の中のバッククォートの所に `]` があると置き換えずに check-links が落ちることを見つけ、直した。先の途中のスラッシュ2つを1つにまとめる点は、AC4 に影響しないので accepted にした（`evidence.md` の `## diff-review`）。
+- 経緯: #170 と `scripts/pdh_status.py` の import 行でぶつかったので、main を取り込んだ。そのとき入った GitHub issue 180 の Brief の変更について、監督が依頼者に代わって再合意を選んだ（会話の Q591）。

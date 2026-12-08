@@ -4,11 +4,13 @@ The answer is derived from the ticket's records each time; no state is stored.
 A record says that it exists and which commit it names. It does not say that a step is done.
 """
 import argparse
+import ast
 from contextlib import nullcontext
 from datetime import datetime, timezone
 from functools import partial
 import os
 from pathlib import Path
+import posixpath
 import re
 import subprocess
 import sys
@@ -452,6 +454,35 @@ def forms(key, work, agreed=None):
     return []
 
 
+def approval_limit_line(line, document):
+    # Remove code spans as check-links does, keeping offsets into the original line.
+    offsets = []
+    start = 0
+    for span in re.finditer(r"`[^`]*`", line):
+        offsets.extend(range(start, span.start()))
+        start = span.end()
+    offsets.extend(range(start, len(line)))
+    visible = "".join(line[index] for index in offsets)
+    directory = posixpath.dirname(document)
+    result = []
+    end = 0
+    for match in re.finditer(r"\[([^\]]*)\]\(([^)\s]+)\)", visible):
+        target = match[2]
+        if target.startswith("/") or re.match(r"^[a-z][a-z0-9+.-]*:", target):
+            continue
+        opening = offsets[match.start()]
+        closing = offsets[match.end(1)]
+        label = line[opening + 1:closing]
+        path, separator, fragment = target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(directory, path)) if path else document
+        if path.endswith("/"):
+            resolved += "/"
+        result.extend((line[end:opening], f"{label}（{resolved}{separator}{fragment}）"))
+        end = offsets[match.end() - 1] + 1
+    result.append(line[end:])
+    return "".join(result)
+
+
 def approval_sections(context):
     """The same two sections for the request body and the PM's instructions, at the judged HEAD."""
     head, agreed, agreement, suite = (context[key] for key in ("head", "agreed", "agreement", "suite_pass"))
@@ -460,15 +491,22 @@ def approval_sections(context):
     if names:
         with pdh.temporary_objects() as env:
             base = context["comparison"].base(agreed, env=env)
-            diff = pdh.git("diff", "--no-ext-diff", "--no-textconv", "--no-color", base, head, "--", *names, env=env)
+            diff = pdh.git("-c", "core.quotePath=false", "diff", "--no-ext-diff", "--no-textconv", "--no-color",
+                           "--src-prefix=a/", "--dst-prefix=b/", base, head, "--", *names, env=env)
         in_hunk = False
+        document = ""
         for line in diff.decode("utf-8").split("\n"):
             if line.startswith("diff --git "):
                 in_hunk = False
+            elif not in_hunk and line.startswith("+++ "):
+                destination = line[4:].removesuffix("\t")
+                if destination.startswith('"'):
+                    destination = ast.literal_eval(destination)
+                document = destination.removeprefix("b/")
             elif line.startswith("@@ "):
                 in_hunk = True
             elif in_hunk and line.startswith("+") and line[1:].strip():
-                added.append(line[1:])
+                added.append(approval_limit_line(line[1:], document))
     changed = sorted(pdh.changed_paths(suite, head))
     revised = f"。再合意で改訂した版 `{agreement}`" if agreement != agreed else ""
     files = "、".join(f"`{name}`" for name in changed) or "無い"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# check: 完了済みのチケットのうち ready を通して閉じる方式のものに、全体試験の記録があるか。
-# why: ticket.sh はベースブランチ上の close で pre_close_command を実行しないので、ready を通らずに閉じたチケットをここで見つける。
+# check: 完了済みで AC または初回合意の記録があり、ready を通して閉じる方式のチケットに、全体試験の記録があるか。
+# why: ticket.sh はベースブランチ上の close で pre_close_command を実行しないので、検収対象のチケットが全体試験なしで閉じられたら報告する。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -16,11 +16,15 @@ has_gate() {
 # The record is required when the scope carries the former heading, or when the ticket was
 # created or agreed on a version that already had the gate.
 uses_gate() {
-    local ticket=$1 name=${1##*/} agreed created
-    if git show "HEAD:$ticket/scope.md" 2>/dev/null | grep -qx '## independent-acceptance'; then
+    local ticket=$1 name=${1##*/} scope agreed created
+    scope=$(git show "HEAD:$ticket/scope.md" 2>/dev/null) || scope=
+    agreed=$(awk -F '\t' -v ticket="$ticket" '$1 == ticket { print $2 }' <<< "$agreements")
+    if [[ -z $agreed ]] && ! grep -q '^- ' <<< "$scope"; then
+        return 1
+    fi
+    if grep -qx '## independent-acceptance' <<< "$scope"; then
         return 0
     fi
-    agreed=$(awk -F '\t' -v ticket="$ticket" '$1 == ticket { print $2 }' <<< "$agreements")
     if [[ $agreed =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] && has_gate "$agreed"; then
         return 0
     fi

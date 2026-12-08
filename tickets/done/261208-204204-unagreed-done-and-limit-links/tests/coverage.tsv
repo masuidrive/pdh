@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	起票しただけのチケット（scope.md は見出しだけ、progress.md 無し）と、中身のある progress.md と空の scope.md のチケットを base で close --no-merge したあと、後のチケットの worktree の next が suite-1 を起こし（終了コード 11）、closed-with-acceptance.sh が exit 0、./ticket.sh close が Evidence and full suite recorded で通る	auto	test_scenarios.GateScenarios::test_later_ticket_runs_suite_and_closes_after_unagreed_done
+C1	AC の行も合意の行も無い filed-only のチケットを、検査が挙げない（AC の行だけ・合意の行だけのチケットと並べて）	auto	test_scenarios.GateScenarios::test_closed_check_reports_ac_only_and_agreement_only
+C2	scope.md に - の行だけがあるチケットと、first-agreement の行だけがあるチケットを、suite-pass が無いので exit 1 で挙げ、どちらも suite-pass がありません を出す	auto	test_scenarios.GateScenarios::test_closed_check_reports_ac_only_and_agreement_only
+C2	合意して close したチケットの suite-pass を base で消すと、検査が exit 1 でそのチケットの suite-pass を挙げる（前からある場面）	auto	test_scenarios.GateScenarios::test_later_ticket_runs_suite_and_closes_after_unagreed_done
+C3	合意のあとに known-limits の2つの文書に足したリンクの行が、status と next の needs: と requests.md の本文で同じに「文字（パス）」になり、バッククォートの中・scheme・//・/ で始まる先・空白や ) を含む先は置き換えない	auto	test_scenarios.GateScenarios::test_approval_shows_relative_links_as_repo_paths
+C3	リンクの無い行はファイルにあるとおり写す（前からある試験）	auto	test_scenarios.GateScenarios::test_approval_copies_lines_without_links_verbatim
+C3	合意から close までの流れで request open が requests.md に 手順（INSTALL.md#stop-hook） の行を書き、close のあとの tickets/done の requests.md にも同じ行がある	auto	test_scenarios.GateScenarios::test_later_ticket_runs_suite_and_closes_after_unagreed_done
+C4	pdh の repo の clone で、置き換えた行を tickets/<名前>/requests.md の known-limits の節に置くと check-links が exit 0	auto	test_scenarios.LinkScenarios::test_1_check_links_passes_after_request_open
+C4	その記録を tickets/done/ に移しても check-links が exit 0	auto	test_scenarios.LinkScenarios::test_2_check_links_passes_after_move_to_done

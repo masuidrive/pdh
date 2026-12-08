@@ -62,3 +62,66 @@
 ## Q1 closed | human | 2026-12-08T20:56:28Z@805ea9e53230e909deb22d7ad4737ced3caa498a | PDH GitHub issue 178・179（合意していない done のチケットで後のチケットが止まる／承認の依頼に写す known-limits の行のリンクで check-links が落ちる）: 完了条件（AC）に合意してください。
     Q590=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 依頼者が Q469=1 で #178・#179 を1つのチケットにしてすぐ直すと決め、Q373 で『ある条件のときだけ起きるもの…は直して』と決めている。(2) AC1・AC2 は #178 の『後のチケットが止まらない』を、AC の行か合意の行がある done のチケットへの検査を弱めずに満たす。Brief の許せない失敗『確かめていない AC があるのに完了と言われる』を守ったまま、1件の記録で後のすべてのチケットが止まる損失（Brief の『答えたあとは見張らずに待てる』に反する）を除く。選択肢2は、合意したチケットの記録も -CANCELED- に直せる道を案内に出すので選ばない。(3) AC3・AC4 は #179 の『リンクの先が無くなり check-links と全体試験が落ちる』を、known-limits の文書を変えずに直す。(4) Brief の差分は無い。(5) 監督が確かめた: scope.md の4つの AC が依頼の文と同じ、ac-check 4行と ac-read 1行がある、main の check-links が通る。
 
+## Q2 open | human | 2026-12-08T22:33:46Z#question | PDH GitHub issue 178・179: 初回合意のあとに main から入った Brief の変更を、このチケットの合意した版にしてよいかを選んでください。
+    PDH GitHub issue 178・179: 初回合意のあとに main から入った Brief の変更を、このチケットの合意した版にしてよいかを選んでください。
+    
+        ## 変わったこと
+    
+        main の取り込み（007f206。#170 と scripts/pdh_status.py の import 行でぶつかったのを直すため）で、product-brief.md の「費用」の行が、初回合意の版 5c2277b と違うものになりました。入ってきたのは GitHub issue 180 の変更（ee615ba）で、「まれにしか起きず1回の損失が小さいバグは、起票の代わりに、再判断条件を付けて known-limits に書き、頼んだ人に受け入れを求めてよい。製品の Brief の許せない失敗に触れるバグは、まれでも起票する。」の2文が足されています。このチケットの AC と scope の文は変えていません。
+    
+        ## 選択肢
+    
+        1. 維持案: 初回合意の Brief のまま閉じる。そのためには main の Brief の変更をこのチケットで戻すことになり、依頼者が選んだ Brief とずれる。
+        2. 変更案: 今の Brief を合意した版にする。AC は同じで、製品の変更も無い。
+
+## Q2 closed | human | 2026-12-08T22:33:54Z@a07fd94d9c5edf3dcba6b1ff8406c2b5d08f0473 | PDH GitHub issue 178・179: 初回合意のあとに main から入った Brief の変更を、このチケットの合意した版にしてよいかを選んでください。
+    Q591=変更案。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 差分になっている product-brief.md の費用の行は、依頼者が会話の Q571=1 で自分で選んで合意した文（GitHub issue 180、ee615ba）で、このチケットはそれを main の取り込み（007f206、#170 とのぶつかりを直すため）で受け取っただけ。(2) 維持案は、依頼者が選んだ Brief を戻すことになり、依頼者の決定に反する。(3) このチケットの AC と scope の文は変えていない。(4) Brief と PRINCIPLES の変更は依頼者に聞く決まりだが、この Brief の文はすでに依頼者が選んだもので、新しい変更ではない。
+
+## Q3 open | human | 2026-12-08T23:03:04Z#approval | PDH GitHub issue 178・179: 候補版 73d69953541efee9a66471895553b677abee343d でこのチケットを閉じてよいですか。
+    PDH GitHub issue 178・179: 候補版 73d69953541efee9a66471895553b677abee343d でこのチケットを閉じてよいですか。
+    
+    ## このチケットで達成したこと
+    
+    対象は、PDH を入れた製品で開発する人と、その人の agent や bot です。pdh の repo 自身も含みます。
+    
+    1. GitHub issue 178: 起票しただけで start も合意もせずに base branch の上で `./ticket.sh close --no-merge` したチケットが `tickets/done/` にあっても、後のチケットの `pdh.py next` は全体試験を起こし、`./ticket.sh close` も通ります。`checks/closed-with-acceptance.sh` は、AC の行（HEAD の `scope.md` の `- ` で始まる行）も、commit を挙げた `first-agreement` の行も無い done のチケットを挙げません。どちらかがあるチケットは、今までどおり `suite-pass` が無ければ挙げます（合意したチケットへの検査は弱めていません）。
+       - 確かめる方法: 使い捨ての製品で、base の上で `./ticket.sh new x` を commit し、start せずに `./ticket.sh close --no-merge <名前>` します。そのあと別のチケットを合意して start し、その worktree で `bash pdh/checks/closed-with-acceptance.sh` を打ちます。exit 0 で何も出なければ成功です。scope.md に `- ` の行を書いてから同じことをすると、そのチケットを `suite-pass がありません` で挙げます。
+    2. GitHub issue 179: 完了承認の依頼の「合意のあとに known-limits に足した行」の節で、写す行の相対リンク `[文字](先)` を「文字（repo のルートからのパス）」に置き換えます。見分け方は `tools/check-links.py` と同じです（バッククォートで囲んだ所を消してから探し、scheme・`//`・`/` で始まる先は置き換えない）。依頼の本文（`requests.md` と `<request>`）と、完了承認の番の `status`・`next` の `needs:` に同じ行が出ます。そのため、pdh の repo で依頼を開いても、close で `tickets/done/` に移しても、check-links はその行で落ちません。
+       - 確かめる方法: このチケットの worktree で `bash tickets/261208-204204-unagreed-done-and-limit-links/tests/test-ticket-local.sh` を打ちます（約1分）。6件が OK なら成功です。`PRODUCT=5c2277b` を付けて打つと、直す前の製品になり、5件が落ちます。
+    
+    ## AC ごとの確かめ
+    
+    - AC1（AC も合意も無い done のチケットを挙げない。後のチケットの next と close が止まらない）: `evidence.md` の1行目。チケットの試験 `test_later_ticket_runs_suite_and_closes_after_unagreed_done` と `test_closed_check_reports_ac_only_and_agreement_only` で確かめました。最後に確かめた版は dedd658（main を取り込んだあと）です。
+    - AC2（AC の行か合意の行がある done のチケットは今までどおり挙げる）: `evidence.md` の2行目。AC の行だけのチケットと合意の行だけのチケットを、exit 1 と `suite-pass がありません` で挙げました。確かめた版は dedd658 です。
+    - AC3（置き換える形と、置き換えない形）: `evidence.md` の3行目。`test_approval_shows_relative_links_as_repo_paths` で、挙げた形すべてと別のディレクトリの文書、読み手が見つけた4つの形を確かめました。出た行に check-links が調べるリンクが残らないことも確かめています。確かめた版は dedd658 です。
+    - AC4（pdh の repo で、依頼を開いたあとと done に移したあとに check-links が落ちない）: `evidence.md` の4行目。`LinkScenarios` の2件で確かめました。確かめた版は dedd658 です。
+    - 全体試験: 15d9b3a（main を取り込んだあとの製品）で `test-all: all checks passed` でした。そのあとの commit は記録のファイルだけです。
+    
+    ## レビューの指摘と扱い
+    
+    - 反例の読み手 review-1 と差分の読み手 review-2 が、リンクの文字の中のバッククォートの所に `]` がある行（たとえば文字が `a[0]`）を置き換えず、`requests.md` で check-links が落ちることを見つけました。直しの依頼1で直し（d419691）、試験にその形を足しました。
+    - 残したもの（accepted）: 依頼に出るパスで、先の途中のスラッシュ2つが1つにまとまります。同じファイルを指すパスで、AC4 には影響しません。
+    - main（#170・#181・#180 の Brief）を取り込んだあと、読み手 review-4 が import の差分を読み、新しい問題は無いとしました。
+    
+    ## 承認の前に知っておいてほしいこと
+    
+    - Brief の再合意: #170 との import 行のぶつかりを直すため main を取り込んだとき、GitHub issue 180 の Brief の変更が入りました。監督が依頼者に代わって変更案を選びました（記録の Q2、会話の Q591）。AC は変えていません。
+    - 起票の候補（監督が扱う）:
+      1. AC か合意の行がある done のチケットを base で閉じたときは、今も後のすべてのチケットが止まり、案内の `reopen` は base の上では使えません（#178 の残り）。頻度は観察していません。1回の損失は #178 と同じで、後のチケットの全体試験と close がすべて止まります。見直す時は、次に起きたとき、または依頼者が直し方を決めるときです。
+      2. 先に合意したチケットが main を取り込むと、依頼者がほかのチケットで合意済みの Brief の変更でも、再合意を求められます。頻度は、Brief を変えたチケットが先に main に入るたびです。1回の損失は、人への問い1回と、全体試験の取り直し（約20分）です。
+    - このチケットで起票した issue はありません。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `73d69953541efee9a66471895553b677abee343d`。初回合意の版 `5c2277b6369a36fab720359c3e8e8824a9ea18c9`。再合意で改訂した版 `912174f167bf9a0ddb1082eb1904f57512ce3254`。
+    - 全体試験を通した版（`suite-pass`）`15d9b3a6a6841380237e4ddf2a8e4580d4c0445a`。その版から候補版までに変わったファイルは `tickets/261208-204204-unagreed-done-and-limit-links/evidence.md`、`tickets/261208-204204-unagreed-done-and-limit-links/progress.md`、`tickets/261208-204204-unagreed-done-and-limit-links/suite-pass`、`tickets/261208-204204-unagreed-done-and-limit-links/ticket.md`、`tickets/261208-204204-unagreed-done-and-limit-links/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q3 closed | human | 2026-12-08T23:05:16Z@add30c7f4b6c46edee4d6e1b3024327e0a4aa9bf | PDH GitHub issue 178・179: 候補版 73d69953541efee9a66471895553b677abee343d でこのチケットを閉じてよいですか。
+    Q592=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 監督が自分で次を確かめた。(1) 合意からの製品の差分は INSTALL.md の1文・checks/closed-with-acceptance.sh・scripts/pdh_status.py・試験2つで、AC1〜AC4 と合う。Brief・PRINCIPLES・known-limits・github-bot/・pdh/ の差分は無い（Brief は main の取り込みで入った依頼者合意済みの分だけで、Q591 で再合意を記録した）。(2) git merge-tree で main とも、並行している #172・#180 の branch ともぶつからない。(3) チケットの試験6件は、候補版の製品で通り、PRODUCT=5c2277b（初回合意の版）では5件落ちる。(4) 全体試験 suite-3 は 15d9b3a で rc 0（test-all: all checks passed）、15d9b3a と候補版は tickets の外で同じ。(5) scope.md に『など』は無い。依頼者は Q469=1 で #178 と #179 を1つのチケットで直すと決めている。
+
