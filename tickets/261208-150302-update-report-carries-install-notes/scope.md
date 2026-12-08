@@ -1,1 +1,2 @@
-
+- このチケットの版の `install.py` で導入・更新した製品の `pdh/skills/pdh-update/SKILL.md`（`.claude/skills/pdh-update` と `.agents/skills/pdh-update` が指す原本）の、報告に記すものを並べた文が、配布元の版、変わった入口、未確認の利用場面に加えて、`install.py` が出した `note` で始まる行を、同じ行は1回ずつ、そのまま記すよう求める。
+- このチケットの版の `INSTALL.md` の、冒頭の導入・更新のコマンドのすぐ後の段落に、`install.py` が出す `note` で始まる行は製品の人への案内であることと、agent が更新したときはその行をそのまま報告に写すことが書かれている。
