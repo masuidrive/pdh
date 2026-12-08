@@ -55,3 +55,4 @@
 - request | Q2 | closed | Q481=1（依頼者が会話で答えた。原文: Q480=1 Q481=1 Q482=1 Q467=1）
 - request | Q3 | closed | Q482=1（依頼者が会話で答えた。原文: Q480=1 Q481=1 Q482=1 Q467=1）
 - 依頼者が3つとも残すと決めた。製品は変えない
+- 監督の Claude が、このチケットを `close --no-merge` で done に入れたのは誤りだった（製品を変えずに終えたので、`-CANCELED-` の付かない done の記録は `pdh/checks/closed-with-acceptance.sh` で suite-pass を求められ、そのあと start したチケットの全体試験と close が止まった。GitHub #178）。`ticket.sh cancel` と同じ形（ディレクトリの名前の `-CANCELED-`、canceled_at、description の [CANCELED]）に直した。依頼者の決定（3つとも残す、製品は変えない）は変わらない
