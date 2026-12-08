@@ -21,3 +21,4 @@
 - 直し方の注（AC1・AC3、ac-read-1 の (1)）: lock の取り合いは2つの経路で表に出る。`run_ready` の確認の lock を取れない例外（`Failed("busy")`）と、子の `pdh.py ready` が `validation is already running` で止まって `judge` が key `ready` を返す経路。AC1 は両方で `#approval` を求め、AC3 は両方で 60 秒を過ぎたら `note:` を求める。
 - request | Q1 | open | human | PDH の GitHub issue 159・156・150（人に聞く依頼の文と印）: 完了条件（AC）と、閉じたあとにすることに合意してください。
 - request | Q2 | open | human | PDH の GitHub issue 159・156・150（人に聞く依頼の文と印）: 完了条件（AC）と、閉じたあとにすることに合意してください。
+- request | Q2 | cancelled | PM のコマンドの誤りで、Q1 と同じ本文を2回開いた。会話には出していない。合意は Q1 で聞く
