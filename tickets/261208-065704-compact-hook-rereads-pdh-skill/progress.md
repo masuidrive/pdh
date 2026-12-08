@@ -29,3 +29,4 @@ AC の読み手 ac-read-1 の指摘で AC を書き直したので、`ac-check` 
 - 配布元の repo（pdh 自身）の `.claude/settings.json` には、インストーラーが配布元への導入を断るので、この hook が入らない。Stop hook は手で入れてある。配布元で PDH を使って開発する会話でも同じ場面は起きうる。
 - Codex CLI で、会話を要約したあとに pdh のスキルの本文が残るかは確かめていない（known-limits の「確かめていないこと」に前からある）。codex-cli 0.166.0 の本体には `PreCompact`・`PostCompact`・`SessionStart` の hook の名前があるが、出力が会話に入るかは見ていない。
 - request | Q1 | open | human | PDH の GitHub issue 161（要約のあとに PDH のスキルが付け直されない）: 完了条件（AC）に合意してください。
+- request | Q1 | closed | Q1=1（AC 1〜6 のとおり、Claude Code の製品にだけ hook を入れる）。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決まり: 依頼者が 12/08 に会話で GitHub issue 161 を直すと決めた（Q373 への答え）。issue 161 は Claude Code の付け直しの上限の場面で、AC はそれを Claude Code の手で打った要約と自動の要約の両方で直す。2 は利用者の ~/.codex/config.toml に信頼をもう1件書く形で、導入で Codex の信頼を書くのをやめる方向の GitHub issue 114 と食い違い、Codex 側の動きも確かめていないので、Brief の費用の行『AC に要る以上のコード』に当たる。3 は issue が直らない。Codex CLI で要約のあとにスキルが残るかは前から known-limits の『確かめていないこと』にあり、このチケットで新しく生まれる制約ではない。
