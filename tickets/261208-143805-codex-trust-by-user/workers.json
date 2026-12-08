@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "8959f84e4b63a04cdff025f0968d41b53b27f75c",
+      "request": "next:alternatives",
+      "request_sha256": "6a517bf04b51f0bc010525b7ff9e8c956b22619e9f11ee572bc4c6aca83bafca",
+      "started_at": "2026-12-08T14:40:59Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261208-143805-codex-trust-by-user/tmp/workers/alternatives-1",
+      "pdh_release": "4a5b3fa04758bf78033bedb70f61ac5a1e84b70e",
+      "tree": "tickets/261208-143805-codex-trust-by-user/tmp/workers/alternatives-1/.tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261208-143805-codex-trust-by-user",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
