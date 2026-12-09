@@ -9,3 +9,4 @@
 PM が選んだ: `pdh.py next --alternatives` は回さない。DB のスキーマも、外部が使う API・CLI の出力の形と終了コードの種類も変えない（status・next・ready が止まる場面が1つ増えるだけ）ため（SKILL.md の PDH-agree-scope と `next` の needs の DB・API・CLI の行）。直し方の別の案（lock の sha256 と照らす、読み手に渡すだけ）は合意の依頼の選択肢に並べて依頼者に選んでもらう。
 - request | Q1 | open | human | Q1. pdh（GitHub issue 195）: チケットの枝で PDH の検査を書き換えた版を止める直し方と、完了条件（AC）を選んでください
 - request | Q1 | closed | Q1=1（会話の Q720=1。依頼者が 12/10 に会話で答えた。原文:「推奨でいいよ。進めて」）。上の AC 1〜5 で進める。PDH が入れたパスがチケットの枝で変わったら、status・next・ready が止まる。チケットの枝で pdh-update を当てる道は無くなり、ベースのブランチで更新して git merge で取り込む形になる
+- first-agreement | f2ffbc7d2d10ca7e9c134f3bd4a6479693dd49d6 | Q1=1（会話の Q720=1。依頼者が 12/10 に会話で答えた。原文:「推奨でいいよ。進めて」）。AC 1〜5 で進める。チケットの枝で pdh-update を当てる道は無くなり、ベースのブランチで更新して git merge で取り込む形になる
