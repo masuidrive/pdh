@@ -1,0 +1,341 @@
+{
+  "rows": [
+    {
+      "test": "old-version",
+      "mode": "manual",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "チケットの tests/gate-junit.sh に GATE_SCRIPTS_REVISION=a9c96b0（start の commit。scripts/・checks/・skills/ を直す前の版にし、試験はこの版）を渡し、AC8 の6つの試験を回した。終了コード 1、failures=10。5つが落ちた（StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write、RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible、NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human、NextTest.test_whole_diff_is_read_once_and_then_only_the_fix、NextTest.test_counterexample_is_looked_for_once）。落ちた subTest は、足した3つの要求（ac-read の「この番で起票するか known-limits に書く」、差分レビューの「この番で起票するか known-limits に書く」、反例の「範囲外の欠陥は起票するか known-limits に書く」）だけ。NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide は、3つの行が出ない番（reread-limit）だけを見るので直す前の版でも通る",
+      "mapping": [
+        [
+          "C8",
+          "直す前の scripts（a9c96b0）では、足した3つの要求の subTest が落ちる",
+          "manual",
+          "old-version"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C8",
+          "合意の前に読み手を起こす next の番の needs: の ac-read の行が同じ文を含む",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C8",
+          "反例の番の needs: が「範囲外の欠陥は … 1件ずつ起票するか known-limits に書き」を含み、番号を記録する文が残る",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide\" />",
+      "mapping": [
+        [
+          "C8",
+          "読み直しの上限の番の「範囲外として起票する」の文と番号を記録する文が今のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_whole_diff_is_read_once_and_then_only_the_fix\" />",
+      "mapping": [
+        [
+          "C8",
+          "差分レビューの番の needs: (1)・(2) の行が「…この番で起票するか known-limits に書き」を含み、番号を記録する文が残る",
+          "auto",
+          "test_pdh_status.NextTest::test_whole_diff_is_read_once_and_then_only_the_fix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_open_human_request_keeps_the_agents_missing_records_and_needs_visible\" />",
+      "mapping": [
+        [
+          "C8",
+          "人宛ての依頼が開いていても、agent の番の needs: に同じ文が出る",
+          "auto",
+          "test_pdh_status.RequestTest::test_open_human_request_keeps_the_agents_missing_records_and_needs_visible"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+        "test_pdh_status.RequestTest.test_open_human_request_keeps_the_agents_missing_records_and_needs_visible",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_whole_diff_is_read_once_and_then_only_the_fix",
+        "test_pdh_status.NextTest.test_fix_is_read_twice_and_the_third_time_is_the_humans_to_decide",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C8",
+          "最初の合意の前の番の status と next の needs: の ac-read の行が「…この番で起票するか known-limits に書く」を含む",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_text.TicketText::test_brief_cost_line_gets_the_two_sentences",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_ticket_text.TicketText::test_brief_cost_line_gets_the_two_sentences",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/junit.py",
+        "{junit}",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "sources": [
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_text.TicketText\" name=\"test_brief_cost_line_gets_the_two_sentences\" />",
+      "mapping": [
+        [
+          "C1",
+          "起票の commit の親 8e70a8c の product-brief.md と比べ、変わったのは費用の行だけで、新しい行は「見つかったバグは、いつ見つかったものでも、放っておかずに起票する。」のすぐあとに2文を挟んだものと文字単位で同じ",
+          "auto",
+          "test_ticket_text.TicketText::test_brief_cost_line_gets_the_two_sentences"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_text.TicketText::test_principle_four_gets_the_same_exception",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_ticket_text.TicketText::test_principle_four_gets_the_same_exception",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/junit.py",
+        "{junit}",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "sources": [
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_text.TicketText\" name=\"test_principle_four_gets_the_same_exception\" />",
+      "mapping": [
+        [
+          "C2",
+          "start の commit a9c96b0 の PRINCIPLES.md と比べ、変わったのは4の行だけで、最後の文を AC2 の文に置き換えたものと文字単位で同じ",
+          "auto",
+          "test_ticket_text.TicketText::test_principle_four_gets_the_same_exception"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_text.TicketText::test_scripts_readme_ac_read_row",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_ticket_text.TicketText::test_scripts_readme_ac_read_row",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/junit.py",
+        "{junit}",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "sources": [
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_text.TicketText\" name=\"test_scripts_readme_ac_read_row\" />",
+      "mapping": [
+        [
+          "C8",
+          "scripts/README.md の ac-read の行に「この番で起票するか known-limits に書く。」がある",
+          "auto",
+          "test_ticket_text.TicketText::test_scripts_readme_ac_read_row"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_text.TicketText::test_skill_keeps_the_opening_and_the_three_headings",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_ticket_text.TicketText::test_skill_keeps_the_opening_and_the_three_headings",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/junit.py",
+        "{junit}",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "sources": [
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_text.TicketText\" name=\"test_skill_keeps_the_opening_and_the_three_headings\" />",
+      "mapping": [
+        [
+          "C6",
+          "a9c96b0 の版の冒頭の「直す順番は…」の行と、前の3つの見出しの説明の行が、新しい版にそのまま残っている",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_keeps_the_opening_and_the_three_headings"
+        ]
+      ]
+    },
+    {
+      "test": "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how",
+      "mode": "auto",
+      "sha": "570e88015564bb3418e8eb563e124e4d3ddd82a5",
+      "observation": "JUnit pass: test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/junit.py",
+        "{junit}",
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "sources": [
+        "tickets/261208-202152-file-issue-revisit-timing/tests/test_ticket_text.py"
+      ],
+      "junit": "<testcase classname=\"test_ticket_text.TicketText\" name=\"test_skill_says_which_bugs_go_to_known_limits_and_how\" />",
+      "mapping": [
+        [
+          "C3",
+          "skills/pdh-file-issue/SKILL.md に、known-limits の文書の指し方、チケットの作業中に見つけた「まれ」かつ「1回の損失が小さい」バグは known-limits に1行書いてよいこと、2つの中身、チケットの作業中でなければ起票することの文がある",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how"
+        ],
+        [
+          "C4",
+          "同じスキルに、行の形、文書が無ければ作ること、回数を数えない再判断条件を必ず書くこと、見張りに試験を足さないこと、初回合意のあとにチケットの変更として書くこと、合意の前のバグは合意の依頼に文面を載せること、完了の承認で受け入れを決め、断られた行は消して起票することの文がある",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how"
+        ],
+        [
+          "C5",
+          "同じスキルの「同じバグを探す」に、known-limits の行も探し、起票先に無く known-limits にあれば再判断条件に当たるかを見て、当たれば行を消さずに起票し「頻度」に挙げ、当たらなければ何も書かないという文がある",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how"
+        ],
+        [
+          "C6",
+          "同じスキルに、どの起票も4つの見出しで書くこと、「いつ見直すか」の説明と4つの例がある",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how"
+        ],
+        [
+          "C7",
+          "同じスキルに、発生を足すときに「いつ見直すか」を読み時期が来たかを足す1行に書くこと、読むのはコメントのいちばん新しい時期か無ければ本文の見出しのもの、どこにも無ければ足す1行に書くことの文がある",
+          "auto",
+          "test_ticket_text.TicketText::test_skill_says_which_bugs_go_to_known_limits_and_how"
+        ]
+      ]
+    }
+  ]
+}

@@ -46,3 +46,15 @@
 - request | Q2 | open | human | pdh（GitHub issue 180）: まれで損失の小さいバグを known-limits に書けるようにし、起票に「いつ見直すか」を書かせる AC と、Brief・PRINCIPLES の変更に合意してください
 - request | Q2 | closed | Q571=1（依頼者が会話で答えた。原文: 1。開いていた問いは Q571 だけ）
 - first-agreement | ee615babff8edce8cd8ea11285a4d02e40f9e064 | Q2（会話の Q571）=1: 依頼者が会話で答えた（原文: 1。開いていた問いは Q571 だけ）。この AC と、Brief・PRINCIPLES の差分で進め、known-limits に足す2行（制約）も受け入れる
+
+## 実装と確かめ（初回合意のあと）
+
+- Brief の変更（1つ目の AC）は、監督の指示で、前に起票した2つのチケットが初回合意を記録したあと（GitHub issue 172 は af1a374、178・179 は 3e40a8a）、main で ee615ba として commit した。`python3 tools/check-links.py` は commit の前に通った。合意の依頼 Q2 に入れた Brief の差分の2行が、`status` の `needs:` の2行と同じことを確かめてから開いた。
+- 実装は worker implement-1（codex）が d4285fc で6ファイルを変えた。PM が差分を読み、AC の文と照合した。commit message の「16件のうち13件で行き先も時期も決まっていなかった」は issue 180 の本文（監督の数え方）を写したもので、PM は数え直していない（PM が数えたのは今のスキルの3つの見出しで書かれた12件）。
+- 確かめ: チケットの tests/test_ticket_text.py（Brief・PRINCIPLES・スキル・README・known-limits の文）と、gate の test_pdh_status の6つの試験を pdh_coverage collect で回し、すべて PASS。gate の6つは直す前の scripts（a9c96b0）で5つが落ち、落ちた subTest は足した3つの要求だけ（observe の old-version）。install の test_update_adds_the_file_issue_skill_once は codex を PATH から外し OPENAI_API_KEY を外して PASS。`~/.codex/config.toml` の sha256 は implement-1 の前後と install の試験のあとも 11298e4bbd7a8b3e で始まる。
+- 反例の読み手 review-1 の場面（合意の前に AC の読み手の番の needs: に従って known-limits に書いた行は、完了の承認の依頼に並ばない）は `accepted` にした。決めた決まり: スキルは「合意のあとに書く」と書いていて AC4 を満たし、needs: の文は合意した AC8 の文そのもの。依頼者の決まり「レビューは製品の範囲を広げない」に従い、AC の文は変えず、制約として `docs/known-limits.md` に1行足した（4a85811）。合意のあとに足した行なので、完了の承認の依頼に並び、依頼者が受け入れを決める。
+- 差分の読み手 review-2 は指摘なし（`ok`）。
+- checklist で変えたこと（Q473）: checklist の行を書いたことで、AC3〜AC7 の確かめに既存の install の試験 test_update_adds_the_file_issue_skill_once を回すことと、known-limits に足した行が初回合意の版 ee615ba からの差分の + の行（完了承認の依頼に並ぶもの）だけかを見ることを足した。gate の試験を直す前の版で回すことと check-links は checklist が無くてもした
+- request | Q3 | open | human | pdh（GitHub issue 180）: まれで損失の小さいバグを known-limits に書けるようにし、起票に「いつ見直すか」を書かせる変更を閉じてよいですか
+- request | Q3 | closed | Q572=1（依頼者が会話で答えた。原文: 推奨。開いていた問いは Q572 と Q610 で、どちらも推奨は 1）
+- approval | 25ba1258cb4f8fd2f2e2de90e7851b79290c43c7 | Q3（会話の Q572）=1: 依頼者が会話で答えた（原文: 推奨。開いていた問いは Q572 と Q610 で、どちらも推奨は 1）。候補版を閉じ、known-limits の3行の制約（3行目は合意の依頼で見せていない行）も受け入れる

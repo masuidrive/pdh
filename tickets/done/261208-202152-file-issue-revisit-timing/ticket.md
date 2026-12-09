@@ -4,13 +4,21 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "まれで1回の損失が小さいバグは起票せずに known-limits に再判断条件を付けて書けるように Brief とスキルを変え、起票の本文には、いつ見直すかを書かせる（GitHub issue 180）"
 created_at: "2026-12-08T20:21:52Z"
 started_at: 2026-12-08T21:01:46Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-09T00:20:58Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
 # pdh-file-issue: 起票の本文に、いつ見直すかを書かせ、まれで損失の小さいバグは known-limits に書けるようにする
 
 [完了条件](scope.md)
+
+## 結果
+
+- 依頼者は会話の Q571=1 で AC と Brief・PRINCIPLES の差分に合意し（合意の版 ee615ba）、Q572=1 で候補版 25ba125 を閉じることと known-limits の3行の制約を受け入れた。
+- 変えたもの: Brief の費用の行に2文（合意の前に main で commit）。`PRINCIPLES.md` の4に同じ例外。`skills/pdh-file-issue/SKILL.md` に、チケットの作業中に見つけた「まれ」かつ「1回の損失が小さい」バグを再判断条件つきで known-limits に書く道と、その書き方、known-limits も探すこと、本文の4つ目の見出し「いつ見直すか」、発生を足すときに時期が来たかを書くこと。`status`・`next` の `needs:` の3か所と `scripts/README.md` の1行を「起票するか known-limits に書く」に。`docs/known-limits.md` に3行（3行目は反例の読み手の指摘から足した、合意の依頼で見せていない行）。`github-bot/` は変えていない。
+- 確かめ: チケットの試験 `tests/test_ticket_text.py` と gate の `test_pdh_status` の6つの試験が通り、gate の6つは直す前の scripts では足した要求で落ちる。全体試験は 3520c39 で通った。agent が新しいスキルの文に従うかは確かめていない。
+- 実装の commit（d4285fc）の message にある「2026-12-09 の仕分けでは、開いていた issue 16件のうち13件で行き先も時期も決まっていなかった」は、監督が数えた数（issue 180 の本文）を写したもので、PM は数え直していない。PM が数えたのは、今のスキルの3つの見出しで書かれた12件で、12件とも「いつ見直すか」を書いていない。
+- 経過は `progress.md`、AC ごとの証拠は `evidence.md` にある。
 
 ## 解決したいこと（GitHub issue 180）
 

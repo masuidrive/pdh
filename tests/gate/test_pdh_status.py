@@ -296,6 +296,8 @@ class Fixture(unittest.TestCase):
             if line.startswith("needs: (1)・(2)"):
                 with self.subTest(requirement="この番で起票"):
                     self.assertIn("今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票", line)
+                with self.subTest(requirement="この番で起票するか known-limits に書く"):
+                    self.assertIn("今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書き", line)
                 with self.subTest(requirement="制約は known-limits"):
                     self.assertIn("バグではないが今の版で思いどおりに動かない場面（制約）は known-limits に書く", line)
                 with self.subTest(requirement="正しく動く場面は記録しない"):
@@ -304,6 +306,9 @@ class Fixture(unittest.TestCase):
                     self.assertNotIn("ほかは known-limits に書く", line)
                 with self.subTest(requirement="候補扱いを廃止"):
                     self.assertNotIn("起票の候補", line)
+            if line.startswith("needs: 今回の変更が起こした退行は直す。"):
+                with self.subTest(requirement="範囲外の欠陥は起票するか known-limits に書く"):
+                    self.assertIn("範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票するか known-limits に書き", line)
 
     def expect(self, step, waiting, code, missing, *args):
         returncode, lines, output = self.status(*args)
@@ -355,7 +360,7 @@ class Fixture(unittest.TestCase):
         [reading] = [line for line in needs if line.startswith("needs: `- ac-read | ")]
         for requirement in ("Brief にあって AC が扱っていないと読み手が挙げた場面",
                             "依頼を果たすのに要る場面だけを AC に入れ",
-                            "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票",
+                            "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く",
                             "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く",
                             "今の版で正しく動く場面なら、起票も known-limits への記入もしない",
                             "この3つのどれにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、"
