@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "e041bed43a874922460f83d79d4147993770332f",
+      "request": "next:ac-read",
+      "request_sha256": "349c4a24ce243babcb5f1c0ed2b983593babb09843a3c2953d66f99bce8c585e",
+      "started_at": "2026-12-09T15:07:32Z",
+      "ended_at": "2026-12-09T15:12:00Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261209-150417-close-command-not-pdh/tmp/workers/ac-read-1",
+      "pdh_release": "5d0951468e111b52d57fa79e9f2693e89e305c98",
+      "tree": "tickets/261209-150417-close-command-not-pdh/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261209-150417-close-command-not-pdh",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
