@@ -377,7 +377,7 @@ def forms(key, work, agreed=None):
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
-                "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票する。"
+                "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く。"
                 "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く。"
                 "今の版で正しく動く場面なら、起票も known-limits への記入もしない。"
                 f"この3つのどれにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
@@ -419,7 +419,7 @@ def forms(key, work, agreed=None):
                 "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする。"
                 "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"
                 "手順を示せない指摘、初回合意の版でも動かなかったもの、それ以外の指摘は直さない。"
-                "そのうち今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票し、"
+                "そのうち今の版でもおかしく動くバグは `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書き、"
                 f"{issue_number}を `progress.md` に書く。"
                 "バグではないが今の版で思いどおりに動かない場面（制約）は known-limits に書く。"
                 "今の版で正しく動く場面は、起票も known-limits への記入もしない"]
@@ -454,7 +454,7 @@ def forms(key, work, agreed=None):
                 "`ok` は観察した範囲を示す。" + allowed + "。回避できなければその旨を書く",
                 f"AC を満たして残る制約は製品の known-limits（{known_limits_place()}。無ければ作る）に1件1行: "
                 "`- 何が起きるか / 影響 / 回避 / 再判断条件 / 対象の画面やコード / 見張り: 試験名か「試験なし」`",
-                "今回の変更が起こした退行は直す。範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票し、"
+                "今回の変更が起こした退行は直す。範囲外の欠陥は `pdh/skills/pdh-file-issue/SKILL.md` に従って1件ずつ起票するか known-limits に書き、"
                 f"{issue_number}を `progress.md` に書き、close の依頼文に並べる"]
     return []
 
