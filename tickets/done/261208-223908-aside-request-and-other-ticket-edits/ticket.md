@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "初回合意の返事のあと、first-agreement の行の前にほかのチケットのファイルが変わっても合意を聞き直させず、GitHub issue 174 は known-limits に書く（GitHub issue 176・174）"
 created_at: "2026-12-08T22:39:08Z"
 started_at: 2026-12-09T00:10:03Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-09T01:52:52Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

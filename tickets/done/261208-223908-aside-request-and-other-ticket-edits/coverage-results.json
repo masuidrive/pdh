@@ -1,0 +1,268 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-reask",
+      "mode": "manual",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "この版（f8edf50。main を取り込んだ d375711 のあと）の試験を、初回合意の版 e6856b9 の scripts/・checks/・skills/ で回した（チケットの tests/gate-junit.sh、GATE_SCRIPTS_REVISION=e6856b9）。test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits は20の subTest、test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit はほかのチケットの3つの場面の6つの subTest が落ちた（直す前は waiting=human に戻る）。同じ回で test_first_agreement_answer_returns_to_the_human_after_other_edits、test_approval_answer_returns_to_the_human_after_other_edits、test_constraint_another_human_question_takes_over_agreement_or_approval、test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit、test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit は通った（直す前と同じ動き）",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts（e6856b9）では、ほかのチケットのファイルの場面で status と next が waiting=human に戻り、試験が落ちる",
+          "manual",
+          "before-fix-reask"
+        ],
+        [
+          "C2",
+          "直す前の scripts（e6856b9）では、ほかのチケットのファイルの3つの場面で同じ試験が落ちる",
+          "manual",
+          "before-fix-reask"
+        ],
+        [
+          "C3",
+          "直す前の scripts（e6856b9）でも同じ試験が通る",
+          "manual",
+          "before-fix-reask"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-174",
+      "mode": "manual",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "この版（f8edf50）の docs/known-limits.md の 49 行を読んだ。GitHub issue 174 の場面の1行で、何が起きるか（返事のあと・依頼を開いているあいだの別の問い、取り下げで waiting=human、閉じれば別の問いの返事を挙げる）・影響・回避・再判断条件（実際のチケットで1回起きたら見直す）・対象（scripts/pdh_status.py の human_turn、scripts/pdh_request.py の write_opening）・見張り（tests/gate/test_pdh_status.py の RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval）の6つの欄が ' / ' で並び、main から入った skills/pdh-file-issue/SKILL.md の行の形と同じ。48 行の GitHub 140 の行は消えずに別の行として残り、main から入った GitHub 180 の3行もそのあとに残っている。見張りの試験はこの版の collect で通った",
+      "mapping": [
+        [
+          "C5",
+          "docs/known-limits.md に GitHub issue 174 の行が6つの欄で1行あり、GitHub 140 の行と別の行",
+          "manual",
+          "known-limits-174"
+        ]
+      ]
+    },
+    {
+      "test": "readme-other-tickets",
+      "mode": "manual",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "この版（f8edf50）の scripts/README.md の open の段落（162 行）を読んだ。括弧の中に『初回合意の番では、tickets/ の下でそのチケットのディレクトリの外にあるファイルの変更も許す』とあり、完了承認の番には許すと読める文は無い。scripts/pdh_status.py の settled は key が human-agreement のときだけ tickets/ の下で work/ の外のパスを外しており、説明と同じ範囲",
+      "mapping": [
+        [
+          "C4",
+          "scripts/README.md の open の段落に、初回合意の番だけ tickets/ の下のほかのチケットのファイルの変更も許すと書いてあり、settled の範囲と同じ",
+          "manual",
+          "readme-other-tickets"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_answer_returns_to_the_human_after_other_edits\" />",
+      "mapping": [
+        [
+          "C3",
+          "完了承認の番で、evidence.md・suite-pass・known-limits・workers.json・ほかのチケットのファイル（承認の番に留まる設定で）が変わると、status と next が waiting=human と needs: の request open を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_answer_returns_to_the_human_after_other_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C3",
+          "完了承認の番で checklist.md・ticket.md だけが変わる今までの場面は agent の番のまま",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_constraint_another_human_question_takes_over_agreement_or_approval",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_constraint_another_human_question_takes_over_agreement_or_approval",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_constraint_another_human_question_takes_over_agreement_or_approval\" />",
+      "mapping": [
+        [
+          "C5",
+          "見張りの試験: 承認の返事のあとに開いた依頼を取り下げると waiting=human、閉じると別の問いの返事を挙げ、合意の依頼を開いたまま開いた依頼を先に閉じると別の問いの返事を挙げる",
+          "auto",
+          "test_pdh_status.RequestTest::test_constraint_another_human_question_takes_over_agreement_or_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_answer_returns_to_the_human_after_other_edits\" />",
+      "mapping": [
+        [
+          "C3",
+          "初回合意の番で、Brief・known-limits・製品のファイル・scope.md・tickets/ の下でない tickets.md などが変わると、status と next が waiting=human と needs: の request open を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_answer_returns_to_the_human_after_other_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C1",
+          "返事のあと このチケットの ticket.md・checklist.md だけが変わる今までの場面も agent の番のまま",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意の返事のあと、ほかのチケットのファイル（tickets/other、tickets/done/other、このチケットの名前で始まる別のディレクトリ）を commit・index・作業ツリーで変えた場面と、このチケットの ticket.md の commit と組み合わせた場面で、status と next が waiting=agent と返事を記録に反映していないことを返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+      "mode": "auto",
+      "sha": "f8edf5030adb6c2919c43fd500f2b59e4b5e8dc1",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+      "runner": [
+        "bash",
+        "tickets/261208-223908-aside-request-and-other-ticket-edits/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits",
+        "test_pdh_status.RequestTest.test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_approval_answer_returns_to_the_human_after_other_edits",
+        "test_pdh_status.RequestTest.test_constraint_another_human_question_takes_over_agreement_or_approval",
+        "test_pdh_status.RequestTest.test_first_agreement_answer_stays_the_agents_turn_after_checklist_or_ticket_edit",
+        "test_pdh_status.RequestTest.test_approval_answer_stays_the_agents_turn_after_checklist_or_ticket_edit"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit\" />",
+      "mapping": [
+        [
+          "C2",
+          "ほかのチケットのファイルの変更を commit したあと、元の候補の SHA で first-agreement を書くと、start の前のチケットで status と next が waiting=agent と next=./ticket.sh start <名前> を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit"
+        ]
+      ]
+    }
+  ]
+}
