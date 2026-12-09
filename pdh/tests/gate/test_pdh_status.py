@@ -2020,6 +2020,7 @@ class RequestTest(Fixture):
                 self.assertIn("次は agent の番です", self.stop())
 
     CHECKLIST_ITEM = "- [x] 一覧の件数を照合する。\n  basis: 件数が一致した。\n"
+    OTHER_TICKETS = ("tickets/other/ticket.md", "tickets/done/other/ticket.md", f"{WORK}-x/ticket.md")
 
     def answer_first_agreement_request(self, *, started=False):
         self.ticket(started='"2026-12-01T00:00:00Z"' if started else "null")
@@ -2078,6 +2079,29 @@ class RequestTest(Fixture):
                     "agent", AGENT,
                     r"(?m)^missing: 人の返事（Q1: Q1=1 進めてよい）を記録に反映していない。初回合意の記録が無い")
 
+    def test_first_agreement_answer_stays_the_agents_turn_after_other_ticket_edits(self):
+        cases = [
+            ((path,), state)
+            for path in self.OTHER_TICKETS
+            for state in ("committed", "staged", "unstaged")
+        ] + [((f"{WORK}/ticket.md", self.OTHER_TICKETS[0]), "committed")]
+        for paths, state in cases:
+            with self.subTest(paths=paths, state=state):
+                self.setUp()
+                if state == "unstaged":
+                    self.write(paths[0], "ほかのチケットを起票した。\n")
+                    self.commit("Track the other ticket")
+                self.answer_first_agreement_request()
+                for path in paths:
+                    self.write(path, "\n一覧の確認結果を追記した。\n", append=True)
+                if state == "committed":
+                    self.commit("Update ticket records after the answer")
+                elif state == "staged":
+                    self.git("add", *paths)
+                self.assert_first_agreement_turn(
+                    "agent", AGENT,
+                    r"(?m)^missing: 人の返事（Q1: Q1=1 進めてよい）を記録に反映していない。初回合意の記録が無い")
+
     def test_first_agreement_answer_returns_to_the_human_after_other_edits(self):
         brief = "product-brief.md"
         scope = f"{WORK}/scope.md"
@@ -2087,6 +2111,7 @@ class RequestTest(Fixture):
                  "app.txt": "after\n",
                  scope: "\n",
                  ticket: "\n一覧の確認結果を追記した。\n",
+                 "tickets.md": "チケットの一覧\n",
                  "new.txt": "新しい製品ファイル\n"}
         cases = (
             ((brief,), "committed"),
@@ -2094,6 +2119,7 @@ class RequestTest(Fixture):
             (("app.txt",), "committed"),
             ((scope,), "committed"),
             ((ticket, brief), "committed"),
+            (("tickets.md",), "committed"),
             ((brief,), "staged"),
             ((scope,), "unstaged"),
             (("new.txt",), "staged"),
@@ -2113,14 +2139,18 @@ class RequestTest(Fixture):
                     r"(?m)^needs: python3 pdh/scripts/pdh\.py request open --file <質問のファイル> で番号を取")
 
     def test_first_agreement_can_record_the_original_candidate_after_checklist_or_ticket_edit(self):
-        edits = {"ticket.md": "\n一覧の確認結果を追記した。\n",
-                 "checklist.md": "- [ ] 一覧の件数を照合する。\n"}
-        for name, edit in edits.items():
-            with self.subTest(file=name):
+        edits = {f"{WORK}/ticket.md": "\n一覧の確認結果を追記した。\n",
+                 f"{WORK}/checklist.md": "- [ ] 一覧の件数を照合する。\n",
+                 **dict.fromkeys(self.OTHER_TICKETS, "ほかのチケットを起票した。\n")}
+        for path, edit in edits.items():
+            with self.subTest(path=path):
                 self.setUp()
                 candidate = self.answer_first_agreement_request()
-                self.write(f"{WORK}/{name}", edit, append=True)
+                self.write(path, edit, append=True)
                 self.commit("Update the ticket record after the answer")
+                self.assert_first_agreement_turn(
+                    "agent", AGENT,
+                    r"(?m)^missing: 人の返事（Q1: Q1=1 進めてよい）を記録に反映していない")
                 self.write(f"{WORK}/progress.md", f"- first-agreement | {candidate} | Q1=1 進めてよい\n", append=True)
                 self.commit("Record the first agreement at the original revision")
                 for command in ("status", "next"):
@@ -2169,11 +2199,13 @@ class RequestTest(Fixture):
     def test_approval_answer_returns_to_the_human_after_other_edits(self):
         evidence = f"{WORK}/evidence.md"
         checklist = f"{WORK}/checklist.md"
+        other = self.OTHER_TICKETS[0]
         cases = (
             ((evidence,), "committed"),
             ((f"{WORK}/suite-pass",), "committed"),
             (("docs/known-limits.md",), "committed"),
             ((f"{WORK}/workers.json",), "committed"),
+            ((other,), "committed"),
             ((checklist, evidence), "committed"),
             ((evidence,), "unstaged"),
             ((evidence,), "staged"),
@@ -2181,12 +2213,17 @@ class RequestTest(Fixture):
         for paths, state in cases:
             with self.subTest(paths=paths, state=state):
                 self.setUp()
+                if other in paths:
+                    # Keep the evidence and suite valid so the approval turn is reached.
+                    self.write("pdh/scripts/pdh-prose.txt", f"{other}\n", append=True)
+                    self.commit("Exclude the other ticket file from evidence and suite comparisons")
                 self.answer_approval_request()
                 edits = {
                     checklist: self.CHECKLIST_ITEM,
                     f"{WORK}/suite-pass": self.git("rev-parse", "HEAD") + "\n",
                     "docs/known-limits.md": "- 一覧に表示できる件数の制約を追記した。\n",
                     f"{WORK}/workers.json": '{"version": 1, "workers": []}\n',
+                    other: "ほかのチケットを起票した。\n",
                 }
                 for path in paths:
                     if path == evidence:
@@ -2199,6 +2236,37 @@ class RequestTest(Fixture):
                     self.git("add", *paths)
                 self.assert_approval_turn("human", HUMAN,
                                           r"(?m)^needs: python3 pdh/scripts/pdh\.py request open --file <質問のファイル> で番号を取")
+
+    def test_constraint_another_human_question_takes_over_agreement_or_approval(self):
+        """制約: GitHub issue 174 の known-limits の行の見張り。"""
+        for action in ("cancel", "close"):
+            with self.subTest(approval_followup=action):
+                self.setUp()
+                self.answer_approval_request()
+                code, lines, output = self.request("open", "公開日はいつですか。")
+                self.assertEqual((code, lines[0]),
+                                 (AGENT, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for=approval"), output)
+                code, _, output = self.request(action, "Q2", "来週です。" if action == "close" else "公開日は確認済みです。")
+                self.assertEqual(code, AGENT, output)
+                if action == "cancel":
+                    self.assert_approval_turn("human", HUMAN, r"(?m)^needs: .*request open")
+                else:
+                    self.assert_approval_turn(
+                        "agent", AGENT, r"(?m)^missing: 人の返事（Q2: 来週です。）を記録に反映していない")
+
+        with self.subTest(agreement_close_order="Q2 then Q1"):
+            self.setUp()
+            self.file_for_brief_agreement()
+            self.record_brief_ac_read()
+            self.asked("human-agreement")
+            code, lines, output = self.request("open", "公開日はいつですか。")
+            self.assertEqual((code, lines[0]),
+                             (AGENT, f"pdh-request: ticket={NAME} id=Q2 state=open to=human for=human-agreement"), output)
+            for number, answer in (("Q2", "来週です。"), ("Q1", "Q1=1 進めてよい")):
+                code, _, output = self.request("close", number, answer)
+                self.assertEqual(code, AGENT, output)
+            self.assert_first_agreement_turn(
+                "agent", AGENT, r"(?m)^missing: 人の返事（Q2: 来週です。）を記録に反映していない")
 
     def test_approval_can_record_the_original_candidate_after_checklist_edit(self):
         opened = self.answer_approval_request()

@@ -335,6 +335,7 @@ def settled(work, entry, context, key):
     """Allow requests and progress edits after closing a request.
 
     Agreement and approval also allow checklist and ticket edits.
+    First agreement also allows changes to other tickets.
     """
     allowed = {f"{work}/requests.md", f"{work}/progress.md"}
     if key in ("human-agreement", "approval"):
@@ -343,6 +344,8 @@ def settled(work, entry, context, key):
         since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])
     except (pdh.GateError, KeyError, TypeError):
         return False
+    if key == "human-agreement":
+        since = {path for path in since if not path.startswith("tickets/") or path.startswith(f"{work}/")}
     return not since - allowed
 
 
