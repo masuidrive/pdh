@@ -94,11 +94,13 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 - worker の終了待ちである。回数は数えず、待ち始めてから2時間まで止める。
 - 次が人間の番なのに、チケットの記録に人への依頼が無い（`status` の `asked: none`）。1回だけ止めて、`pdh.py request open` で人に聞かせる。依頼が開いているとき（`asked: open`）は止めない。人が答えたあとに記録することが残っているとき（初回合意・完了承認など）は、`status` が agent の番を返すので、上の「agent の番」として止める。
 
-`current-ticket` のリンクが無い checkout で `status` が `tickets/` を探して見つけたチケット（`./ticket.sh start` の前のチケットと、元の checkout から見た start 済みのチケット）は、この会話が触ったチケットだけを調べる。触ったチケットとは、次のどれかに当たるチケットである。同じコマンドで代入した変数は値に置き換えて読み、here-document の本文は読まない。ファイルを読んだだけのチケットや、文に名前が出ただけのチケットは含めない。
+`current-ticket` のリンクが無い checkout で `status` が `tickets/` を探して見つけたチケット（`./ticket.sh start` の前のチケットと、元の checkout から見た start 済みのチケット）は、この会話が触ったチケットだけを調べる。触ったチケットとは、次のどれかに当たるチケットである。同じコマンドで代入した変数は値に置き換えて読む。here-document の本文に書かれたチケット指定は数えない。ファイルを読んだだけのチケットや、文に名前が出ただけのチケットは含めない。
 
 - この会話の PDH のコマンドが指定したチケット。`./ticket.sh start` と `--ticket-dir` の引数のほか、`cd` の絶対パスや Codex の `workdir` で入った候補の worktree も含む。
-- ファイルを書き込んだチケット。シェルのリダイレクトと `tee` の書き先、Claude Code の Write・Edit、Codex の apply_patch で書いたもの。
-- `./ticket.sh close` で閉じた、この会話のチケット。
+- ファイルを書き込んだチケット。シェルのリダイレクトと `tee` の書き先、Claude Code の Write・Edit・MultiEdit・NotebookEdit、Codex の apply_patch で書いたもの。
+- `./ticket.sh close` で閉じた、この会話のチケット。close は実行した場所によらず数える。
+
+hook が調べる製品の checkout と、その repo で `git worktree list --porcelain` が挙げる worktree のいずれにも入っていない場所を、製品の外とみなす。比較には実パスを使う。書き先が絶対パスなら書き先の場所で判断する。それ以外のチケット指定・書き込み・PDH コマンドは、同じコマンドの中でそれより前に最後に `cd` した絶対パスで判断する。Codex の絶対パスの `workdir` は先頭の `cd` と同じに扱う。該当する `cd` が無ければ製品の中とみなす。製品の外で動いた部分は、触ったチケットにも実行した PDH コマンドにも数えない。`git worktree list` が失敗したか5秒で終わらなければ、場所による除外をせずに数える。
 
 扱いは次のとおり。
 
@@ -110,7 +112,7 @@ hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の
 
 次のどれかなら何もしない。
 
-- この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。記録が無いか読めないときは、実行したものとして扱う。
+- この会話が PDH のコマンドを実行していない。hook の入力の `transcript_path` が指す記録から、`pdh.py` を含むコマンドか `./ticket.sh start`・`./ticket.sh close` の実行を探す。here-document の本文にこれらの表記がある場合は、`<<` の位置で場所を判定する。上記の決め方で製品の外で動いた部分を除き、実際の close は場所によらず数える。記録が無いか読めないときは、実行したものとして扱う。
 - 最後の返答に `<request id="Q5" action="open">` や `<request id="Q5" action="update">` があり、`</request>` までの本文が空でなく、その番号の記録の最後の見出しが `open` か `updated` である。同じ返答に同じ番号の `action="close"`・`action="cancel"` があれば返事待ちに数えない。記録の `closed`・`cancelled` も返事待ちに数えない。更新前の `action` の無い `<request>` と `<request-close>` も引き続き読める。コードの中のタグは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットが無いときは返答のタグだけで判断する。
 - 調べるチケットが無い。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。

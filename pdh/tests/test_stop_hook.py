@@ -50,7 +50,7 @@ CANCELLED = '<request id="Q3" action="cancel">\n不要になった。\n</request
 LEGACY_CLOSED = '<request-close id="Q3">\nQ3=1 を受け取った。\n</request-close>'
 
 
-class StopHookTest(unittest.TestCase):
+class StopHookFixture(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
@@ -109,6 +109,8 @@ class StopHookTest(unittest.TestCase):
     def said(role, text):
         return {"type": role, "message": {"role": role, "content": [{"type": "text", "text": text}]}}
 
+
+class StopHookTest(StopHookFixture):
     def test_subagent_stops_without_asking_for_the_status(self):
         self.assertIsNone(self.stop(agent_id="agent-7", agent_type="Explore"))
         self.assertIsNone(self.stop(hook_event_name="SubagentStop"))
@@ -661,6 +663,214 @@ class StopHookTest(unittest.TestCase):
         nested.mkdir(parents=True)
         self.assertEqual(json.loads(run(nested).stdout)["decision"], "block")
         self.assertEqual((run(nested, 10).returncode, run(nested, 10).stdout), (0, ""))
+
+
+class CheckoutScopeTest(StopHookFixture):
+    X = "261201-090000-sample"
+    Y = "261201-090001-other"
+    A = "261201-090002-closed"
+    STATUS_CMD = "python3 pdh/scripts/pdh.py status"
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.product), *args], check=True, capture_output=True)
+
+    def setUp(self):
+        super().setUp()
+        # Keep the input spelling (e.g. /var on macOS); Git can print the canonical path.
+        self.git("init")
+        self.git("-c", "user.name=Stop Hook Test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "fixture")
+        self.places = {ticket: self.product.with_name(ticket) for ticket in (self.X, self.Y, self.A)}
+        for place in self.places.values():
+            self.git("worktree", "add", "--detach", str(place))
+            scripts = place / "pdh/scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "pdh.py").write_text(ELSEWHERE)
+        self.outside = self.product.with_name("product-copy")
+        self.several = {"FAKE_CHOSEN_OUTPUT": STATUS.format(waiting="agent") + "\n", "FAKE_CHOSEN_CODE": "0",
+                        "FAKE_OUTPUT": SEVERAL + "".join(
+                            f"candidate: tickets/{ticket} worktree={self.places[ticket].resolve()}\n"
+                            for ticket in (self.X, self.Y))}
+
+    def recorded_stop(self, *entries, session="session-a", env=None):
+        return self.stop(code=13, env={**self.several, **(env or {})}, session_id=session,
+                         transcript_path=self.transcript(*entries))
+
+    def assert_held_for_x(self, reason):
+        self.assertIn(f"pdh-status: ticket={self.X} ", reason or "")
+        self.assertIn("1/3", reason)
+
+    def after_closing_a(self):
+        return (self.claude(f"./ticket.sh start {self.A}"),
+                self.claude(f"{self.STATUS_CMD} --ticket-dir tickets/{self.A}"),
+                self.claude(f"cd {self.places[self.A]} && ./ticket.sh close"))
+
+    def test_commands_only_in_an_outside_checkout_do_not_hold_the_session(self):
+        status_x = f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        entries = {
+            "status": self.claude(f"cd {self.outside} && {status_x}"),
+            "write-and-start": self.claude(f"cd {self.outside} && echo x >> tickets/{self.X}/progress.md"
+                                          f" && ./ticket.sh start {self.X}"),
+            "workdir": {"type": "response_item", "payload": {
+                "type": "function_call", "name": "exec_command",
+                "arguments": json.dumps({"cmd": status_x, "workdir": str(self.outside)})}},
+        }
+        for kind, entry in entries.items():
+            with self.subTest(kind=kind):
+                self.assertIsNone(self.recorded_stop(entry, session=kind))
+        self.assertEqual(self.asked(), [])
+
+    def test_closing_a_product_ticket_does_not_choose_one_touched_only_outside(self):
+        outside = self.claude(f"cd {self.outside} && echo x >> tickets/{self.X}/progress.md"
+                              f" && ./ticket.sh start {self.X}")
+        self.assertIsNone(self.recorded_stop(outside, *self.after_closing_a()))
+        self.assertEqual(self.asked(), ["status"])
+
+    def test_tickets_touched_inside_the_checkout_or_worktree_are_examined(self):
+        status_x = self.claude(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        entries = {
+            "worktree": (self.claude(f"cd {self.places[self.X]} && {self.STATUS_CMD}"),),
+            "named": (status_x,),
+            "write": (self.claude(self.STATUS_CMD),
+                      self.claude(f"{self.product}/tickets/{self.X}/progress.md", tool="Write", key="file_path")),
+            "both": (self.claude(f"cd {self.outside} && {self.STATUS_CMD} --ticket-dir tickets/{self.X}"), status_x),
+        }
+        for kind, transcript in entries.items():
+            with self.subTest(kind=kind):
+                self.assert_held_for_x(self.recorded_stop(*transcript, session=kind))
+        self.assertEqual(self.asked(), ["status", "worktree status"] * len(entries))
+
+    def test_absolute_writes_go_by_the_target_and_relative_writes_go_by_cd(self):
+        for place in (self.outside, self.product):
+            inside = place == self.product
+            target = f"{place}/tickets/{self.X}/progress.md"
+            cd = self.outside if inside else self.product
+            entries = {
+                "multi-edit": self.claude(target, tool="MultiEdit", key="file_path"),
+                "notebook-edit": self.claude(target, tool="NotebookEdit", key="notebook_path"),
+                "patch": {"type": "response_item", "payload": {
+                    "type": "custom_tool_call", "name": "apply_patch",
+                    "input": f"*** Begin Patch\n*** Update File: {target}\n@@\n+x\n*** End Patch\n"}},
+                "tee": self.claude(f"cd {cd} && echo x | tee -a '{target}'"),
+                "redirect": self.claude(f"cd {cd} && echo x >> '{target}'"),
+                "relative": self.claude(f"cd {place} && echo x >> tickets/{self.X}/progress.md"),
+            }
+            for kind, entry in entries.items():
+                with self.subTest(kind=kind, inside=inside):
+                    # A already touched ensures that ignoring an outside write lets the session stop.
+                    reason = self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"), entry,
+                                                session=f"{kind}-{inside}")
+                    if inside:
+                        self.assert_held_for_x(reason)
+                    else:
+                        self.assertIsNone(reason)
+
+    def test_ticket_names_use_the_preceding_absolute_cd(self):
+        outside_x = f"cd {self.outside} && {self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        inside_x = f"cd {self.product} && {self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        self.assert_held_for_x(self.recorded_stop(self.claude(f"cd {self.outside} && {inside_x}")))
+        self.assertIsNone(self.recorded_stop(self.claude(f"{outside_x} && cd {self.product}"), session="cd-after"))
+
+    def test_shell_apply_patch_relative_targets_use_the_workdir(self):
+        patch = f"*** Begin Patch\n*** Update File: tickets/{self.X}/progress.md\n@@\n+x\n*** End Patch\n"
+        commands = {"shell": {"command": ["apply_patch", patch]},
+                    "exec_command": {"cmd": f"apply_patch <<'EOF'\n{patch}EOF"}}
+        for tool, args in commands.items():
+            for workdir in (self.outside, self.product):
+                with self.subTest(tool=tool, workdir=workdir):
+                    entry = {"type": "response_item", "payload": {
+                        "type": "function_call", "name": tool,
+                        "arguments": json.dumps({**args, "workdir": str(workdir)})}}
+                    reason = self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"), entry,
+                                                session=f"{tool}-{workdir.name}")
+                    if workdir == self.product:
+                        self.assert_held_for_x(reason)
+                    else:
+                        self.assertIsNone(reason)
+
+    def test_shell_apply_patch_absolute_targets_use_the_target_location(self):
+        for target_dir, workdir in ((self.product, self.outside), (self.outside, self.product)):
+            with self.subTest(target_dir=target_dir):
+                patch = (f"cd {workdir} && apply_patch <<'EOF'\n*** Begin Patch\n"
+                         f"*** Update File: {target_dir}/tickets/{self.X}/progress.md\n@@\n+x\n*** End Patch\nEOF")
+                reason = self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"), self.claude(patch),
+                                            session=target_dir.name)
+                if target_dir == self.product:
+                    self.assert_held_for_x(reason)
+                else:
+                    self.assertIsNone(reason)
+
+    def test_shell_apply_patch_ignores_cd_in_patch_text(self):
+        for workdir, text_dir in ((self.product, self.outside), (self.outside, self.product)):
+            with self.subTest(workdir=workdir):
+                patch = ("*** Begin Patch\n*** Update File: notes.md\n@@\n"
+                         f"+echo x && cd {text_dir} && echo y\n"
+                         f"*** Update File: tickets/{self.X}/progress.md\n@@\n+x\n*** End Patch\n")
+                entry = {"type": "response_item", "payload": {
+                    "type": "function_call", "name": "shell",
+                    "arguments": json.dumps({"command": ["apply_patch", patch], "workdir": str(workdir)})}}
+                reason = self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"), entry,
+                                            session=workdir.name)
+                if workdir == self.product:
+                    self.assert_held_for_x(reason)
+                else:
+                    self.assertIsNone(reason)
+
+    def test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution(self):
+        for writer in ("echo x >>", "echo x | tee -a"):
+            for prefix in ("", f"cd {self.outside} && "):
+                with self.subTest(writer=writer, prefix=prefix):
+                    write = self.claude(f"{prefix}{writer} $(pwd)/tickets/{self.X}/progress.md")
+                    reason = self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"), write,
+                                                session=f"{writer}-{bool(prefix)}")
+                    if prefix:
+                        self.assertIsNone(reason)
+                    else:
+                        self.assert_held_for_x(reason)
+
+    def test_pdh_in_heredoc_counts_at_the_opening_directory_without_naming_a_ticket(self):
+        for body in (f"python3 pdh/scripts/pdh.py next --ticket-dir tickets/{self.Y}",
+                     f"./ticket.sh start {self.Y}", "./ticket.sh close"):
+            for before, after in (("", ""), (f"cd {self.outside} && ", f" && cd {self.product}")):
+                with self.subTest(body=body, before=before):
+                    command = f"{before}cat >> tickets/{self.X}/progress.md <<'EOF'{after}\n{body}\nEOF"
+                    reason = self.recorded_stop(self.claude(command), session=f"{body}-{bool(before)}")
+                    if before:
+                        self.assertIsNone(reason)
+                    else:
+                        self.assert_held_for_x(reason)
+        self.assertEqual(self.asked(), ["status", "worktree status"] * 3)
+
+    def test_close_counts_even_outside_the_checkout(self):
+        outside = self.claude(f"cd {self.outside} && ./ticket.sh close")
+        self.assertIsNone(self.recorded_stop(outside))
+        self.assertEqual(self.asked(), ["status"])
+
+    def test_inside_status_with_no_ticket_is_held_once(self):
+        status = self.claude(self.STATUS_CMD)
+        reason = self.recorded_stop(status)
+        self.assertIn("決められません", reason or "")
+        self.assertIn(f"candidate: tickets/{self.X}", reason)
+        self.assertIsNone(self.recorded_stop(status))
+        self.assertEqual(self.asked(), ["status", "status"])
+
+    def test_worktree_listing_timeout_keeps_the_previous_ticket_selection(self):
+        slow_git = self.temp / "git"
+        slow_git.write_text("#!/bin/sh\nexec sleep 25\n")
+        slow_git.chmod(0o755)
+        outside = self.claude(f"cd {self.outside} && {self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        start = time.monotonic()
+        reason = self.recorded_stop(outside, env={"PATH": f"{self.temp}{os.pathsep}{os.environ['PATH']}"})
+        elapsed = time.monotonic() - start
+        self.assert_held_for_x(reason)
+        self.assertGreaterEqual(elapsed, 5)
+        self.assertLess(elapsed, 20)
+        self.assertEqual(self.asked(), ["status", "worktree status"])
+
+    def test_constraint_a_close_keeps_a_ticket_touched_earlier_inside(self):
+        """制約: 製品の中で先に触ったチケットは別のチケットを閉じたあとも候補になる。"""
+        inside = self.claude(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        self.assert_held_for_x(self.recorded_stop(inside, *self.after_closing_a()))
+        self.assertEqual(self.asked(), ["status", "worktree status"])
 
 
 if __name__ == "__main__":

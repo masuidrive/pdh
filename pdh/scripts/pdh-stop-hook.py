@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -31,6 +32,7 @@ CHAIN_WINDOW = 10 * 60  # seconds
 # worker runs for many of them. A worker that never ends must not hold the conversation forever.
 WAIT_LIMIT = 2 * 60 * 60  # seconds since the chain began to wait
 STATUS_TIMEOUT = 20  # seconds
+WORKTREE_TIMEOUT = 5  # seconds
 STALE = 24 * 60 * 60  # seconds before a counter left by a killed session is removed
 AGENT_TURN, HUMAN_TURN, WORKER_WAIT, SEVERAL_TICKETS = 0, 10, 11, 13  # `pdh.py status` exit codes
 WORKER_MARK = "PDH_WORKER"  # set by `pdh.py worker` in the environment of the CLI it starts
@@ -49,12 +51,23 @@ TICKET_NAME = r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
 NAMED = re.compile(r"\bticket\.sh[\s\"',\\]+start[\s\"',\\]+(" + TICKET_NAME + r")(?![\w/.-])"
                    r"|--ticket-dir[=\s\"',\\]+(?:[^\s\"',;&|]*/)?(" + TICKET_NAME + r")/?(?![\w/.-])")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1[^\n]*\n.*?(?:^\t*\2[ \t]*$|\Z)", re.M | re.S)
+# Match the outer block first, even if a patch contains shell text or a here-document contains a patch.
+SHELL_DOCUMENT = re.compile(HEREDOC.pattern + r"|(?P<patch>\*\*\* Begin Patch\r?\n.*?^\*\*\* End Patch(?=[ \t\r\n\"']|$))",
+                            HEREDOC.flags)
 CHANGED = re.compile(r"(?:^|[;&|(]|\s)cd[ \t]+[\"']?(/[^\s\"';&|)]*)", re.M)  # an absolute directory that a command enters
+SHELL_QUOTED = r"\"(?:\\.|[^\"\\])*\"|'[^']*'"
+SHELL_PATH = SHELL_QUOTED + r'''|[^\s"';&|()<>]+'''
+# Skip quoted text while looking for an absolute cd at the start of a shell command.
+SCOPED_CD = re.compile(r"(?:(?<=\n)|(?<=[;&|(])|^)[ \t]*cd[ \t]+"
+                       r"(?P<directory>" + SHELL_PATH + r")|" + SHELL_QUOTED)
 ASSIGNED = re.compile(r"(?<![\w$])([A-Za-z_]\w*)=([\"']?)([^\s\"';&|]+)\2(?=[\s;&|]|$)")
 # Where a command writes into a ticket's directory: the target of a redirection or of `tee`, and a file that a patch adds or
 # updates (Codex CLI's apply_patch). Reading a ticket's files, or text that names one, is not writing into it.
-WROTE = re.compile(r"(?:>|\btee(?:[ \t]+-a)?)[ \t]*[\"']?(?:[^\s\"';&|<>]*/)?tickets/(" + TICKET_NAME + r")/")
-PATCHED = re.compile(r"\*\*\* (?:Add|Update) File: (?:[^\s\"'\\]*/)?tickets/(" + TICKET_NAME + r")/")
+WROTE = re.compile(r"(?:>>?|\btee(?:[ \t]+-a)?)[ \t]*(" + SHELL_QUOTED + r'''|[^\s"';&|<>]+)''')
+PATCHED = re.compile(r"\*\*\* (?:Add|Update) File: ([^\r\n\\]+)")
+TICKET_FILE = re.compile(r"(?:^|/)tickets/(" + TICKET_NAME + r")/")
+LEGACY_WROTE = re.compile(r"(?:>|\btee(?:[ \t]+-a)?)[ \t]*[\"']?(?:[^\s\"';&|<>]*/)?tickets/(" + TICKET_NAME + r")/")
+LEGACY_PATCHED = re.compile(r"\*\*\* (?:Add|Update) File: (?:[^\s\"'\\]*/)?tickets/(" + TICKET_NAME + r")/")
 EDITORS = ("Write", "Edit", "MultiEdit", "NotebookEdit")  # Claude Code's tools that write a file
 CLOSING = re.compile(r"\bticket\.sh[\s\"',\\]+close\b")
 CLOSE = "./ticket.sh close"  # stands for the ticket that the session closed, whichever it was
@@ -144,7 +157,7 @@ def shell_commands(entry):
             if isinstance(command, list):
                 command = " ".join(map(str, command))
             if isinstance(command, str) and isinstance(arguments.get("workdir"), str):
-                command = f"cd {arguments['workdir']} && {command}"
+                command = f"cd {shlex.quote(arguments['workdir'])} && {command}"
             yield command if isinstance(command, str) else \
                 " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
 
@@ -163,27 +176,117 @@ def edits(entry):
         yield str(entry["payload"].get("input") or entry["payload"].get("arguments") or "")
 
 
-def words(command):
-    """The command without the bodies of its here-documents, which are text it writes, and with each variable set in
-    the same command, as in `T=tickets/<name> && pdh.py status --ticket-dir $T`, replaced by its value."""
-    head = HEREDOC.sub(lambda match: match[0].split("\n", 1)[0] + "\n", command)
+def variable_expansion(head):
+    """Expand variables set in the command's shell text."""
     values = {name: value for name, _, value in ASSIGNED.findall(head)}
-    return re.sub(r"\$\{?([A-Za-z_]\w*)\}?", lambda match: values.get(match[1], match[0]), head)
+
+    def expand(text):
+        return re.sub(r"\$\{?([A-Za-z_]\w*)\}?", lambda match: values.get(match[1], match[0]), text)
+
+    return expand
 
 
-def named_tickets(command):
-    """The tickets that one PDH command names as the one it works on, CLOSE for a close, and the directories it enters
-    by their absolute paths: a worktree that `status` names among its candidates is the ticket started there."""
-    head = words(command)
-    return ({first or second for first, second in NAMED.findall(head)} | {os.path.realpath(place) for place in CHANGED.findall(head)}
-            | ({CLOSE} if CLOSING.search(head) else set()))
+def checkout_roots(root):
+    """The directories belonging to this checkout, or None if Git cannot list its worktrees."""
+    try:
+        result = subprocess.run(
+            ["git", "worktree", "list", "--porcelain", "-z"], cwd=root, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=WORKTREE_TIMEOUT,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    worktrees = (os.fsdecode(field[len(b"worktree "):]) for field in result.stdout.split(b"\0")
+                 if field.startswith(b"worktree "))
+    return (os.path.realpath(root), *(os.path.realpath(place) for place in worktrees))
 
 
-def session_tickets(transcript):
+def inside(place, roots):
+    return any(os.path.commonpath((place, root)) == root for root in roots)
+
+
+def unquote(path):
+    return path[1:-1] if path[:1] in ("'", '"') else path
+
+
+def written_tickets(paths, roots, local=True):
+    """An absolute target takes precedence over the command's current directory."""
+    names = set()
+    for path in paths:
+        if match := TICKET_FILE.search(path):
+            in_product = inside(os.path.realpath(path), roots) if os.path.isabs(path) else local
+            if in_product:
+                names.add(match[1])
+    return names
+
+
+def command_parts(head, expand):
+    """Yield the bounds of each section of shell text and the absolute cd that applies to it."""
+    start, place = 0, None
+    for match in SCOPED_CD.finditer(head):
+        if match["directory"] is not None:
+            target = unquote(expand(match["directory"]))
+            if os.path.isabs(target):
+                yield start, match.start(), place
+                start, place = match.end(), os.path.realpath(target)
+    yield start, len(head), place
+
+
+def shell_text(command):
+    """Mask here-document and patch bodies without shifting offsets, and save each body at its opener."""
+    bodies = []
+
+    def mask(match):
+        if match["patch"] is not None:
+            prefix, body = "", match["patch"]
+        else:
+            header, newline, body = match[0].partition("\n")
+            prefix = header + newline
+        bodies.append((match.start(), body))
+        return prefix + re.sub(r"[^\n]", " ", body)
+
+    return SHELL_DOCUMENT.sub(mask, command), bodies
+
+
+def command_tickets(command, roots):
+    """Return the PDH command's ticket names (None without a PDH command) and the tickets written."""
+    if roots is None:
+        # Without the Git inventory, keep the previous command-wide treatment of names and cd.
+        head = HEREDOC.sub(lambda match: match[0].split("\n", 1)[0] + "\n", command)
+        head = variable_expansion(head)(head)
+        names = None
+        if PDH_COMMAND.search(command):
+            names = {first or second for first, second in NAMED.findall(head)}
+            names.update(os.path.realpath(place) for place in CHANGED.findall(head))
+            if CLOSING.search(head):
+                names.add(CLOSE)
+        return names, set(LEGACY_WROTE.findall(head)) | set(LEGACY_PATCHED.findall(command))
+    head, bodies = shell_text(command)
+    expand = variable_expansion(head)
+    names = {CLOSE} if CLOSING.search(expand(head)) else None
+    wrote = set()
+    for start, end, place in command_parts(head, expand):
+        local = place is None or inside(place, roots)
+        shell = head[start:end]
+        part = expand(shell)
+        documents = [body for opener, body in bodies if start <= opener < end]
+        if local and (PDH_COMMAND.search(part) or any(PDH_COMMAND.search(body) for body in documents)):
+            if names is None:
+                names = set()
+            names.update(first or second for first, second in NAMED.findall(part))
+            if place is not None:
+                names.add(place)
+        wrote |= written_tickets(map(unquote, WROTE.findall(part)), roots, local)
+        for text in (shell, *documents):
+            wrote |= written_tickets(PATCHED.findall(text), roots, local)
+    return names, wrote
+
+
+def session_tickets(transcript, root):
     """Tickets that this session touched; None when it ran no PDH command.
 
     A PDH command touches the ticket it names as the one it works on, and the close of one touches the session's own
-    ticket, whichever it was. Any command or editing tool touches the tickets whose files it writes. A transcript that
+    ticket, whichever it was. Any command or editing tool touches the tickets whose files it writes. Only operations
+    inside this checkout or one of its Git worktrees count, apart from close. A transcript that
     is absent or cannot be read tells nothing, and the session is taken to have run one: an empty set. Only lines that
     name a command or a ticket are parsed, so a transcript of a gigabyte takes a few seconds.
     """
@@ -192,6 +295,7 @@ def session_tickets(transcript):
         return set()
     try:
         with open(transcript, "rb") as lines:
+            roots = checkout_roots(root)
             for line in lines:
                 if b"pdh.py" not in line and b"ticket.sh" not in line and b"tickets/" not in line:
                     continue
@@ -202,11 +306,15 @@ def session_tickets(transcript):
                 if not isinstance(entry, dict):
                     continue
                 for command in shell_commands(entry):
-                    if PDH_COMMAND.search(command):
-                        names = (names or set()) | named_tickets(command)
-                    wrote |= set(WROTE.findall(words(command))) | set(PATCHED.findall(command))
+                    named, written = command_tickets(command, roots)
+                    if named is not None:
+                        names = (names or set()) | named
+                    wrote |= written
                 for patch in edits(entry):
-                    wrote |= set(PATCHED.findall(patch))
+                    if roots is None:
+                        wrote.update(LEGACY_PATCHED.findall(patch))
+                    else:
+                        wrote |= written_tickets(PATCHED.findall(patch), roots)
     except OSError:
         return set()
     return names if names is None else names | wrote
@@ -328,7 +436,7 @@ def decide(event):
         return None
     path = counter_path(event.get("session_id"))
     # 3. A conversation about something else is not held for a ticket it never touched.
-    names = session_tickets(event.get("transcript_path"))
+    names = session_tickets(event.get("transcript_path"), product_root(event))
     if names is None:
         forget(path)
         return None
