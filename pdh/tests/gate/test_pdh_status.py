@@ -4853,6 +4853,83 @@ printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
         self.assertFalse((self.repo / ".git/pdh-workers/workers.json").exists())
         self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
 
+    def test_suite_does_not_reuse_a_manual_run_with_arguments(self):
+        self.configure_counting_suite()
+        self.build("suite", "approval")
+        subprocess.run(["bash", "scripts/test-all.sh", "quick"], cwd=self.repo, check=True)
+        self.start_suite("suite-1")
+        self.receive_passing_suite("suite-1")
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run", "run"])
+
+    def check_suite_retries_after_a_product_file_changes(self, path, *, during_run=False):
+        self.configure_counting_suite(
+            'if [ -n "${SUITE_CHANGE:-}" ]; then printf "changed\\n" > "$SUITE_CHANGE"; fi\n'
+            'if [ "${SUITE_PAUSE:-}" = 1 ]; then\n'
+            '  until [ -f .git/suite-continue ]; do sleep 0.05; done\n'
+            'fi\n'
+        )
+        self.build("suite", "approval")
+        if during_run:
+            self.start_suite("suite-1", SUITE_PAUSE="1")
+            try:
+                self.wait_for_suite_body()
+                self.write(path, "changed by the PM\n")
+            finally:
+                self.write(".git/suite-continue", "")
+        else:
+            self.start_suite("suite-1", SUITE_CHANGE=path)
+        waited = self.pdh("worker", "wait", "suite-1", "--seconds", "8", env=self.environment())
+        received = self.next()
+        if path == "app.txt":
+            self.git("restore", path)
+        else:
+            (self.repo / path).unlink()
+        retry = self.next()
+
+        with self.subTest(check="worker"):
+            self.assertEqual(waited.returncode, 1, waited.stdout + waited.stderr)
+            self.assertIn("FAILED name=suite-1", waited.stdout)
+        with self.subTest(check="receipt"):
+            code, lines, output = received
+            self.assertEqual(code, AGENT, output)
+            self.assertIn("reason=test-failed", lines[0])
+            self.assertIn("試験のあいだに tickets/ の外が変わった", output)
+            self.assertIn(path, output)
+        with self.subTest(check="retry"):
+            code, lines, output = retry
+            self.assertEqual(code, WORKER, output)
+            self.assertIn("did=started-worker", lines[0])
+            self.assertIn("worker wait suite-2", lines[0])
+            self.assertFalse((self.repo / WORK / "suite-pass").exists())
+            self.receive_passing_suite("suite-2")
+            self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run", "run"])
+
+    def test_suite_retries_after_the_body_modifies_a_file(self):
+        self.check_suite_retries_after_a_product_file_changes("app.txt")
+
+    def test_suite_retries_after_the_body_creates_an_untracked_file(self):
+        self.check_suite_retries_after_a_product_file_changes("generated.txt")
+
+    def test_suite_retries_after_the_pm_modifies_a_file_during_the_body(self):
+        self.check_suite_retries_after_a_product_file_changes("app.txt", during_run=True)
+
+    def test_suite_passes_when_worker_wait_updates_ticket_workers_during_the_body(self):
+        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.05; done\n')
+        self.build("review", "counterexample", "suite", "approval")
+        self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait review-1")
+        try:
+            self.wait_for_suite_body()
+            workers = self.repo / WORK / "workers.json"
+            before = workers.read_bytes()
+            self.receive("review-1")
+            self.assertNotEqual(workers.read_bytes(), before)
+            self.receive("review-2")
+        finally:
+            self.write(".git/suite-continue", "")
+        self.receive_passing_suite("suite-1")
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text(), self.git("rev-parse", "HEAD") + "\n")
+
     def test_suite_prechecks_reject_invalid_scope_dirty_product_and_failing_checks(self):
         check = "pdh/checks/test-phase.sh"
         # Status verifies the other records before calling the test-phase checks.
@@ -4911,20 +4988,23 @@ printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
         self.assertEqual(code, AGENT, output)
         self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
 
-    def test_finished_suite_does_not_cover_a_different_head(self):
-        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
-        self.build("suite", "approval")
-        self.start_suite("suite-1")
+    def wait_for_suite_body(self):
         # A launch acknowledgement can arrive before the suite has captured its input tree.
         started = self.repo / ".git/suite-runs"
         deadline = time.monotonic() + 15
         while not started.is_file():
             self.assertLess(time.monotonic(), deadline, "suite-1 did not enter its test body")
             time.sleep(0.05)
+
+    def test_finished_suite_does_not_cover_a_different_head(self):
+        self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
+        self.build("suite", "approval")
+        self.start_suite("suite-1")
+        self.wait_for_suite_body()
         self.write("app.txt", "different\n")
         head = self.commit("Change the product while the suite is running")
         self.write(".git/suite-continue", "")
-        self.wait_suite("suite-1", 0, "DONE", 0)
+        self.wait_suite("suite-1", 1, "FAILED")
         code, lines, output = self.next()
         self.assertEqual(code, AGENT, output)
         self.assertIn("reason=head-changed", lines[0])

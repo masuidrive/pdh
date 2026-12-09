@@ -699,6 +699,7 @@ SUITE = "scripts/test-all.sh"
 # `NAME=VALUE` lines, given to every run of the suite and counted in which stored result it may reuse.
 SUITE_ENV = "scripts/test-env.sh"
 SUITE_FORMAT = "pdh-suite-result 1"
+SUITE_TREE_CHANGED = "suite-tree-changed:"
 SUITE_PROBE = "--pdh-suite-probe="
 SUITE_PROBE_TIMEOUT = 10
 
@@ -881,9 +882,13 @@ def atomic_text(path, text):
             temporary.unlink(missing_ok=True)
 
 
-def suite_dirty():
+def suite_dirty_paths():
     status = git("status", "--porcelain", "-z", "--untracked-files=all", "--no-renames")
-    return any(not entry[3:].startswith(b"tickets/") for entry in status.split(b"\0") if entry)
+    return {os.fsdecode(entry[3:]) for entry in status.split(b"\0") if entry and not entry[3:].startswith(b"tickets/")}
+
+
+def suite_dirty():
+    return bool(suite_dirty_paths())
 
 
 def suite_entry(arguments, shell="bash", flags="", settings=""):
@@ -944,18 +949,27 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
         with path.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             head = git("rev-parse", "HEAD").decode().strip()
-            if suite_dirty() or suite_result(head, described) != path:
-                return run_body()
-            commit = passed_result(path)
+            matches_cache_key = not suite_dirty() and suite_result(head, described) == path
+            commit = passed_result(path) if matches_cache_key else None
             if commit and os.environ.get("PDH_SUITE_RERUN") != "1":
                 print(f"Suite passed at {commit}. Result kept in {display(path)}.")
                 return 0
-            if suite_runs_itself(script):
-                can_record = suite_probe(arguments) == suite_launch_settings(shell, flags, settings)
-            else:
-                can_record = suite_shebang_options_are_active(suite_shebang_options(script), flags, enabled_settings)
+            can_record = False
+            if matches_cache_key and len(arguments) == 1:
+                if suite_runs_itself(script):
+                    can_record = suite_probe(arguments) == suite_launch_settings(shell, flags, settings)
+                else:
+                    can_record = suite_shebang_options_are_active(suite_shebang_options(script), flags, enabled_settings)
             status = run_body()
-            if status == 0 and can_record and suite_result("HEAD", described) == path:
+            dirty_paths = suite_dirty_paths()
+            committed_paths = changed_paths("--ignore-submodules=none", head, "HEAD")
+            paths = dirty_paths | {name for name in committed_paths if not name.startswith("tickets/")}
+            if paths:
+                names = ", ".join(repr(name) for name in sorted(paths))
+                # The body may have written stderr without a trailing newline.
+                print(f"\n{SUITE_TREE_CHANGED} 試験のあいだに tickets/ の外が変わった（{names}）", file=sys.stderr)
+                return status or 1
+            if status == 0 and can_record:
                 atomic_text(path, f"{SUITE_FORMAT}\n{head}\n")
             return status
     except (GateError, OSError, ValueError) as error:

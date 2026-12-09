@@ -6,7 +6,7 @@
 
 | やりたいこと | 使うファイル |
 | --- | --- |
-| 製品全体をテストする | `scripts/test-all.sh` を実行します。前の版は、その版の worktree を作って同じコマンドを実行します。[ヘルパー](../INSTALL.md) があれば、`tickets/` を除く tree と環境が同じときに、Git の共通ディレクトリにある成功記録を使います。環境には OS・CPU と `scripts/test-env.sh` の `NAME=VALUE`（絶対パスのファイルなら内容も）が入ります。`PDH_SUITE_RERUN=1` で回し直せます。 |
+| 製品全体をテストする | `scripts/test-all.sh` を実行します。前の版は、その版の worktree を作って同じコマンドを実行します。[ヘルパー](../INSTALL.md) があれば、`tickets/` を除く tree と環境が同じときに、Git の共通ディレクトリにある成功記録を使います。環境には OS・CPU と `scripts/test-env.sh` の `NAME=VALUE`（絶対パスのファイルなら内容も）が入ります。起動時に `tickets/` の外に commit していない変更が無ければ、本体のあいだに `tickets/` の外が変わると成功を記録せず、失敗で終わります。引数を渡した回は成功を記録しません。`PDH_SUITE_RERUN=1` で回し直せます。 |
 | 今回のチケットだけをテストする | [test-ticket-local.sh](test-ticket-local.sh) を引数なしで実行すると、作業中のチケットの `tests/test-ticket-local.sh` が動きます。 |
 | 完了条件ごとに何を確かめたかを記録する | [pdh_coverage.py](pdh_coverage.py) の `collect` はテストを実行して JUnit 形式の結果を集め、`observe` は手動で確かめた結果を記録します。`bind` はそれぞれの結果を `tests/coverage.tsv` の該当する条件に結び付け、`verify` はその対応とテストした版を確かめます。 |
 
