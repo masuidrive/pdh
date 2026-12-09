@@ -63,3 +63,6 @@
     
     返事を受けたら、合意を記録し、`./ticket.sh start` で実装を始めます。
 
+## Q1 closed | human | 2026-12-09T16:14:48Z@d30dc856cdb514c5a63cea3130b0d4db2c1881dc | PDH（GitHub issue 196）: `worktree_copy_files` で写した、Git が無視していないファイルを、PDH が名指しで止めて commit を勧めないようにする直しについて、完了条件（AC）に合意してください。
+    Q730=1（記録の Q1。依頼者の原文:「推奨でいいよ。進めて」）。依頼者の答え。AC 4つで合意し、known-limits の3つの制約（(a) --copy-file で写したファイル、(b) チケットの branch で一覧から外した path、(c) status に従わずに close を打つと ticket.sh が commit を勧める）も受け入れる。
+
