@@ -11,3 +11,4 @@
 - request | Q1 | open | human | PDH（GitHub issue 196）: `worktree_copy_files` で写した、Git が無視していないファイルを、PDH が名指しで止めて commit を勧めないようにする直しについて、完了条件（AC）に合意してください。
 - 会話の Q730 と記録の Q1 は同じ依頼（初回合意。監督が会話では Q730 で扱う。会話に出す形はチケットの tmp/Q730-agreement.md）
 - request | Q1 | closed | Q730=1（記録の Q1。依頼者の原文:「推奨でいいよ。進めて」）。依頼者の答え。AC 4つで合意し、known-limits の3つの制約（(a) --copy-file で写したファイル、(b) チケットの branch で一覧から外した path、(c) status に従わずに close を打つと ticket.sh が commit を勧める）も受け入れる。
+- first-agreement | 823949b42bd9bd4118854c72eea71d00a5d67ebe | Q1=1（会話の Q730=1。依頼者の原文:「推奨でいいよ。進めて」）。依頼者の答え。AC 4つで合意し、known-limits の3つの制約（(a) --copy-file で写したファイル、(b) チケットの branch で一覧から外した path、(c) status に従わずに close を打つと ticket.sh が commit を勧める）も受け入れる
