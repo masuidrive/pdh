@@ -50,6 +50,9 @@ CANCELLED = '<request id="Q3" action="cancel">\n不要になった。\n</request
 LEGACY_CLOSED = '<request-close id="Q3">\nQ3=1 を受け取った。\n</request-close>'
 
 
+RUNNING_SUBAGENT = {"type": "subagent", "status": "running"}
+
+
 class StopHookFixture(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -115,6 +118,57 @@ class StopHookTest(StopHookFixture):
         self.assertIsNone(self.stop(agent_id="agent-7", agent_type="Explore"))
         self.assertIsNone(self.stop(hook_event_name="SubagentStop"))
         self.assertEqual(self.asked(), [])
+
+    def test_running_background_subagent_allows_stop_on_any_turn(self):
+        (self.product / "tickets/261201-090000-sample").mkdir(parents=True)
+        for case, status in {
+            "agent": {},
+            "worker": {"code": 11, "waiting": "worker"},
+            "human": {"code": 10, "env": {"FAKE_OUTPUT": STATUS.format(waiting="human") + "\nasked: none\n"}},
+            "several tickets": {"code": 13, "env": {"FAKE_OUTPUT": SEVERAL}},
+            "unrecorded request": {"last_assistant_message": REQUEST},
+        }.items():
+            with self.subTest(case=case):
+                self.assertIsNone(self.stop(session_id=case, background_tasks=[None, RUNNING_SUBAGENT], **status))
+        self.assertEqual(self.asked(), [])
+
+    def test_running_background_subagent_leaves_stop_records_untouched(self):
+        several = {"code": 13, "env": {"FAKE_OUTPUT": SEVERAL}}
+        self.assertIn("決められません", self.stop(**several))
+        self.assertIsNone(self.stop(**several))
+        self.assertIn("1/3", self.stop())
+        self.assertIn("2/3", self.stop())
+        worker = {"code": 11, "waiting": "worker"}
+        self.assertIn("waiting=worker", self.stop(**worker))
+        counter = self.counter()
+        picked = counter.with_name(counter.name + ".picked")
+        before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in (counter, picked)}
+
+        for status in (worker, several):
+            self.assertIsNone(self.stop(background_tasks=[RUNNING_SUBAGENT], **status))
+            for path, snapshot in before.items():
+                self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), snapshot)
+        self.assertIn("3/3", self.stop(background_tasks=[]))
+        self.assertIsNone(self.stop(background_tasks=[]))
+
+    def test_constraint_background_tasks_without_running_subagent_keep_stop_decisions(self):
+        """制約: background の Bash や Codex CLI の Stop 入力では従来どおり止める。"""
+        for shape, event in {
+            "missing": {},
+            "empty": {"background_tasks": []},
+            "shell": {"background_tasks": [{"type": "shell", "status": "running"}]},
+            "completed": {"background_tasks": [{"type": "subagent", "status": "completed"}]},
+            "string": {"background_tasks": "running"},
+            "object": {"background_tasks": RUNNING_SUBAGENT},
+            "not an object": {"background_tasks": [None, "subagent"]},
+        }.items():
+            for code, waiting, reason in (
+                (0, "agent", "1/3"),
+                (11, "worker", "まだ止まれません（worker の終了待ち）"),
+                (10, "human", ASK),
+            ):
+                with self.subTest(shape=shape, waiting=waiting):
+                    self.assertIn(reason, self.stop(code=code, waiting=waiting, session_id=f"{shape}-{waiting}", **event))
 
     def test_worker_started_by_the_entry_stops_without_asking_for_the_status(self):
         # A worker is the same CLI in the same product; held, it would wait for its own end.

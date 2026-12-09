@@ -25,6 +25,8 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 
 前の版を試すときは、その版の worktree を作り、そこで `scripts/test-all.sh` を実行します。
 
+試験の前と後で作業ツリーが変わっていないかを `scripts/test-all.sh` で検査するときは、`tickets/` の下を比べる対象から外します。全体試験が走っているあいだも、PDH（`pdh.py worker wait` が書く `workers.json`）と PM はチケットの記録を書くので、外さないと試験が通っても失敗で終わります。
+
 ## 導入後の配置
 
 配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh` を除き、残りを同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
@@ -116,6 +118,7 @@ hook が調べる製品の checkout と、その repo で `git worktree list --p
 - 最後の返答に `<request id="Q5" action="open">` や `<request id="Q5" action="update">` があり、`</request>` までの本文が空でなく、その番号の記録の最後の見出しが `open` か `updated` である。同じ返答に同じ番号の `action="close"`・`action="cancel"` があれば返事待ちに数えない。記録の `closed`・`cancelled` も返事待ちに数えない。更新前の `action` の無い `<request>` と `<request-close>` も引き続き読める。コードの中のタグは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットが無いときは返答のタグだけで判断する。
 - 調べるチケットが無い。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
+- Claude Code が hook の入力の `background_tasks` 配列に、`type` が `subagent` で `status` が `running` の項目を渡した。subagent が終わると、Claude Code は終わりの知らせで agent を続けさせる。
 - 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
 - hook か `status` が失敗した、または 20 秒で終わらなかった。
 

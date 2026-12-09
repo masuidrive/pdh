@@ -58,7 +58,7 @@
     "pdh/INSTALL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "83451915085a34086f7ebece047b51f326325b0f713c6b93848eb2bf11f2b82a"
+      "sha256": "3fde081f271ae6e2ec9766eec6731fae159791b0c0336201741933732dd4888c"
     },
     "pdh/PRINCIPLES.md": {
       "executable": false,
@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "c6d1ebabc92e09d895646b67309d91cd959793b7d8036fd1c431086929ac8f57"
+      "sha256": "16d76bc1ecec35b4b730da308331b0571f40d8791d8f1ecb0990f56b1dfba8a1"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -403,7 +403,7 @@
     "pdh/scripts/pdh-stop-hook.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "fae94bf096b8167f5cba61fe31c7ae93096652b39992dab33faf3e40e0d34588"
+      "sha256": "4433588f94b0a05fcf1d340bd9969ba860dbfccea918c409d11f57f68069801e"
     },
     "pdh/scripts/pdh-ticket-ready.sh": {
       "executable": false,
@@ -603,7 +603,7 @@
     "pdh/tests/test_stop_hook.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "d6fc31b82eb25b34816eaa982b5323b21079023bd1fa6122c3942cf5b2c9cec3"
+      "sha256": "21d6b4227047d5e29cafa3bec396b88fde6e2565baf6b00b0694e035ca539531"
     },
     "pdh/tools/check-github-bot.sh": {
       "executable": true,
@@ -681,7 +681,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "2f0f71b45c9a6e8a9378b5a41f0b1ea78e82d615",
+  "release": "3a59bad910e13a2c5ba67a433fdfd82c379c02f4",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
