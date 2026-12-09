@@ -62,3 +62,6 @@
     - `Q1=3`: 案3にする。同じく書き直して聞き直します。
     - AC の文を直したいときや、Bash を待つ場面も今回直したいときは、自由に書いてください。
 
+## Q1 closed | human | 2026-12-09T06:53:17Z@f9413d5f5821e8bddf5c475b3141790b63afb431 | Q1. PDH（GitHub issue 191）: PM が Claude Code の Agent に作業を任せて待っているあいだも Stop hook が «まだ止まれません» を3回ずつ返す件について、直し方を選び、完了条件（AC）に合意してください。
+    Q680=1（原文: Q680=1）。依頼者の答え。案1（hook が background_tasks を読み、type が subagent で status が running の項目があるあいだは止めない）で、この AC に合意する。
+
