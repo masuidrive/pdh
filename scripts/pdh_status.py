@@ -447,7 +447,9 @@ def forms(key, work, agreed=None):
         return [f"行の雛形は python3 {pdh.SCRIPTS}/pdh.py evidence-lines が出す（まだ行の無い AC ごとに、原文と今の commit を入れた1行）。"
                 "evidence.md の先頭（`## ` の節より前）に貼り、観察の欄だけを書く。AC の原文を自分で写すなら、行の途中で改行しない",
                 "`- 条件の原文 | 観察した完全な commit SHA | どの入口で何と比べ何を観測したか` を1条件1行。"
-                "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す"] + coverage_forms(work)
+                "実データは許可済みの隔離環境を使い、機密を除いて順序・差・時間を残す",
+                "取り直すたび費用か人の時間がかかる確認は、観察欄の `deferred:` の後に費用を書く。"
+                "PDH-check-readiness で今の版の証拠に書き換えるまで完了承認には進めない"] + coverage_forms(work)
     if key == "checks":
         return ["`checklist.md` は確認済みを `[x]`、対象外を `[-]` とし、直下の `  basis: …` に観察結果か対象外の理由を書く。"
                 "確かめられない条件は `[ ]` に残し、候補版・必要な操作・観察したい結果を人に渡す",
@@ -859,6 +861,16 @@ def run_check(name, work, agreed):
     return one_line(output[-1]) if output else f"{name} が exit {result.returncode} で止まった"
 
 
+def check_coverage_with_deferred(work, agreed, head):
+    import pdh_coverage
+
+    try:
+        pdh_coverage.verify(work, agreed, head, require_all_mappings=False)
+    except pdh_coverage.ERRORS as error:
+        return "coverage: " + one_line(error)
+    return None
+
+
 def run_ready(work, agreed, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"}
@@ -1119,7 +1131,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         product = pdh.product_paths(comparison.changed(agreed) - allowed)
         uncommitted_work(work, head, notes)
         stopped_work(work, notes)
-        coverage = work if pdh.coverage_required(work, agreed, head) else None
+        coverage = pdh.coverage_required(work, agreed, head)
+        coverage_work = work if coverage else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
         criteria, sections = evidence_entries(directory / "evidence.md")
     except pdh.GateError as error:
@@ -1156,7 +1169,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         try:
             if not entries or len(entries) != 1:
                 raise pdh.GateError(f"evidence.md の ## {name} に行が1つあること")
-            pdh.check_counterexample(*entries[0], head, observed, agreement, coverage, pdh.SECTIONS[name],
+            pdh.check_counterexample(*entries[0], head, observed, agreement, work, pdh.SECTIONS[name], coverage=coverage,
                                      comparison=comparison if name == "diff-review" else None)
         except pdh.GateError as error:
             if not entries:
@@ -1178,8 +1191,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
 
         def read_this_product(worker):
             try:
-                pdh.check_revision(worker["commit"], head, observed, agreement, coverage_work=coverage,
-                                   comparison=comparison)
+                pdh.check_revision(worker["commit"], head, observed, agreement, evidence_work=work,
+                                   coverage_work=coverage_work, comparison=comparison)
             except pdh.GateError:
                 return False
             return True
@@ -1189,6 +1202,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
 
     # PDH-verify-behavior
     step = "PDH-verify-behavior"
+    deferred = {}
     try:
         for criterion in sorted(scope):
             fields, _ = criteria.get(criterion, (None, None))
@@ -1196,16 +1210,24 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                 raise pdh.GateError(f"evidence.md に `{criterion}` の行が無い")
             if fields[2].startswith(UNWRITTEN):
                 raise pdh.GateError(f"evidence.md の `{criterion}` の行は、観察の欄が雛形のまま")
-            pdh.check_revision(fields[1], head, observed, agreement, coverage_work=coverage)
+            if fields[2].startswith(pdh.DEFERRED):
+                cost = fields[2][len(pdh.DEFERRED):].strip()
+                if not cost:
+                    raise pdh.GateError(f"evidence.md の `{criterion}` の行は、{pdh.DEFERRED} の後の費用が無い")
+                deferred[criterion] = cost
+                continue
+            pdh.check_revision(fields[1], head, observed, agreement, evidence_work=work, coverage_work=coverage_work)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で観察した AC ごとの証拠（{one_line(error)}）",
                     "今の版で AC を確かめ、evidence.md に "
                     "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する。"
                     "違反は PDH-implement-change に戻す", "evidence") from None
-    for name in ("verify-checklist.sh", "verify-coverage.sh"):
-        if name == "verify-coverage.sh" and not coverage:
-            continue
-        stopped = run_check(name, work, agreed)
+    checks = [] if deferred else ["verify-checklist.sh"]
+    if coverage:
+        checks.append("verify-coverage.sh")
+    for name in checks:
+        stopped = (check_coverage_with_deferred(work, agreed, head) if deferred
+                   else run_check(name, work, agreed))
         if stopped:
             raise Unmet(step, "agent", f"{name} が通る記録（{stopped}）",
                         "checklist.md の各行を `[x]` か `[-]` にして根拠を書き、"
@@ -1245,6 +1267,12 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
     context["suite_pass"] = suite_pass
+    if deferred:
+        details = " / ".join(f"`{criterion}`（{cost}）" for criterion, cost in deferred.items())
+        raise Unmet(step, "agent", f"後回しにした AC の証拠（{details}）",
+                    "上の AC を今の版で確かめ、evidence.md の `deferred:` の行を証拠に書き換える。"
+                    "checklist.md に根拠を、coverage が必要なら tests/coverage.tsv と coverage-results.json に対応と結果を記録し、"
+                    "commit する", "deferred-evidence")
     stopped = ready_check(work, agreed)
     if stopped:
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",

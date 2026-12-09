@@ -1,0 +1,404 @@
+{
+  "rows": [
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_binding_and_verifying_keep_results_after_ticket_metadata_changes\" />",
+      "mapping": [
+        [
+          "C1",
+          "チケットの demo・別チケット・done の下を変えた版で pdh_coverage.py verify が通り、bind が coverage-results.json を変えない",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_binding_and_verifying_keep_results_after_ticket_metadata_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_deferred_evidence_is_requested_after_reviews_and_suite\" />",
+      "mapping": [
+        [
+          "C4",
+          "deferred の行と - [ ] の checklist と対応の無い AC を残したまま、status が反例の番を返し、next が反例・差分の読み手と全体試験を同じ回に起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite"
+        ],
+        [
+          "C5",
+          "読み手と suite-pass がそろったあと next が PDH-check-readiness waiting=agent で AC と費用を挙げ、PDH-close-ticket に進まない",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite"
+        ],
+        [
+          "C6",
+          "next に従って進め、製品の直しのあとはほかの AC の証拠だけを求め、書き換えのあとは worker を起こさずに PDH-close-ticket の番になる",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_describes_parallel_readers_and_suite\" />",
+      "mapping": [
+        [
+          "C7",
+          "SKILL.md が 8556 文字以下に収まり、試験が求める文が残る",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_describes_parallel_readers_and_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.SkillTest::test_skill_explains_deferred_evidence",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.SkillTest::test_skill_explains_deferred_evidence",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.SkillTest\" name=\"test_skill_explains_deferred_evidence\" />",
+      "mapping": [
+        [
+          "C7",
+          "SKILL.md の PDH-verify-behavior の節に、使う場面・費用・PDH-check-readiness での書き換えまで完了承認に進めないことがある",
+          "auto",
+          "test_pdh_status.SkillTest::test_skill_explains_deferred_evidence"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval\" />",
+      "mapping": [
+        [
+          "C1",
+          "demo・別チケット・done の下を変えた版で、suite-pass を今の版にすると status は PDH-close-ticket、ready は exit 0（証拠・反例・差分レビュー・coverage を取り直さない）",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval"
+        ],
+        [
+          "C3",
+          "demo・別チケット・done の下を変えた版で suite-pass は status と ready で無効、approval は status で聞き直し。tickets/ignore.md だけなら無効にしない",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_only_allows_omitting_the_deferred_mapping\" />",
+      "mapping": [
+        [
+          "C2",
+          "deferred の行があるあいだに製品を直し、対応のある試験の coverage の結果が前の版のままなら status は PDH-verify-behavior で止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping"
+        ],
+        [
+          "C4",
+          "deferred の行があるあいだは、deferred でない AC も含めて coverage.tsv の対応が無くても止まらず、ready は対応の無い AC で止まる。対応を書いた試験の結果が無いか古ければ止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_evidence_requires_a_cost_and_nonempty_revision\" />",
+      "mapping": [
+        [
+          "C4",
+          "deferred: の後が空か空白だけなら証拠の番で止まり、費用があれば SHA が合意の版でも文字列でも反例の番に進む",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_evidence_requires_a_cost_and_nonempty_revision"
+        ],
+        [
+          "C7",
+          "証拠の番の needs: に3つのことがある",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_evidence_requires_a_cost_and_nonempty_revision"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_evidence_still_depends_on_existing_ticket_tests_and_product",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_evidence_still_depends_on_existing_ticket_tests_and_product",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_evidence_still_depends_on_existing_ticket_tests_and_product\" />",
+      "mapping": [
+        [
+          "C2",
+          "このチケットの tests/ の既存ファイルか app.txt を変えた版は status が validated files differ、ready が exit 1。docs/known-limits.md だけなら無効にしない",
+          "auto",
+          "test_pdh_status.StatusTest::test_evidence_still_depends_on_existing_ticket_tests_and_product"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks\" />",
+      "mapping": [
+        [
+          "C5",
+          "deferred の行の SHA が今の版で checklist と coverage が通っても ready は exit 1。status と next は step=PDH-check-readiness waiting=agent で AC と費用を挙げる",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_usage.UsageTest::test_deferred_evidence_in_scenarios_and_results",
+      "mode": "auto",
+      "sha": "be1d56defe579035a3fff1128546caa7746ae357",
+      "observation": "JUnit pass: test_pdh_usage.UsageTest::test_deferred_evidence_in_scenarios_and_results",
+      "runner": [
+        "bash",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_coverage.CoverageTest.test_binding_and_verifying_keep_results_after_ticket_metadata_changes",
+        "test_pdh_status.StatusTest.test_evidence_still_depends_on_existing_ticket_tests_and_product",
+        "test_pdh_status.StatusTest.test_deferred_evidence_requires_a_cost_and_nonempty_revision",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_status.SkillTest.test_skill_explains_deferred_evidence",
+        "test_pdh_status.SkillTest.test_skill_describes_parallel_readers_and_suite",
+        "tests/test_pdh_usage.py"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/test_pdh_usage.py",
+        "tickets/261209-011551-costly-evidence-after-review/tests/gate-junit.sh",
+        "tickets/261209-011551-costly-evidence-after-review/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_usage.UsageTest\" name=\"test_deferred_evidence_in_scenarios_and_results\" />",
+      "mapping": [
+        [
+          "C7",
+          "USAGE.md の「シナリオと実行結果」の節に3つのことがある",
+          "auto",
+          "test_pdh_usage.UsageTest::test_deferred_evidence_in_scenarios_and_results"
+        ]
+      ]
+    }
+  ]
+}
