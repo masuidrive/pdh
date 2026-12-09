@@ -1,0 +1,590 @@
+{
+  "rows": [
+    {
+      "test": "docs-read",
+      "mode": "manual",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "INSTALL.md の Stop hook の節（触ったチケットの定義の前置きと3行、その下の製品の外の段落、何もしない場合の1行目）と docs/known-limits.md の Stop hook の2行を、0bdb8f6 の scripts/pdh-stop-hook.py（checkout_roots・inside・written_tickets・command_parts・shell_text・command_tickets・session_tickets）と照らして読んだ。INSTALL は、製品の checkout と git worktree list --porcelain の worktree の外を外とし、実パスで比べ、書き先が絶対パスなら書き先、それ以外は同じコマンドで最後に cd した絶対パス、Codex の workdir は先頭の cd、cd が無ければ中、close は場所によらず数える、git worktree list が失敗か5秒で終わらなければ除外しない、here-document の本文のチケット指定は数えず、本文の pdh.py などは << の位置で場所を決める、と書き、コードと同じ。patch の本文を here-document と同じく伏せる 0bdb8f6 の直しは、INSTALL の『書き先が絶対パスなら書き先、それ以外は最後に cd した絶対パス』の文の範囲で、文書を変える必要は無い。MultiEdit・NotebookEdit も EDITORS と同じ。known-limits の数え方の行の、直す前と同じに数える4つの形と外と数える2つの形は、コードの動きと同じ。案の2つ目の行の見張りの試験 test_constraint_a_close_keeps_a_ticket_touched_earlier_inside は tests/test_stop_hook.py にある",
+      "mapping": [
+        [
+          "C7",
+          "INSTALL.md の Stop hook の節と docs/known-limits.md の行を、コードと照らして読む",
+          "manual",
+          "docs-read"
+        ]
+      ]
+    },
+    {
+      "test": "test_real_product.RealProductTest::test_closing_another_ticket_after_touching_x_outside_is_not_held",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: test_real_product.RealProductTest::test_closing_another_ticket_after_touching_x_outside_is_not_held",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"test_real_product.RealProductTest\" name=\"test_closing_another_ticket_after_touching_x_outside_is_not_held\" />",
+      "mapping": [
+        [
+          "C3",
+          "本物の status の製品で、直す前は X で止め、直したあとは何も出力しない",
+          "auto",
+          "test_real_product.RealProductTest::test_closing_another_ticket_after_touching_x_outside_is_not_held"
+        ]
+      ]
+    },
+    {
+      "test": "test_real_product.RealProductTest::test_issue_reproduction_is_not_held",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: test_real_product.RealProductTest::test_issue_reproduction_is_not_held",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"test_real_product.RealProductTest\" name=\"test_issue_reproduction_is_not_held\" />",
+      "mapping": [
+        [
+          "C2",
+          "本物の status と worktree の製品で、直す前の hook は X で止め、直したあとの hook は何も出力しない",
+          "auto",
+          "test_real_product.RealProductTest::test_issue_reproduction_is_not_held"
+        ]
+      ]
+    },
+    {
+      "test": "test_real_product.RealProductTest::test_session_that_touched_nothing_inside_is_asked_once",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: test_real_product.RealProductTest::test_session_that_touched_nothing_inside_is_asked_once",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"test_real_product.RealProductTest\" name=\"test_session_that_touched_nothing_inside_is_asked_once\" />",
+      "mapping": [
+        [
+          "C5",
+          "本物の status の製品で、外にだけ書いて中で status を実行した会話は決められませんで止める",
+          "auto",
+          "test_real_product.RealProductTest::test_session_that_touched_nothing_inside_is_asked_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_real_product.RealProductTest::test_status_has_several_candidates",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: test_real_product.RealProductTest::test_status_has_several_candidates",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"test_real_product.RealProductTest\" name=\"test_status_has_several_candidates\" />",
+      "mapping": [
+        [
+          "C2",
+          "本物の status が候補を2件以上返す製品であること",
+          "auto",
+          "test_real_product.RealProductTest::test_status_has_several_candidates"
+        ]
+      ]
+    },
+    {
+      "test": "test_real_product.RealProductTest::test_x_touched_inside_is_examined_as_before",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: test_real_product.RealProductTest::test_x_touched_inside_is_examined_as_before",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"test_real_product.RealProductTest\" name=\"test_x_touched_inside_is_examined_as_before\" />",
+      "mapping": [
+        [
+          "C4",
+          "本物の status の製品で、直す前と直したあとの両方が X を調べて止める（/tmp の symlink の側の cwd も）",
+          "auto",
+          "test_real_product.RealProductTest::test_x_touched_inside_is_examined_as_before"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_absolute_writes_go_by_the_target_and_relative_writes_go_by_cd",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_absolute_writes_go_by_the_target_and_relative_writes_go_by_cd",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_absolute_writes_go_by_the_target_and_relative_writes_go_by_cd\" />",
+      "mapping": [
+        [
+          "C1",
+          "外の絶対パスへの MultiEdit・NotebookEdit・apply_patch・tee・リダイレクトは数えず、中なら数える。相対の書き込みは cd で決める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_absolute_writes_go_by_the_target_and_relative_writes_go_by_cd"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_close_counts_even_outside_the_checkout",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_close_counts_even_outside_the_checkout",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_close_counts_even_outside_the_checkout\" />",
+      "mapping": [
+        [
+          "C1",
+          "製品の外で打った ./ticket.sh close も数える",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_close_counts_even_outside_the_checkout"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_closing_a_product_ticket_does_not_choose_one_touched_only_outside",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_closing_a_product_ticket_does_not_choose_one_touched_only_outside",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_closing_a_product_ticket_does_not_choose_one_touched_only_outside\" />",
+      "mapping": [
+        [
+          "C3",
+          "A を中で指して A の worktree で close し、X は外でだけ触った記録で何も出力しない",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_closing_a_product_ticket_does_not_choose_one_touched_only_outside"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_commands_only_in_an_outside_checkout_do_not_hold_the_session",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_commands_only_in_an_outside_checkout_do_not_hold_the_session",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_commands_only_in_an_outside_checkout_do_not_hold_the_session\" />",
+      "mapping": [
+        [
+          "C2",
+          "issue の再現の2通りと Codex の workdir の形で何も出力しない（status を呼ばない）",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_commands_only_in_an_outside_checkout_do_not_hold_the_session"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_inside_status_with_no_ticket_is_held_once",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_inside_status_with_no_ticket_is_held_once",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_inside_status_with_no_ticket_is_held_once\" />",
+      "mapping": [
+        [
+          "C5",
+          "git の repo の製品で、触ったチケットが無く中で status を実行した会話は1回だけ決められませんで止める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_inside_status_with_no_ticket_is_held_once"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_pdh_in_heredoc_counts_at_the_opening_directory_without_naming_a_ticket",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_pdh_in_heredoc_counts_at_the_opening_directory_without_naming_a_ticket",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_pdh_in_heredoc_counts_at_the_opening_directory_without_naming_a_ticket\" />",
+      "mapping": [
+        [
+          "C1",
+          "here-document の本文の PDH のコマンドは << の前に最後に cd した場所で決め、本文の名前は指定に数えない",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_pdh_in_heredoc_counts_at_the_opening_directory_without_naming_a_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution\" />",
+      "mapping": [
+        [
+          "C4",
+          "製品の中の $(pwd)/tickets/X/ へのリダイレクトと tee を直す前と同じく数え、X を調べて止める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_absolute_targets_use_the_target_location",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_absolute_targets_use_the_target_location",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_shell_apply_patch_absolute_targets_use_the_target_location\" />",
+      "mapping": [
+        [
+          "C1",
+          "シェルの中の apply_patch の絶対パスの書き先は書き先の場所で決める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_absolute_targets_use_the_target_location"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_ignores_cd_in_patch_text",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_ignores_cd_in_patch_text",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_shell_apply_patch_ignores_cd_in_patch_text\" />",
+      "mapping": [
+        [
+          "C1",
+          "シェルの中の apply_patch の patch の本文の cd で場所を切り替えない",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_ignores_cd_in_patch_text"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_relative_targets_use_the_workdir",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_relative_targets_use_the_workdir",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_shell_apply_patch_relative_targets_use_the_workdir\" />",
+      "mapping": [
+        [
+          "C1",
+          "シェルの中の apply_patch の相対パスの書き先は workdir の cd の場所で決め、外なら数えない",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_shell_apply_patch_relative_targets_use_the_workdir"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_ticket_names_use_the_preceding_absolute_cd",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_ticket_names_use_the_preceding_absolute_cd",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_ticket_names_use_the_preceding_absolute_cd\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じコマンドの中で最後に cd した絶対パスで指定の場所を決める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_ticket_names_use_the_preceding_absolute_cd"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_tickets_touched_inside_the_checkout_or_worktree_are_examined\" />",
+      "mapping": [
+        [
+          "C4",
+          "X の worktree へ cd、cd なしの --ticket-dir、製品への Write、外と中の両方で X を調べて止める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_worktree_listing_timeout_keeps_the_previous_ticket_selection",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_worktree_listing_timeout_keeps_the_previous_ticket_selection",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_worktree_listing_timeout_keeps_the_previous_ticket_selection\" />",
+      "mapping": [
+        [
+          "C6",
+          "git worktree list が 5 秒で終わらないとき、外へ cd した指定も数えて X を調べる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_worktree_listing_timeout_keeps_the_previous_ticket_selection"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_session_that_ran_no_pdh_command_is_not_held",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_session_that_ran_no_pdh_command_is_not_held",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_session_that_ran_no_pdh_command_is_not_held\" />",
+      "mapping": [
+        [
+          "C6",
+          "git の repo でない製品（git worktree list が失敗する）で、外の絶対パスの workdir の PDH のコマンドを直す前と同じに数える",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_session_that_ran_no_pdh_command_is_not_held"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_several_tickets_without_one_named_are_asked_about_once_in_a_session\" />",
+      "mapping": [
+        [
+          "C5",
+          "触ったチケットが無い会話は1回だけ候補を渡して止める",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_several_tickets_without_one_named_are_asked_about_once_in_a_session"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it\" />",
+      "mapping": [
+        [
+          "C5",
+          "見つけたチケットを会話が触っていないときは止めない（1件と2件以上）",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_ticket_found_without_the_link_is_held_for_only_when_the_session_touched_it"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_ticket_named_only_in_what_a_command_writes_is_not_one_the_session_works_on",
+      "mode": "auto",
+      "sha": "f19e47c0816630db4bdf60a1a245884fddfc2d75",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_ticket_named_only_in_what_a_command_writes_is_not_one_the_session_works_on",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tickets/261209-005329-stop-hook-outside-checkout/tests/test_real_product.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_ticket_named_only_in_what_a_command_writes_is_not_one_the_session_works_on\" />",
+      "mapping": [
+        [
+          "C6",
+          "git の repo でない製品で、外の worktree の絶対パスへ cd した指定で直す前と同じにチケットを選ぶ",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_ticket_named_only_in_what_a_command_writes_is_not_one_the_session_works_on"
+        ]
+      ]
+    }
+  ]
+}

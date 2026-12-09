@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "Stop hook は、製品の checkout とその worktree の外で動いたコマンドが触ったチケットを、会話が触ったチケットに数えない（GitHub issue 183）"
 created_at: "2026-12-09T00:53:29Z"
 started_at: 2026-12-09T01:00:16Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-09T02:49:55Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

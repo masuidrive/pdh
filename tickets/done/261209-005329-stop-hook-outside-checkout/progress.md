@@ -16,3 +16,17 @@
 - request | Q1 | closed | Q1=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 依頼者の言葉「183なおしてpush」と、issue 183 の «案» の但し書き「参考です。直し方は PDH で決めてください」（依頼者が書いた）。(2) issue の本文によると、案の1つ目だけで、止めた3つの時刻のどれでも X を選ばなかった。issue の起きることは、案の1つ目で直る。(3) pm-common の決まり「AC の読み手が挙げた場面は、issue の起きることを直すのに要るものだけを AC に入れ、それ以外は known-limits に書くか起票する」。案の2つ目を入れると、閉じる前に製品で本当に作業していたチケットでも止めなくなり、Brief の許せない失敗を防ぐ止め方を弱める向きになる。(4) known-limits の行は、pdh-file-issue の決まりどおり、依頼者が完了の承認の依頼で見て受け入れるかを決める。
 - 会話の Q640 と記録の Q1 は同じ依頼（監督が会話では Q640 で扱った）
 - first-agreement | e7d6378c64586ee8fee5521a88275d9904d6af3a | Q1=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 依頼者の言葉「183なおしてpush」と、issue 183 の «案» の但し書き「参考です。直し方は PDH で決めてください」（依頼者が書いた）。(2) issue の本文によると、案の1つ目だけで、止めた3つの時刻のどれでも X を選ばなかった。issue の起きることは、案の1つ目で直る。(3) pm-common の決まり「AC の読み手が挙げた場面は、issue の起きることを直すのに要るものだけを AC に入れ、それ以外は known-limits に書くか起票する」。案の2つ目を入れると、閉じる前に製品で本当に作業していたチケットでも止めなくなり、Brief の許せない失敗を防ぐ止め方を弱める向きになる。(4) known-limits の行は、pdh-file-issue の決まりどおり、依頼者が完了の承認の依頼で見て受け入れるかを決める。
+
+- 実装の回帰試験。新しい CheckoutScopeTest を修正前の Stop hook に渡すと、外の checkout だけで X を指定・更新した記録でも X を調べて block を返し、試験が失敗した。修正後は対象の記録で何も出力せず、`PYTHONPATH=. python3 -m unittest tests.test_stop_hook` の38件が通った。`python3 tools/check-links.py` でも340ファイルのリンクが通った。
+- 12/09 読み手の1巡目（c1ca9a6）: 全体試験 suite-1 は通った（test-all: all checks passed）。反例 review-1 は needs-fix（Codex のシェルの apply_patch と workdir）。差分レビュー review-2 は needs-fix の3件（apply_patch の相対パス、$(pwd) のリダイレクト、here-document の中の pdh.py）。3件とも PM が scratchpad の製品で再現した。直しは tmp/request-implement-2.md で implement-2 に頼む
+
+- 反例と差分レビューの回帰試験。608e230 では、製品の外で相対パスにパッチを当てると X で停止し、製品の中で `$(pwd)` から始まる書き先や here-document 本文だけに PDH の表記がある記録では X を調べず、追加した試験が失敗した。後者2件は 3ab0f9e の hook で X を調べることも確かめた。修正後は Stop hook の42件、実製品の5件、リンク検査が通った。
+- 12/09 読み手の2巡目（9835a27）: 全体試験 suite-2 は通った。反例（review-1 の選んだもの）は PM が直したあとの版で試して ok。差分レビュー review-3 は前の3件が直り、新しく1件（patch の本文の cd で場所を取り違える）で needs-fix。PM が scratchpad の製品で再現した。直しは tmp/request-implement-3.md で implement-3 に頼む（修正差分の自動の読み直しは2回まで。これが2回目の直し）
+
+- review-3 の回帰試験。9018425 ではパッチ本文の `cd` で場所が切り替わり、製品の中で X に書いた記録が通過し、製品の外で X に書いた記録が X で止まった。パッチ本文を伏せて開始位置の場所で判定すると、前者は X で止まり、後者は何も出力しなかった。Stop hook の43件と実製品の5件が通った。
+- 12/09 読み手の3巡目（b369caa）: 全体試験 suite-3 は通った（test-all: all checks passed）。差分レビュー review-4 は指摘なし（ok）。反例は PM が今の版で試し直して ok
+- checklist で変えたこと（Q473）: 足した試験が1つ。checklist の1〜3行目（本物の status と ticket.sh の worktree がある製品で、利用者の入口から issue の場面を試す）のとおりに確かめるため、チケット試験 tests/test_real_product.py を足した（6629029）。CheckoutScopeTest は status の偽物で動くので、本物の status が候補を返す製品での比べはこの試験だけが持つ。外れた仮定と見つけた食い違いは無し（仮定の2行は ac-check とコードの通りだった）。反例と差分レビューで見つかった4件（apply_patch の相対パス、$(pwd) のリダイレクト、here-document の中の pdh.py、patch の本文の cd）は checklist から見つけたものではない。チケット試験は、checklist を書かなくても ac-check の再現を残すために足していたと思う
+- 起票の候補（PM の決まりで GitHub には書いていない）: Codex の exec の道具に JavaScript の文字列で apply_patch を渡す形（改行が \n の2文字になる）では、patch の本文を伏せず、本文の cd の文で場所を切り替えることがある（review-4 が挙げた。AC の場面の外）。頻度: 未観察（この形で patch の本文に cd と絶対パスの文を書き、そのあとにチケットのファイルを書く記録が要る）。1回の損失: 外の書き込みを中と数えるか、その逆で、最悪で関係の無い終了を3回まで止めるか、止めるべき終了を通す。いつ見直すか: 本物の Codex CLI の記録でこの形を1件見たら
+- request | Q2 | open | human | PDH（GitHub issue 183）: Stop hook が、製品の外の clone で触ったチケットで関係の無い終了を止めないようにした直しを、閉じてよいかを決めてください。known-limits に足した2行（下にそのまま載せています）を受け入れるかも、この返事で決まります。
+- request | Q2 | closed | Q641=1（原文: 推奨）。依頼者の答え。承認する。known-limits の2行（製品の外を正しく見分けられない6つの形を足した行と、issue の案の2つ目の場面の行）も受け入れる。
+- approval | e8124f17a8714b0f976dd7f571a2196218bb762b | Q641=1（原文: 推奨）。依頼者の答え。承認する。known-limits の2行（製品の外を正しく見分けられない6つの形を足した行と、issue の案の2つ目の場面の行）も受け入れる。
