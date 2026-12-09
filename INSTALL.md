@@ -25,6 +25,8 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 
 前の版を試すときは、その版の worktree を作り、そこで `scripts/test-all.sh` を実行します。
 
+試験の前と後で作業ツリーが変わっていないかを `scripts/test-all.sh` で検査するときは、`tickets/` の下を比べる対象から外します。全体試験が走っているあいだも、PDH（`pdh.py worker wait` が書く `workers.json`）と PM はチケットの記録を書くので、外さないと試験が通っても失敗で終わります。
+
 ## 導入後の配置
 
 配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh` を除き、残りを同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
