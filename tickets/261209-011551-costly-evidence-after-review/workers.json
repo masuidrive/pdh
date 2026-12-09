@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "043513e43a586030603d2cabf420a8d490892853",
+      "request": "next:ac-read",
+      "request_sha256": "8521004b531f8eb10c5e6840d2b54ec11a22f0c8cfbe21a97c1cdcd6d52ec075",
+      "started_at": "2026-12-09T01:18:38Z",
+      "ended_at": "2026-12-09T01:22:08Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261209-011551-costly-evidence-after-review/tmp/workers/ac-read-1",
+      "pdh_release": "8d219402a38a25281eeda4d6ae554a9520ed1b91",
+      "tree": "tickets/261209-011551-costly-evidence-after-review/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261209-011551-costly-evidence-after-review",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
