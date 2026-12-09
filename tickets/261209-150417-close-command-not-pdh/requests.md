@@ -75,3 +75,6 @@
     - `checks/closed-with-acceptance.sh` は、`suite-pass` の無い閉じたチケットに「`./ticket.sh reopen <名前>` で戻し…」と出しますが、ticket.sh の reopen はベースのブランチでは断ります（squash で閉じたチケットも、ベースのブランチで `close --no-merge` で閉じたチケットも、PM が試して断られました）。案内どおりに直せません。
     - 製品の `ticket.sh` を書き換えて `pre_close_command` を呼ばなくした場合も、close は ready を通りません。`pdh-update` は写しに戻しますが、それまでは PDH は気づきません。
 
+## Q1 closed | human | 2026-12-09T16:15:07Z@7f9cf4b7a97796ef44bc79386c5e4d0145c3cec8 | PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないと close が PDH の検査を通らずに閉じる件について、完了条件（AC）に合意し、閉じたあとの検査を入れるかを選んでください。
+    Q1=2（会話の Q710=1。監督が会話に出した番号の並びは記録と逆だった）。依頼者の答え（12/10 の会話。原文:「推奨でいいよ。進めて」）。閉じる前の検査だけにする: AC 1・2 と、5 から閉じたあとの部分を外したもので合意。閉じたあとの検査（closed-through-ready.sh、closed-without-ready の行、AC 3・4）は入れない。close そのものは止められないことの known-limits の行は合意のあとに書き、受け入れは完了の承認で聞く
+
