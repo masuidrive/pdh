@@ -72,3 +72,6 @@
     
     返事を受けたら記録して `./ticket.sh start` し、実装に進みます。
 
+## Q1 closed | human | 2026-12-09T01:25:16Z@62d3c7b87d507e49150bedfd2f0b41295e0ceec3 | PDH（GitHub issue 182）: 課金 API や人の操作を含む高い確認の証拠を読み手と全体試験のあとに取れるようにし、`tickets/` の下の製品でない差分で証拠を無効にしない直しの、完了条件（AC）に合意してください。
+    Q1=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 依頼者の Q631=1（原文: 推奨）で選んだ案A と案B の向きのとおりで、案C を入れていない。(2) PM が足した3つ（案A を suite-pass と approval の照合には当てない、書き換えを求めるのは suite-pass のあと、deferred: のあいだは checklist と coverage の検査を ready に回す）は、Brief の許せない失敗（通っていない試験が通ったと記録される、確かめていない AC があるのに完了と言われる）を防ぐ検査を弱めないため、または issue の起きることの2を直すために要るもので、範囲を広げていない。(3) known-limits の2行は、pdh-file-issue の決まりどおり、依頼者が完了の承認の依頼で見て受け入れるかを決める。(4) product-brief.md・PRINCIPLES.md・github-bot/ を変えない。
+
