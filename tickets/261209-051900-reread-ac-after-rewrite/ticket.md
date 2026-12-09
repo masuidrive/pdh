@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "合意の前に AC を書き直したら、next が AC の読み手をそのチケットに起こし直す（GitHub issue 184）"
 created_at: "2026-12-09T05:19:00Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-09T07:02:09Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
