@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "全体試験の途中で tickets/ の外の作業ツリーが変わったら、PDH は成功を記録せず失敗で終える（GitHub issue 193）"
 created_at: "2026-12-09T09:41:54Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-09T10:45:47Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
