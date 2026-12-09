@@ -10,3 +10,4 @@
 - PM が選んだ: 閉じる前の検査は ready に置き、status・next は ready を通して PDH-check-readiness で知らせる。もっと早いステップで知らせる形は入れない。issue の起きることは close のときの抜け道で、status・next は ready が通らないと完了の承認と close の番を返さないため。決まり: PRINCIPLES 3（AC に要る以上のコードを書かない）
 - 依頼者に聞く: 閉じたあとの検査（3つ目と4つ目の AC）を入れるか。ticket.sh を変えないかぎり、設定を変えたまま `./ticket.sh close` を直接打つ close そのものは止められない。閉じたあとに報告して依頼者の答えを求めるか、known-limits に書いて受け入れるかは、Brief の許せない失敗（承認していない版で閉じられる）に触れる制約の受け入れなので、依頼者が決める（PM の共通の決まり「AC の書き方」）。合意の依頼に選択肢として載せる
 - request | Q1 | open | human | PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないと close が PDH の検査を通らずに閉じる件について、完了条件（AC）に合意し、閉じたあとの検査を入れるかを選んでください。
+- 会話の Q710 と記録の Q1 は同じ依頼（初回合意と、閉じたあとの検査を入れるかの選択。監督が会話では Q710 で扱う）
