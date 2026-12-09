@@ -434,6 +434,13 @@ def decide(event):
     if event.get("agent_id") or event.get("hook_event_name") == "SubagentStop" or os.environ.get(WORKER_MARK) \
             or os.environ.get(SWITCH) == "off":
         return None
+    # Claude Code resumes the agent when its background subagent finishes. Keep the stop records intact.
+    background_tasks = event.get("background_tasks")
+    if isinstance(background_tasks, list) and any(
+        isinstance(task, dict) and task.get("type") == "subagent" and task.get("status") == "running"
+        for task in background_tasks
+    ):
+        return None
     path = counter_path(event.get("session_id"))
     # 3. A conversation about something else is not held for a ticket it never touched.
     names = session_tickets(event.get("transcript_path"), product_root(event))

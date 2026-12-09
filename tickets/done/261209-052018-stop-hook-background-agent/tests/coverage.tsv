@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	動いている subagent があれば、agent の番・worker の終了待ち・人の番・チケットを決められない・記録に無い request のどれでも何も出力しない	auto	tests.test_stop_hook.StopHookTest::test_running_background_subagent_allows_stop_on_any_turn
+C1	通したあとも止めた回数・1回だけ止めた印・worker の終了待ちの時刻の記録が中身と mtime とも変わらず、続く終了で 3/3 回目になる	auto	tests.test_stop_hook.StopHookTest::test_running_background_subagent_leaves_stop_records_untouched
+C2	本物の claude -p で、subagent が動いているあいだは止めず、終わったあとは3回まで止める。直す前は前半も3回止める	manual	real-claude-background-agent
+C3	background_tasks が無い・空・shell だけ・completed だけ・文字列・dict・dict でない項目では、agent の番・worker の終了待ち・人の番で直す前と同じ理由で止める	auto	tests.test_stop_hook.StopHookTest::test_constraint_background_tasks_without_running_subagent_keep_stop_decisions
+C4	INSTALL.md の Stop hook の節と docs/known-limits.md の行を、コードと照らして読む	manual	docs-read

@@ -118,6 +118,7 @@ hook が調べる製品の checkout と、その repo で `git worktree list --p
 - 最後の返答に `<request id="Q5" action="open">` や `<request id="Q5" action="update">` があり、`</request>` までの本文が空でなく、その番号の記録の最後の見出しが `open` か `updated` である。同じ返答に同じ番号の `action="close"`・`action="cancel"` があれば返事待ちに数えない。記録の `closed`・`cancelled` も返事待ちに数えない。更新前の `action` の無い `<request>` と `<request-close>` も引き続き読める。コードの中のタグは数えない。記録に無い番号だけのときは、1回止めて `pdh.py request open` を求め、そのあとは `<request>` が無い返答と同じに扱う。調べるチケットが無いときは返答のタグだけで判断する。
 - 調べるチケットが無い。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
+- Claude Code が hook の入力の `background_tasks` 配列に、`type` が `subagent` で `status` が `running` の項目を渡した。subagent が終わると、Claude Code は終わりの知らせで agent を続けさせる。
 - 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
 - hook か `status` が失敗した、または 20 秒で終わらなかった。
 

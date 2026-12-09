@@ -11,3 +11,12 @@
 - 会話の Q680 と記録の Q1 は同じ依頼（監督が会話では Q680 で扱う）
 - request | Q1 | closed | Q680=1（原文: Q680=1）。依頼者の答え。案1（hook が background_tasks を読み、type が subagent で status が running の項目があるあいだは止めない）で、この AC に合意する。
 - first-agreement | f491586b2a4080316fc42dd4969a15a27d656673 | Q1=1（会話の Q680=1、原文: Q680=1）。依頼者の答え。案1（hook が background_tasks を読み、type が subagent で status が running の項目があるあいだは止めない）で、この AC に合意する。
+- 実装時の試験。動作中の subagent の入力を加え、修正前の hook（ac99058 と同一）で `PYTHONPATH=. python3 -m unittest tests.test_stop_hook` を実行すると、空の出力を期待した5場面と一時記録を保つ場面で block が出て試験が落ちた。修正後は46試験が通り、動作中の subagent が無い21通りの停止理由の全文は修正前と一致した。
+- 12/09 利用者の入口の試験（tests/real-claude-background-agent.sh）を作るときに2回やり直した。1回目は試す版の hook を scripts/ のまま動かしたので製品のルートを取り違えて status がチケットを見つけず、2回目は clone にほかの閉じていないチケットがあって status が1つに決められなかった。試す版の hook を製品の写し pdh/scripts に置き、PM の status を --ticket-dir でこのチケットに向けて、3回目で AC2 の場面になった。製品の不具合ではない（配布元の repo では scripts/ を pdh/ の下で動かす決まり）
+- 12/09 読み手の1巡目（a7c5325）: 全体試験 suite-1 は通った（test-all: all checks passed）。差分レビュー review-2 は ok（弱い所の1件は AC の違反でない）。反例 review-1 は、subagent を起こす前に止められていた PM が、subagent が終わったあと3回止められないことを挙げた。PM が偽の status の製品で再現した（前置き 0・1・2 回で 3・2・1 回）
+- PM が選んだ: 反例は accepted にし、直さずに docs/known-limits.md に1行足した。1つ目の AC（記録を書き換えも消しもしない。合意の依頼の「PM が決まりで選んだこと」に書き、Q680=1 で合意した）を守ると起きる動きで、2つ目の AC の場面（前に止められていない）では3回止める。AC の文に照らして満たしていないと言えない（PM の共通の決まり『読み手の指摘の扱い』の (2)）。直す前の版も、subagent が終わったあとに止める回数はそのあいだに何回返答を終えたかで変わる。known-limits の行は、完了の承認のときに依頼者が受け入れるかを決める
+- PM が選んだ: 反例の読み手が Claude Code の本体の説明から挙げた `pending` の subagent（どの時点でそうなるかは未確認）は、3つ目の AC のとおり直す前と同じく止める。同じ known-limits の行に書き足した（AC4 の行の範囲で、コードが見分ける範囲と同じにする）
+- request | Q2 | open | human | Q2. PDH（GitHub issue 191）: PM が Claude Code の Agent に作業を任せて待っているあいだも Stop hook が «まだ止まれません» を3回ずつ返す件の直しについて、候補版を閉じてよいかを決めてください。
+- 会話の Q681 と記録の Q2 は同じ依頼（完了の承認。監督が会話では Q681 で扱う）
+- request | Q2 | closed | Q681=1（記録の Q2。依頼者の原文:「推奨」。会話の推奨は Q681=1）。依頼者の答え。承認する。known-limits に足した2行（running でない subagent・subagent でない background の作業・Codex CLI の subagent は従来どおり3回止める行と、subagent を起こす前の止めた回数を引き継ぐ行）も受け入れる。
+- approval | 6457ed4a3a86c9c7aface7a949c0cdb2fe19ea7b | Q681=1（記録の Q2。依頼者の原文:「推奨」。会話の推奨は Q681=1）。依頼者の答え。承認する。known-limits に足した2行（running でない subagent・subagent でない background の作業・Codex CLI の subagent は従来どおり3回止める行と、subagent を起こす前の止めた回数を引き継ぐ行）も受け入れる。

@@ -1,0 +1,104 @@
+{
+  "rows": [
+    {
+      "test": "docs-read",
+      "mode": "manual",
+      "sha": "f9a2edbee6695cd59787949bbce0536100262960",
+      "observation": "INSTALL.md の Stop hook の節の『次のどれかなら何もしない』に足した1項目（Claude Code が入力の background_tasks 配列に type が subagent で status が running の項目を渡した。subagent が終わると Claude Code は終わりの知らせで agent を続けさせる）と、docs/known-limits.md に足した1行（subagent でない Claude Code の background の作業と Codex CLI の subagent を待つあいだは従来どおり agent の番で3回まで止める、Codex の入力に background_tasks が無い、shell を数えない理由、再判断条件、見張りの試験）を、14dd7f0 の scripts/pdh-stop-hook.py の decide の冒頭（配列で、dict の項目の type == subagent かつ status == running が1つでもあれば None を返す）と照らして読んだ。文とコードは同じ。見張りの試験 test_constraint_background_tasks_without_running_subagent_keep_stop_decisions は tests/test_stop_hook.py にある。python3 tools/check-links.py は通った",
+      "mapping": [
+        [
+          "C4",
+          "INSTALL.md の Stop hook の節と docs/known-limits.md の行を、コードと照らして読む",
+          "manual",
+          "docs-read"
+        ]
+      ]
+    },
+    {
+      "test": "real-claude-background-agent",
+      "mode": "manual",
+      "sha": "f9a2edbee6695cd59787949bbce0536100262960",
+      "observation": "tests/real-claude-background-agent.sh を、候補版 14dd7f0 と直す前の ac99058 で回した（Claude Code 2.1.340 の claude -p、claude-haiku-5-5。使い捨ての clone に、試す版の hook を製品の写し pdh/scripts に置き、status が agent の番を返すチケットを起票し、PM に status --ticket-dir で指させてから Agent で60秒眠る subagent を起こさせて返答を終えさせた）。書き出した入力の background_tasks に type=subagent・status=running の項目がある終了は、14dd7f0 では1回で hook の答えは空（止めない）、ac99058 では4回で 1/3・2/3・3/3 回目で止めて4回目に通した。subagent が終わり Claude Code が知らせで PM を続けさせたあと（background_tasks が空）は、どちらも 1/3・2/3・3/3 回目で止めて4回目に通した（14dd7f0 は summary: stops_while_subagent_running=1 blocked=0 stops_after=4 blocked=3、ac99058 は stops_while_subagent_running=4 blocked=3 stops_after=4 blocked=3）",
+      "mapping": [
+        [
+          "C2",
+          "本物の claude -p で、subagent が動いているあいだは止めず、終わったあとは3回まで止める。直す前は前半も3回止める",
+          "manual",
+          "real-claude-background-agent"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_constraint_background_tasks_without_running_subagent_keep_stop_decisions",
+      "mode": "auto",
+      "sha": "f9a2edbee6695cd59787949bbce0536100262960",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_constraint_background_tasks_without_running_subagent_keep_stop_decisions",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_constraint_background_tasks_without_running_subagent_keep_stop_decisions\" />",
+      "mapping": [
+        [
+          "C3",
+          "background_tasks が無い・空・shell だけ・completed だけ・文字列・dict・dict でない項目では、agent の番・worker の終了待ち・人の番で直す前と同じ理由で止める",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_constraint_background_tasks_without_running_subagent_keep_stop_decisions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_running_background_subagent_allows_stop_on_any_turn",
+      "mode": "auto",
+      "sha": "f9a2edbee6695cd59787949bbce0536100262960",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_running_background_subagent_allows_stop_on_any_turn",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_running_background_subagent_allows_stop_on_any_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "動いている subagent があれば、agent の番・worker の終了待ち・人の番・チケットを決められない・記録に無い request のどれでも何も出力しない",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_running_background_subagent_allows_stop_on_any_turn"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.StopHookTest::test_running_background_subagent_leaves_stop_records_untouched",
+      "mode": "auto",
+      "sha": "f9a2edbee6695cd59787949bbce0536100262960",
+      "observation": "JUnit pass: tests.test_stop_hook.StopHookTest::test_running_background_subagent_leaves_stop_records_untouched",
+      "runner": [
+        "python3",
+        "tickets/done/261206-030741-release-skips-repo-product-files/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.StopHookTest\" name=\"test_running_background_subagent_leaves_stop_records_untouched\" />",
+      "mapping": [
+        [
+          "C1",
+          "通したあとも止めた回数・1回だけ止めた印・worker の終了待ちの時刻の記録が中身と mtime とも変わらず、続く終了で 3/3 回目になる",
+          "auto",
+          "tests.test_stop_hook.StopHookTest::test_running_background_subagent_leaves_stop_records_untouched"
+        ]
+      ]
+    }
+  ]
+}
