@@ -1,3 +1,4 @@
+import fcntl
 import os
 import shutil
 import subprocess
@@ -288,8 +289,8 @@ except (pdh.GateError, OSError) as error:
         self.write("scripts/test-all.sh", "#!/usr/bin/env bash\n" + SUITE_HEADER + "\n" + COUNT_SUITE + body)
         return self.commit("Configure the suite")
 
-    def suite(self, *, cwd=None, status=0, **env):
-        result = subprocess.run(["bash", "scripts/test-all.sh"], cwd=cwd or self.repo,
+    def suite(self, *args, cwd=None, status=0, **env):
+        result = subprocess.run(["bash", "scripts/test-all.sh", *args], cwd=cwd or self.repo,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 env={**os.environ, **env}, timeout=10)
         self.assertEqual(result.returncode, status, result.stdout)
@@ -334,6 +335,7 @@ except (pdh.GateError, OSError) as error:
         self.assertEqual(self.suite_runs(), 6)
 
     def test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run(self):
+        self.write("app.txt", "before\n")
         self.configure_suite(
             'touch .git/suite-started\n'
             'while [ ! -f .git/suite-release ]; do sleep 0.05; done\n'
@@ -342,30 +344,136 @@ except (pdh.GateError, OSError) as error:
         started = self.repo / ".git/suite-started"
         release = self.repo / ".git/suite-release"
         records = self.repo / ".git/pdh-suite"
-        for path in ("app.txt", "tickets/t1/progress.md"):
-            with self.subTest(path=path):
+        for path, commit_change in (("app.txt", False), ("app.txt", True), ("tickets/t1/progress.md", True)):
+            with self.subTest(path=path, commit=commit_change):
                 head = self.git("rev-parse", "HEAD")
+                previous_records = set(records.glob("*.txt"))
                 started.unlink(missing_ok=True)
                 release.unlink(missing_ok=True)
                 with subprocess.Popen(["bash", "scripts/test-all.sh"], cwd=self.repo,
-                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
                     try:
                         deadline = time.monotonic() + 10
                         while not started.exists() and process.poll() is None and time.monotonic() < deadline:
                             time.sleep(0.05)
                         self.assertTrue(started.exists(), "The suite body did not start")
                         self.write(path, "changed during the suite\n")
-                        self.commit(f"Change {path} during the suite")
+                        if commit_change:
+                            self.commit(f"Change {path} during the suite")
+                        if path.startswith("tickets/"):
+                            self.write("tickets/t1/workers.json", "{}\n")
                     finally:
                         release.touch()
-                        output, _ = process.communicate(timeout=10)
-                self.assertEqual(process.returncode, 0, output)
+                        output, errors = process.communicate(timeout=10)
                 self.assertEqual(output.splitlines(), ["suite ran"])
                 if path.startswith("tickets/"):
+                    self.assertEqual(process.returncode, 0, errors)
                     self.assert_reused(self.suite(), head)
                 else:
-                    self.assertEqual(list(records.glob("*.txt")), [])
+                    if not commit_change:
+                        self.git("restore", path)
+                    with self.subTest(check="exit"):
+                        self.assertNotEqual(process.returncode, 0, errors)
+                    with self.subTest(check="diagnostic"):
+                        self.assertIn("試験のあいだに tickets/ の外が変わった", errors)
+                        self.assertIn(path, errors)
+                    with self.subTest(check="cache"):
+                        self.assertEqual(set(records.glob("*.txt")), previous_records)
+                    # Keep the two product cases on separate cache keys, even if they regress.
+                    self.write(path, "next baseline\n")
+                    self.commit("Set up the next suite run")
+        self.assertEqual(self.suite_runs(), 3)
+
+    def test_suite_reports_files_changed_by_the_body(self):
+        self.write("app.txt", "before\n")
+        self.configure_suite('printf "body stderr" >&2\nprintf "changed\\n" > "$SUITE_PATH"\nexit "$SUITE_EXIT"\n')
+        for path, exit_code in (("app.txt", 0), ("generated.txt", 0), ("app.txt", 3)):
+            with self.subTest(path=path, exit_code=exit_code):
+                result = subprocess.run(["bash", "scripts/test-all.sh"], cwd=self.repo, capture_output=True,
+                                        text=True, timeout=10,
+                                        env={**os.environ, "SUITE_PATH": path, "SUITE_EXIT": str(exit_code),
+                                             "PDH_SUITE_RERUN": "1"})
+                if path == "app.txt":
+                    self.git("restore", path)
+                else:
+                    (self.repo / path).unlink()
+                with self.subTest(check="exit"):
+                    if exit_code:
+                        self.assertEqual(result.returncode, exit_code, result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0, result.stderr)
+                with self.subTest(check="diagnostic"):
+                    self.assertIn("試験のあいだに tickets/ の外が変わった", result.stderr)
+                    self.assertIn(path, result.stderr)
+                with self.subTest(check="cache"):
+                    self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+
+    def test_suite_reports_a_file_changed_while_waiting_for_its_lock(self):
+        self.write("app.txt", "before\n")
+        self.configure_suite()
+        self.assertEqual(self.suite(), ["suite ran"])
+        records = self.repo / ".git/pdh-suite"
+        record, = records.glob("*.txt")
+        saved_result = record.read_bytes()
+        waiting = self.repo / ".git/suite-waiting"
+        self.write(".git/sitecustomize.py", """import fcntl
+from pathlib import Path
+
+flock = fcntl.flock
+
+def notify_contention(fd, operation):
+    try:
+        return flock(fd, operation | fcntl.LOCK_NB)
+    except BlockingIOError:
+        Path(".git/suite-waiting").touch()
+        return flock(fd, operation)
+
+fcntl.flock = notify_contention
+""")
+        environment = {**os.environ, "PYTHONPATH": str(self.repo / ".git"), "PDH_SUITE_RERUN": "0"}
+        with record.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with subprocess.Popen(["bash", "scripts/test-all.sh"], cwd=self.repo, env=environment,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+                try:
+                    deadline = time.monotonic() + 10
+                    while not waiting.exists() and process.poll() is None and time.monotonic() < deadline:
+                        time.sleep(0.05)
+                    self.assertTrue(waiting.exists(), "The suite did not wait for the lock")
+                    self.write("app.txt", "changed during the lock wait\n")
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+                    output, errors = process.communicate(timeout=10)
+        self.assertEqual(output, "suite ran\n")
+        self.assertNotEqual(process.returncode, 0, errors)
+        self.assertRegex(errors, r"(?m)^suite-tree-changed: .*app\.txt")
+        self.assertEqual([result.read_bytes() for result in records.glob("*.txt")], [saved_result])
+
+    def test_suite_with_arguments_only_reuses_a_full_pass(self):
+        head = self.configure_suite('printf "suite ran: %s\\n" "$*"\n')
+        self.assertEqual(self.suite("quick"), ["suite ran: quick"])
+        self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
+        self.assertEqual(self.suite(), ["suite ran: "])
+        self.assert_reused(self.suite("quick"), head)
         self.assertEqual(self.suite_runs(), 2)
+
+    def test_suite_with_arguments_reports_a_file_changed_by_the_body(self):
+        self.write("app.txt", "before\n")
+        self.configure_suite('printf "%s\\n" "$1" > app.txt\nexit "$SUITE_EXIT"\n')
+        for exit_code in (0, 3):
+            with self.subTest(exit_code=exit_code):
+                result = subprocess.run(["bash", "scripts/test-all.sh", "quick"], cwd=self.repo,
+                                        capture_output=True, text=True, timeout=10,
+                                        env={**os.environ, "SUITE_EXIT": str(exit_code)})
+                self.assertEqual((self.repo / "app.txt").read_text(), "quick\n")
+                self.git("restore", "app.txt")
+                with self.subTest(check="exit"):
+                    if exit_code:
+                        self.assertEqual(result.returncode, exit_code, result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertRegex(result.stderr, r"(?m)^suite-tree-changed: .*app\.txt")
+                self.assertEqual(list((self.repo / ".git/pdh-suite").glob("*.txt")), [])
 
     def test_suite_does_not_record_success_with_missing_shebang_options(self):
         script = self.repo / "scripts/test-all.sh"
@@ -788,13 +896,15 @@ os.openpty = unavailable
                 self.assertFalse(list((self.repo / ".git/pdh-suite").glob("*.txt")))
 
     def test_dirty_product_neither_uses_nor_writes_a_record(self):
-        head = self.configure_suite()
-        for path in ("product-brief.md", "untracked.txt"):
-            with self.subTest(path=path):
+        head = self.configure_suite('if [ -n "${SUITE_EXIT:-}" ]; then touch generated.txt; exit "$SUITE_EXIT"; fi\n'
+                                    'echo "suite ran"\n')
+        for path, rc in (("product-brief.md", 0), ("untracked.txt", 3)):
+            with self.subTest(path=path, rc=rc):
                 tracked = (self.repo / path).exists()
                 previous = (self.repo / path).read_text() if tracked else None
                 self.write(path, "dirty\n")
-                self.assertEqual(self.suite(), ["suite ran"])
+                self.assertEqual(self.suite(status=rc, SUITE_EXIT=str(rc)), [])
+                (self.repo / "generated.txt").unlink()
                 self.assertFalse(list((self.repo / ".git/pdh-suite").glob("*.txt")))
                 self.write(path, previous) if tracked else (self.repo / path).unlink()
         self.assertEqual(self.suite(), ["suite ran"])

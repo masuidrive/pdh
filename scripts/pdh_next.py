@@ -250,6 +250,17 @@ def suite_pass(work, head, detail):
                    needs=f"{work}/suite-pass を commit し、{NEXT} をもう一度実行する")
 
 
+def suite_change_detail(run):
+    try:
+        with (run / "stderr.txt").open(encoding="utf-8", errors="replace") as stderr:
+            for line in stderr:
+                if line.startswith(pdh.SUITE_TREE_CHANGED):
+                    return line.removeprefix(pdh.SUITE_TREE_CHANGED).strip()
+    except OSError:
+        pass
+    return ""
+
+
 def suite_turn(located, unmet, context, *, start=False):
     """Start or receive the suite under one lock, even if HEAD has moved to an earlier step."""
     work = located.work
@@ -298,7 +309,10 @@ def suite_turn(located, unmet, context, *, start=False):
                 done = f"commit {tested} の全体試験が {end} で止まった。出力は {pdh.display(run)}"
                 needs = f"出力を確認し、{NEXT} をもう一度実行する"
                 first_line = pending.get("first_line")
-                if rc and first_line is not None:
+                change = suite_change_detail(run) if rc else ""
+                if change:
+                    done += f"。{change}"
+                elif rc and first_line is not None:
                     first_line = first_line.replace("\r", r"\r")
                     done += f"。{pdh.SUITE} の1行目は `{first_line}`"
                     needs = ("全体試験の標準エラー（出力のディレクトリの stderr.txt）の最初に"

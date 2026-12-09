@@ -1,0 +1,277 @@
+{
+  "rows": [
+    {
+      "test": "docs-read",
+      "mode": "manual",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "INSTALL.md の 28 行目の段落と scripts/README.md の『製品全体をテストする』の行を、e715f00 の scripts/pdh.py の suite_entry と照らして読み直した（e715f00 は文書を変えていない）。段落は、ヘルパーの1行を付けて起こすと試験の前と後の作業ツリーを PDH が比べるので製品の scripts/test-all.sh に比較を書く必要はないこと、起動時に tickets/ の外に commit していない変更が無ければ、本体が終わった時点で tickets/ の外が変わっていると変わったパスを出して成功を記録せず失敗で終わること、引数を渡した回は成功を記録しないこと、試験が作るファイルは .gitignore に入れることを書く。README の行も同じ動き。コードは、lock を取る前に変更が無かった回は、lock のあとの変更も含めて本体の後に suite_dirty_paths と開始時の HEAD からの tickets/ の外の changed_paths を見て、あれば suite-tree-changed: の行を出し status or 1 を返す。引数があると can_record を立てない。文とコードは同じ。製品の test-all.sh に前後の比較を書くよう求める文は残っていない。python3 tools/check-links.py は通った",
+      "mapping": [
+        [
+          "C5",
+          "INSTALL.md の段落と scripts/README.md の行をコードと照らして読む",
+          "manual",
+          "docs-read"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_dirty_product_neither_uses_nor_writes_a_record\" />",
+      "mapping": [
+        [
+          "C4",
+          "起こす前から tickets/ の外に変更があると、本体のあいだにさらに変わっても本体の終了コード（0 と 3）で終わり、記録を使わず書かない",
+          "auto",
+          "test_pdh.GateTest::test_dirty_product_neither_uses_nor_writes_a_record"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run\" />",
+      "mapping": [
+        [
+          "C1",
+          "本体のあいだに tickets/ の外の追跡しているファイルを別のプロセスが書き換える回と、tickets/ の外を変える commit が入る回は、0 でない終了コードで、記録を書かず、変わったパスを標準エラーに出す",
+          "auto",
+          "test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run"
+        ],
+        [
+          "C3",
+          "本体のあいだに tickets/ の下だけ（作業ツリーと commit）が変わると、今と同じに成功を記録し、続く回が使い回す",
+          "auto",
+          "test_pdh.GateTest::test_suite_records_a_pass_when_only_ticket_files_are_committed_during_the_run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_reports_a_file_changed_while_waiting_for_its_lock",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_reports_a_file_changed_while_waiting_for_its_lock",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_reports_a_file_changed_while_waiting_for_its_lock\" />",
+      "mapping": [
+        [
+          "C1",
+          "lock を待つあいだに tickets/ の外が変わった回も、0 でない終了コードで、記録を書かず、変わったパスを出す（反例 review-1 の場面）",
+          "auto",
+          "test_pdh.GateTest::test_suite_reports_a_file_changed_while_waiting_for_its_lock"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_reports_files_changed_by_the_body",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_reports_files_changed_by_the_body",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_reports_files_changed_by_the_body\" />",
+      "mapping": [
+        [
+          "C1",
+          "本体が追跡しているファイルを書き換える回と無視されていないファイルを作る回は exit 0 の本体で失敗し、本体が exit 3 の回は 3 で終わり、どれも記録を書かずパスを出す",
+          "auto",
+          "test_pdh.GateTest::test_suite_reports_files_changed_by_the_body"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_with_arguments_only_reuses_a_full_pass",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_with_arguments_only_reuses_a_full_pass",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_with_arguments_only_reuses_a_full_pass\" />",
+      "mapping": [
+        [
+          "C6",
+          "引数を渡した回は記録を書かず、続く引数なしの回は本体を回し、そのあと引数を渡した回は記録を使う",
+          "auto",
+          "test_pdh.GateTest::test_suite_with_arguments_only_reuses_a_full_pass"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_suite_with_arguments_reports_a_file_changed_by_the_body",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh.GateTest::test_suite_with_arguments_reports_a_file_changed_by_the_body",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_suite_with_arguments_reports_a_file_changed_by_the_body\" />",
+      "mapping": [
+        [
+          "C1",
+          "引数を渡した回でも、本体がファイルを書き換えれば失敗で終わり、変わったパスを出す（本体が 3 なら 3）",
+          "auto",
+          "test_pdh.GateTest::test_suite_with_arguments_reports_a_file_changed_by_the_body"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_does_not_reuse_a_manual_run_with_arguments",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_does_not_reuse_a_manual_run_with_arguments",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_does_not_reuse_a_manual_run_with_arguments\" />",
+      "mapping": [
+        [
+          "C6",
+          "引数を渡して回した記録を next の全体試験が使わない",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_does_not_reuse_a_manual_run_with_arguments"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_passes_when_worker_wait_updates_ticket_workers_during_the_body",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_passes_when_worker_wait_updates_ticket_workers_during_the_body",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_passes_when_worker_wait_updates_ticket_workers_during_the_body\" />",
+      "mapping": [
+        [
+          "C3",
+          "next の全体試験の最中に worker wait が workers.json を書いても suite-pass を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_passes_when_worker_wait_updates_ticket_workers_during_the_body"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_retries_after_the_body_creates_an_untracked_file",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_retries_after_the_body_creates_an_untracked_file",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_retries_after_the_body_creates_an_untracked_file\" />",
+      "mapping": [
+        [
+          "C2",
+          "next の全体試験で本体が無視されていないファイルを作ると同じ",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_retries_after_the_body_creates_an_untracked_file"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_retries_after_the_body_modifies_a_file",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_retries_after_the_body_modifies_a_file",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_retries_after_the_body_modifies_a_file\" />",
+      "mapping": [
+        [
+          "C2",
+          "next の全体試験で本体が追跡しているファイルを書き換えると test-failed、suite-pass なし、出力に理由。元に戻した next は記録を使わず本体を回す",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_retries_after_the_body_modifies_a_file"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body",
+      "mode": "auto",
+      "sha": "ebc780782282b5ea5ed8e8bac7f024fc66657c33",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body",
+      "runner": [
+        "bash",
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-094154-suite-fails-when-tree-changes/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_retries_after_the_pm_modifies_a_file_during_the_body\" />",
+      "mapping": [
+        [
+          "C2",
+          "next の全体試験の本体のあいだに PM がファイルを書き換えると同じ",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body"
+        ]
+      ]
+    }
+  ]
+}
