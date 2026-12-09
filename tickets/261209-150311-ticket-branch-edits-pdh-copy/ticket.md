@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "チケットの枝で PDH が入れたファイル（pdh/ の写しなど）を変えたら、status・next・ready は止まる（GitHub issue 195）"
 created_at: "2026-12-09T15:03:11Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-09T16:15:05Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
