@@ -10,3 +10,4 @@
 - request | Q1 | open | human | Q1. PDH（GitHub issue 191）: PM が Claude Code の Agent に作業を任せて待っているあいだも Stop hook が «まだ止まれません» を3回ずつ返す件について、直し方を選び、完了条件（AC）に合意してください。
 - 会話の Q680 と記録の Q1 は同じ依頼（監督が会話では Q680 で扱う）
 - request | Q1 | closed | Q680=1（原文: Q680=1）。依頼者の答え。案1（hook が background_tasks を読み、type が subagent で status が running の項目があるあいだは止めない）で、この AC に合意する。
+- first-agreement | f491586b2a4080316fc42dd4969a15a27d656673 | Q1=1（会話の Q680=1、原文: Q680=1）。依頼者の答え。案1（hook が background_tasks を読み、type が subagent で status が running の項目があるあいだは止めない）で、この AC に合意する。
