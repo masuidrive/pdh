@@ -120,3 +120,6 @@
     - Q2=2 AC を変えてほしい（変えたい所を書いてください）。
     - 返事を受けたら、`first-agreement` の行に記録して `./ticket.sh start` し、実装に進みます。
 
+## Q2 closed | human | 2026-12-09T00:09:51Z@cb8e5d8d66758ab260ba1e4f56fff339ea2c19b8 | PDH（GitHub issue 176・174）: 初回合意の返事のあと、ほかのチケットのファイルが変わっても合意を聞き直させない直しと、issue 174 を known-limits に書くことの、完了条件（AC）に合意してください。
+    Q611=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: (1) 依頼者は会話の Q610=1（原文: 推奨）で『GitHub issue 176 だけ直し、174 は known-limits に書いて閉じる。再判断条件は実際のチケットで1回起きたら』を選んだ。scope.md の5つの AC はその向きのとおりで、--aside・--reask・error=unmarked は入っていない。(2) AC4（README の1文）は説明とコードが食い違わないため、AC5 の見張りを試験にすること・GitHub 140 の行と別の行にすることは SKILL.md の『再現できる制約には見張りの試験を置く』と受け入れた時期・再判断条件の違いから、監督が決めた。(3) Brief と PRINCIPLES の差分は無い。(4) 監督が確かめた: scope.md の5つの AC が依頼の文と同じ、ac-check 5行と ac-read 1行がある、scope.md に『など』は無い。AC4・AC5 は会話を引き継がない読み手が読んでいないことを ac-read の行に書いてある（GitHub issue 184）。
+
