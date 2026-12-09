@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "全体試験が走っているあいだに読み手を worker wait で受け取っても、作業ツリーの workers.json を書き換えない（GitHub issue 190）"
 created_at: "2026-12-09T05:32:11Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-09T07:30:41Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
