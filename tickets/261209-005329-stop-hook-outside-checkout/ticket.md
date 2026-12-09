@@ -24,6 +24,16 @@ canceled_at: null # Do not modify manually
 
 - 12/09 の会話で依頼者が「183なおしてpush」と言った（push はこのチケットの外）。
 
+## AC のほかにすること
+
+- `docs/known-limits.md` に、次の制約を今の行と同じ形で1行足す（AC の読み手 ac-read-1 が挙げた場面のうち、AC に入れなかったもの。今の版でも同じ動き）。依頼者が初回合意で issue の案の2つ目を AC に入れることを選んだら、この行は足さない。
+  - Stop hook は、会話が製品の checkout かその worktree で前に触ったチケットを、会話が自分のチケットを `./ticket.sh close` で閉じたあとも、会話が触ったチケットに数える。見つけたチケットが2件以上で、触ったチケットが候補のうち1つだけなら、そのチケットを調べる / resume や compaction を重ねて長く続く会話で、前の作業で触って閉じずに残したチケットのために、関係の無い終了を3回まで止める。PM が `next:` に従うと、そのチケットの記録を書き換えるか、そのチケットについて人に聞く / 前の作業のチケットを閉じるか、新しい会話で始める / 閉じる前に製品で触ったチケットで止めた会話が1件報告されたら、`./ticket.sh close` より前に触ったチケットを数えない形（GitHub issue 183 の案の2つ目）を入れる / `scripts/pdh-stop-hook.py` の `session_tickets`・`chosen` / 見張り: `tests/test_stop_hook.py` の試験（名前は実装で決める）
+
+## 範囲の外
+
+- issue の案の2つ目（`./ticket.sh close` より前に触ったチケットを数えない）。上の known-limits の行にする。
+- `github-bot/` は変えない。
+
 ## 関連
 
 - GitHub issue 112（GitHub issue 116 で閉じた）: 会話で一度も触っていないチケットで止める誤り。この直しを壊さない。
