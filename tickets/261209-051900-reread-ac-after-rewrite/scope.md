@@ -1,0 +1,6 @@
+- 初回合意の前に、`scope.md` の AC の行（`- ` で始まる行。並び順は問わない）が、`progress.md` に最も新しい `ac-read` の行を足した commit の AC の行と違うとき（`ac-read` の行が無いときを含む）、`pdh.py status` と `pdh.py next` は合意を聞く番（`waiting=human`）を返さない。今の AC の行を資料に入れた `ac-read` の読み手をまだ DONE で受け取っていなければ、`next` はこのチケットの `ac-read` の読み手を新しく起こし、今の AC の全文を資料に入れる。
+- 上の場合に、今の AC の行を資料に入れた `ac-read` の読み手を DONE で受け取っているとき、`next` は読み手を起こさず、`reason=read-used` とその読み手の結果の場所を返す。最も新しい `ac-read` の行を足した commit の AC の行が今の AC の行と同じなら、`status` と `next` は読み手を起こさず、合意を聞く番を返す（`ac-read` の行を足す commit で AC の行を変えたときも同じ）。
+- `next` が合意の前に起こす `ac-read` の読み手は、`./ticket.sh start` の前でも、そのチケットの `workers.json` に記録される。その読み手が動いているあいだ、同じ checkout のほかのチケットの `status` は、その読み手のために `waiting=worker` を返さない。
+- `next` が合意の前に起こした `ac-read` の読み手を DONE で3人受け取ったあとは、AC の行を変えても、`next` は4人目を起こさず `waiting=human` を返す。`status` がこの上限の番を返しているあいだに `pdh.py request open` で人宛てに開き `pdh.py request close` で閉じた依頼が記録にあるときだけ、`next --allow-reread` で読み手をもう1人起こす。
+- このチケットの変更より後の版で初回合意したチケットで、初回合意の版の AC の行が、その版の `progress.md` に最も新しい `ac-read` の行を足した commit の AC の行と違うと、close の前の検査（`ready`）は止まり、その理由を示す。このチケットの変更より前の版で初回合意したチケットは、この理由では止めない。
+- `skills/pdh/SKILL.md` の PDH-agree-scope の作業の段落に、合意の前に AC を書き直すと `next` が書き直した AC を読み手にもう一度読ませることと、読み手の答えで AC を書き直すときはその `ac-read` の行と同じ commit に入れることが書いてある。
