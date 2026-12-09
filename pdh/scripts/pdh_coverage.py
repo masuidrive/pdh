@@ -17,6 +17,7 @@ import pdh
 TABLE = "tests/coverage.tsv"
 RESULTS = "coverage-results.json"
 HEADER = ["ac", "scenario", "kind", "test"]
+ERRORS = (OSError, ValueError, pdh.GateError, ET.ParseError, subprocess.CalledProcessError)
 
 
 def committed(git, revision, path):
@@ -32,7 +33,7 @@ def read_source(git, revision, path):
     return committed(git, revision, path).decode("utf-8")
 
 
-def mappings(work, head, missing=None):
+def mappings(work, head, missing=None, *, require_all_mappings=True):
     path = f"{work}/{TABLE}"
     contents = committed(pdh.git, head, path).decode().splitlines()
     if not contents or contents[0].split("\t") != HEADER:
@@ -52,7 +53,7 @@ def mappings(work, head, missing=None):
             raise ValueError(f"{path}:{number}: duplicate mapping or inconsistent mode for {test}")
         rows.append(row)
         seen.add(ac)
-    if absent := expected - seen:
+    if require_all_mappings and (absent := expected - seen):
         message = f"{path}: missing scenarios for {', '.join(sorted(absent))}"
         if missing is None:
             raise ValueError(message)
@@ -104,13 +105,26 @@ def passed_case(case, test):
                                                if k in case.attrib}), encoding="unicode")
 
 
-def verify(work, agreed, head):
+def ticket_directory(work):
+    directory = pdh.ROOT / pdh.repo_path(work)
+    if directory.resolve() != directory:
+        raise ValueError("ticket directory must not contain symlinks")
+    return directory
+
+
+def verify(work, agreed, head, *, require_all_mappings=True):
+    directory = ticket_directory(work)
     if not pdh.coverage_required(work, agreed, head):
         return
-    groups = mappings(work, head)
-    path = pdh.ROOT / work / RESULTS
-    if committed(pdh.git, head, f"{work}/{RESULTS}") != path.read_bytes() or pdh.git(
-            "diff", "--cached", head, "--", f"{work}/{RESULTS}"):
+    groups = mappings(work, head, require_all_mappings=require_all_mappings)
+    result_name = f"{work}/{RESULTS}"
+    path = directory / RESULTS
+    if pdh.git("diff", "--cached", head, "--", result_name):
+        raise ValueError(f"{path}: commit observations before review")
+    # With no mapped tests yet, there are no observations to commit.
+    if not require_all_mappings and not groups and not os.path.lexists(path) and not pdh.tracked_at(head, result_name):
+        return
+    if committed(pdh.git, head, result_name) != path.read_bytes():
         raise ValueError(f"{path}: commit observations before review")
     records = load(path)
     latest = load(journal_path(work))
@@ -130,7 +144,7 @@ def verify(work, agreed, head):
                 not isinstance(r.get("observation"), str) or not r["observation"].strip()
                 or not isinstance(r.get("sha"), str)):
             raise ValueError(f"{test}: stale mapping, mode or missing observation")
-        pdh.check_revision(r["sha"], head, allowed, agreement, coverage_work=work)
+        pdh.check_revision(r["sha"], head, allowed, agreement, evidence_work=work, coverage_work=work)
         if mode == "auto":
             if (not isinstance(r.get("sources"), list) or not r["sources"] or
                     not isinstance(r.get("runner"), list) or not r["runner"]
@@ -260,7 +274,7 @@ def capture(args, runner):
             if not row or row.get("invalid") or row["mode"] != groups[name][0][2]:
                 raise ValueError("no passing execution or matching observation")
             # verify additionally checks the agreement at ready time.
-            pdh.check_revision(row["sha"], head, allowed, row["sha"], coverage_work=work)
+            pdh.check_revision(row["sha"], head, allowed, row["sha"], evidence_work=work, coverage_work=work)
         except (ValueError, pdh.GateError) as error:
             recorded.pop(name, None)
             missing.append(f"{name}: {error}")
@@ -287,12 +301,10 @@ def main(argv):
     sub.add_parser("bind").add_argument("work")
     split = argv.index("--") if "--" in argv else len(argv)
     args = parser.parse_args(argv[:split])
-    directory = pdh.ROOT / pdh.repo_path(args.work)
-    if directory.resolve() != directory:
-        raise ValueError("ticket directory must not contain symlinks")
     if args.action == "verify":
         verify(args.work, args.agreed, pdh.git("rev-parse", "HEAD").decode().strip())
     else:
+        directory = ticket_directory(args.work)
         lock = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -304,5 +316,5 @@ def main(argv):
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except (OSError, ValueError, pdh.GateError, ET.ParseError, subprocess.CalledProcessError) as error:
+    except ERRORS as error:
         sys.exit(f"coverage: {error}")

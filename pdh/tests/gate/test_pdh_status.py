@@ -28,6 +28,7 @@ NAME = "261201-000000-status"
 WORK = f"tickets/{NAME}"
 REPORT_PROMPT = "pdh/scripts/report-prompt.txt"
 CRITERION = "利用者が結果を確認できる"
+DEFERRED_COST = "課金 API 約0.5 USD"
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 BRIEF_BEFORE = "# Brief\n\n元の説明\n共通の説明\n---\n"
 BRIEF_AFTER = "# Brief\n\n新しい説明\n共通の説明\nQ1 追加の説明\n"
@@ -71,6 +72,12 @@ class SkillTest(unittest.TestCase):
         self.assertEqual((guide.parent / usage).resolve(), ROOT / "pdh/USAGE.md")
         self.assertEqual(anchor, "実装中にacを見直すとき")
         self.assertIn(anchor, skill_anchors)
+
+    def test_skill_explains_deferred_evidence(self):
+        skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
+        section = skill.split("## PDH-verify-behavior", 1)[1].split("\n## ", 1)[0]
+        for phrase in ("取り直すたび", "費用", "人の時間", "`deferred:` の後", "PDH-check-readiness", "今の版", "完了承認"):
+            self.assertIn(phrase, section)
 
     def test_skill_describes_parallel_readers_and_suite(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
@@ -205,8 +212,8 @@ class Fixture(unittest.TestCase):
             self.assertTrue(result.stdout.splitlines()[0].endswith(" error=busy"), output)
             self.assertIn(f"detail: {message}", result.stdout)
 
-    def evidence(self, omit, revision, observation="一覧に期待した結果が表示された"):
-        text = "" if "evidence" in omit else f"- {CRITERION} | {revision} | {observation}\n"
+    def evidence(self, omit, revision, observation="一覧に期待した結果が表示された", *, extra=""):
+        text = ("" if "evidence" in omit else f"- {CRITERION} | {revision} | {observation}\n") + extra
         if "counterexample" not in omit:
             text += f"\n## counterexample\n- ok | {revision} | 一覧を再読込した | 結果が残った | 継続\n"
         if "review" not in omit:
@@ -227,15 +234,31 @@ class Fixture(unittest.TestCase):
         self.write(f"{WORK}/progress.md", "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n", append=True)
         return self.commit("Record the reading")
 
-    def build(self, *omit, link=True, plain=False):
+    def install_coverage_check(self):
+        for name in ("pdh/scripts/pdh_coverage.py", "pdh/checks/verify-coverage.sh"):
+            shutil.copyfile(ROOT / name, self.repo / name)
+        self.commit("Install the coverage check")
+
+    def coverage(self, *args, ok=True):
+        result = subprocess.run([sys.executable, "-B", "pdh/scripts/pdh_coverage.py", args[0], WORK, *args[1:]],
+                                cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0 if ok else 1, result.stdout + result.stderr)
+        return result.stderr
+
+    def build(self, *omit, link=True, plain=False, extra_criterion=None):
         """Record everything a closed ticket has, except what is named in omit."""
         if link or plain:
             self.write(f"{WORK}/ticket.md", "[完了条件](scope.md)\n")
         else:
             self.ticket()
-        self.write(f"{WORK}/scope.md", ("" if "scope" in omit else f"- {CRITERION}\n"))
+        scope = "" if "scope" in omit else f"- {CRITERION}\n"
+        if extra_criterion:
+            scope += f"- {extra_criterion}\n"
+        self.write(f"{WORK}/scope.md", scope)
         self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
         progress = "" if "ac-check" in omit else f"- ac-check | {CRITERION} | 一覧の画面と保存の処理 | 表示できる\n"
+        if extra_criterion:
+            progress += f"- ac-check | {extra_criterion} | API の仕様 | 結果を取得できる\n"
         if "ac-reading" not in omit:
             progress += "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n"
         self.write(f"{WORK}/progress.md", progress + "作業の経緯。\n")
@@ -428,6 +451,146 @@ class StatusTest(Fixture):
         self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
         for output in (next(line for line in status.splitlines() if line.startswith("missing:")), ready.stderr):
             self.assertRegex(output, r"validated files differ since [0-9a-f]+: 'app\.txt'")
+
+    def test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval(self):
+        """制約: チケットの付随ファイルだけが変わる版では証拠を取り直さない。"""
+        self.install_coverage_check()
+        self.build()
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+        self.commit("Map the list observation")
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.coverage("bind")
+        self.commit("Record coverage")
+        base = self.git("rev-parse", "HEAD")
+        for path in (f"{WORK}/demo/record.ts", "tickets/261130-000000-other/progress.md",
+                     "tickets/done/261130-000000-old/evidence.md", "tickets/ignore.md"):
+            with self.subTest(path=path):
+                self.git("reset", "--hard", base)
+                self.write(path, "# Ticket notes\n")
+                revision = self.commit("Add ticket metadata")
+                if path == "tickets/ignore.md":
+                    self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+                else:
+                    with self.subTest(record="suite-pass"):
+                        status = self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
+                        ready = self.pdh("ready", WORK, self.agreed)
+                        self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+                        for output in (status, ready.stderr):
+                            self.assertIn("validated files differ since", output)
+                            self.assertIn(repr(path), output)
+                    self.write(f"{WORK}/suite-pass", revision + "\n")
+                    self.commit("Record the suite on the new version")
+                    status = self.expect("PDH-close-ticket", "human", HUMAN, "記録は別の版への承認")
+                    self.assertIn(repr(path), status)
+                ready = self.pdh("ready", WORK, self.agreed)
+                self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
+    def test_evidence_still_depends_on_existing_ticket_tests_and_product(self):
+        probe = f"{WORK}/tests/probe.sh"
+        self.write(probe, "# Original probe\n")
+        self.commit("Create a probe before observing the product")
+        self.build()
+        base = self.git("rev-parse", "HEAD")
+        for path in (probe, "app.txt", "docs/known-limits.md"):
+            with self.subTest(path=path):
+                self.git("reset", "--hard", base)
+                self.write(path, "# Change\n", append=True)
+                self.commit("Change a file after observing the product")
+                ready = self.pdh("ready", WORK, self.agreed)
+                if path == "docs/known-limits.md":
+                    self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+                    self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+                else:
+                    status = self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
+                    self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+                    self.assertIn(repr(path), status)
+                    self.assertIn(repr(path), ready.stderr)
+
+    def test_deferred_evidence_requires_a_cost_and_nonempty_revision(self):
+        self.install_coverage_check()
+        self.build("checked", "counterexample")
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\n")
+        self.commit("Add the empty coverage table")
+        for observation, revision in (("deferred:", self.candidate), ("deferred:   ", self.candidate),
+                                      (f"deferred: {DEFERRED_COST}", "")):
+            with self.subTest(observation=observation, revision=revision):
+                self.evidence(("counterexample",), revision, observation)
+                self.commit("Write an incomplete evidence line")
+                status = self.expect("PDH-verify-behavior", "agent", AGENT, "AC ごとの証拠")
+                self.assertTrue(any(line.startswith("needs: ") and all(
+                    text in line for text in ("取り直すたび", "費用", "人の時間", "`deferred:` の後",
+                                              "PDH-check-readiness", "今の版", "完了承認"))
+                    for line in status.splitlines()), status)
+        for revision, cost in ((self.agreed, DEFERRED_COST), ("placeholder", "文字列比較だけ")):
+            with self.subTest(revision=revision, cost=cost):
+                self.evidence(("counterexample",), revision, f"deferred: {cost}")
+                self.commit("Record the cost of gathering evidence")
+                self.expect("PDH-review-counterexample", "agent", AGENT, "## counterexample")
+
+    def test_deferred_coverage_only_allows_omitting_the_deferred_mapping(self):
+        """Allow any missing mapping during deferral, while checking every mapped result."""
+        costly = "利用者が API の応答を確認できる"
+        self.install_coverage_check()
+        self.build("approval", extra_criterion=costly)
+        deferred = f"- {costly} | {self.agreed} | deferred: {DEFERRED_COST}\n"
+        self.evidence((), self.candidate, extra=deferred)
+        matrix = f"{WORK}/tests/coverage.tsv"
+        self.write(matrix, "ac\tscenario\tkind\ttest\n")
+        self.commit("Defer C2 without any mappings")
+        self.expect("PDH-check-readiness", "agent", AGENT, DEFERRED_COST)
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+        self.assertIn("missing scenarios for C1, C2", ready.stderr)
+
+        self.write(matrix, "C1\t一覧\tmanual\tlist\n", append=True)
+        self.commit("Map the ordinary criterion")
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.assertIn("missing scenarios for C2", self.coverage("bind", ok=False))
+        self.commit("Record the ordinary result")
+        self.expect("PDH-check-readiness", "agent", AGENT, DEFERRED_COST)
+
+        self.write(matrix, "C2\t応答\tmanual\tapi\n", append=True)
+        self.commit("Map the deferred criterion without an observation")
+        self.expect("PDH-verify-behavior", "agent", AGENT, "missing or unexpected tests ['api']")
+        self.coverage("observe", "api", "API の結果が表示された")
+        self.coverage("bind")
+        self.commit("Record the API result")
+        self.expect("PDH-check-readiness", "agent", AGENT, DEFERRED_COST)
+
+        results = f"{WORK}/coverage-results.json"
+        old_api = next(row for row in json.loads((self.repo / results).read_text())["rows"] if row["test"] == "api")
+        self.write("app.txt", "fixed\n")
+        fixed = self.commit("Fix the product")
+        self.evidence((), fixed, extra=deferred)
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.assertIn("api: validated files differ", self.coverage("bind", ok=False))
+        records = json.loads((self.repo / results).read_text())
+        records["rows"].append(old_api)
+        self.write(results, json.dumps(records) + "\n")
+        self.commit("Refresh the list observation while keeping the old API result")
+        self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
+
+    def test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks(self):
+        self.install_coverage_check()
+        self.build("approval")
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+        revision = self.commit("Map list observation")
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.coverage("bind")
+        self.evidence((), revision, f"deferred: {DEFERRED_COST}")
+        self.commit("Record the cost and the bound coverage")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+        self.assertIn("deferred:", ready.stderr)
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                self.assertEqual(result.returncode, AGENT, result.stdout + result.stderr)
+                self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-check-readiness .*waiting=agent")
+                instructions = "\n".join(line for line in result.stdout.splitlines()
+                                         if line.startswith(("missing: ", "next: ", "needs: ")))
+                for text in (CRITERION, DEFERRED_COST, "今の版", "commit"):
+                    self.assertIn(text, instructions)
 
     def test_reader_lines_without_a_reader_record_are_pointed_out_and_hold_nobody(self):
         # The lines were written, and no reader was started through `next`: the step is not held, the note says so.
@@ -4038,6 +4201,69 @@ raise SystemExit(pdh.main())
         self.assertGreaterEqual(elapsed, wait, output)
         self.assertEqual([entry["name"] for entry in self.workers()], ["review-1", "review-2"])
         self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+
+    def test_constraint_deferred_evidence_is_requested_after_reviews_and_suite(self):
+        """制約: 費用欄の内容にかかわらず、deferred の確認は読み手と試験のあとまで求めない。"""
+        costly = "利用者が API の応答を確認できる"
+        self.install_coverage_check()
+        self.build("review", "counterexample", "suite", "approval", "checked", extra_criterion=costly)
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+        deferred = f"- {costly} | {self.agreed} | deferred: {DEFERRED_COST}\n"
+        self.evidence(("review", "counterexample"), self.candidate, extra=deferred)
+        self.commit("Defer the costly evidence with coverage and checklist still open")
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.assertIn("missing scenarios for C2", self.coverage("bind", ok=False))
+        self.commit("Record the list result before review")
+
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        start = "did=started-worker waiting=worker"
+        self.expect("PDH-review-counterexample", "agent", AGENT, "## counterexample")
+        output = self.advance(WORKER, f"step=PDH-review-counterexample {start} next={wait}review-1")
+        for name in ("review-1", "review-2", "suite-1"):
+            self.assertIn(f"needs: {wait}{name} ", output)
+        self.receive("review-1")
+        self.receive("review-2")
+        self.wait_suite("suite-1", 0, "DONE", 0)
+
+        self.write("app.txt", "fixed after the diff review\n")
+        fixed = self.commit("Fix the product after reading the diff")
+        output = self.expect("PDH-verify-behavior", "agent", AGENT, "'app.txt'")
+        self.assertNotIn(costly, output)
+        self.evidence(("review", "counterexample"), fixed, extra=deferred)
+        self.commit("Refresh the evidence line while leaving the old coverage result")
+        output = self.expect("PDH-verify-behavior", "agent", AGENT, "verify-coverage.sh が通る記録")
+        self.assertIn("validated files differ", output)
+        self.assertIn("'app.txt'", output)
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.assertIn("missing scenarios for C2", self.coverage("bind", ok=False))
+        self.commit("Refresh only the ordinary evidence")
+        output = self.advance(WORKER, f"step=PDH-review-counterexample {start} reason=head-changed next={wait}review-3")
+        self.assertIn(f"needs: {wait}suite-2 ", output)
+        self.receive("review-3")
+        self.evidence((), fixed, extra=deferred)
+        self.commit("Record the counterexample and diff review of the fixed version")
+        self.receive_passing_suite("suite-2")
+        self.commit("Record the suite on the fixed version")
+        output = self.advance(AGENT, "step=PDH-check-readiness did=none waiting=agent reason=needs-pm next=write-record")
+        self.assertTrue(any(line.startswith("missing: ") and costly in line and DEFERRED_COST in line
+                            for line in output.splitlines()), output)
+        self.assertIn("今の版で確かめ", output)
+
+        suite_record = ".git/pdh-workers/workers.json"
+        before = (self.workers(), self.workers(suite_record))
+        coverage_path = self.repo / WORK / "coverage-results.json"
+        early_result, = json.loads(coverage_path.read_text())["rows"]
+        self.write(f"{WORK}/tests/api-probe.txt", "API の応答を表示する\n")
+        self.write(f"{WORK}/tests/coverage.tsv", "C2\t応答\tmanual\tapi\n", append=True)
+        observed = self.commit("Add the missing probe and map the observations")
+        self.coverage("observe", "api", "API の結果が表示された")
+        self.coverage("bind")
+        self.assertIn(early_result, json.loads(coverage_path.read_text())["rows"])
+        self.evidence((), fixed, extra=f"- {costly} | {observed} | API の結果が表示された\n")
+        self.write(f"{WORK}/checklist.md", "- [x] 一覧と API の結果を照合する。\n  basis: 両方が一致した。\n")
+        self.commit("Record the deferred evidence and coverage")
+        self.advance(HUMAN, "step=PDH-close-ticket did=none waiting=human reason=needs-human next=ask-human")
+        self.assertEqual((self.workers(), self.workers(suite_record)), before)
 
     def test_readers_and_suite_start_together_and_block_all_new_work(self):
         self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')

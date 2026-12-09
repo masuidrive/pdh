@@ -60,6 +60,28 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         self.commit("Change product")
         self.assertIn("differ", self.verify(ok=False))
 
+    def test_binding_and_verifying_keep_results_after_ticket_metadata_changes(self):
+        (self.repo / "tickets").mkdir()
+        self.git("mv", self.ticket, fixture.TICKET)
+        self.ticket = fixture.TICKET
+        self.matrix = f"{self.ticket}/tests/coverage.tsv"
+        self.result = self.repo / self.ticket / "coverage-results.json"
+        self.source = f"{self.ticket}/tests/runner.py"
+        self.commit("Move the ticket to tickets")
+        self.prepare()
+        original = self.result.read_bytes()
+        base = self.git("rev-parse", "HEAD")
+        for path in (self.ticket + "/demo/capture.txt", "tickets/261130-000000-other/progress.md",
+                     "tickets/done/261130-000000-old/evidence.md"):
+            self.git("reset", "--hard", base)
+            self.write(path, "recorded separately\n")
+            self.commit("Add ticket metadata")
+            with self.subTest(path=path, command="verify"):
+                self.verify()
+            with self.subTest(path=path, command="bind"):
+                self.cli("bind", self.ticket)
+                self.assertEqual(self.result.read_bytes(), original)
+
     @unittest.skipUnless(shutil.which("node"), "Node required for native JUnit integration")
     def test_native_runner_executes_committed_test(self):
         source = self.ticket + "/tests/name.test.mjs"

@@ -6,6 +6,9 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 受け入れた制約
 
+- 製品コードや通常の試験が `tickets/` の付随ファイルを読む場合、そのファイルだけを変えても AC の証拠・反例・差分レビュー・coverage の結果を取り直さない。このチケットの `scope.md` と `tests/` は従来の規則で照合する（12/09 の Q631、GitHub issue 182） / 付随ファイルの変更で結果が変わっても以前の証拠が通る / 製品や通常の試験が読むファイルは `tickets/` の外に置く / 付随ファイルを読む製品で証拠の取り直しが必要になった事例が1件出たら、照合対象の指定方法を見直す / `scripts/pdh.py` の `check_revision` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval` と `tests/gate/test_pdh_coverage.py` の `test_binding_and_verifying_keep_results_after_ticket_metadata_changes`
+- `deferred:` の費用欄は空欄かどうかだけを調べる（12/09 の Q631、GitHub issue 182） / PM が安い確認も後回しにすると、その AC の違反に気づくのが読み手と全体試験のあとになる / 取り直すたび費用か人の時間がかかる確認だけに使う / 安い確認を後回しにして読み手や全体試験をやり直した事例が1件出たら、後回しにする条件を見直す / `scripts/pdh_status.py` の PDH-verify-behavior / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_deferred_evidence_is_requested_after_reviews_and_suite`
+
 - チケットのディレクトリの lock を 60 秒より長く持つ処理がある（閉じたチケットが数百ある製品での close の `ready`、テストを回す `pdh_coverage.py collect`） / そのあいだに打った `status`・`next` は、lock が打ってから 60 秒以内に空かなければ `error=busy` を返す / lock が空いたあとに同じコマンドを打ち直す / 時間切れが頻発したら lock を持つ処理の所要を見直す / `scripts/pdh.py`、`scripts/pdh_status.py`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_approval_and_ready_lock_timeout` と `test_suite_lock_timeout`
 - `claude -p` と `codex exec` が起動した場所の `CLAUDE.md`・`AGENTS.md` を読むことは試験で確かめていない。12/05 に claude 2.1.334 と codex-cli 0.166.0 で計4回確かめた。対話で起動したときと新しい版は未確認 / CLI の読み込み方が変わると、agent が Brief と PDH 原則を読む指示を受け取らないことがある / 製品のルートの `product-brief.md` と `pdh/PRINCIPLES.md` を開く / 指示が読み込まれない報告が出たら、報告があった版と起動方法で確かめる / `scripts/pdh_worker.py` / 見張り: 試験なし
 - Stop hook は、止めた回数を一時ディレクトリに置く / sandbox の中などでそこに書けないと、hook は回数を数えられない。engine が `stop_hook_active` を渡すときは1回止めてから通し、渡さないときは止めずに通す / 書ける `TMPDIR` を渡して CLI を起こす / Codex CLI の既定の sandbox で hook が働かない報告が出たら、置き場をチケットの `tmp/` へ移す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし

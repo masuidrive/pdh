@@ -557,7 +557,8 @@ def check_tree(work, agreed, *, head=None):
     return head, allowed | {f"{work}/ticket.md"}, agreement
 
 
-def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, coverage_work=None, comparison=None):
+def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evidence_work=None,
+                   coverage_work=None, comparison=None):
     ancestor(revision, head)
     try:
         ancestor(agreement, revision)
@@ -568,6 +569,10 @@ def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, cov
         ancestor(agreement.first, revision)
         allowed = allowed | agreement.files
     changed = comparison.changed(revision) if comparison else changed_paths(revision, head)
+    if evidence_work:
+        # Ticket notes are outside the observation. Scope and existing ticket probes still count.
+        changed = {path for path in changed if not path.startswith("tickets/")
+                   or path == f"{evidence_work}/scope.md" or path.startswith(f"{evidence_work}/tests/")}
     if coverage_work:
         allowed = coverage_exclusions(coverage_work, revision, head, allowed)
     if ticket_tests:
@@ -583,8 +588,8 @@ def coverage_exclusions(work, revision, head, allowed):
         os.fsdecode(path) for path in additions.split(b"\0") if path}
 
 
-def check_counterexample(record, context, head, allowed, agreement, work=None, shape=SECTIONS["counterexample"],
-                         *, comparison=None):
+def check_counterexample(record, context, head, allowed, agreement, work, shape=SECTIONS["counterexample"],
+                         *, coverage=False, comparison=None):
     fields = [field.strip() for field in record.split(" | ")]
     if len(fields) != 5 or not all(fields):
         raise GateError(f"{context}: expected {shape}")
@@ -598,7 +603,8 @@ def check_counterexample(record, context, head, allowed, agreement, work=None, s
         if len(details) != len(ALLOWED) or not all(
                 detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details)):
             raise GateError(f"{context}: accepted requires " + " / ".join(f"{name}: …" for name in ALLOWED))
-    check_revision(revision, head, allowed, agreement, coverage_work=work, comparison=comparison)
+    check_revision(revision, head, allowed, agreement, evidence_work=work, coverage_work=work if coverage else None,
+                   comparison=comparison)
 
 
 def unread_product(work, allowed, comparison):
@@ -633,7 +639,10 @@ def unread_product(work, allowed, comparison):
             "差分の全体か、前に読ませた版からの修正の差分を読み手に読ませる")
 
 
-def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=False, comparison=None):
+DEFERRED = "deferred:"
+
+
+def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=False, review=False, comparison=None):
     seen = set()
     checked = set()
     entries = {}
@@ -664,11 +673,14 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
         fields = [field.strip() for field in record.split(" | ", 2)]
         if len(fields) != 3 or not all(fields):
             raise GateError(f"{context}: expected criterion | SHA | evidence")
-        criterion, revision, _ = fields
+        criterion, revision, observation = fields
         if criterion not in scope or criterion in seen:
             raise GateError(f"{context}: unexpected or duplicate criterion {criterion!r}")
+        if observation.startswith(DEFERRED):
+            raise GateError(f"{context}: replace {DEFERRED} with current evidence for {criterion}")
         if revision not in checked:
-            check_revision(revision, head, allowed, agreement, coverage_work=work)
+            check_revision(revision, head, allowed, agreement, evidence_work=work,
+                           coverage_work=work if coverage else None)
             checked.add(revision)
         seen.add(criterion)
     if scope - seen:
@@ -678,7 +690,7 @@ def check_evidence(path, scope, head, allowed, agreement, work=None, *, review=F
             continue
         if entries.get(name) is None:
             raise GateError(f"{path.relative_to(ROOT)}: expected a ## {name} section with one entry")
-        check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name],
+        check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name], coverage=coverage,
                              comparison=comparison if name == "diff-review" else None)
 
 
@@ -1025,7 +1037,7 @@ def ready(work, agreed, *, lock_fd=None, deadline=None):
         check_revision((directory / "suite-pass").read_text(encoding="utf-8").strip(), head, allowed, agreement,
                        ticket_tests=ticket_tests_prefix(work))
         comparison = BaseComparison(work, head)
-        check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work if coverage else None,
+        check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work, coverage=coverage,
                        review=agreed_with(agreed, "AC_READING_FORMAT"), comparison=comparison)
         unread = unread_product(work, allowed, comparison)
         if unread:
