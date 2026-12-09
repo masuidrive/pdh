@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "高い確認の証拠を読み手と全体試験のあとに取れるようにし、tickets/ の下で製品でない差分では証拠を無効にしない（GitHub issue 182）"
 created_at: "2026-12-09T01:15:51Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-09T01:25:27Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
