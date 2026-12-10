@@ -163,6 +163,56 @@ class TicketIntegrationTest(unittest.TestCase):
                     for expected in ("app.txt", "git merge main", "worktree", "commit", "pdh.py status", "証拠と全体試験"):
                         self.assertIn(expected, last)
 
+    def test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket(self):
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        for observation, counterexample, line, reason in (
+                ("TODO: 観察を書く: どの入口で何と比べ何を観測したか", "再読込", 1, "観察の欄が雛形のまま"),
+                ("`deferred:` 課金 API 約0.5 USD", "再読込", 1, "replace deferred: with current evidence"),
+                ("結果が表示された", "TODO: 操作を書く", 4, "欄が雛形のまま")):
+            with self.subTest(observation=observation, counterexample=counterexample), tempfile.TemporaryDirectory(
+                    prefix="pdh-ticket-", dir=temporary_root) as temporary:
+                base = self.make_base(temporary)
+                self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
+                self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
+                progress = (f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+                            "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                self.write(base, WORK / "progress.md", progress)
+                agreed = self.commit(base, "Agree on the scope")
+                progress += f"- first-agreement | {agreed} | Q1=1 この AC で進める\n"
+                self.write(base, WORK / "progress.md", progress)
+                self.commit(base, "Record the agreement")
+                self.run_command(base, "./ticket.sh", "start", TICKET)
+                tree = next(path.parent for path in Path(temporary).rglob(".post-start"))
+                self.write(tree, "app.txt", "The product shows a result.\n")
+                revision = self.commit(tree, "Implement a result")
+                self.run_command(tree, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(WORK),
+                                 "一覧の表示", "結果が表示された")
+                self.write(tree, WORK / "tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
+                self.commit(tree, "Map the observation")
+                self.run_command(tree, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(WORK))
+                self.write(tree, WORK / "checklist.md", "- [x] 結果を確認する。\n  basis: 結果が表示された。\n")
+                self.write(tree, WORK / "evidence.md", f"- {CRITERION} | {revision} | {observation}\n"
+                           f"\n## counterexample\n- ok | {revision} | {counterexample} | 結果が残った | 継続\n"
+                           f"\n## diff-review\n- ok | {revision} | 差分全体 | 指摘なし | 継続\n")
+                tested = self.commit(tree, "Record observations")
+                self.write(tree, WORK / "suite-pass", tested + "\n")
+                candidate = self.commit(tree, "Record the suite result")
+                self.write(tree, WORK / "progress.md", progress + f"- approval | {candidate} | Q2=1 閉じてよい\n")
+                self.commit(tree, "Record approval")
+                base_tip = self.run_command(base, "git", "rev-parse", "HEAD")
+
+                result = subprocess.run(["./ticket.sh", "close"], cwd=tree, capture_output=True, text=True)
+                with self.subTest(check="close output"):
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("pre_close_command failed", result.stderr)
+                    self.assertIn(f"{WORK}/evidence.md:{line}:", result.stderr)
+                    self.assertIn(reason, result.stderr)
+                with self.subTest(check="ticket and base"):
+                    self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_tip)
+                    self.assertFalse((base / "tickets/done" / TICKET).exists())
+                    self.assertTrue((tree / WORK / "ticket.md").is_file())
+
     def test_ticket_worktree_restore_and_normal_close(self):
         temporary_root = ROOT / "tmp"
         temporary_root.mkdir(exist_ok=True)

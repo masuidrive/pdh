@@ -17,3 +17,12 @@
 - 会話の Q700 と記録の Q1 は同じ依頼（初回合意。会話に出す形は tmp/Q700.md）
 - request | Q1 | closed | Q700（記録 Q1）=1。依頼者が 12/10 に会話で答えた（原文:「推奨でいいよ。進めて」。会話の推奨は Q700=1）。AC 8 行で合意し、AC8 の known-limits の2つの制約（今の版の証拠の文に deferred: の文字があると止める。TODO: は欄の先頭だけを見るので、バッククォートで囲んだ TODO: で始まる欄は通す）も受け入れる
 - first-agreement | b1301159ad7f44b77149d20239eb24c4379dfb9f | Q1=1（会話の Q700=1）。依頼者が 12/10 に会話で答えた（原文:「推奨でいいよ。進めて」）。AC 8 行で合意し、AC8 の known-limits の2つの制約（今の版の証拠の文に deferred: の文字があると止める。TODO: は欄の先頭だけを見るので、バッククォートで囲んだ TODO: で始まる欄は通す）も受け入れる
+- 12/10 の回帰試験（GitHub issue 192）: 修正前の 6a3f045 に試験を足して実行すると、雛形や先頭以外の deferred: がある証拠で ready が exit 0、先頭以外の deferred: で status と next が PDH-close-ticket を返し、隔離した製品で close が3ケースとも成功してベースの HEAD が進んだ。修正後は同じ入力で ready が evidence.md の行番号と理由を示して失敗し、先頭以外の deferred: で status と next が PDH-verify-behavior を返し、close は3ケースともチケットを移さずベースの HEAD を保った。通常の証拠では ready が exit 0、status と next が PDH-close-ticket を返した。
+- 反例の読み手 review-1（bd82f7e）: 判定の行に TODO: の欄と空の欄（または欄の中の縦棒）が同時にあると、ready は止まるが最後の行に「欄が雛形のまま」が出ない。PM が scratchpad の使い捨ての repo で同じ2つの行を試し、2つとも exit 1・最後の行が expected 判定 … 処置 になることを確かめた。AC4 の文（TODO: で始まる欄が1つでもあると…欄が雛形のままであることを出す）に照らして満たしていないので needs-fix とし、implement-2 で直す（PM の共通の決まり『読み手の指摘の扱い』の (2)・(3)）。差分の読み手 review-2 は指摘なし。全体試験 suite-1 は bd82f7e で exit 0
+- 12/10 の回帰試験（GitHub issue 192、review-1）: counterexample の処置欄を TODO: のままにし、観察結果を空欄にした行と操作欄に `ls | wc -l` を書いた行を試した。bd82f7e の ready と status はどちらの行も形式のエラーを出し、追加した4つの確認が失敗した。修正後は ready の標準エラーの最終行と status の missing に行の場所と「欄が雛形のまま」が出て、gate-junit.sh の6件がすべて通った。
+- implement-2（20e659e）で、check_counterexample の TODO: の検査を欄の数と空の欄の検査より前にした。PM が e977254 の scripts で review-1 の2つの行を試し、ready の最後の行が「判定の行の欄が雛形のまま」になることと、issue の5つの形が AC どおりに止まることを確かめ、counterexample を ok にした。gate-junit.sh の6件を e977254 で collect し、文書の2つの観察を取り直して bind した
+- 差分の読み手 review-3（f9f8cfd、修正の差分）は指摘なし。全体試験 suite-2 は f9f8cfd で exit 0
+- request | Q2 | open | human | PDH（GitHub issue 192）: close の検査（`ready`）が書きかけの証拠と書き損じた `deferred:` を通さないようにする直しが終わりました。候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36` を閉じてよいか決めてください。
+- 会話の Q701 と記録の Q2 は同じ依頼（完了の承認。会話に出す形は tmp/Q701.md）
+- request | Q2 | closed | Q701（記録 Q2）=1。依頼者が 12/10 に会話で答えた（原文:「閉じて良い」。会話で出した4つの問い Q701・Q711・Q721・Q731 への答え）。候補版 09dee03d8f782f64a628d8ce057fa6515f1fdb36 を承認する。known-limits に足した行（Q700=1 で受け入れた (a)(b)）も受け入れる
+- approval | 09dee03d8f782f64a628d8ce057fa6515f1fdb36 | Q2=1（会話の Q701=1）。Q701（記録 Q2）=1。依頼者が 12/10 に会話で答えた（原文:「閉じて良い」。会話で出した4つの問い Q701・Q711・Q721・Q731 への答え）。候補版 09dee03d8f782f64a628d8ce057fa6515f1fdb36 を承認する。known-limits に足した行（Q700=1 で受け入れた (a)(b)）も受け入れる

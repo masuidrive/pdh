@@ -1,0 +1,188 @@
+{
+  "rows": [
+    {
+      "test": "docs-readme-usage",
+      "mode": "manual",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "e977254 で読み直した。scripts/README.md 156 行は「AC の観察欄や判定行のいずれかの欄が TODO: で始まると、status も ready もその行を記録に数えません」で、元の括弧書きは消えた。USAGE.md 102 行に「観察欄の先頭に deferred: をバッククォートで囲まずに書き」と「今の版の証拠を書くときは、観察欄に deferred: の文字列を書かない」がある。試験の結果（ready が TODO: の欄と deferred: を含む観察欄を止める）と食い違わない。check-links は通った",
+      "mapping": [
+        [
+          "C7",
+          "scripts/README.md と USAGE.md の文を読み、直した動きと照らした",
+          "manual",
+          "docs-readme-usage"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-row",
+      "mode": "manual",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "e977254 で読み直した。docs/known-limits.md の「受け入れた制約」の先頭に、deferred: を含むかで見分けること（今の版の証拠に deferred: と書くと証拠と数えない）と、TODO: は欄の先頭だけを見ること（囲んだ TODO: で始まる観察欄は証拠と数える）を書いた1行がある。欄は6つで、見張りの test_constraint_evidence_marker_matching は tests/gate/test_pdh_status.py にあり、e977254 で通り、直す前の scripts では落ちた",
+      "mapping": [
+        [
+          "C8",
+          "docs/known-limits.md の新しい行の6つの欄と見張りの試験を確かめた",
+          "manual",
+          "known-limits-row"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_deferred_evidence_is_requested_after_reviews_and_suite\" />",
+      "mapping": [
+        [
+          "C3",
+          "観察の欄が deferred: で始まる行は、今と同じに読み手と全体試験のあと PDH-check-readiness で後回しの AC を求める",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_all_records_present_leaves_the_close_to_the_agent\" />",
+      "mapping": [
+        [
+          "C6",
+          "雛形も deferred: も無いチケットで、ready が 0、status と next が PDH-close-ticket・waiting=agent",
+          "auto",
+          "test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_constraint_evidence_marker_matching",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_constraint_evidence_marker_matching",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_constraint_evidence_marker_matching\" />",
+      "mapping": [
+        [
+          "C2",
+          "観察の欄がバッククォートで囲んだ deferred: と、欄の途中の deferred: のとき、ready が 1 で終わり、最後の行に evidence.md:1: と replace deferred: with current evidence を出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_evidence_marker_matching"
+        ],
+        [
+          "C3",
+          "囲んだ deferred: と欄の途中の deferred: で、status と next の1行目が step=PDH-verify-behavior・waiting=agent、missing: に欄の先頭に無いことと2つの案内",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_evidence_marker_matching"
+        ],
+        [
+          "C6",
+          "バッククォートで囲んだ TODO: で始まる観察の欄は、今と同じに ready が 0、status が PDH-close-ticket",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_evidence_marker_matching"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks\" />",
+      "mapping": [
+        [
+          "C2",
+          "観察の欄が deferred: で始まる行は、SHA が今の版でも ready が止める（今と同じ）",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_evidence_placeholders_at_their_line\" />",
+      "mapping": [
+        [
+          "C1",
+          "AC の行の観察の欄が evidence-lines の雛形のままだと ready が 1 で終わり、最後の行に evidence.md:1: と「観察の欄が雛形のまま」を出す（status は PDH-verify-behavior）",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line"
+        ],
+        [
+          "C4",
+          "counterexample と diff-review の判定の行で、判定 ok・間の欄が雛形のままだと ready が 1 で終わり、行番号と「欄が雛形のまま」を出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket",
+      "mode": "auto",
+      "sha": "e9772547d78917d133285aac5bdb936603232dec",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket",
+      "runner": [
+        "bash",
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket\" />",
+      "mapping": [
+        [
+          "C5",
+          "隔離した製品の worktree で、3つの形のどれでも ./ticket.sh close が 1 で終わり、done に移らず、ベースの HEAD が進まない",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket"
+        ]
+      ]
+    }
+  ]
+}

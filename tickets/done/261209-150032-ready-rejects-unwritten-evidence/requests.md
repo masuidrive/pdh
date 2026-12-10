@@ -68,3 +68,71 @@
 ## Q1 closed | human | 2026-12-09T16:14:28Z@3c2a2434ddb76f7b087795246453d2229d6cf352 | PDH（GitHub issue 192）: close の検査（`ready`）が、書きかけの証拠と、書き損じた `deferred:` を通さないようにする直しについて、完了条件（AC）に合意してください。
     Q700（記録 Q1）=1。依頼者が 12/10 に会話で答えた（原文:「推奨でいいよ。進めて」。会話の推奨は Q700=1）。AC 8 行で合意し、AC8 の known-limits の2つの制約（今の版の証拠の文に deferred: の文字があると止める。TODO: は欄の先頭だけを見るので、バッククォートで囲んだ TODO: で始まる欄は通す）も受け入れる
 
+## Q2 open | human | 2026-12-09T18:12:13Z#approval | PDH（GitHub issue 192）: close の検査（`ready`）が書きかけの証拠と書き損じた `deferred:` を通さないようにする直しが終わりました。候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36` を閉じてよいか決めてください。
+    PDH（GitHub issue 192）: close の検査（`ready`）が書きかけの証拠と書き損じた `deferred:` を通さないようにする直しが終わりました。候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36` を閉じてよいか決めてください。
+    
+    ## このチケットで達成したこと
+    
+    PDH を入れた製品で、PM がチケットの worktree で `./ticket.sh close` を打ったとき（pre_close が `pdh.py ready` を呼ぶ）の話です。`evidence.md` に次のどれかが残っていれば、close は止まります。チケットは `tickets/done/` に移らず、ベースブランチにも merge されません。標準エラーの最後の行には、`evidence.md` の行番号と理由が出ます。
+    
+    - AC の行の観察の欄が、`pdh.py evidence-lines` の雛形のまま（`TODO: 観察を書く: …`）
+    - 観察の欄が `deferred:` の文字列を含む（バッククォートで囲んだ形や、欄の途中に書いた形も含む）
+    - `## counterexample`・`## diff-review` の判定の行に、`TODO:` で始まる欄がある（ほかの欄が空の場合や、欄の中の ` | ` で欄の数がずれた場合も含む）
+    
+    直す前（main 8278b41）は、1つ目と3つ目は `status` だけが止めていました。バッククォートで囲んだ `deferred:` は `status` も証拠と数えていたので、`next` に従って進めても、確かめていない AC のまま完了承認の番に来ていました。直したあとは、`deferred:` を欄の先頭以外に含む行を `status` と `next` が PDH-verify-behavior で止めます。そのとき `missing:` に、後で取る確認なら欄の先頭に囲まずに書くこと、今の版の証拠なら `deferred:` の文字を除くことが出ます。欄の先頭に正しく書いた `deferred:` の扱い（読み手と全体試験のあとに、今の版の証拠を求める）は今と同じです。
+    
+    変えたファイル: `scripts/pdh.py`（check_observation を足し、check_counterexample で雛形の欄を先に調べる）、`scripts/pdh_status.py`（同じ関数を使う）、`scripts/README.md`、`USAGE.md`、`docs/known-limits.md`、`tests/gate/test_pdh_status.py`、`tests/gate/test_pdh_ticket.py`。
+    
+    ### 利用者が確かめる方法
+    
+    - この worktree で `bash tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh tmp/out.xml` を実行します（約2分）。AC に当たる6つの試験を tools/test-shared-gate.sh と同じ置き方で回し、6件とも通れば成功です。
+    - 直す前の scripts で同じ試験を回すには、`bash tickets/261209-150032-ready-rejects-unwritten-evidence/tests/gate-junit.sh tmp/before.xml 6a3f045` を実行します。足した3つの試験が落ち、もとからあった3つは通ります。
+    - 手で確かめるなら、PDH を入れた製品で close の直前まで進めたチケットの `evidence.md` の観察の欄を `` `deferred:` 課金 API 約0.5 USD`` に書き換えて commit し、`./ticket.sh close` を打ちます。`Error: pre_close_command failed` と `evidence.md:<行>: … replace deferred: with current evidence` が出て、チケットが done に移らなければ成功です。
+    
+    ## AC ごとの確かめ（evidence.md。AC の行は e977254、判定の行は下に書いた版）
+    
+    1. 観察の欄の `TODO:` で ready が止まる: StatusTest::test_ready_rejects_evidence_placeholders_at_their_line（e977254。直す前の scripts では落ちる）
+    2. 観察の欄が `deferred:` を含むと ready が止まる: StatusTest::test_constraint_evidence_marker_matching（囲んだ形と欄の途中の形）、test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks（欄の先頭の形。今と同じ）（e977254）
+    3. 欄の先頭に無い `deferred:` で status と next が PDH-verify-behavior に止め、2つの案内を出す: test_constraint_evidence_marker_matching。欄の先頭の形は NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite（今と同じ）（e977254）
+    4. 判定の行の `TODO:` の欄で ready が止まる: test_ready_rejects_evidence_placeholders_at_their_line の line=4・7 と、反例の読み手が見つけた2つの形（e977254）
+    5. issue の場面の `./ticket.sh close`: TicketIntegrationTest::test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket。隔離した製品で3つの形とも close が exit 1 で終わり、done に移らず、ベースの HEAD が進まない（e977254。直す前の scripts では3つとも close が通る）
+    6. それ以外のチケットは今と同じ: test_all_records_present_leaves_the_close_to_the_agent（ready が 0、status と next が PDH-close-ticket）と、全体試験（e977254）
+    7. README と USAGE の文: PM が読んで、動きと食い違わないことを確かめた（coverage の docs-readme-usage、e977254）
+    8. known-limits の1行: PM が読んで、6つの欄と見張りの試験を確かめた（coverage の known-limits-row、e977254）
+    
+    全体試験（`bash scripts/test-all.sh`）は f9f8cfd で通りました（suite-2）。f9f8cfd から候補版までに変わったのは、このチケットの記録だけです。
+    
+    ## 読み手とレビューの指摘と扱い
+    
+    - 反例の読み手 review-1（bd82f7e）: 判定の行に `TODO:` の欄と空の欄（または欄の中の ` | `）が同時にあると、ready は止まるものの、最後の行が「欄が雛形のまま」ではなく形の誤りの文になる、という指摘でした。AC4 の文を満たしていないので needs-fix とし、implement-2（20e659e）で雛形の欄の検査を先にしました。PM が直した版で同じ2つの行を試し、AC4 どおりの文が出ることを確かめました（counterexample は ok）。
+    - 差分の読み手 review-2（差分全体）と review-3（修正の差分）は、どちらも指摘なしでした。
+    - AC の読み手 ac-read-1 の指摘は、合意のときに扱いました（AC3・AC6 の書き直しと、AC8 の known-limits の行）。
+    
+    起票したものはありません。
+    
+    ## 懸念とメモ
+    
+    - `status` が判定の行の雛形の欄を見つける所が、check_counterexample の中に移りました。判定の値まで雛形の `## diff-review` の行では、今は「欄が雛形のまま」を先に返し、修正を読ませた回数の上限の案内（reread）は、欄を書いて commit したあとの `status` で出ます。返す step と waiting は変わりません（review-2 も読んだうえで指摘にしませんでした）。
+    - 試験は macOS だけで回しました。
+    
+    ## 依頼と返し方
+    
+    - `Q2=1`: 候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36` で閉じてよい（下の known-limits の行も受け入れる）
+    - `Q2=2`: 差し戻す（理由を添えてください。理由に当たるステップに戻ります）
+    
+    返事を受けたら `approval` の行に記録します。close は監督から close の番を受け取ってからします。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - AC の観察欄は `deferred:` を含むかで見分け、`TODO:` は欄の先頭だけを見る（GitHub issue 192） / 今の版の証拠に `deferred:` と書くと証拠と数えず、バッククォートで囲んだ `` `TODO:` `` で始まる観察欄は証拠と数える / 証拠の文は `deferred:` を使わずに書き、観察欄の雛形は観察した結果に置き換える / 証拠に `deferred:` を書く必要があるか、囲んだ `` `TODO:` `` が書きかけの証拠を通した事例が1件出たら見分け方を見直す / `scripts/pdh.py` の `check_observation` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_evidence_marker_matching`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36`。初回合意の版 `b1301159ad7f44b77149d20239eb24c4379dfb9f`。
+    - 全体試験を通した版（`suite-pass`）`f9f8cfdc5226ac1541dba234b791c18611b21577`。その版から候補版までに変わったファイルは `tickets/261209-150032-ready-rejects-unwritten-evidence/evidence.md`、`tickets/261209-150032-ready-rejects-unwritten-evidence/progress.md`、`tickets/261209-150032-ready-rejects-unwritten-evidence/suite-pass`、`tickets/261209-150032-ready-rejects-unwritten-evidence/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-10T02:32:29Z@9544f5e540ea6d266e39d77be0a2ca510638e288 | PDH（GitHub issue 192）: close の検査（`ready`）が書きかけの証拠と書き損じた `deferred:` を通さないようにする直しが終わりました。候補版 `09dee03d8f782f64a628d8ce057fa6515f1fdb36` を閉じてよいか決めてください。
+    Q701（記録 Q2）=1。依頼者が 12/10 に会話で答えた（原文:「閉じて良い」。会話で出した4つの問い Q701・Q711・Q721・Q731 への答え）。候補版 09dee03d8f782f64a628d8ce057fa6515f1fdb36 を承認する。known-limits に足した行（Q700=1 で受け入れた (a)(b)）も受け入れる
+

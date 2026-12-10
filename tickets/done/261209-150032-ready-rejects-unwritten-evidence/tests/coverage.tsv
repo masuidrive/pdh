@@ -1,0 +1,12 @@
+ac	scenario	kind	test
+C1	AC の行の観察の欄が evidence-lines の雛形のままだと ready が 1 で終わり、最後の行に evidence.md:1: と「観察の欄が雛形のまま」を出す（status は PDH-verify-behavior）	auto	test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line
+C2	観察の欄がバッククォートで囲んだ deferred: と、欄の途中の deferred: のとき、ready が 1 で終わり、最後の行に evidence.md:1: と replace deferred: with current evidence を出す	auto	test_pdh_status.StatusTest::test_constraint_evidence_marker_matching
+C2	観察の欄が deferred: で始まる行は、SHA が今の版でも ready が止める（今と同じ）	auto	test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks
+C3	囲んだ deferred: と欄の途中の deferred: で、status と next の1行目が step=PDH-verify-behavior・waiting=agent、missing: に欄の先頭に無いことと2つの案内	auto	test_pdh_status.StatusTest::test_constraint_evidence_marker_matching
+C3	観察の欄が deferred: で始まる行は、今と同じに読み手と全体試験のあと PDH-check-readiness で後回しの AC を求める	auto	test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite
+C4	counterexample と diff-review の判定の行で、判定 ok・間の欄が雛形のままだと ready が 1 で終わり、行番号と「欄が雛形のまま」を出す	auto	test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line
+C5	隔離した製品の worktree で、3つの形のどれでも ./ticket.sh close が 1 で終わり、done に移らず、ベースの HEAD が進まない	auto	test_pdh_ticket.TicketIntegrationTest::test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket
+C6	雛形も deferred: も無いチケットで、ready が 0、status と next が PDH-close-ticket・waiting=agent	auto	test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent
+C6	バッククォートで囲んだ TODO: で始まる観察の欄は、今と同じに ready が 0、status が PDH-close-ticket	auto	test_pdh_status.StatusTest::test_constraint_evidence_marker_matching
+C7	scripts/README.md と USAGE.md の文を読み、直した動きと照らした	manual	docs-readme-usage
+C8	docs/known-limits.md の新しい行の6つの欄と見張りの試験を確かめた	manual	known-limits-row

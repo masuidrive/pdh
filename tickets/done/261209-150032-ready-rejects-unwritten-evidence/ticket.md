@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "ready は evidence.md の雛形の欄と、先頭に無い deferred: を証拠として通さない（GitHub issue 192）"
 created_at: "2026-12-09T15:00:32Z"
 started_at: 2026-12-09T16:14:46Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-10T02:32:42Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

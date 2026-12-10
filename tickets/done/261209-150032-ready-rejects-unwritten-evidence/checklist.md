@@ -1,0 +1,14 @@
+## 利用場面の試験計画
+
+- [x] AC1・AC2・AC4: PM が証拠を書き終えたつもりで `./ticket.sh close` を打つ直前の状態（tests/gate/test_pdh_status.py の Fixture.build() のチケットで、suite-pass と approval が今の HEAD）から、evidence.md を (1) AC の行の観察の欄を evidence-lines の雛形、(2) 観察の欄を `` `deferred:` 課金 API 約0.5 USD``、(3) 観察の欄の途中に `deferred:`、(4) counterexample の判定の行を判定 ok・間の欄を雛形、(5) diff-review の判定の行を同じく雛形、の5つにして `pdh.py ready` を打つ。照合する事実: 直す前の版（main 8278b41）では同じ5つで ready が exit 0 だった（scratchpad の再現。(3) は直す前も exit 0 の見込みを同じ再現で確かめる）。失敗: exit 0、または標準エラーの最後の行に `evidence.md:<行番号>` と理由（雛形のまま／今の版の証拠に書き換える）が無い
+  basis: 36320d3 で tests/gate-junit.sh を回し、5つの形で ready が exit 1、最後の行に行番号と理由が出た（line=1・4・7 と囲んだ形・欄の途中の形）。6a3f045 の scripts では同じ試験が exit 0 で落ちた。欄の途中の形は直す前も exit 0 だった
+- [x] AC3: 同じチケットで、観察の欄をバッククォートで囲んだ `deferred:` と、欄の途中の `deferred:` にして、suite-pass・反例・差分レビューがそろった状態で `status` と `next` を打つ。照合する事実: 直す前の版では、囲んだ形で status が PDH-close-ticket を返した。直したあとは1行目の step=PDH-verify-behavior・waiting=agent、`missing:` に欄の先頭に無いこと、案内に「欄の先頭に囲まずに書く」と「`deferred:` の文字列を除く」が出る。観察の欄が `deferred:` で始まる行は、既存の test_constraint_deferred_evidence_is_requested_after_reviews_and_suite のとおり PDH-check-readiness で後回しの AC を求める（変わらない）。失敗: PDH-close-ticket か PDH-check-readiness が返る、または案内の2つのどちらかが無い
+  basis: 36320d3 で、囲んだ形と欄の途中の形の両方で status と next が PDH-verify-behavior・waiting=agent を返し、missing: に2つの案内が出た。欄の先頭に書いた行は既存の NextTest の制約の試験が通り、今と同じだった
+- [x] AC5: 利用者の入口の `./ticket.sh close` で確かめる。tests/gate/test_pdh_ticket.py と同じ隔離した製品（integration/ の ticket.sh と .ticket-config.yaml）で、start した worktree に AC1・AC2・AC4 の3つの形の evidence.md を1つずつ置き、suite-pass と approval を今の版にして close を打つ。照合する事実: close の終了コードが 0 でないこと、`tickets/done/` にチケットのディレクトリが無いこと、ベースブランチの HEAD が close の前と同じこと、標準エラーに ready の理由が出ること。失敗: close が通る、done に移る、ベースブランチが進む
+  basis: 36320d3 で test_close_rejects_unwritten_evidence_before_moving_or_merging_the_ticket が通り、3つの形とも close が exit 1、done に移らず、ベースの HEAD が同じだった。6a3f045 の scripts では3つとも close が通って落ちた
+- [x] AC6: 雛形も `deferred:` も無いチケット（Fixture.build() のまま）で ready が exit 0、status が PDH-close-ticket を返すこと。既存の tests/gate の ready・status・next の試験がすべて通ること。失敗: どれかの終了コードや1行目の step・waiting が直す前と違う
+  basis: 36320d3 で test_all_records_present_leaves_the_close_to_the_agent（ready exit 0、status と next が PDH-close-ticket）が通った。tests/gate の ready・status・next を含む全体は next が起こす全体試験で確かめる
+- [x] AC7・AC8: 直した版の scripts/README.md の evidence-lines の説明、USAGE.md の「シナリオと実行結果」の `deferred:` の段落、docs/known-limits.md の「受け入れた制約」の新しい行を読み、AC の文と照らす。照合する事実: 直した ready と status の動き（上の試験の結果）と文が食い違わないこと、known-limits の行が `何が起きるか / 影響 / 回避 / 再判断条件 / 対象 / 見張り` の6つの欄を持ち、見張りの試験名が実在すること。`python3 tools/check-links.py` が通ること。失敗: 文が動きと食い違う、欄が足りない、試験名が無い
+  basis: 直した版の README・USAGE・known-limits を読み、試験の動きと食い違わないことと、known-limits の行の6つの欄と見張りの試験名を確かめた。check-links は通った
+- [-] 全体試験: `bash scripts/test-all.sh`（next が起こす）が通ること。失敗: どれかの試験が落ちる
+  basis: 全体試験は PDH-check-readiness で next が起こし、suite-pass に記録する。この行の判断は suite-pass で照らす

@@ -86,8 +86,7 @@ def known_limits_place():
 UNOBSERVED = "TODO: 観察を書く: どの入口で何と比べ何を観測したか"  # the last field of a line that `evidence-lines` gave
 
 
-# The fields of a verdict line as `evidence-lines` gives them. A field that still begins with UNWRITTEN is not written.
-UNWRITTEN = "TODO:"
+# The fields of a verdict line as `evidence-lines` gives them.
 VERDICTS = {"diff-review": "/".join(pdh.PASSING + pdh.RETURNING[:2]), "counterexample": "/".join(pdh.PASSING + pdh.RETURNING)}
 MIDDLE = {"diff-review": ("TODO: 読んだ範囲を書く", "TODO: 指摘を書く。無ければ「指摘なし」"),
           "counterexample": ("TODO: 操作を書く", "TODO: 観察結果を書く")}
@@ -1171,6 +1170,9 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                 raise pdh.GateError(f"evidence.md の ## {name} に行が1つあること")
             pdh.check_counterexample(*entries[0], head, observed, agreement, work, pdh.SECTIONS[name], coverage=coverage,
                                      comparison=comparison if name == "diff-review" else None)
+        except pdh.UnwrittenReview:
+            raise Unmet(step, "agent", f"`{name}` の行は、欄が雛形のまま（{entries[0][1]}）",
+                        f"evidence.md の `## {name}` の行の、`TODO:` で始まる欄を書いて commit する", key) from None
         except pdh.GateError as error:
             if not entries:
                 unreflected_note(work, name, notes)
@@ -1178,10 +1180,6 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                 reread(f"今の版を覆い、判定が通る `{name}` の行が無い: {one_line(error)}")
             raise Unmet(step, "agent", f"今の版を覆い、判定が通る `{name}` の行（{one_line(error)}）",
                         action, key) from None
-
-        if any(field.strip().startswith(UNWRITTEN) for field in entries[0][0].split(" | ")):
-            raise Unmet(step, "agent", f"`{name}` の行は、欄が雛形のまま（{entries[0][1]}）",
-                        f"evidence.md の `## {name}` の行の、`TODO:` で始まる欄を書いて commit する", key)
 
         if name == "diff-review":
             unread = pdh.unread_product(work, observed, comparison)
@@ -1208,12 +1206,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
             fields, _ = criteria.get(criterion, (None, None))
             if not fields or len(fields) != 3 or not all(fields):
                 raise pdh.GateError(f"evidence.md に `{criterion}` の行が無い")
-            if fields[2].startswith(UNWRITTEN):
-                raise pdh.GateError(f"evidence.md の `{criterion}` の行は、観察の欄が雛形のまま")
-            if fields[2].startswith(pdh.DEFERRED):
-                cost = fields[2][len(pdh.DEFERRED):].strip()
-                if not cost:
-                    raise pdh.GateError(f"evidence.md の `{criterion}` の行は、{pdh.DEFERRED} の後の費用が無い")
+            cost = pdh.check_observation(fields[2], f"evidence.md の `{criterion}` の行", allow_deferred=True)
+            if cost is not None:
                 deferred[criterion] = cost
                 continue
             pdh.check_revision(fields[1], head, observed, agreement, evidence_work=work, coverage_work=coverage_work)
