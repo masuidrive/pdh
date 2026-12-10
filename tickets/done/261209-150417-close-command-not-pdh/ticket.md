@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "製品の .ticket-config.yaml の pre_close_command が PDH の1行でないと、close は PDH の検査を通らずに squash し、PDH は知らせない（GitHub issue 194）"
 created_at: "2026-12-09T15:04:17Z"
 started_at: 2026-12-09T16:15:25Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-10T03:02:38Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

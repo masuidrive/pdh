@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	止まる形（行なし、"true"、|| true、値の後ろのコメント、字下げした鍵が先・だけ、同じ鍵が2つ、.yml だけで "true"、.yaml が "true" で .yml が正しい）は exit 1 で最後の行に設定ファイルの名前と close が PDH の検査を通らないことと PDH の1行と commit を出し、通る形（3つの引用、行末の空白と CR、.yml だけで正しい、.yaml が正しく .yml が "true"）と設定ファイルが無いときは exit 0	auto	test_pdh_status.StatusTest::test_ready_requires_a_single_top_level_pdh_pre_close_command
+C1	install.py で入れた製品のチケットの worktree で、"true" と行なしの設定で ready が設定の理由で止まる	manual	installed-product-ready
+C2	issue 194 の3つの書き換えのあと記録を取り直しても、status と next は PDH-check-readiness を返し missing に .ticket-config.yaml と理由を出す（直す前の版では落ちる）	auto	test_pdh_status.StatusTest::test_changed_pre_close_command_blocks_status_and_next_before_approval
+C2	AC の1つの証拠が deferred: のとき（反例 review-1 の場面）も、3つの書き換えで status と next の missing に .ticket-config.yaml と理由が出る。設定が正しいか無いときは今と同じに後回しの証拠を求める	auto	test_pdh_status.StatusTest::test_invalid_pre_close_command_is_reported_before_deferred_evidence
+C2	設定ファイルの無い製品で記録がそろえば、今と同じに close の番を返す	auto	test_pdh_status.StatusTest::test_all_records_present_leaves_the_close_to_the_agent
+C2	標準の設定の製品で、承認のあと ./ticket.sh close が ready を回して閉じる	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C3	INSTALL.md の .ticket-config.yaml の行に、PDH の1行のまま置くことと、変えると ready が止まることがある	manual	install-md-row

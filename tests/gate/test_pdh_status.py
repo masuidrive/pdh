@@ -28,6 +28,8 @@ NAME = "261201-000000-status"
 WORK = f"tickets/{NAME}"
 REPORT_PROMPT = "pdh/scripts/report-prompt.txt"
 CRITERION = "利用者が結果を確認できる"
+PRE_CLOSE_COMMAND = 'pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"'
+CLOSE_BYPASSES_READY = "./ticket.sh close が PDH の検査を通りません"
 DEFERRED_COST = "課金 API 約0.5 USD"
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 BRIEF_BEFORE = "# Brief\n\n元の説明\n共通の説明\n---\n"
@@ -397,6 +399,109 @@ class Fixture(unittest.TestCase):
 
 
 class StatusTest(Fixture):
+    def refresh_close_records(self, revision, *, extra=""):
+        self.evidence((), revision, extra=extra)
+        observations = self.commit("Refresh the evidence, counterexample and diff review")
+        self.write(f"{WORK}/suite-pass", observations + "\n")
+        self.commit("Record the suite for the updated configuration")
+
+    def test_ready_requires_a_single_top_level_pdh_pre_close_command(self):
+        self.build("approval")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        invalid = 'pre_close_command: "true"\n'
+        for name, yaml_config, yml_config, rejected in (
+            ("missing key", "default_branch: main\n", None, ".ticket-config.yaml"),
+            ("true", invalid, None, ".ticket-config.yaml"),
+            ("ignored exit code", 'pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh || true"\n',
+             None, ".ticket-config.yaml"),
+            ("inline comment", PRE_CLOSE_COMMAND + " # keep ready\n", None, ".ticket-config.yaml"),
+            ("nested first", "github_bot:\n  " + invalid + PRE_CLOSE_COMMAND + "\n", None, ".ticket-config.yaml"),
+            ("nested only", "github_bot:\n  " + PRE_CLOSE_COMMAND + "\n", None, ".ticket-config.yaml"),
+            ("duplicate", (PRE_CLOSE_COMMAND + "\n") * 2, None, ".ticket-config.yaml"),
+            ("double quoted", PRE_CLOSE_COMMAND + "\n", None, None),
+            ("single quoted", PRE_CLOSE_COMMAND.replace('"', "'") + "\n", None, None),
+            ("unquoted", PRE_CLOSE_COMMAND.replace('"', "") + "\n", None, None),
+            ("trailing space and CRLF", PRE_CLOSE_COMMAND + " \t\r\n", None, None),
+            ("valid yml fallback", None, PRE_CLOSE_COMMAND + "\n", None),
+            ("invalid yml fallback", None, invalid, ".ticket-config.yml"),
+            ("yaml takes precedence", PRE_CLOSE_COMMAND + "\n", invalid, None),
+            ("invalid yaml takes precedence", invalid, PRE_CLOSE_COMMAND + "\n", ".ticket-config.yaml"),
+        ):
+            with self.subTest(config=name):
+                for path, contents in ((".ticket-config.yaml", yaml_config), (".ticket-config.yml", yml_config)):
+                    if contents is None:
+                        (self.repo / path).unlink(missing_ok=True)
+                    else:
+                        self.write(path, contents)
+                self.refresh_close_records(self.commit(f"Configure {name}"))
+                ready = self.pdh("ready", WORK, self.agreed)
+                self.assertEqual(ready.returncode, 1 if rejected else 0, ready.stdout + ready.stderr)
+                if rejected:
+                    reason = ready.stderr.splitlines()[-1]
+                    self.assertTrue(reason.startswith(f"pdh: {rejected}:"), reason)
+                    for phrase in (CLOSE_BYPASSES_READY, PRE_CLOSE_COMMAND, "commit"):
+                        self.assertIn(phrase, reason)
+
+    def test_changed_pre_close_command_blocks_status_and_next_before_approval(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
+        self.commit("Configure the PDH close hook")
+        self.git("checkout", "-qb", "feature")
+        self.build("approval")
+        self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
+        for command_line in (
+            "",
+            'pre_close_command: "true"\n',
+            'pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh || true"\n',
+        ):
+            with self.subTest(pre_close_command=command_line):
+                self.write(".ticket-config.yaml", "default_branch: main\n" + command_line)
+                self.refresh_close_records(self.commit("Change the pre-close command"))
+                for command in ("status", "next"):
+                    with self.subTest(command=command):
+                        result = self.pdh(command)
+                        output = result.stdout + result.stderr
+                        self.assertEqual(result.returncode, AGENT, output)
+                        lines = result.stdout.splitlines()
+                        self.assertRegex(lines[0], r"step=PDH-check-readiness .*waiting=agent")
+                        missing, = [line for line in lines if line.startswith("missing: ")]
+                        self.assertIn(".ticket-config.yaml", missing)
+                        self.assertIn(CLOSE_BYPASSES_READY, missing)
+
+    def test_invalid_pre_close_command_is_reported_before_deferred_evidence(self):
+        costly = "利用者が API の応答を確認できる"
+        self.git("branch", "-M", "main")
+        self.git("checkout", "-qb", "feature")
+        self.build("approval", extra_criterion=costly)
+        for command_line in (
+            None,
+            PRE_CLOSE_COMMAND + "\n",
+            "",
+            'pre_close_command: "true"\n',
+            'pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh || true"\n',
+        ):
+            with self.subTest(pre_close_command=command_line):
+                revision = self.candidate
+                if command_line is not None:
+                    self.write(".ticket-config.yaml", "default_branch: main\n" + command_line)
+                    revision = self.commit("Change the pre-close command")
+                self.refresh_close_records(revision, extra=f"- {costly} | {revision} | deferred: {DEFERRED_COST}\n")
+                for command in ("status", "next"):
+                    with self.subTest(command=command):
+                        result = self.pdh(command)
+                        output = result.stdout + result.stderr
+                        self.assertEqual(result.returncode, AGENT, output)
+                        lines = result.stdout.splitlines()
+                        self.assertRegex(lines[0], r"step=PDH-check-readiness .*waiting=agent")
+                        missing, = [line for line in lines if line.startswith("missing: ")]
+                        if command_line in (None, PRE_CLOSE_COMMAND + "\n"):
+                            self.assertIn("後回しにした AC の証拠", missing)
+                            self.assertIn(DEFERRED_COST, missing)
+                        else:
+                            for phrase in (".ticket-config.yaml", CLOSE_BYPASSES_READY, PRE_CLOSE_COMMAND, "戻して commit"):
+                                self.assertIn(phrase, missing)
+
     def test_all_records_present_leaves_the_close_to_the_agent(self):
         self.build()
         output = self.expect("PDH-close-ticket", "agent", AGENT, "なし（調べた記録に欠けは無い。")
@@ -2761,7 +2866,7 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
 
     def test_approval_known_limits_exclude_lines_from_the_merged_base(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.commit("Use main as the close target")
         probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
         if probe.returncode:
@@ -3547,7 +3652,7 @@ class NextTest(Fixture):
 
     def test_parallel_ticket_counts_its_own_changes_and_uses_the_start_base_for_readers_and_approval(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", 'default_branch: "main"\n')
+        self.write(".ticket-config.yaml", 'default_branch: "main"\n' + PRE_CLOSE_COMMAND + "\n")
         self.commit("Use main as the close target")
         self.build("product", "evidence", "counterexample", "review", "suite", "approval")
         self.write("other.txt", "another ticket closed before start\n")
@@ -3588,7 +3693,7 @@ class NextTest(Fixture):
     def test_constraint_missing_base_or_old_git_uses_the_available_history_and_does_not_block_ready(self):
         """制約: 手元のベースが無いか古い Git を使う場合は、ぶつかりの検査を省く。"""
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.commit("Use main as the close target")
         self.build("product", "evidence", "counterexample", "review", "suite", "approval")
         self.write("other.txt", "already on main at start\n")
@@ -3643,13 +3748,13 @@ class NextTest(Fixture):
             (".ticket-config.yaml", "default_branch: main\n", "", None),
         ):
             with self.subTest(config=config, fields=fields):
-                self.write(config, setting)
+                self.write(config, setting + PRE_CLOSE_COMMAND + "\n")
                 self.build("approval")
                 self.write(f"{WORK}/ticket.md", "---\n" + fields + "---\n[完了条件](scope.md)\n")
                 if expected == "main":
                     self.git("branch", "-f", "main", "conflicting-target")
                 elif config.endswith(".yaml"):
-                    self.write(".ticket-config.yml", "default_branch: conflicting-target\n")
+                    self.write(".ticket-config.yml", "default_branch: conflicting-target\n" + PRE_CLOSE_COMMAND + "\n")
                 revision = self.commit("Set the ticket close target")
                 self.evidence((), revision)
                 self.commit("Record observations on this branch")
@@ -3665,7 +3770,7 @@ class NextTest(Fixture):
 
     def test_agreement_on_the_feature_excludes_the_base_merge_and_approval_can_read_the_combined_tree(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.commit("Use main as the close target")
         probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
         if probe.returncode:
@@ -3708,7 +3813,7 @@ class NextTest(Fixture):
 
     def test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.commit("Use main as the close target")
         probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
         if probe.returncode:

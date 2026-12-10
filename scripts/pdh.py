@@ -174,9 +174,28 @@ def branch_fields(lines, *keys):
     return fields
 
 
+def ticket_config():
+    return next((ROOT / name for name in (".ticket-config.yaml", ".ticket-config.yml")
+                 if (ROOT / name).is_file()), None)
+
+
+def check_pre_close_command():
+    config = ticket_config()
+    if config is None:
+        return
+    key = "pre_close_command:"
+    command = "bash pdh/scripts/pdh-ticket-ready.sh"
+    expected = f'{key} "{command}"'
+    # ticket.sh looks up the first matching key, including indented keys.
+    with config.open(encoding="utf-8", newline="\n") as source:
+        hooks = [line.rstrip() for line in source if line.lstrip().startswith(key)]
+    if len(hooks) != 1 or hooks[0] not in (expected, f"{key} '{command}'", f"{key} {command}"):
+        raise GateError(f"{config.name}: このままでは ./ticket.sh close が PDH の検査を通りません。"
+                        f'`{expected}` の1行に戻して commit してください。')
+
+
 def close_base_branch(work):
-    config = next((ROOT / name for name in (".ticket-config.yaml", ".ticket-config.yml")
-                   if (ROOT / name).is_file()), None)
+    config = ticket_config()
     if config is None:
         return None
     ticket = ROOT / work / "ticket.md"
@@ -1058,6 +1077,7 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
         directory = ROOT / work
         head = None
         if command == "ready":
+            check_pre_close_command()
             head = git("rev-parse", "HEAD").decode().strip()
             BaseComparison(work, head).check_conflicts()
         for name in RECORDS:

@@ -78,3 +78,73 @@
 ## Q1 closed | human | 2026-12-09T16:15:07Z@7f9cf4b7a97796ef44bc79386c5e4d0145c3cec8 | PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないと close が PDH の検査を通らずに閉じる件について、完了条件（AC）に合意し、閉じたあとの検査を入れるかを選んでください。
     Q1=2（会話の Q710=1。監督が会話に出した番号の並びは記録と逆だった）。依頼者の答え（12/10 の会話。原文:「推奨でいいよ。進めて」）。閉じる前の検査だけにする: AC 1・2 と、5 から閉じたあとの部分を外したもので合意。閉じたあとの検査（closed-through-ready.sh、closed-without-ready の行、AC 3・4）は入れない。close そのものは止められないことの known-limits の行は合意のあとに書き、受け入れは完了の承認で聞く
 
+## Q2 open | human | 2026-12-09T18:05:00Z#approval | PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないときに、PDH が close の前に止まるようにした直しについて、候補版 e61c69aa332feb673e0d4e491d8546a20d4427ad を閉じてよいかを決めてください。
+    PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないときに、PDH が close の前に止まるようにした直しについて、候補版 e61c69aa332feb673e0d4e491d8546a20d4427ad を閉じてよいかを決めてください。
+    
+    ## このチケットで達成したこと
+    
+    対象は、PDH を入れた製品で、チケットの worktree（worktree を使わない製品ではチケットの枝を checkout した所）で作業する PM と、完了を判断する依頼者です。
+    
+    - 前は、`.ticket-config.yaml` の `pre_close_command` の行を消すか、`"true"` や `"bash pdh/scripts/pdh-ticket-ready.sh || true"` に書き換えると、その版で記録を取り直せば、`pdh.py status`・`next` が完了の承認と close の番を返していました。`./ticket.sh close` は PDH の検査（`ready`）を通らずに squash merge しました（PM が使い捨ての製品の repo で3つとも再現しました）。
+    - 今は `pdh.py ready` が、チケットの checkout の設定ファイル（`.ticket-config.yaml`、無ければ `.ticket-config.yml`）を調べます。`pre_close_command` が PDH の1行でなければ、0 でない終了コードで止まり、最後の行に次のように出します: `pdh: .ticket-config.yaml: このままでは ./ticket.sh close が PDH の検査を通りません。`pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"` の1行に戻して commit してください。`
+    - `status`・`next` は、この理由を `PDH-check-readiness` の番の `missing:` に出し、完了の承認と close の番を返しません。AC の証拠の一部を後回し（`deferred:`）にしているときも、費用のかかる確認より先に設定の誤りを出します（反例の読み手の指摘で直しました）。
+    - 「PDH の1行」の決め方は、ticket.sh の設定の読み方に合わせて止まる側に倒しています。`pre_close_command:` で始まる行がちょうど1つで、行頭から始まり、値が `bash pdh/scripts/pdh-ticket-ready.sh`（二重・一重の引用符、引用符なしのどれか）の形だけを通します。字下げした同じ鍵がある形、同じ鍵が2つある形、値の後ろにコメントがある形は止めます。
+    - 設定が PDH の1行のときと、設定ファイルが無いとき（ticket.sh はこのとき close を始めません）は、前と同じに動きます。
+    - INSTALL.md の「導入後の配置」の `.ticket-config.yaml` の行に、この1行を変えないことと、変えると `ready` が止まることを書きました。
+    
+    利用者が確かめる方法:
+    - PDH を入れた製品のチケットの worktree で、`.ticket-config.yaml` の `pre_close_command` を `"true"` にして commit し、`python3 pdh/scripts/pdh.py ready tickets/<名前> <初回合意の SHA>` を打ちます。最後の行に上の文が出て、終了コードが 1 なら成功です。PDH の1行に戻して commit すると、この理由では止まりません。
+    - 試験で見るなら、候補版の worktree で `bash tickets/261209-150417-close-command-not-pdh/tests/gate-junit.sh <出力先の xml>` を打ちます（約3分。AC の試験5本が PASS）。
+    
+    ## AC ごとの確かめ（どれも候補版の系列で確かめた。証拠の版は 9db686e、試験の版は e61c69a と同じ製品）
+    
+    1. `ready` の判定: `tests/gate/test_pdh_status.py` の `test_ready_requires_a_single_top_level_pdh_pre_close_command` で確かめました。止まる形9つは exit 1 で、最後の行に設定ファイルの名前・理由・PDH の1行が出ます。通る形6つと、設定ファイルが無いときは exit 0 です。直す前の版の scripts では、この試験は落ちます。候補版の `install.py` で入れた使い捨ての製品でも、`"true"` の場合と行を消した場合に、同じ最後の行が出ることを確かめました。
+    2. issue 194 の場面: `test_changed_pre_close_command_blocks_status_and_next_before_approval` で確かめました。3つの書き換えごとに記録を取り直しても、status と next は `PDH-check-readiness` を返し、`missing:` に `.ticket-config.yaml` と理由が出ます。後回しの証拠があるときは、`test_invalid_pre_close_command_is_reported_before_deferred_evidence` で確かめました。どちらも、直す前の版の scripts では落ちます。標準の設定で承認のあと `./ticket.sh close` が ready を回して閉じることは、`test_pdh_ticket` の `test_ticket_worktree_restore_and_normal_close` で、前と後のどちらでも通りました。
+    3. INSTALL.md: 行を読んで確かめました。`tools/check-links.py` も通ります。
+    
+    ## レビューの指摘と扱い
+    
+    - 反例の読み手 review-1: 後回し（`deferred:`）の証拠があると、`missing:` が後回しの証拠だけを挙げ、設定の誤りを出さないことを挙げました。2つ目の AC を満たしていないと読み、needs-fix にしました。implement-2 で直し、同じ場面の試験を足しました（直したあとの判定は ok）。
+    - 差分の読み手 review-2（差分の全体）と review-3（修正の差分）: 指摘はありませんでした。
+    
+    ## 全体試験
+    
+    `suite-pass` は cca5227dada6bc05f787bf5c505ee8d39d8d85ca です（`test-all: all checks passed`）。そのあとの commit は、このチケットの記録だけです。`ready` は、ベースのブランチ（main）とのぶつかりを報告していません。
+    
+    ## 未確認のことと懸念
+    
+    - GitHub の bot（Actions）の上では動かしていません。ready の検査は bot でも同じ所を通ると、コードから見込んでいます。
+    - 設定を変えたまま、`status` を見ずに `./ticket.sh close` を直接打つ close そのものは、止められません（ticket.sh を改変しないため）。12/10 の合意（会話の Q710=1）で、閉じたあとの検査は入れないと決めました。そのため、下の known-limits の1行を足しました。
+    
+    ## 起票の候補（直す前の版からあるバグ。このチケットでは直していません）
+    
+    1. `checks/closed-with-acceptance.sh` は、`suite-pass` の無い閉じたチケットに「`./ticket.sh reopen <名前>` で戻し…」と出します。しかし ticket.sh の reopen はベースのブランチでは断るので、案内どおりに直せません（PM が使い捨ての repo で確かめました）。
+       - 頻度: ベースのブランチで閉じたときだけで、まれです。
+       - 1回の損失: 報告が出ると、その製品のすべてのチケットの全体試験と close が止まり、出口がありません。
+       - 見直す時期の案: このチケットを閉じたあと。
+    2. 製品の `ticket.sh` を書き換えて `pre_close_command` を呼ばなくした場合も、close は ready を通りません。`pdh-update` で写しに戻るまで、PDH は気づきません。
+       - 頻度: 観察した発生はありません（ticket.sh を直す人がいるときだけ）。
+       - 1回の損失: issue 194 と同じで、承認していない版が main に入ります。
+       - 見直す時期の案: このチケットを閉じたあと。
+    
+    ## 決めてほしいこと
+    
+    - Q2=1 候補版 e61c69aa332feb673e0d4e491d8546a20d4427ad を閉じてよい。下の known-limits の1行も受け入れる。
+    - Q2=2 差し戻す（理由を書いてください。直す所に戻ります）。
+    
+    返事は `Q2=1` のように番号で返してください。1 なら承認を記録し、監督が渡す close の番で `./ticket.sh close` します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 設定（`.ticket-config.yaml`）の `pre_close_command` を PDH の1行から変えたまま `./ticket.sh close` を直接打つと、close は ready を通らずに squash し、PDH はあとから報告しない（ticket.sh を改変しないため。12/10 の合意で、閉じたあとの検査は入れないと決めた。GitHub issue 194） / 承認していない版が main に入り、依頼者が気づかないことがある。設定が main に残っているあいだは、あとのチケットの ready が設定の誤りで止まる / `status` が close の番を返したときだけ close を打つ / そうして閉じたチケットが1件報告されたら、閉じたあとの検査を足す / `scripts/pdh.py` の `ready` / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e61c69aa332feb673e0d4e491d8546a20d4427ad`。初回合意の版 `a48e61463fd905f7e8a96ef542a60bbd219e0cff`。
+    - 全体試験を通した版（`suite-pass`）`cca5227dada6bc05f787bf5c505ee8d39d8d85ca`。その版から候補版までに変わったファイルは `tickets/261209-150417-close-command-not-pdh/evidence.md`、`tickets/261209-150417-close-command-not-pdh/progress.md`、`tickets/261209-150417-close-command-not-pdh/suite-pass`、`tickets/261209-150417-close-command-not-pdh/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-10T02:32:45Z@dca40ea05de22aaa684d83b4374e69844a7258ab | PDH（GitHub issue 194）: 製品の `.ticket-config.yaml` の `pre_close_command` が PDH の1行でないときに、PDH が close の前に止まるようにした直しについて、候補版 e61c69aa332feb673e0d4e491d8546a20d4427ad を閉じてよいかを決めてください。
+    Q2=1（会話の Q711=1。依頼者の原文:「閉じて良い」。会話で出した4つの問い Q701・Q711・Q721・Q731 への答え）。依頼者の答え。候補版 e61c69aa332feb673e0d4e491d8546a20d4427ad を承認する。known-limits に足した1行（設定を変えたまま ./ticket.sh close を直接打つと ready を通らず、あとから報告しない）も受け入れる。
+
