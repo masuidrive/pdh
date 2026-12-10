@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	features の枝で直す前と出力を突き合わせる	manual	c1-branch-differential
+C1	直したあとの版が新しいファイルを書かない	manual	c1-no-new-files
+C2	雛形の2つの状態で git の数を数える	manual	c2-git-counts
+C3	試験名 1 個と 11 個で git の数が同じ	auto	test_pdh_git_calls.GitCallsTest::test_status_and_next_git_calls_do_not_grow_with_coverage_tests

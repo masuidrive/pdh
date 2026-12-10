@@ -16,3 +16,10 @@
 - 12/10 合意の依頼を記録の Q1 で開いた。会話では Q770 として出す（会話に出す形はチケットの tmp/q770.md）。
 - request | Q1 | closed | Q770=1（記録の Q1。12/10、依頼者が会話で「推奨」と答えた。この AC で進める。監督が伝えた依頼者の答え）
 - first-agreement | 89c1aac83a0502f6d0d784889838db29e9a0a707 | Q1=1（会話の Q770=1。12/10、依頼者が「推奨」と答えた。この AC で進める）
+- 12/10 pm-195 の雛形の直し（fdf11b62）と pdh/ の入れ替え（e162a04a）が main に入ったので、worktree の枝に git merge main をした（merge commit 439f3f203c0bbf665fff532c97b30da9ca98350f）。ぶつかりは無かった。AC ごとの観察は、取り込んだ版で取り直した（直す前は e162a04a の scripts/・checks/）。
+- 12/10 pm-195 の雛形の直し（fdf11b62）と pdh/ の入れ替え（e162a04a）が main に入ったので、worktree の枝に git merge main をした（merge commit 439f3f203c0bbf665fff532c97b30da9ca98350f）。ぶつかりは無かった。AC ごとの観察は、取り込んだ版で取り直した（直す前は e162a04a の scripts/・checks/）。
+- request | Q2 | open | human | pdh（GitHub issue 201）: status と next の git の呼び出しを減らしたチケットを、候補版 b7855a24 で閉じてよいかを決めてください
+- 12/10 完了の承認の依頼を記録の Q2 で開いた。会話では Q771 として出す（会話に出す形はチケットの tmp/q771.md）。
+- request | Q2 | closed | Q771=1（記録の Q2。12/10、依頼者の原文「ぜんぶ推奨」。監督が伝えた依頼者の答え）。候補版 b7855a242540e92e3ba03dc0af835b395ce74225 で閉じてよい。先に GitHub issue 196 のチケットを閉じ、その入れ替えが入った main を取り込んで全体試験をやり直す。中身を変えなければ承認は聞き直さない
+- 12/11 監督の指示（Q771=1 のあと、先に GitHub issue 196 を閉じる）で、issue 196 の squash（78fcede0）と入れ替え（d65750f4）が main に入ったのを見て git merge main をした（merge commit 0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e）。ぶつかりは無く、このチケットの差分（scripts/pdh.py、scripts/pdh_worker.py、tests/gate/test_pdh_git_calls.py）は変わっていない。AC ごとの観察を取り直した（直す前は d65750f4）。
+- approval | b6471e1a275e119794231053bcfde0b799b74824 | Q2=1（会話の Q771=1。12/10、依頼者の原文「ぜんぶ推奨」。候補版 b7855a242540e92e3ba03dc0af835b395ce74225 で閉じてよいとの答え。監督の指示で GitHub issue 196 を含む main（d65750f4）を取り込み、このチケットの差分を変えずに証拠と全体試験を取り直した版。中身を変えなければ承認は聞き直さないと監督が伝えた）

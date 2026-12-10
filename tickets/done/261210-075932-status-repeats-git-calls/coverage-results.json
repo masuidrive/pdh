@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "test": "c1-branch-differential",
+      "mode": "manual",
+      "sha": "0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e",
+      "observation": "main の d65750f4（GitHub issue 196 と pdh/ の入れ替え）を取り込んだ版（merge 0a8f92eb）で、tests/differential.py を打った。この repo の使い捨ての clone の features/ の枝 60 本（合意の時点の 57 本と、そのあと start した3本）を、枝ごとに local の main を 89c1aac との merge-base に置き、直す前（d65750f4 の scripts/・checks/）と直したあと（0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e の scripts/・checks/）を assume-unchanged で pdh/ に置いて status --ticket-dir tickets/<枝の名前> を打った。標準出力・標準エラー・終了コードは 60 本とも同じ（total=60 differ=0）。合意の前の同じ置き方の試しでは、57 本中 51 本が close-ticket まで進み、coverage の照合まで届いていた",
+      "mapping": [
+        [
+          "C1",
+          "features の枝で直す前と出力を突き合わせる",
+          "manual",
+          "c1-branch-differential"
+        ]
+      ]
+    },
+    {
+      "test": "c1-no-new-files",
+      "mode": "manual",
+      "sha": "0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e",
+      "observation": "main の d65750f4 を取り込んだ版で、gate の雛形の2つの状態（coverage の検査なし、試験名 11 個・--source 5つ。どちらも status は step=PDH-close-ticket）を、直す前（d65750f4 の scripts/）と直したあと（0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e の scripts/）で作り、status と next を打つ前後で、作業ツリーと .git の下（objects を除く）のファイルの一覧を比べた。どちらの版でも増えたファイルは0",
+      "mapping": [
+        [
+          "C1",
+          "直したあとの版が新しいファイルを書かない",
+          "manual",
+          "c1-no-new-files"
+        ]
+      ]
+    },
+    {
+      "test": "c2-git-counts",
+      "mode": "manual",
+      "sha": "0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e",
+      "observation": "main の d65750f4 を取り込んだ版で、tests/bench.py（test-shared-gate.sh と同じ並べ方。雛形で status が step=PDH-close-ticket を返すことを確かめてから GIT_TRACE で数える）を、直す前 d65750f4 と直したあと 0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e で3回ずつ打った。git の数は3回とも同じ。coverage の検査なし: status 192→107（55.7%、上限 60%）、next 190→106（55.8%）。試験名 11 個・--source 5つ: status 790→181（22.9%、上限 30%）、next 788→180（22.8%）。経過の中央値: 検査なし status 2.23→1.29 秒、next 2.08→1.36 秒。11 個 status 8.58→2.65 秒、next 8.79→2.59 秒（load average 約 8〜12）",
+      "mapping": [
+        [
+          "C2",
+          "雛形の2つの状態で git の数を数える",
+          "manual",
+          "c2-git-counts"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_git_calls.GitCallsTest::test_status_and_next_git_calls_do_not_grow_with_coverage_tests",
+      "mode": "auto",
+      "sha": "0a8f92eb9da2fcb6d5a477ab364c9b6e7332927e",
+      "observation": "JUnit pass: test_pdh_git_calls.GitCallsTest::test_status_and_next_git_calls_do_not_grow_with_coverage_tests",
+      "runner": [
+        "bash",
+        "tickets/261210-075932-status-repeats-git-calls/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_git_calls.py",
+        "scripts/pdh.py",
+        "scripts/pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_git_calls.GitCallsTest\" name=\"test_status_and_next_git_calls_do_not_grow_with_coverage_tests\" />",
+      "mapping": [
+        [
+          "C3",
+          "試験名 1 個と 11 個で git の数が同じ",
+          "auto",
+          "test_pdh_git_calls.GitCallsTest::test_status_and_next_git_calls_do_not_grow_with_coverage_tests"
+        ]
+      ]
+    }
+  ]
+}

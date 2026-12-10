@@ -1,0 +1,14 @@
+## 利用場面の試験計画
+
+- [x] C1 既存の試験: 候補版で `bash scripts/test-all.sh`（next が起こす全体試験。pm-195 の雛形の直しを main から取り込んだあと）が通る。照らす事実: `git diff <初回合意の版> HEAD -- tests/` に、status・next・ready の出力・終了コード・記録を照らす既存の行の変更が無く、足した試験の行だけがある。失敗の印: 既存の試験が落ちる、または既存の照らす行を書き換えないと通らない。
+  basis: git diff d65750f4..HEAD（GitHub issue 196 を含む main を取り込んだあと）の tests/ は tests/gate/test_pdh_git_calls.py を足しただけで、既存の照らす行の変更は無い。既存の試験が通ることは、この版の全体試験の記録（suite-pass。ready が照らす）で確かめる。
+- [x] C1 枝での突き合わせ: この repo の使い捨ての clone で、`features/` の枝ごとに枝を checkout し、local の main を枝の merge-base に置き、直す前（このチケットの変更だけを除いた scripts/・checks/）と候補版の scripts/・checks/ を assume-unchanged で pdh/ に置いて `pdh.py status --ticket-dir tickets/<枝の名前>` を打つ（チケットの tests/ の突き合わせのスクリプト）。照らす事実: 標準出力・標準エラー・終了コードを cmp で比べ、違う本数が 0、本数を記録する。止まったステップの内訳に close-ticket が含まれる（coverage の照合まで届いている）。失敗の印: 1本でも違う。
+  basis: tests/differential.py で features/ の枝 60 本（合意の時点の 57 本と、そのあと start した3本）、GitHub issue 196 を含む main を取り込んだ版で total=60 differ=0（直す前 d65750f4）。e162a04a を取り込んだ版でも、取り込む前（直す前 0661ae31、直したあと e98e0140）も differ=0。合意の前の同じ置き方の試しでは 57 本中 51 本が close-ticket まで進んでいた。
+- [x] C1 書くファイル: 雛形の2つの状態で直す前と候補版の status・next を打ち、打つ前後の `git status --porcelain --ignored` と `.git` の下のファイルの一覧を比べる。照らす事実: 候補版だけが足すファイルが無い。失敗の印: 候補版で新しいファイル（キャッシュなど）が増える。
+  basis: 雛形の2つの状態で直す前と直したあとの status・next を打つ前後に、作業ツリーと .git の下（objects を除く）のファイルの一覧を比べ、どちらの版でも増えたファイルは0（取り込む前、e162a04a を取り込んだ版、d65750f4 を取り込んだ版のどれでも）。
+- [x] C2 git の数: test-shared-gate.sh と同じ並べ方で雛形の2つの状態（coverage の検査なしの Fixture.build()、別々の試験名 11 個の auto の結果を同じ版・同じ5つの --source の1回の collect で集めたもの）を作り、どちらも status が step=PDH-close-ticket を返すことを確かめてから、直す前と候補版で status・next を3回ずつ打ち GIT_TRACE で git の数を数える（チケットの tests/ の計測のスクリプト）。照らす事実: 候補版の数が1つ目で直す前の 6 割以下、2つ目で 3 割以下。数と経過時間の中央値を記録する。失敗の印: 割合に届かない（止めて依頼者に戻す）。
+  basis: tests/bench.py で3回ずつ。どちらの状態も step=PDH-close-ticket。status 197→112（56.9%）・795→186（23.4%）、next 195→111・793→185。d65750f4 を取り込んだ版では status 192→107・790→181、next 190→106・788→180。経過の中央値は evidence.md の2行目。
+- [x] C3 見張りの試験: tests/gate に足す試験が、2つ目の状態で試験名 1 個と 11 個の status・next の git の数を数えて等しいことを確かめる。照らす事実: 直す前の scripts/ でこの試験を回すと、数が違う理由で落ちる（直す前は試験名1個ごとに約 50 回増える）。候補版で通る。失敗の印: 直す前でも通る（見張れていない）。
+  basis: tests/gate-junit.sh で、直す前の scripts/（0661ae31、取り込んだあとは e162a04a と d65750f4。d65750f4 では status 270→790）では status 275→795・next 273→793 で落ち、直したあとで通った（coverage-results.json）。
+- [x] 仮定: 1回の実行の中で使い回してよいのは、完全な SHA で指した commit・tree・blob だけを読む git の呼び出しの答え（中身が変わらない）。HEAD・ref・index・作業ツリー・.gitignore に依る呼び出しは毎回打つ。照らす事実: 差分のコードで、使い回す条件が引数の全ての版が完全な SHA であることを見ていること、HEAD を含む引数や --cached、作業ツリーと比べる diff が使い回されないこと。失敗の印: HEAD や作業ツリーに依る答えが使い回される。
+  basis: 差分の scripts/pdh.py の object_read は、show <SHA>:<path>、rev-parse --verify <SHA>^{commit}、ls-tree の決まった形、2つの SHA の diff、2つの SHA の merge-base だけを、引数の版が完全な SHA のときに成功した答えだけ覚える。ancestor は newer が完全な SHA で stderr が空のときだけ覚える。HEAD・--cached・作業ツリーと比べる diff・ls-files は形が合わず毎回打つ。pdh_worker.records は check-ignore を打たなくなったが、records は前から places の3つ目の値（出力先）を使っておらず、答えは変わらない。

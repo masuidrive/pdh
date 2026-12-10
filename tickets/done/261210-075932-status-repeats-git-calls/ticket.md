@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "pdh.py status と next は、結果を変えずに git の呼び出しを減らし、AC の自動の試験の行の数で増やさない（GitHub issue 201）"
 created_at: "2026-12-10T07:59:32Z"
 started_at: 2026-12-10T10:00:50Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-10T16:41:07Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
