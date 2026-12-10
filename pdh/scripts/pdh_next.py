@@ -563,7 +563,8 @@ def main(argv, *, deadline):
         if code is not None:
             return code
         name = Path(located.work).name
-        if located.elsewhere:
+        copy_problem = pdh_status.copied_file_problem(located.work) if located.elsewhere else None
+        if located.elsewhere and not copy_problem:
             forwarded = [item for option in ("request", "alternatives") if getattr(args, option) is not None
                          for item in (f"--{option}", getattr(args, f"{option}_file"))]
             if args.pm_engine:
@@ -574,7 +575,8 @@ def main(argv, *, deadline):
         notes, context = located.notes, {"lock_deadline": deadline}
         unmet, first = pdh_status.examine(located, notes, context,
                                           ready_check=partial(pdh_status.run_ready, deadline=deadline),
-                                          parallel_readers=args.request is None and not args.alternatives)
+                                          parallel_readers=args.request is None and not args.alternatives,
+                                          copy_problem=copy_problem)
         step, missing = unmet.step, unmet.missing
         blocked = unmet.key in pdh_status.AGENT_BLOCKERS
         if blocked:

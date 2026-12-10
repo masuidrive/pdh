@@ -32,8 +32,9 @@ MOVED = "moved-worktree"
 APPROVAL = "- approval | 対象の版の完全SHA | 人の返事"
 INITIAL = "- first-agreement | 完全SHA | 人の明示回答"
 OPEN_AC_RANGE = "open-ac-range"
+COPIED_FILES = "copied-files"
 INSTALLATION_CHANGED = "installation-changed"
-AGENT_BLOCKERS = (OPEN_AC_RANGE, INSTALLATION_CHANGED)
+AGENT_BLOCKERS = (OPEN_AC_RANGE, INSTALLATION_CHANGED, COPIED_FILES)
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
@@ -734,7 +735,12 @@ def unlocated(located, prefix):
     count = len(located.candidates)
     if located.unlinked:
         work, command = located.unlinked
+        problem = copied_file_problem(work) if prefix in ("pdh-status", "pdh-next") else ""
         print(f"{prefix}: ticket={Path(work).name} step=none waiting=agent" + (" did=none" if prefix == "pdh-next" else ""))
+        if problem:
+            print(f"missing: {problem}")
+            print(f"next: {problem}")
+            return EXIT["agent"]
         print(f"missing: 作業中のチケット {work} の current-ticket のリンク（started_at があり、"
               "worktree もあるが、リンクが無い）")
         print(f"next: {command} でリンクを戻し、そこで続ける")
@@ -957,8 +963,10 @@ def uncommitted_work(work, head, notes):
         if pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head), head):
             return  # the product was committed after that worker was started
         untracked = pdh.git("ls-files", "--others", "--exclude-standard", "-z")
-        left = sorted(pdh.product_paths(pdh.changed_paths() | pdh.changed_paths("--cached", head)
-                                        | {os.fsdecode(path) for path in untracked.split(b"\0") if path}, head))
+        staged, untracked_copies = pdh.uncommitted_copies(head, pdh.copy_paths())
+        dirty = (pdh.changed_paths() | pdh.changed_paths("--cached", head)
+                 | {os.fsdecode(path) for path in untracked.split(b"\0") if path})
+        left = sorted(pdh.product_paths(dirty - staged - untracked_copies, head))
     except Exception:  # a note must never stop the answer
         return
     if left:
@@ -1080,13 +1088,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                     "agreement-shape")
     try:
         if agreed:
-            try:
-                agreement = pdh.check_tree(work, agreed)[2]
-            except pdh.GateError as error:
-                # Uncommitted files belong to no step; ready reports them at the end.
-                if not str(error).startswith("uncommitted paths"):
-                    raise
-                agreement = pdh.revised_agreement(work, agreed, head)
+            # Dirty paths are reported separately from the agreement and do not change it.
+            agreement = pdh.check_tree(work, agreed, head=head, check_dirty=False)[2]
         # Before the agreement is recorded, the revision to be agreed is the current one.
         pdh.check_ac_confirmations(work, agreed or head, agreement, before_agreement=not agreed)
     except pdh.GateError as error:
@@ -1361,13 +1364,34 @@ def recorded_workers(located, notes):
     return None
 
 
-def examine(located, notes, context=None, *, parallel_readers=False, ready_check=run_ready):
-    """What the ticket's own records say, then what its workers say: (unmet, worker turn or None)."""
+def copied_file_problem(work):
+    paths = pdh.copy_paths()
+    if not paths:
+        return ""
     try:
-        inspect(located.work, notes, context, parallel_readers=parallel_readers, ready_check=ready_check)
+        head = pdh.git("rev-parse", "HEAD").decode().strip()
+        uncommitted = pdh.copy_ignore_message(*pdh.uncommitted_copies(head, paths))
+        history = pdh.copy_history_message(pdh.BaseComparison(work, head), paths)
+    except pdh.GateError as error:
+        raise Failed("git", one_line(error)) from None
+    return "。".join(filter(None, (uncommitted, history)))
+
+
+def examine(located, notes, context=None, *, parallel_readers=False, ready_check=run_ready,
+            copy_problem=None):
+    """What the ticket's own records say, then what its workers say: (unmet, worker turn or None)."""
+    if copy_problem is None:
+        copy_problem = copied_file_problem(located.work)
+    try:
+        # Establish the current step from the records without running ready,
+        # which would report the same problem and hide the approval step.
+        inspect(located.work, notes, context, parallel_readers=parallel_readers and not copy_problem,
+                ready_check=(lambda *_: None) if copy_problem else ready_check)
         raise AssertionError("inspect always names what comes next")
     except Unmet as found:
         unmet = found
+    if copy_problem:
+        return Unmet(unmet.step, "agent", copy_problem, copy_problem, COPIED_FILES), None
     if unmet.key in AGENT_BLOCKERS:
         return unmet, None
     if located.before_start and unmet.key not in ("scope", "agreement-shape", "ac-records", "human-agreement"):
@@ -1381,13 +1405,13 @@ NEEDS_ROLE = {"product": ("implement",), "diff-review": ("review",), "reread-lim
               "reread-allowed": ("review",), "counterexample": ("review",)}
 
 
-def judge(located, notes, context, *, ready_check=run_ready):
+def judge(located, notes, context, *, ready_check=run_ready, copy_problem=None):
     """Whose turn the ticket's records and its workers make it, before the recorded requests are looked at.
 
     `key` names what is waited for; `pdh.py request open` keeps it with a question to the human, so that the
     answer can be told from an answer to something else.
     """
-    unmet, first = examine(located, notes, context, ready_check=ready_check)
+    unmet, first = examine(located, notes, context, ready_check=ready_check, copy_problem=copy_problem)
     turn = {"step": unmet.step, "waiting": unmet.waiting, "missing": unmet.missing, "action": unmet.action,
             "key": unmet.key, "first": first, "needs": forms(unmet.key, located.work, context.get("agreed")),
             "command": move(unmet, context.get("agreed"))}
@@ -1421,11 +1445,13 @@ def main(argv, *, deadline):
         if code is not None:
             return code
         name = Path(located.work).name
-        if located.elsewhere:
+        copy_problem = copied_file_problem(located.work) if located.elsewhere else None
+        if located.elsewhere and not copy_problem:
             return elsewhere(located, "status", [], deadline=deadline)
         notes = located.notes
         context = {}
-        turn = judge(located, notes, context, ready_check=partial(run_ready, deadline=deadline))
+        turn = judge(located, notes, context, ready_check=partial(run_ready, deadline=deadline),
+                     copy_problem=copy_problem)
         stale = pdh.relabel_hint(located.work)
         notes += [stale] if stale else []
         step, waiting, missing, action, needs, command, first = (

@@ -3087,6 +3087,115 @@ class NextTest(Fixture):
                         except (ProcessLookupError, ValueError):
                             pass
 
+    def assert_copy_block(self, step, *guidance, next_options=()):
+        private = f"{self.git('rev-parse', '--absolute-git-dir')}/pdh-workers/workers.json"
+        workers = self.workers(), self.workers(private)
+        commands = [("status",), ("next",)]
+        if next_options:
+            commands.append(("next", *next_options))
+        results = [self.pdh(*command, env=self.environment()) for command in commands]
+        self.assertEqual((self.workers(), self.workers(private)), workers,
+                         "\n".join(result.stdout for result in results))
+        for result in results:
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, AGENT, output)
+            self.assertIn(f"step={step} ", output.splitlines()[0])
+            self.assertIn("waiting=agent", output.splitlines()[0])
+            self.assertIn(".env.local", output)
+            for text in guidance:
+                self.assertIn(text, output)
+            for line in output.splitlines():
+                if any(text in line for text in ("製品の変更を commit していない",
+                                                  "uncommitted paths must be committed before validation")):
+                    self.assertNotIn(".env.local", line)
+
+    def test_uncommitted_copy_blocks_status_and_next_at_each_step(self):
+        initial = self.git("rev-parse", "HEAD")
+        for omitted, step in (
+                ("agreement", "PDH-agree-scope"),
+                ("checklist", "PDH-plan-tests"),
+                ("product", "PDH-implement-change"),
+                ("suite", "PDH-check-readiness"),
+                ("approval", "PDH-close-ticket")):
+            with self.subTest(step=step):
+                self.git("reset", "--hard", initial)
+                (self.repo / "current-ticket").unlink(missing_ok=True)
+                self.write(".ticket-config.yaml", "worktree_copy_files:\n  - .env.local\n")
+                self.commit("Configure copied files")
+                self.build(omitted)
+                request = f"{WORK}/tmp/request.md"
+                self.write(request, "一覧の並び順を直す。\n")
+                options = {"agreement": ("--alternatives", request), "product": ("--request", request)}
+                copy = self.repo / ".env.local"
+                copy.touch()
+                try:
+                    self.assert_copy_block(step, "commit しない", ".git/info/exclude", "Git に無視させる",
+                                           next_options=options.get(omitted, ()))
+                finally:
+                    copy.unlink()
+
+    def test_staged_copy_stays_blocked_until_removed_from_the_index(self):
+        self.write(".ticket-config.yml", "worktree_copy_files: [./.env.local]\n")
+        self.commit("Configure copied files")
+        self.build("product")
+        request = f"{WORK}/tmp/request.md"
+        self.write(request, "一覧の並び順を直す。\n")
+        self.next("--request", request)
+        self.receive("implement-1")
+        self.write("app.txt", "uncommitted product change\n")
+        (self.repo / ".env.local").touch()
+        self.git("add", ".env.local")
+        self.write(".git/info/exclude", "/.env.local\n", append=True)
+        self.assert_copy_block("PDH-implement-change", "index から外す", "製品の変更を commit していない")
+        self.git("restore", "--staged", ".env.local")
+        result = self.pdh("status", env=self.environment())
+        self.assertNotIn(".env.local", result.stdout)
+        self.assertIn("needs-request", self.next()[2])
+
+    def test_copy_added_while_the_suite_runs_blocks_next_before_receipt(self):
+        self.write(".ticket-config.yaml", "worktree_copy_files: [.env.local]\n")
+        self.commit("Configure copied files")
+        self.build("suite", "approval")
+        self.start_suite("suite-1")
+        self.ended("suite-1", ".git/pdh-workers/workers.json")
+        (self.repo / ".env.local").touch()
+        self.assert_copy_block("PDH-check-readiness", "commit しない")
+        self.assertFalse((self.repo / WORK / "suite-pass").exists())
+
+    def test_committed_copy_blocks_status_and_next_even_after_removal(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\nworktree_copy_files: [.env.local]\n")
+        self.commit("Configure copied files")
+        self.build("product")
+        self.git("switch", "-qc", "feature")
+        (self.repo / ".env.local").touch()
+        added = self.commit("Add empty copied file")
+        guidance = (added, "close しない", "履歴から除く", "秘密を取り替える", "人に知らせる")
+        self.assert_copy_block("PDH-verify-behavior", *guidance)
+        self.git("rm", ".env.local")
+        self.git("commit", "-qm", "Remove copied file")
+        self.assert_copy_block("PDH-implement-change", *guidance)
+
+    def test_tracked_and_ignored_copies_keep_the_existing_status_next_and_ready(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", f"default_branch: main\n{PRE_CLOSE_COMMAND}\n")
+        self.write(".gitignore", "/ignored.local\n/.ticket-config.yaml\n", append=True)
+        (self.repo / "tracked.local").touch()
+        self.commit("Track one file and ignore the other")
+        (self.repo / "ignored.local").touch()
+        self.build("approval")
+        self.git("switch", "-qc", "feature")
+        for command in (("status",), ("next",), ("ready", WORK, self.agreed)):
+            with self.subTest(command=command[0]):
+                baseline = self.pdh(*command, env=self.environment())
+                self.write(".ticket-config.yaml", "worktree_copy_files: [tracked.local, ignored.local]\n", append=True)
+                try:
+                    result = self.pdh(*command, env=self.environment())
+                    self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                     (baseline.returncode, baseline.stdout, baseline.stderr))
+                finally:
+                    self.write(".ticket-config.yaml", f"default_branch: main\n{PRE_CLOSE_COMMAND}\n")
+
     def assert_brief_needs(self, expected, *, code=HUMAN, missing=None):
         for command, result in (("status", self.status()), ("next", self.next())):
             with self.subTest(command=command):

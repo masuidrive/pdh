@@ -194,6 +194,90 @@ def ticket_config():
                  if (ROOT / name).is_file()), None)
 
 
+def copy_paths():
+    config = ticket_config()
+    if config is None:
+        return set()
+    items = []
+    key = ""
+    block_indent = None
+    for line in config.read_text(encoding="utf-8").splitlines():
+        indent = len(line) - len(line.lstrip(" "))
+        if block_indent is not None and (not line.strip() or indent > block_indent):
+            continue
+        block_indent = None
+        clean = line.split("#", 1)[0].rstrip(" \t")
+        if not clean.strip():
+            continue
+        # yaml-sh keeps quotes and comments on indented dash items. At column
+        # zero it strips comments first, just as it does for inline lists.
+        item = line[indent:] if indent else clean
+        if item.startswith("- "):
+            if key == "worktree_copy_files":
+                items.append(item[2:].strip(" \t"))
+            continue
+        name, colon, value = item.partition(":")
+        if not colon:
+            continue
+        key = name.rstrip(" ")
+        value = value.strip(" \t")
+        if re.fullmatch(r"[|>][+-]?", value):
+            block_indent = indent
+        if key == "worktree_copy_files" and value.startswith("[") and value.endswith("]"):
+            for part in value[1:-1].split(","):
+                part = part.strip(" \t")
+                if len(part) >= 2 and part[0] in "\"'" and part[-1] in "\"'":
+                    part = part[1:-1]
+                items.append(part)
+    # ticket.sh prefixes each item with the worktree root, including items that start with "/".
+    paths = {os.path.normpath(item.lstrip("/")) for item in items if item and not item.endswith(("/", "/."))}
+    return {path for path in paths if path not in (".", "..") and not path.startswith("../")}
+
+
+def listed_paths(*args):
+    return {os.fsdecode(path) for path in git(*args).split(b"\0") if path}
+
+
+def uncommitted_copies(head, paths):
+    if not paths:
+        return set(), set()
+    names = sorted(paths)
+    new = paths - listed_paths("ls-tree", "-r", "--name-only", "-z", head, "--", *names)
+    if not new:
+        return set(), set()
+    names = sorted(new)
+    staged = new & listed_paths("ls-files", "--cached", "-z", "--", *names)
+    untracked = new & listed_paths("ls-files", "--others", "--exclude-standard", "-z", "--", *names)
+    return staged, untracked
+
+
+def copy_ignore_message(staged, untracked):
+    if not staged and not untracked:
+        return ""
+    names = ", ".join(repr(path) for path in sorted(staged | untracked))
+    index = "。index から外す: " + ", ".join(repr(path) for path in sorted(staged)) if staged else ""
+    return f"写すファイル {names} は commit しない。.gitignore か .git/info/exclude に足して Git に無視させる{index}"
+
+
+def copy_history_message(comparison, paths):
+    if not paths or not comparison.shared or comparison.shared == comparison.head:
+        return ""
+    additions = []
+    for path in sorted(paths):
+        # Combined merge diffs count additions made by the merge itself. An
+        # addition already present in one parent is reported at its own commit.
+        commits = git("log", "--full-history", "-c", "--no-patch", "--no-renames", "--no-show-signature",
+                      "--diff-filter=A", "--format=%H", f"{comparison.shared}..{comparison.head}", "--", path)
+        for commit in commits.decode("ascii").splitlines():
+            # Literal pathspecs also match children of a directory with that name.
+            if path in listed_paths("ls-tree", "-r", "--name-only", "-z", commit, "--", path):
+                additions.append(f"{path!r} ({commit})")
+    if not additions:
+        return ""
+    return ("写すファイルを追加した commit がある: " + ", ".join(additions)
+            + "。close しない。履歴から除くことと秘密を取り替えることを人に知らせる")
+
+
 def check_pre_close_command():
     config = ticket_config()
     if config is None:
@@ -574,7 +658,7 @@ def run_ticket_checks(work, agreed, head, command):
     return coverage
 
 
-def check_tree(work, agreed, *, head=None):
+def check_tree(work, agreed, *, head=None, check_dirty=True):
     if head is None:
         head = git("rev-parse", "HEAD").decode().strip()
     ancestor(agreed, head)
@@ -594,12 +678,16 @@ def check_tree(work, agreed, *, head=None):
                 or (ROOT / path).read_bytes() != expected):
             raise GateError(f"{path} differs from the agreement at {agreement}")
     allowed = exclusions(work, head, working_tree=True)
-    untracked = git("ls-files", "--others", "--exclude-standard", "-z")
-    dirty = changed_paths() | changed_paths("--cached", head)
-    if git("ls-files", "--others", "--", TICKET_NAME_EXCEPTIONS):
-        dirty.add(TICKET_NAME_EXCEPTIONS)
-    dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
-    require_no_changes(dirty, allowed, "uncommitted paths must be committed before validation")
+    if check_dirty:
+        problem = copy_ignore_message(*uncommitted_copies(head, copy_paths()))
+        if problem:
+            raise GateError(problem)
+        untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+        dirty = changed_paths() | changed_paths("--cached", head)
+        if git("ls-files", "--others", "--", TICKET_NAME_EXCEPTIONS):
+            dirty.add(TICKET_NAME_EXCEPTIONS)
+        dirty.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
+        require_no_changes(dirty, allowed, "uncommitted paths must be committed before validation")
     # Require ticket.md to be committed, then leave it out of revision comparisons.
     return head, allowed | {f"{work}/ticket.md"}, agreement
 
@@ -1108,6 +1196,11 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
             check_pre_close_command()
             head = git("rev-parse", "HEAD").decode().strip()
             comparison = BaseComparison(work, head)
+            paths = copy_paths()
+            problem = "。".join(filter(None, (copy_ignore_message(*uncommitted_copies(head, paths)),
+                                             copy_history_message(comparison, paths))))
+            if problem:
+                raise GateError(problem)
             if changes := comparison.installation_changes(agreed):
                 reason, action = changes
                 raise GateError(f"{reason}。{action}")
