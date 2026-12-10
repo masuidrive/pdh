@@ -61,10 +61,45 @@ RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md
            "workers.json", "requests.md")
 
 
+# These caches live in the command's Python process. Each ready or coverage
+# subprocess reads its own objects.
+OBJECT_READS = {}
+ANCESTRY = {}
+
+
+def object_read(args):
+    """Recognize the read-only Git arguments PDH uses with complete object IDs."""
+    match args:
+        case ("show", spec):
+            revision, colon, _ = spec.partition(":")
+            return bool(colon and SHA.fullmatch(revision))
+        case ("rev-parse", "--verify", spec):
+            return spec.endswith("^{commit}") and bool(SHA.fullmatch(spec.removesuffix("^{commit}")))
+        case (("ls-tree", revision, "--", _)
+              | ("ls-tree", "--name-only", revision, "--", _)
+              | ("ls-tree", "-r", "--name-only", "-z", revision, "--", _)
+              | ("ls-tree", "-r", "-z", "--full-tree", revision)):
+            return bool(SHA.fullmatch(revision))
+        case ("diff", "--no-renames", "--name-only", "-z", left, right, "--"):
+            return bool(SHA.fullmatch(left) and SHA.fullmatch(right))
+        case ("diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", left, right, "--", _):
+            return bool(SHA.fullmatch(left) and SHA.fullmatch(right))
+        case ("merge-base", left, right):
+            return bool(SHA.fullmatch(left) and SHA.fullmatch(right))
+        case _:
+            return False
+
+
 def git_result(*args, env=None):
-    return subprocess.run(
+    cacheable = env is None and object_read(args)
+    if cacheable and args in OBJECT_READS:
+        return OBJECT_READS[args]
+    result = subprocess.run(
         ["git", "--literal-pathspecs", *args], cwd=ROOT, capture_output=True, check=False, env=env
     )
+    if cacheable and result.returncode == 0:
+        OBJECT_READS[args] = result
+    return result
 
 
 def git(*args, env=None):
@@ -92,10 +127,23 @@ def ancestor(older, newer):
         raise InvalidCommit(str(error)) from None
     if resolved != older:
         raise InvalidCommit(f"{older} does not identify a full commit SHA")
-    result = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", older, newer], cwd=ROOT, check=False
-    )
-    if result.returncode:
+    key = older, newer
+    is_ancestor = ANCESTRY.get(key)
+    if is_ancestor is None:
+        cacheable = bool(SHA.fullmatch(newer))
+        result = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", older, newer], cwd=ROOT, check=False,
+            stderr=subprocess.PIPE if cacheable else None,
+        )
+        is_ancestor = result.returncode == 0
+        # Git can warn about a ref with the same name as a full SHA.
+        # Preserve its diagnostics and recheck those calls.
+        if result.stderr:
+            sys.stderr.buffer.write(result.stderr)
+            sys.stderr.buffer.flush()
+        elif cacheable and result.returncode in (0, 1):
+            ANCESTRY[key] = is_ancestor
+    if not is_ancestor:
         raise GateError(f"{older} is not an ancestor of {newer}")
 
 

@@ -274,20 +274,26 @@ def active_ticket():
     return None
 
 
+def record_location(ticket):
+    git_dir = Path(git("rev-parse", "--absolute-git-dir"))
+    private = git_dir / "pdh-workers"
+    ticket = ticket or active_ticket()
+    return ticket, (ROOT / ticket if ticket else private) / RECORD, git_dir
+
+
 def places(ticket=None):
     """Return the record file, the directory for run output, and the Git directory.
 
     `ticket` names the ticket when the caller knows it without the link (`next` before `./ticket.sh start`).
     """
-    git_dir = Path(git("rev-parse", "--absolute-git-dir"))
+    ticket, record_path, git_dir = record_location(ticket)
     private = git_dir / "pdh-workers"
-    ticket = ticket or active_ticket()
     if ticket is None:
-        return private / RECORD, private, git_dir
+        return record_path, private, git_dir
     runs = ROOT / ticket / "tmp" / "workers"
     # Output that Git would list as untracked stops readiness validation.
     ignored = git("check-ignore", "-q", "--", str(runs / "probe"), check=False) is not None
-    return ROOT / ticket / RECORD, runs if ignored else private, git_dir
+    return record_path, runs if ignored else private, git_dir
 
 
 def display(path, *, filename_only_outside=False):
@@ -692,7 +698,7 @@ def records(ticket=None):
     Names are numbered per record file, so another ticket's record is never searched: its worker
     of the same name is another worker. `ticket` is as for `places`.
     """
-    record_path, _, git_dir = places(ticket)
+    _, record_path, git_dir = record_location(ticket)
     return list(dict.fromkeys((record_path, git_dir / "pdh-workers" / RECORD)))
 
 
