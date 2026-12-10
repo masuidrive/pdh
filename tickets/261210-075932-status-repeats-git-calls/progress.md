@@ -13,3 +13,4 @@
 - 12/10 AC の読み手（ac-read-1）の指摘で AC の文を直し、1つ目の AC の確かめ方を features/ の枝 57 本で試した。今の main を local の main に置くと、57 本中 51 本がベースのブランチとのぶつかりで ready の途中で止まり、coverage の照合まで届かなかった。枝ごとに main と分かれた所に置くと 51 本が close-ticket まで進んだ。
 - 状況の数（12/10、使い捨ての写し。直す前と同時に回したので、機械の混み具合はそろっている）: 子の `pdh.py ready` だけを打つと、雛形の2つ目の状態で直す前 389 回、写し 87 回。verify-coverage だけでは直す前 298 回、写し 38 回。status の中で ready を子のプロセスで起こすので、写しでも status の数の約半分は ready の分。
 - request | Q1 | open | human | pdh（GitHub issue 201）: pdh.py status が遅い原因の計測結果と、直す範囲（完了条件 AC）を決めてください
+- 12/10 合意の依頼を記録の Q1 で開いた。会話では Q770 として出す（会話に出す形はチケットの tmp/q770.md）。
