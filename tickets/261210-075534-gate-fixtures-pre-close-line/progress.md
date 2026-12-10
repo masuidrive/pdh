@@ -4,3 +4,4 @@
 - request | Q1 | open | human | pdh: gate の試験の雛形に PDH の pre_close_command の行を足すチケットの完了条件（AC）を選んでください
 - 12/10 合意の依頼を記録の Q1 で開いた。会話では Q750 として出す（会話に出す形はチケットの tmp/q750.md）。
 - request | Q1 | closed | Q750=1（12/10、依頼者が会話で「推奨」と答えた。AC 2つで合意）
+- first-agreement | 803701c56b31fb7b556ee24e85fc893950178318 | Q1=1（会話の Q750=1。12/10、依頼者が会話で「推奨」と答えた。AC 2つで合意）
