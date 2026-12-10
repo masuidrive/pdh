@@ -1261,16 +1261,25 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
     context["suite_pass"] = suite_pass
+    stopped = None
+    if deferred:
+        # Full readiness requires the deferred evidence, but the close hook can be checked now.
+        try:
+            pdh.check_pre_close_command()
+        except pdh.GateError as error:
+            stopped = one_line(error)
+    else:
+        stopped = ready_check(work, agreed)
+    if stopped:
+        raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
+                    "上の理由を担当するステップに戻って直す", "ready")
+
     if deferred:
         details = " / ".join(f"`{criterion}`（{cost}）" for criterion, cost in deferred.items())
         raise Unmet(step, "agent", f"後回しにした AC の証拠（{details}）",
                     "上の AC を今の版で確かめ、evidence.md の `deferred:` の行を証拠に書き換える。"
                     "checklist.md に根拠を、coverage が必要なら tests/coverage.tsv と coverage-results.json に対応と結果を記録し、"
                     "commit する", "deferred-evidence")
-    stopped = ready_check(work, agreed)
-    if stopped:
-        raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
-                    "上の理由を担当するステップに戻って直す", "ready")
 
     # PDH-close-ticket
     step = "PDH-close-ticket"

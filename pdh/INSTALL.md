@@ -39,7 +39,7 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 | `pdh/PRINCIPLES.md` | PDH を使う人と agent が作業の前に読む原則 |
 | `pdh/AGENTS.md`、`pdh/CLAUDE.md` | 管理範囲と配布元に修正を反映する手順 |
 | `ticket.sh` | 配布元の `integration/ticket.sh` を置く。PDH のテストを通した[上流](https://github.com/masuidrive/ticket.sh)の版の写しで、PDH は改変しない。写した上流の commit は `pdh/integration/ticket.sh.upstream` にある |
-| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す |
+| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_command`](#start-の直後に表示する状態) は無ければ足す。`pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"` はこの1行のまま置く。変更すると、close の前に `status`・`next` が実行する `ready` は設定の誤りを報告して止まる。close から `ready` が呼ばれた場合も同じ検査で止まる |
 | `.claude/settings.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) と [要約のあとの hook](#要約のあとの-hook) の項目を各1つ足す |
 | `.codex/hooks.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) の項目を1つ足す |
 | `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |
