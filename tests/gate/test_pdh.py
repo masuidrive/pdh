@@ -98,7 +98,7 @@ class GateTest(unittest.TestCase):
         self.git("config", "user.email", "pdh@example.invalid")
         self.git("config", "commit.gpgsign", "false")
         self.write("product-brief.md", "# Brief\n")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", 'default_branch: main\npre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"\n')
         self.write(f"{WORK}/checklist.md", CHECKED)
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
         self.write("scripts/test-all.sh", "#!/usr/bin/env bash\nexit 0\n")

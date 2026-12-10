@@ -890,7 +890,7 @@ class StatusTest(Fixture):
 
     def test_approval_reads_the_prompt_from_the_product_on_each_run(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.build("approval")
         default = (ROOT / REPORT_PROMPT).read_text(encoding="utf-8").splitlines()
         for output in self.assert_approval_needs(default):
@@ -3109,7 +3109,7 @@ class NextTest(Fixture):
 
     def install_inventory(self):
         self.git("branch", "-M", "main")
-        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         link = self.repo / ".agents/skills/pdh"
         link.parent.mkdir(parents=True)
         link.symlink_to("../../pdh/skills/pdh")

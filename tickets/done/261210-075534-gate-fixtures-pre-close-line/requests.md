@@ -60,3 +60,67 @@
 ## Q1 closed | human | 2026-12-10T10:00:23Z@268af252b8774fa420748ff1e79baa1b6164e4d9 | pdh: gate の試験の雛形に PDH の pre_close_command の行を足すチケットの完了条件（AC）を選んでください
     Q750=1（12/10、依頼者が会話で「推奨」と答えた。AC 2つで合意）
 
+## Q2 open | human | 2026-12-10T11:04:55Z#approval | pdh: gate の試験の雛形を直したチケットを、候補版 044d2890 で閉じてよいかを決めてください
+    pdh: gate の試験の雛形を直したチケットを、候補版 044d2890 で閉じてよいかを決めてください
+    
+    ## このチケットで達成したこと
+    
+    - 対象: 配布元（この repo）で PDH を直す人と agent。
+    - できるようになったこと: GitHub issue 194 と 195 を合わせた main で、全体試験（`bash scripts/test-all.sh`）が通るようになりました。直す前（27225a5）は、gate の試験が `Ran 310 tests`、`FAILED (failures=45)` で落ちていました（落ちる試験メソッドは 26）。
+    - 直し方: 試験の中に作る製品の `.ticket-config.yaml` を書く雛形3か所に、`pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"` の1行を足しました。
+      - `tests/gate/test_pdh.py` の `GateTest.setUp`
+      - `tests/gate/test_pdh_status.py` の `test_approval_reads_the_prompt_from_the_product_on_each_run`
+      - `tests/gate/test_pdh_status.py` の `install_inventory`
+    - 変えていないもの:
+      - `scripts/`、`checks/`、製品に配るもの
+      - `pre_close_command` の行が無いこと・違うことを確かめる3つの試験
+    - 新しい試験は足していません。
+    - 利用者が確かめる方法: この枝の worktree のルートで `bash scripts/test-all.sh` を打ちます。gate の試験の最後に `Ran 310 tests` と `OK` が出て、最後に「test-all: all checks passed」が出れば成功です（この機械では 45 分ほどかかります）。
+    
+    ## AC ごとの証拠
+    
+    - AC1（全体試験が通り、gate の試験の失敗が 0 件）:
+      - `pdh.py next` の全体試験 suite-1 を ff726f7 で回しました。gate の試験は `Ran 310 tests` と `OK`、続く 134 件と 26 件も `OK` で、「test-all: all checks passed」で exit 0 でした（`suite-pass`）。
+      - 直す前に落ちた 26 メソッドは、候補版の試験ですべて PASS しました（`coverage-results.json`）。試験のファイルだけを 27225a5 に戻すと、26 件すべてが #194 の文で落ちます（PM の observe と、差分の読み手 review-2 が別々に確かめました）。
+    - AC2（変えた範囲）: start の版（0607abb）から候補版までの `tickets/` の外の差分を読みました。変わったのは2ファイルの3行の置き換えだけで、`scripts/` と `checks/` の差分は 0 行です。名前を挙げた3つの試験にかかる差分もありません（observe diff-read、差分の読み手 review-2）。
+    
+    ## 読み手の指摘と扱い
+    
+    - 反例の読み手 review-1 は、26 メソッドの外の gate の試験が雛形の変更で落ちる場面を選びました。全体試験の全件が通ったので、再現しませんでした（`ok`）。
+    - 差分の読み手 review-2 は、5つの観点のどれにも当てはまる指摘は無いとしました（`ok`）。
+    - AC の読み手の指摘の扱いは合意の依頼（Q750）で示したとおりです。
+    
+    ## 起票したもの
+    
+    - このチケットでは起票していません。合わせた版を試験しないまま main に入った流れの穴は、監督が GitHub issue 199 に起票済みです。
+    
+    ## 未確認のことと引き継ぎ
+    
+    - 全体試験の gate の部分は、ほかの PM の試験と同時に走ったため、44 分ほどかかりました。結果には響いていません。
+    - 閉じたあと、#195 の `pdh/` の入れ替えを、このチケットの squash でやり直します（Q740=1 のとおり）。
+    
+    ## 選択肢
+    
+    1. （推奨）候補版 `044d2890db3b7700a345bc9a79fa25c148a13629` で閉じてよい。
+       - 得: main の全体試験が通る状態に戻り、`pdh/` の入れ替えに進めます。
+       - 失: ありません。
+    2. 閉じない（直してほしい所を書いてください）。
+       - 得: 気になる点を直してから閉じられます。
+       - 失: 直すまで main の全体試験は落ちたままで、`pdh/` の入れ替えもできません。
+    
+    `Q2=1` のように番号で返してください。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `044d2890db3b7700a345bc9a79fa25c148a13629`。初回合意の版 `803701c56b31fb7b556ee24e85fc893950178318`。
+    - 全体試験を通した版（`suite-pass`）`ff726f7c39206556a449755f01f73610776b0b1b`。その版から候補版までに変わったファイルは `tickets/261210-075534-gate-fixtures-pre-close-line/evidence.md`、`tickets/261210-075534-gate-fixtures-pre-close-line/suite-pass`、`tickets/261210-075534-gate-fixtures-pre-close-line/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-10T11:24:20Z@0c6aeccd07c549584021160a04dd9425c88ada0e | pdh: gate の試験の雛形を直したチケットを、候補版 044d2890 で閉じてよいかを決めてください
+    Q751=1（12/10、依頼者が会話で「751=1」と答えた。候補版 044d2890 で閉じてよい）
+

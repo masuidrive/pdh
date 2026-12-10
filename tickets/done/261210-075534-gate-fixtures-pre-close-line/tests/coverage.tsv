@@ -1,0 +1,29 @@
+ac	scenario	kind	test
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_agreement_under_the_former_labels_is_read_through_the_table_after_relabel
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_bad_name_is_rejected_by_both_commands_before_the_suite_runs
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_changed_brief_requires_committed_current_reagreement
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_check_headers_reject_missing_empty_or_misplaced_explanations
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_first_agreement_requires_the_humans_answer
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_moved_ticket_reads_original_scope_and_checks_current_scope
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_name_exception_still_requires_fresh_passing_evidence
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_new_paths_outside_tickets_are_rejected_even_with_exception
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_return_to_original_brief_requires_another_reagreement
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh.GateTest::test_worker_record_is_not_a_product_change
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_coverage.CoverageTest::test_agreement_with_legacy_check_path_requires_coverage_after_move
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_constraint_merging_remote_pdh_update_with_stale_local_base_stops
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_constraint_ticket_branch_as_its_own_base_allows_installed_changes
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_installed_change_before_agreement_is_counted_from_merge_base
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_installed_changes_block_fresh_records_and_next_does_not_start_work
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_product_check_addition_edit_and_deletion_can_reach_approval
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.NextTest::test_product_check_reaches_full_fix_and_counterexample_readers
+C1	27225a5 で #194 の文で落ちた試験が、直した雛形で通る	auto	test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run
+C1	直す前の試験のファイル（27225a5）で同じ 26 メソッドを回すと、すべて #194 の文で落ちる	manual	before-27225a5
+C2	tickets/ の外の差分が、3か所の雛形に pre_close_command の1行を足すことだけである	manual	diff-read

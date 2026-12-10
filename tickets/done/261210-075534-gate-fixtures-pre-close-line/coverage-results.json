@@ -1,0 +1,682 @@
+{
+  "rows": [
+    {
+      "test": "before-27225a5",
+      "mode": "manual",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "チケットの tests/gate-junit.sh に 27225a5 を渡し、試験のファイル（tests/gate/test_pdh*.py）だけを直す前の版にして、scripts・checks・skills は 3a9d9ff の作業ツリーのまま同じ 26 メソッドを回した（implement-1 が回した。JUnit は tmp/junit-gate-before.xml）。26 件すべてが failure で終了コード 1、failure の本文に「このままでは ./ticket.sh close が PDH の検査を通りません」が出ていた。比較: 同じ 26 メソッドを直したあとの試験のファイルで回すと collect で 26 件すべて PASS",
+      "mapping": [
+        [
+          "C1",
+          "直す前の試験のファイル（27225a5）で同じ 26 メソッドを回すと、すべて #194 の文で落ちる",
+          "manual",
+          "before-27225a5"
+        ]
+      ]
+    },
+    {
+      "test": "diff-read",
+      "mode": "manual",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "merge-base 0607abb（start の commit。27225a5 から tickets/ の外の差分は無い）から 3a9d9ff までの tickets/ の外の差分を git diff --stat と git diff で読んだ。変わったのは tests/gate/test_pdh.py と tests/gate/test_pdh_status.py の2ファイル、3行の置き換えだけ（3 insertions、3 deletions）。GateTest.setUp は 'default_branch: main' のあとに pre_close_command の文字列をそのまま足し、test_approval_reads_the_prompt_from_the_product_on_each_run と install_inventory は PRE_CLOSE_COMMAND の定数を足した。scripts/ と checks/ の差分は 0 行。名前を挙げた3つの試験と test_counterexample_and_suite_start_for_an_agreement_without_diff_review にかかる差分の塊は無い（差分の塊は 890 行目と 3109 行目の2つだけ）",
+      "mapping": [
+        [
+          "C2",
+          "tickets/ の外の差分が、3か所の雛形に pre_close_command の1行を足すことだけである",
+          "manual",
+          "diff-read"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_added_check_runs_once_per_gate_even_for_a_name_exception\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_agreement_before_the_answer_field_keeps_its_format\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_agreement_before_the_answer_field_keeps_its_format"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_agreement_requires_each_ac_confirmed_in_the_agreed_revision\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_agreement_requires_each_ac_confirmed_in_the_agreed_revision"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_agreement_under_the_former_labels_is_read_through_the_table_after_relabel",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_agreement_under_the_former_labels_is_read_through_the_table_after_relabel",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_agreement_under_the_former_labels_is_read_through_the_table_after_relabel\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_agreement_under_the_former_labels_is_read_through_the_table_after_relabel"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_bad_name_is_rejected_by_both_commands_before_the_suite_runs",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_bad_name_is_rejected_by_both_commands_before_the_suite_runs",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_bad_name_is_rejected_by_both_commands_before_the_suite_runs\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_bad_name_is_rejected_by_both_commands_before_the_suite_runs"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_changed_brief_requires_committed_current_reagreement",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_changed_brief_requires_committed_current_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_changed_brief_requires_committed_current_reagreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_changed_brief_requires_committed_current_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_check_headers_reject_missing_empty_or_misplaced_explanations",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_check_headers_reject_missing_empty_or_misplaced_explanations",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_check_headers_reject_missing_empty_or_misplaced_explanations\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_check_headers_reject_missing_empty_or_misplaced_explanations"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_first_agreement_requires_the_humans_answer",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_first_agreement_requires_the_humans_answer\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_first_agreement_requires_the_humans_answer"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_moved_ticket_reads_original_scope_and_checks_current_scope",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_moved_ticket_reads_original_scope_and_checks_current_scope",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_moved_ticket_reads_original_scope_and_checks_current_scope\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_moved_ticket_reads_original_scope_and_checks_current_scope"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_name_exception_still_requires_fresh_passing_evidence",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_name_exception_still_requires_fresh_passing_evidence",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_name_exception_still_requires_fresh_passing_evidence\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_name_exception_still_requires_fresh_passing_evidence"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_new_paths_outside_tickets_are_rejected_even_with_exception",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_new_paths_outside_tickets_are_rejected_even_with_exception",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_new_paths_outside_tickets_are_rejected_even_with_exception\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_new_paths_outside_tickets_are_rejected_even_with_exception"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_checks_each_qualitative_decision_without_repeating_the_suite\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_ready_checks_each_qualitative_decision_without_repeating_the_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_requires_current_counterexample_with_a_passing_disposition\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_return_to_original_brief_requires_another_reagreement",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_return_to_original_brief_requires_another_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_return_to_original_brief_requires_another_reagreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_return_to_original_brief_requires_another_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ticket_tests_retain_suite_pass_but_require_fresh_evidence\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_ticket_tests_retain_suite_pass_but_require_fresh_evidence"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_worker_record_is_not_a_product_change",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh.GateTest::test_worker_record_is_not_a_product_change",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_worker_record_is_not_a_product_change\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh.GateTest::test_worker_record_is_not_a_product_change"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_agreement_with_legacy_check_path_requires_coverage_after_move",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_agreement_with_legacy_check_path_requires_coverage_after_move",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_agreement_with_legacy_check_path_requires_coverage_after_move\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_agreement_with_legacy_check_path_requires_coverage_after_move"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_merging_remote_pdh_update_with_stale_local_base_stops",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_merging_remote_pdh_update_with_stale_local_base_stops",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_merging_remote_pdh_update_with_stale_local_base_stops\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_merging_remote_pdh_update_with_stale_local_base_stops"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_ticket_branch_as_its_own_base_allows_installed_changes",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_ticket_branch_as_its_own_base_allows_installed_changes",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_ticket_branch_as_its_own_base_allows_installed_changes\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_ticket_branch_as_its_own_base_allows_installed_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_installed_change_before_agreement_is_counted_from_merge_base",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_installed_change_before_agreement_is_counted_from_merge_base",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_installed_change_before_agreement_is_counted_from_merge_base\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_installed_change_before_agreement_is_counted_from_merge_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_installed_changes_block_fresh_records_and_next_does_not_start_work",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_installed_changes_block_fresh_records_and_next_does_not_start_work",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_installed_changes_block_fresh_records_and_next_does_not_start_work\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_installed_changes_block_fresh_records_and_next_does_not_start_work"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_product_check_addition_edit_and_deletion_can_reach_approval",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_product_check_addition_edit_and_deletion_can_reach_approval",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_product_check_addition_edit_and_deletion_can_reach_approval\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_product_check_addition_edit_and_deletion_can_reach_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_product_check_reaches_full_fix_and_counterexample_readers",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_product_check_reaches_full_fix_and_counterexample_readers",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_product_check_reaches_full_fix_and_counterexample_readers\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.NextTest::test_product_check_reaches_full_fix_and_counterexample_readers"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "mode": "auto",
+      "sha": "3a9d9ff0d08ae8a32072258289789de2c5dc723f",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run",
+      "runner": [
+        "bash",
+        "tickets/261210-075534-gate-fixtures-pre-close-line/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_reads_the_prompt_from_the_product_on_each_run\" />",
+      "mapping": [
+        [
+          "C1",
+          "27225a5 で #194 の文で落ちた試験が、直した雛形で通る",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_reads_the_prompt_from_the_product_on_each_run"
+        ]
+      ]
+    }
+  ]
+}

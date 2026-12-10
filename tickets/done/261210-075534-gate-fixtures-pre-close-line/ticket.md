@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "gate の試験の雛形の .ticket-config.yaml に PDH の pre_close_command の行を足し、GitHub issue 194 と 195 を合わせた main で全体試験を通す"
 created_at: "2026-12-10T07:55:34Z"
 started_at: 2026-12-10T10:00:36Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-10T11:24:45Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
