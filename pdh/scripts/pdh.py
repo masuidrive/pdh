@@ -588,9 +588,18 @@ def coverage_exclusions(work, revision, head, allowed):
         os.fsdecode(path) for path in additions.split(b"\0") if path}
 
 
+UNWRITTEN = "TODO:"
+
+
+class UnwrittenReview(GateError):
+    pass
+
+
 def check_counterexample(record, context, head, allowed, agreement, work, shape=SECTIONS["counterexample"],
                          *, coverage=False, comparison=None):
     fields = [field.strip() for field in record.split(" | ")]
+    if any(field.startswith(UNWRITTEN) for field in fields):
+        raise UnwrittenReview(f"{context}: 判定の行の欄が雛形のまま")
     if len(fields) != 5 or not all(fields):
         raise GateError(f"{context}: expected {shape}")
     verdict, revision, _, observation, action = fields
@@ -642,6 +651,27 @@ def unread_product(work, allowed, comparison):
 DEFERRED = "deferred:"
 
 
+def check_observation(observation, context, *, allow_deferred=False):
+    """Validate an AC observation and return the cost when status can defer it."""
+    unwritten = observation.startswith(UNWRITTEN)
+    if DEFERRED in observation:
+        if not allow_deferred:
+            reason = "観察の欄が雛形のまま。 " if unwritten else ""
+            raise GateError(f"{context}: {reason}replace {DEFERRED} with current evidence")
+        if not observation.startswith(DEFERRED):
+            raise GateError(
+                f"{context}: 観察の欄の `{DEFERRED}` が欄の先頭に無い。"
+                f"後で取る確認なら欄の先頭に囲まずに `{DEFERRED}` を書く。"
+                f"今の版の証拠なら欄から `{DEFERRED}` の文字列を除く")
+        cost = observation[len(DEFERRED):].strip()
+        if not cost:
+            raise GateError(f"{context}: {DEFERRED} の後の費用が無い")
+        return cost
+    if unwritten:
+        raise GateError(f"{context}: 観察の欄が雛形のまま")
+    return None
+
+
 def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=False, review=False, comparison=None):
     seen = set()
     checked = set()
@@ -676,8 +706,7 @@ def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=Fals
         criterion, revision, observation = fields
         if criterion not in scope or criterion in seen:
             raise GateError(f"{context}: unexpected or duplicate criterion {criterion!r}")
-        if observation.startswith(DEFERRED):
-            raise GateError(f"{context}: replace {DEFERRED} with current evidence for {criterion}")
+        check_observation(observation, f"{context}: {criterion}")
         if revision not in checked:
             check_revision(revision, head, allowed, agreement, evidence_work=work,
                            coverage_work=work if coverage else None)

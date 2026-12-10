@@ -403,6 +403,65 @@ class StatusTest(Fixture):
         self.assertIn("next: ./ticket.sh close", output)
         self.assertNotIn("すべてある", output)
         self.assertIn("人が承認した証明にはならない", output)
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stderr)
+        result = self.pdh("next")
+        self.assertEqual(result.returncode, AGENT, result.stdout + result.stderr)
+        self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-close-ticket (?:.* )?waiting=agent")
+
+    def test_ready_rejects_evidence_placeholders_at_their_line(self):
+        self.build()
+        path = f"{WORK}/evidence.md"
+        evidence = (self.repo / path).read_text(encoding="utf-8")
+        counterexample_fields = "一覧を再読込した | 結果が残った | 継続"
+        for original, placeholder, line, step, reason in (
+                ("一覧に期待した結果が表示された", "TODO: 観察を書く: どの入口で何と比べ何を観測したか",
+                 1, "PDH-verify-behavior", "観察の欄が雛形のまま"),
+                ("結果が残った", "TODO: 観察結果を書く", 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample_fields, "一覧を再読込した |  | TODO: 処置を書く",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample_fields, "`ls | wc -l` を打った | 件数を確認した | TODO: 処置を書く",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                ("合意からの差分全体", "TODO: 読んだ範囲を書く", 7, "PDH-review-change", "欄が雛形のまま")):
+            with self.subTest(line=line, placeholder=placeholder):
+                self.write(path, evidence.replace(original, placeholder))
+                self.commit("Leave a field unfilled")
+                with self.subTest(command="ready"):
+                    result = self.pdh("ready", WORK, self.agreed)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    last = result.stderr.splitlines()[-1]
+                    self.assertIn(f"{path}:{line}:", last)
+                    self.assertIn(reason, last)
+                with self.subTest(command="status"):
+                    self.expect(step, "agent", AGENT, reason)
+
+    def test_constraint_evidence_marker_matching(self):
+        """制約: 証拠の文にある deferred: も止め、バッククォートで囲んだ TODO: は通す。"""
+        self.build()
+        for observation in ("`deferred:` " + DEFERRED_COST, "一覧に deferred: と表示された"):
+            self.evidence((), self.candidate, observation)
+            self.commit("Record an observation containing deferred")
+            with self.subTest(observation=observation, command="ready"):
+                result = self.pdh("ready", WORK, self.agreed)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                last = result.stderr.splitlines()[-1]
+                for expected in (f"{WORK}/evidence.md:1:", "replace deferred: with current evidence"):
+                    self.assertIn(expected, last)
+            for command in ("status", "next"):
+                with self.subTest(observation=observation, command=command):
+                    result = self.pdh(command)
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, AGENT, output)
+                    self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-verify-behavior (?:.* )?waiting=agent")
+                    missing = next(line for line in result.stdout.splitlines() if line.startswith("missing: "))
+                    for expected in (CRITERION, "`deferred:` が欄の先頭に無い", "欄の先頭に囲まずに",
+                                     "`deferred:` の文字列を除く"):
+                        self.assertIn(expected, missing)
+        self.evidence((), self.candidate, "`TODO:` と表示された")
+        self.commit("Record the displayed TODO text")
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        result = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_committed_ticket_summary_keeps_the_recorded_step(self):
         for omit, step, waiting, code, missing in (
