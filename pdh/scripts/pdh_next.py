@@ -108,8 +108,8 @@ def known_limits():
 
 
 def diff_section(work, base, head):
-    files = sorted(path for path in pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS}
-                   if not pdh.installed_by_pdh(path))
+    paths = pdh.changed_paths(base, head) - {f"{work}/{name}" for name in pdh.RECORDS}
+    files = sorted(pdh.reader_paths(paths, head))
     heading = f"## 差分（{base}..{head}。チケットの記録のファイルを除く）\n\n"
     if not files:
         return heading + "差分は無い。\n"
@@ -354,7 +354,7 @@ def diff_turn(args, located, unmet, context, notes, early_checks):
         return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base,
                             early_checks=early_checks)
     last = readings[-1]
-    if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"]):
+    if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"], head):
         more = None
         limit = pdh_status.reread_limit(work, context["allowed"], comparison)
         if limit:
@@ -398,7 +398,7 @@ def counterexample_turn(located, context, early_checks):
                    "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
     for reader in reversed(recorded(work, ("diff-full", "diff-fix"))):
         try:
-            current = not pdh.product_paths(comparison.changed(reader["commit"]) - context["allowed"])
+            current = not pdh.product_paths(comparison.changed(reader["commit"]) - context["allowed"], head)
         except pdh.GateError:
             continue
         if current and (pdh_worker.run_directory(reader) / "result.md").is_file():
@@ -576,8 +576,8 @@ def main(argv, *, deadline):
                                           ready_check=partial(pdh_status.run_ready, deadline=deadline),
                                           parallel_readers=args.request is None and not args.alternatives)
         step, missing = unmet.step, unmet.missing
-        open_ac_range = unmet.key == pdh_status.OPEN_AC_RANGE
-        if open_ac_range:
+        blocked = unmet.key in pdh_status.AGENT_BLOCKERS
+        if blocked:
             outcome = Outcome("agent", "needs-pm", needs=unmet.action)
         elif first:
             waiting, missing, action = first
@@ -628,7 +628,7 @@ def main(argv, *, deadline):
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     # An open request to the human is the human's turn for `next` as it is for `status`; what can go on is still said.
-    asking = [] if first or open_ac_range else [
+    asking = [] if first or blocked else [
         entry for entry in pdh_status.requests(located.work) if entry["state"] == "open" and entry["to"] == "human"
     ]
     waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting

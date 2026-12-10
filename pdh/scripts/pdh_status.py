@@ -32,6 +32,8 @@ MOVED = "moved-worktree"
 APPROVAL = "- approval | 対象の版の完全SHA | 人の返事"
 INITIAL = "- first-agreement | 完全SHA | 人の明示回答"
 OPEN_AC_RANGE = "open-ac-range"
+INSTALLATION_CHANGED = "installation-changed"
+AGENT_BLOCKERS = (OPEN_AC_RANGE, INSTALLATION_CHANGED)
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 # The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
 # (github-bot/_pdh.md), so there is no revision to compare.
@@ -185,7 +187,7 @@ def reread_limit(work, allowed, comparison):
         if len(fixes) < REREADS or not readings:
             return None
         last = readings[-1]
-        if not pdh.product_paths(comparison.changed(str(last.get("commit"))) - allowed):
+        if not pdh.product_paths(comparison.changed(str(last.get("commit"))) - allowed, comparison.head):
             return None  # the present product was read; nothing more is to be started
         since = max((when for when in fixes.values() if when is not None), default=0)
         used = {worker.get("allowed_by") for worker in readings}
@@ -287,7 +289,7 @@ REFLECT = {
 
 
 def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
-    """Put the recorded requests into the answer once any open AC range has been corrected.
+    """Put the recorded requests into the answer after blocking corrections have been made.
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
     Stop hook goes by on the human's turn: `open Qn` while the human has not answered; `none` otherwise.
@@ -295,7 +297,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     A closed request for this turn leaves the agent something to record while only allowed records have changed.
     For agreement and approval, a later cancelled request to the human leaves the turn with the human.
     """
-    if key == OPEN_AC_RANGE:
+    if key in AGENT_BLOCKERS:
         return waiting, missing, action, needs, "none"
     asked = requests(work)
     waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
@@ -952,11 +954,11 @@ def uncommitted_work(work, head, notes):
         if not workers:
             return
         last = workers[-1]
-        if pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head)):
+        if pdh.product_paths(pdh.changed_paths(str(last.get("commit")), head), head):
             return  # the product was committed after that worker was started
         untracked = pdh.git("ls-files", "--others", "--exclude-standard", "-z")
         left = sorted(pdh.product_paths(pdh.changed_paths() | pdh.changed_paths("--cached", head)
-                                        | {os.fsdecode(path) for path in untracked.split(b"\0") if path}))
+                                        | {os.fsdecode(path) for path in untracked.split(b"\0") if path}, head))
     except Exception:  # a note must never stop the answer
         return
     if left:
@@ -1048,6 +1050,13 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
 
     # PDH-agree-scope
     step = "PDH-agree-scope"
+    state, agreed = initial_agreement(work, head, progress)
+    problem = agreement_sha_problem(work, agreed, head) if agreed else None
+    if agreed and not problem:
+        comparison = pdh.BaseComparison(work, head)
+        if changes := comparison.installation_changes(agreed):
+            reason, action = changes
+            raise Unmet("PDH-implement-change", "agent", reason, action, INSTALLATION_CHANGED)
     scope_path = directory / "scope.md"
     try:
         if not scope_path.is_file():
@@ -1059,19 +1068,16 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"scope.md の AC の行（{one_line(error)}）",
                     f"{work}/scope.md に AC を1条件1行の `- 条件` で書いて commit する", "scope") from None
-    state, agreed = initial_agreement(work, head, progress)
     if state == "malformed":
         raise Unmet(step, "agent", f"`{INITIAL}` の形の行が1つだけあること",
                     f"{work}/progress.md の first-agreement の行を1つにし、完全な commit SHA を書いて commit する",
                     "agreement-shape")
     agreement = agreed or head
     context.update(scope=scope, agreed=agreed)
-    if agreed:
-        problem = agreement_sha_problem(work, agreed, head)
-        if problem:
-            raise Unmet(step, "agent", f"first-agreement の SHA {agreed}（{problem}）",
-                        f"{work}/progress.md の first-agreement の行の SHA を、合意を聞いた版の完全な SHA に直して commit する",
-                        "agreement-shape")
+    if problem:
+        raise Unmet(step, "agent", f"first-agreement の SHA {agreed}（{problem}）",
+                    f"{work}/progress.md の first-agreement の行の SHA を、合意を聞いた版の完全な SHA に直して commit する",
+                    "agreement-shape")
     try:
         if agreed:
             try:
@@ -1126,8 +1132,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     # PDH-implement-change
     try:
         allowed = pdh.exclusions(work, head)
-        comparison = pdh.BaseComparison(work, head)
-        product = pdh.product_paths(comparison.changed(agreed) - allowed)
+        product = pdh.product_paths(comparison.changed(agreed) - allowed, head)
         uncommitted_work(work, head, notes)
         stopped_work(work, notes)
         coverage = pdh.coverage_required(work, agreed, head)
@@ -1363,12 +1368,13 @@ def examine(located, notes, context=None, *, parallel_readers=False, ready_check
         raise AssertionError("inspect always names what comes next")
     except Unmet as found:
         unmet = found
-    if located.before_start and unmet.key not in ("scope", OPEN_AC_RANGE, "agreement-shape", "ac-records", "human-agreement"):
+    if unmet.key in AGENT_BLOCKERS:
+        return unmet, None
+    if located.before_start and unmet.key not in ("scope", "agreement-shape", "ac-records", "human-agreement"):
         name = Path(located.work).name
         unmet = Unmet(unmet.step, "agent", f"作業用の worktree（初回合意の記録はあるが、{name} は start されていない）",
                       f"./ticket.sh start {name} で worktree に移り、そこで続ける", "start", f"./ticket.sh start {name}")
-    # Both status and next return the scope correction before waiting for workers.
-    return unmet, None if unmet.key == OPEN_AC_RANGE else recorded_workers(located, notes)
+    return unmet, recorded_workers(located, notes)
 
 
 NEEDS_ROLE = {"product": ("implement",), "diff-review": ("review",), "reread-limit": ("review",),

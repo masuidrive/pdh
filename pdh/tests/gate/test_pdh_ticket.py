@@ -499,10 +499,21 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(worktree, "app.txt", "after\n")
             self.commit(worktree, "Change the product")
             record()
-            # Everything but the judgment was recorded. The update takes the judge away.
-            self.run_command(worktree, "git", "rm", "-q", "pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh_decision.py")
-            self.commit(worktree, "Update PDH")
-            # The records taken under the former gate are taken again, as after any update of PDH.
+            # The same update must come from the base branch, even when it only removes the former judge.
+            former = ("pdh/scripts/pdh_judge_api.py", "pdh/scripts/pdh_decision.py")
+            self.run_command(worktree, "git", "rm", "-q", *former)
+            self.commit(worktree, "Update PDH in the ticket branch")
+            rejected = self.run_command(worktree, "./ticket.sh", "close", success=False)
+            self.assertIn("pre_close_command failed", rejected)
+            self.assertIn("チケットの枝で PDH が入れたパスが変わった", rejected)
+            for path in former:
+                self.assertIn(path, rejected)
+            self.assertIn("git merge main", rejected)
+            self.run_command(worktree, "git", "checkout", "main", "--", *former)
+            self.commit(worktree, "Restore the installed files")
+            self.run_command(base, "git", "rm", "-q", *former)
+            self.commit(base, "Update PDH on the base branch")
+            self.run_command(worktree, "git", "merge", "--no-edit", "main")
             record()
             ready = self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "ready", str(WORK), agreed)
             self.assertIn("Evidence and full suite recorded", ready)

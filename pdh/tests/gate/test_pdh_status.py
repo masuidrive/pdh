@@ -889,6 +889,8 @@ class StatusTest(Fixture):
             self.assertNotIn(default[0], result.stdout)
 
     def test_approval_reads_the_prompt_from_the_product_on_each_run(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
         self.build("approval")
         default = (ROOT / REPORT_PROMPT).read_text(encoding="utf-8").splitlines()
         for output in self.assert_approval_needs(default):
@@ -977,30 +979,28 @@ class StatusTest(Fixture):
                 self.assertIn(".pdh-config.json", worker.stderr)
                 self.assertIn(detail, worker.stderr)
 
-    def test_pdh_updated_after_the_agreement_is_not_a_change_of_the_product(self):
-        # What the installer puts into the product is PDH's, not the ticket's: an update leaves the step where it was.
-        def update():
-            self.write("pdh/scripts/pdh-prose.txt", "# a newer release\n", append=True)
-            self.write("pdh/USAGE.md", "# 新しい版の説明\n")
-            self.write(".claude/skills/pdh/SKILL.md", "新しい版のスキル\n")
-            self.write(".pdh-config.json", json.dumps({"workers": {"implement": {"engine": "pm"}}}))
-            self.write(".pdh-install.lock", json.dumps({"version": 1, "release": "0" * 40, "ticket_config": {},
-                                                        "files": {".claude/skills/pdh": {}, "pdh/USAGE.md": {}}}))
-            return self.commit("pdh を更新")
-
+    def test_pdh_update_without_a_local_base_lists_only_installed_paths(self):
         self.build("product")
-        update()
-        self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
-        # The gate is another matter: checks that changed are run again. A ticket whose product is there is not sent
-        # back to the implementation; the first record made under the former checks is what is missing.
-        self.setUp()
-        self.build()
-        update()
+        self.write(".claude/skills/pdh/SKILL.md", "新しい版のスキル\n")
+        self.write(".pdh-config.json", json.dumps({"workers": {"implement": {"engine": "pm"}}}))
+        self.write(".pdh-install.lock", json.dumps({"version": 1, "ticket_config": {},
+                                                    "files": {".claude/skills/pdh": {}}}))
+        self.commit("Update PDH")
+        output = self.expect("PDH-implement-change", "agent", AGENT,
+                             "チケットの枝で PDH が入れたパスが変わった: '.claude/skills/pdh/SKILL.md', '.pdh-install.lock'")
+        self.assertIn(f"初回合意の版（{self.agreed}）の中身に戻して commit", output)
+        self.assertNotIn(".pdh-config.json", output)
+
+    def test_engine_config_change_still_requires_fresh_evidence(self):
+        self.build("approval")
+        self.write(".pdh-config.json", '{"workers": {"implement": {"engine": "pm"}}}\n')
+        self.commit("Change the engine configuration")
+        output = self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
+        self.assertIn(".pdh-config.json", output)
         ready = self.pdh("ready", WORK, self.agreed)
         self.assertNotEqual(ready.returncode, 0)
         self.assertIn("validated files differ", ready.stderr)
-        output = self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
-        self.assertIn("pdh/scripts/pdh-prose.txt", output)
+        self.assertIn(".pdh-config.json", ready.stderr)
 
     def test_failures_of_a_role_the_step_does_not_need_and_an_unreadable_record_hold_nobody_wrongly(self):
         # Two failed readers of the AC, long after the agreement: the step at hand does not start that role.
@@ -1439,7 +1439,7 @@ class StatusTest(Fixture):
         (self.repo / "current-ticket").symlink_to(WORK)
         self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
 
-    def test_pdh_updated_under_a_ticket_agreed_before_the_answer_field_requires_new_evidence(self):
+    def test_pdh_updated_under_a_ticket_agreed_before_the_answer_field_stops(self):
         # The gate at the agreed commit decides: one without FIRST_AGREEMENT_FORMAT did not ask for the answer.
         gate = self.repo / "pdh/scripts/pdh.py"
         current = gate.read_text(encoding="utf-8")
@@ -1448,7 +1448,11 @@ class StatusTest(Fixture):
         self.build("answer", "suite", "approval")
         gate.write_text(current, encoding="utf-8")
         self.commit("Update PDH")
-        self.expect("PDH-verify-behavior", "agent", AGENT, "validated files differ")
+        self.expect("PDH-implement-change", "agent", AGENT,
+                    "チケットの枝で PDH が入れたパスが変わった: 'pdh/scripts/pdh.py'")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertNotEqual(ready.returncode, 0)
+        self.assertIn("'pdh/scripts/pdh.py'", ready.stderr)
 
     def worktree(self, name=NAME):
         """What `./ticket.sh start` leaves in worktree mode: the start on the base branch, a worktree with the link."""
@@ -3103,6 +3107,254 @@ class NextTest(Fixture):
                     self.assertEqual(needs[index:index + len(expected)], expected)
                 self.assertFalse(any(line.startswith(("diff --git", "index ", "@@", " ")) for line in needs), output)
 
+    def install_inventory(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
+        link = self.repo / ".agents/skills/pdh"
+        link.parent.mkdir(parents=True)
+        link.symlink_to("../../pdh/skills/pdh")
+        self.write("pdh/skills/pdh/SKILL.md", "# PDH\n")
+        self.write(".pdh-install.lock", self.install_inventory_text())
+        return self.commit("Record the installed inventory")
+
+    def install_inventory_text(self):
+        files = {}
+        for path in [*self.repo.glob("pdh/**/*"), self.repo / ".agents/skills/pdh"]:
+            if path.is_symlink():
+                body, kind = os.fsencode(path.readlink()), "link"
+            elif path.is_file():
+                body, kind = path.read_bytes(), "file"
+            else:
+                continue
+            files[path.relative_to(self.repo).as_posix()] = {
+                "sha256": hashlib.sha256(body).hexdigest(), "kind": kind,
+                "executable": kind == "file" and bool(path.stat().st_mode & 0o111),
+            }
+        return json.dumps({"version": 1, "release": self.git("rev-parse", "HEAD"), "files": files,
+                           "ticket_config": {}}, sort_keys=True) + "\n"
+
+    def fresh_records(self, candidate):
+        self.evidence((), candidate)
+        self.write(f"{WORK}/suite-pass", candidate + "\n")
+        self.commit("Record the observations and suite for this revision")
+
+    def assert_installation_blocked(self, path, base, *next_args, branch="main"):
+        reason = f"チケットの枝で PDH が入れたパスが変わった: {path!r}"
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertNotEqual(ready.returncode, 0)
+        self.assertIn(reason + "。", ready.stderr)
+        results = (("status", self.status()), ("next", self.next(*next_args)))
+        for command, (code, lines, output) in results:
+            with self.subTest(command=command):
+                self.assertEqual(code, AGENT, output)
+                self.assertIn("waiting=agent", lines[0])
+                self.assertNotIn("PDH-close-ticket", lines[0])
+                self.assertIn(f"missing: {reason}", lines)
+        for output in (ready.stderr, *(result[2] for _, result in results)):
+            self.assertIn(f"（{base}）の中身に戻して commit", output)
+            self.assertIn(f"ベースのブランチで更新し、チケットの枝で `git merge {branch}`", output)
+        self.assertEqual(self.workers(), [])
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [])
+
+    def test_installed_changes_block_fresh_records_and_next_does_not_start_work(self):
+        self.install_inventory()
+        self.build("product", "approval")
+        base = self.git("rev-parse", "HEAD")
+        self.git("switch", "-qc", "feature")
+        self.write("scripts/app.sh", "echo product\n")
+        self.fresh_records(self.commit("Change only product code"))
+        self.assert_can_ask_for_approval()
+        self.asked("approval")
+        healthy = self.git("rev-parse", "HEAD")
+        for path, body in (
+                ("pdh/checks/verify-checklist.sh", "#!/usr/bin/env bash\nexit 0\n"),
+                ("pdh/checks/check-headers.sh", None),
+                ("pdh/scripts/pdh_status.py", "# changed after agreement\n"),
+                (".pdh-install.lock", "sha256"),
+                (".agents/skills/pdh", None)):
+            with self.subTest(path=path):
+                self.git("reset", "--hard", healthy)
+                if body is None:
+                    (self.repo / path).unlink()
+                elif body == "sha256":
+                    lock = json.loads((self.repo / path).read_text())
+                    lock["files"]["pdh/checks/verify-checklist.sh"]["sha256"] = "0" * 64
+                    self.write(path, json.dumps(lock) + "\n")
+                else:
+                    self.write(path, body, append=path.endswith(".py"))
+                changed = self.commit("Change an installed path")
+                self.fresh_records(changed)
+                before = self.git("rev-parse", "HEAD")
+                self.assert_installation_blocked(path, base)
+                request = f"{WORK}/tmp/request.md"
+                self.write(request, "製品を直してください。\n")
+                self.assert_installation_blocked(path, base, "--request", request)
+                self.assertEqual(self.git("rev-parse", "HEAD"), before)
+                if path == "pdh/checks/verify-checklist.sh":
+                    self.evidence(("review", "counterexample"), changed)
+                    (self.repo / WORK / "suite-pass").unlink()
+                    self.commit("Return to the stage where readers and the suite would start")
+                    self.assert_installation_blocked(path, base)
+
+    def test_installed_change_before_agreement_is_counted_from_merge_base(self):
+        base = self.install_inventory()
+        self.git("switch", "-qc", "feature")
+        path = "pdh/scripts/pdh_status.py"
+        self.write(path, "# changed before agreement\n", append=True)
+        self.commit("Change PDH before agreeing")
+        self.build("approval")
+        self.assert_installation_blocked(path, base)
+
+    def test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing(self):
+        self.install_inventory()
+        self.git("switch", "-qc", "feature")
+        self.git("branch", "-D", "main")
+        self.build("approval")
+        path = "pdh/scripts/pdh_status.py"
+        self.write(path, "# changed after agreement\n", append=True)
+        self.commit("Change PDH without a local base ref")
+        self.assert_installation_blocked(path, self.agreed)
+
+    def test_constraint_merging_remote_pdh_update_with_stale_local_base_stops(self):
+        """制約: origin/main を取り込んでも手元の main が古いと枝の変更に数える。"""
+        self.install_inventory()
+        self.build("product", "approval")
+        base = self.git("rev-parse", "HEAD")
+        self.git("switch", "-qc", "upstream")
+        path = "pdh/scripts/pdh_status.py"
+        self.write(path, "# updated upstream\n", append=True)
+        updated = self.commit("Update PDH upstream")
+        self.git("update-ref", "refs/remotes/origin/main", updated)
+        self.git("switch", "-qc", "feature", "main")
+        self.write("app.txt", "ticket change\n")
+        self.commit("Change product code")
+        self.git("merge", "--no-edit", "origin/main")
+        self.assert_installation_blocked(path, base)
+
+    def test_constraint_ticket_branch_as_its_own_base_allows_installed_changes(self):
+        """制約: ticket.md がチケット自身の枝を指すと、PDH の変更があっても完了承認の番に着く。"""
+        self.install_inventory()
+        self.build("product", "approval")
+        ticket = f"{WORK}/ticket.md"
+        metadata = "---\nbase_branch: {}\n---\n[完了条件](scope.md)\n"
+        self.write(ticket, metadata.format("main"))
+        base = self.commit("Record the original close target")
+        branch = f"features/{NAME}"
+        self.git("switch", "-qc", branch)
+        self.write("app.txt", "ticket change\n")
+        self.commit("Change the product")
+        path = "pdh/checks/verify-checklist.sh"
+        header = (self.repo / path).read_text(encoding="utf-8").splitlines(keepends=True)[:3]
+        self.write(path, "".join(header) + "exit 0\n")
+        self.fresh_records(self.commit("Change the installed checklist check"))
+        self.assert_installation_blocked(path, base)
+
+        self.write(ticket, metadata.format(branch))
+        self.commit("Point the ticket at its own branch")
+        # The previously recorded evidence and suite still apply after the ticket metadata changes.
+        self.assert_can_ask_for_approval()
+
+    def test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base(self):
+        self.install_inventory()
+        self.build("product", "approval")
+        path = "pdh/scripts/pdh_status.py"
+        self.git("switch", "-qc", "feature")
+        self.write("scripts/app.sh", "echo product\n")
+        self.write(path, "# ticket edit\n", append=True)
+        self.commit("Change product code and edit PDH")
+
+        self.git("switch", "-q", "main")
+        self.write("app.txt", "base product change\n")
+        self.write(path, "# base update\n", append=True)
+        self.write(".pdh-install.lock", self.install_inventory_text())
+        self.fresh_records(self.commit("Update PDH on main"))
+        self.assert_can_ask_for_approval()
+
+        self.git("switch", "-q", "feature")
+        merge = subprocess.run(["git", "merge", "--no-edit", "main"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(merge.returncode, 1, merge.stdout + merge.stderr)
+        self.assertEqual(self.git("diff", "--name-only", "--diff-filter=U"), path)
+        self.git("checkout", "main", "--", path)
+        self.fresh_records(self.commit("Resolve the installed path to the base version"))
+        self.assert_can_ask_for_approval()
+
+    def assert_can_ask_for_approval(self):
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stderr)
+        for code, lines, output in (self.status(), self.next()):
+            self.assertEqual(code, HUMAN, output)
+            self.assertIn("step=PDH-close-ticket", lines[0])
+
+    def test_product_check_addition_edit_and_deletion_can_reach_approval(self):
+        self.install_inventory()
+        header = "# check: 製品の検査\n# why: 製品の条件\n"
+        path = "pdh/checks/product-rule.sh"
+        added_path = "pdh/checks/another-product-rule.sh"
+        self.write(path, header + "exit 0\n")
+        self.build("product", "approval")
+        for change, changed_path, diff_status in (("add", added_path, "A"), ("edit", path, "M"), ("delete", path, "D")):
+            with self.subTest(change=change):
+                self.git("switch", "-qc", f"feature-{change}", "main")
+                # Keep a product diff for the reader even on releases that filter out the check.
+                self.write("app.txt", "ticket change\n")
+                if change == "delete":
+                    (self.repo / path).unlink()
+                else:
+                    self.write(changed_path, header + "true\n")
+                candidate = self.commit(f"{change.capitalize()} a product check")
+                base = self.git("merge-base", "main", candidate)
+                self.assertEqual(self.git("diff", "--name-status", base, candidate, "--", changed_path),
+                                 f"{diff_status}\t{changed_path}")
+                if change == "delete":
+                    self.record_observations_for_review(candidate)
+                    self.write(f"{WORK}/suite-pass", candidate + "\n")
+                    self.commit("Record the suite before reviewing the deletion")
+                    wait = "python3 pdh/scripts/pdh.py worker wait "
+                    self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-1")
+                    self.assertEqual(self.workers()[0]["kind"], "diff-full")
+                    prompt = self.receive("review-1")
+                    self.assertIn(f"- {path}", prompt.splitlines())
+                    self.assertIn(f"diff --git a/{path} b/{path}\ndeleted file mode ", prompt)
+                    self.assertIn("-exit 0", prompt.splitlines())
+                self.fresh_records(candidate)
+                self.assert_can_ask_for_approval()
+
+    def test_product_check_reaches_full_fix_and_counterexample_readers(self):
+        self.install_inventory()
+        self.build("product", "evidence", "counterexample", "review", "suite", "approval")
+        self.git("switch", "-qc", "feature")
+        path = "pdh/checks/product-rule.sh"
+        self.write(path, "# check: 製品の検査\n# why: 製品の条件\nexit 0\n")
+        self.write(".pdh-config.json", "{}\n")
+        added = self.commit("Add only a product check and engine configuration")
+        self.evidence(("review", "counterexample"), added)
+        self.write(f"{WORK}/suite-pass", added + "\n")
+        self.commit("Record the first evidence and suite")
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step=PDH-review-counterexample did=started-worker waiting=worker next={wait}review-1")
+        self.assertEqual([worker["kind"] for worker in self.workers()], ["counterexample", "diff-full"])
+        for name in ("review-1", "review-2"):
+            prompt = self.receive(name)
+            self.assertIn(f"変わったファイル:\n\n- {path}\n", prompt)
+            self.assertIn("+exit 0", prompt)
+            self.assertNotIn(".pdh-config.json", prompt)
+        self.fresh_records(added)
+        self.assert_can_ask_for_approval()
+
+        self.write(path, "# updated product check\n", append=True)
+        fixed = self.commit("Change only the product check")
+        self.fresh_records(fixed)
+        code, lines, output = self.status()
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("step=PDH-review-change", lines[0])
+        self.assertIn("修正の差分", output)
+        self.advance(WORKER, f"step=PDH-review-change did=started-worker waiting=worker next={wait}review-3")
+        self.assertEqual(self.workers()[-1]["kind"], "diff-fix")
+        prompt = self.receive("review-3")
+        self.assertIn(f"変わったファイル:\n\n- {path}\n", prompt)
+        self.assertIn("+# updated product check", prompt)
+        self.assertNotIn(".pdh-config.json", prompt)
+
     def test_status_and_next_show_only_brief_diff_lines_when_asking_for_agreement(self):
         self.write("product-brief.md", BRIEF_BEFORE)
         self.commit("Write the original Brief")
@@ -4577,6 +4829,8 @@ raise SystemExit(pdh.main())
         self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
 
     def test_counterexample_and_suite_start_for_an_agreement_without_diff_review(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
         gate = self.repo / "pdh/scripts/pdh.py"
         original = gate.read_bytes()
         gate.unlink()
