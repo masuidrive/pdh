@@ -1,0 +1,307 @@
+{
+  "rows": [
+    {
+      "test": "test_pdh.GateTest::test_ready_refuses_copy_added_by_a_merge_commit",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_refuses_copy_added_by_a_merge_commit",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_refuses_copy_added_by_a_merge_commit\" />",
+      "mapping": [
+        [
+          "C3",
+          "merge の commit が加えた場合も ready が止まる",
+          "auto",
+          "test_pdh.GateTest::test_ready_refuses_copy_added_by_a_merge_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_refuses_uncommitted_copies_before_recommending_a_commit",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_refuses_uncommitted_copies_before_recommending_a_commit",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_refuses_uncommitted_copies_before_recommending_a_commit\" />",
+      "mapping": [
+        [
+          "C2",
+          "無視されていない .env.local（作業ツリーと index）で ready は 0 でなく止まり、commit を勧める行に載せない",
+          "auto",
+          "test_pdh.GateTest::test_ready_refuses_uncommitted_copies_before_recommending_a_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_reports_the_copy_addition_in_branch_history_only",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_reports_the_copy_addition_in_branch_history_only",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_reports_the_copy_addition_in_branch_history_only\" />",
+      "mapping": [
+        [
+          "C3",
+          "branch の履歴で加えた場合（消したあとも）に ready は 0 でなく止まり、close 先の branch の上では当てない",
+          "auto",
+          "test_pdh.GateTest::test_ready_reports_the_copy_addition_in_branch_history_only"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_collect_accepts_ignored_and_preexisting_tracked_copies",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_collect_accepts_ignored_and_preexisting_tracked_copies",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_collect_accepts_ignored_and_preexisting_tracked_copies\" />",
+      "mapping": [
+        [
+          "C4",
+          "Git が無視している path と前から追跡している path では pdh_coverage.py collect が今と同じに通る",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_collect_accepts_ignored_and_preexisting_tracked_copies"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_collect_refuses_uncommitted_copies_before_recommending_a_commit",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_collect_refuses_uncommitted_copies_before_recommending_a_commit",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_collect_refuses_uncommitted_copies_before_recommending_a_commit\" />",
+      "mapping": [
+        [
+          "C2",
+          "無視されていない .env.local（作業ツリーと index）で pdh_coverage.py collect は 0 でなく止まり、commit inputs before capture の行に載せない",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_collect_refuses_uncommitted_copies_before_recommending_a_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_committed_copy_blocks_status_and_next_even_after_removal",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_committed_copy_blocks_status_and_next_even_after_removal",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_committed_copy_blocks_status_and_next_even_after_removal\" />",
+      "mapping": [
+        [
+          "C3",
+          "branch で .env.local を commit した場合と、そのあと消した場合に、status と next は waiting=agent で path・commit・close しない・人に知らせることを出し、worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_committed_copy_blocks_status_and_next_even_after_removal"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_copy_added_while_the_suite_runs_blocks_next_before_receipt",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_copy_added_while_the_suite_runs_blocks_next_before_receipt",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_copy_added_while_the_suite_runs_blocks_next_before_receipt\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験のあいだに .env.local が置かれると、受け取りの前に next が止まり suite-pass を書かない",
+          "auto",
+          "test_pdh_status.NextTest::test_copy_added_while_the_suite_runs_blocks_next_before_receipt"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_staged_copy_stays_blocked_until_removed_from_the_index",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_staged_copy_stays_blocked_until_removed_from_the_index",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_staged_copy_stays_blocked_until_removed_from_the_index\" />",
+      "mapping": [
+        [
+          "C1",
+          "index に載せた .env.local は index から外すまで止まり、外すと止まらない（.git/info/exclude で無視させた場合）",
+          "auto",
+          "test_pdh_status.NextTest::test_staged_copy_stays_blocked_until_removed_from_the_index"
+        ],
+        [
+          "C2",
+          "実装の worker が DONE で製品を commit していない場面の『製品の変更を commit していない』の行に .env.local を載せない",
+          "auto",
+          "test_pdh_status.NextTest::test_staged_copy_stays_blocked_until_removed_from_the_index"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_tracked_and_ignored_copies_keep_the_existing_status_next_and_ready",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_tracked_and_ignored_copies_keep_the_existing_status_next_and_ready",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_tracked_and_ignored_copies_keep_the_existing_status_next_and_ready\" />",
+      "mapping": [
+        [
+          "C4",
+          "close 先で追跡している path と Git が無視している path では、status・next・ready の出力と終了コードが一覧を書く前と同じ",
+          "auto",
+          "test_pdh_status.NextTest::test_tracked_and_ignored_copies_keep_the_existing_status_next_and_ready"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_uncommitted_copy_blocks_status_and_next_at_each_step",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_uncommitted_copy_blocks_status_and_next_at_each_step",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_uncommitted_copy_blocks_status_and_next_at_each_step\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前・plan-tests・実装の番・ready の番・承認の番のそれぞれで、無視されていない .env.local があると status と next は waiting=agent で path と commit しないことと Git に無視させることを出し、worker を起こさない",
+          "auto",
+          "test_pdh_status.NextTest::test_uncommitted_copy_blocks_status_and_next_at_each_step"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_status_identifies_the_same_paths_that_ticket_start_copies",
+      "mode": "auto",
+      "sha": "4c7db578c793a43cd888aa1a27fc148a0a36b2e6",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_status_identifies_the_same_paths_that_ticket_start_copies",
+      "runner": [
+        "bash",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py",
+        "tests/gate/test_pdh_ticket.py",
+        "tickets/261209-150337-copied-secret-stays-uncommitted/tests/gate-junit.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_status_identifies_the_same_paths_that_ticket_start_copies\" />",
+      "mapping": [
+        [
+          "C1",
+          "ticket.sh start が写す要素の書き方（ブロック3通りとフロー形式）と、写さない書き方（引用符とコメント）で、status が名指す path と ticket.sh が写した path が同じ",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_status_identifies_the_same_paths_that_ticket_start_copies"
+        ]
+      ]
+    }
+  ]
+}

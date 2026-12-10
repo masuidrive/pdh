@@ -3,8 +3,8 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "worktree_copy_files で写した、Git が無視していないファイルを、PDH は名指しで止め、commit を勧めない（GitHub issue 196）"
 created_at: "2026-12-09T15:03:37Z"
-started_at: null  # Do not modify manually
-closed_at: null   # Do not modify manually
+started_at: 2026-12-09T16:15:00Z # Do not modify manually
+closed_at: 2026-12-10T14:19:28Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

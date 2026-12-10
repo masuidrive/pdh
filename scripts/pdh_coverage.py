@@ -163,6 +163,9 @@ def verify(work, agreed, head, *, require_all_mappings=True):
 
 def clean_head(work):
     head = pdh.git("rev-parse", "HEAD").decode().strip()
+    problem = pdh.copy_ignore_message(*pdh.uncommitted_copies(head, pdh.copy_paths()))
+    if problem:
+        raise pdh.GateError(problem)
     dirty = pdh.changed_paths() | pdh.changed_paths("--cached", head)
     dirty.update(os.fsdecode(p) for p in pdh.git("ls-files", "--others", "--exclude-standard",
                                                   "-z").split(b"\0") if p)

@@ -69,6 +69,77 @@ class TicketIntegrationTest(unittest.TestCase):
         self.commit(base, "Set up isolated PDH")
         return base
 
+    def start_with_copies(self, temporary, config, *options, files=(".env.local",)):
+        base = self.make_base(temporary)
+        with (base / ".ticket-config.yaml").open("a", encoding="utf-8") as output:
+            output.write(config)
+        self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
+        self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
+        agreed = self.commit(base, "File the ticket and configure copied files")
+        for name in files:
+            (base / name).touch()
+        self.run_command(base, "./ticket.sh", "start", TICKET, *options)
+        worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
+        return base, worktree, agreed
+
+    def test_status_identifies_the_same_paths_that_ticket_start_copies(self):
+        forms = (
+            ("worktree_copy_files:\n- .env.local\n", {".env.local"}),
+            ("worktree_copy_files:\n  - .env.local\n", {".env.local"}),
+            ("worktree_copy_files:\n    - .env.local\n", {".env.local"}),
+            ("worktree_copy_files: [.env.local, other.local]\n", {".env.local", "other.local"}),
+            ("worktree_copy_files: [/.env.local]\n", {".env.local"}),
+            ("worktree_copy_files:\n  - /.env.local\n", {".env.local"}),
+            ("worktree_copy_files :\n  - .env.local\n", {".env.local"}),
+            ('worktree_copy_files:\n  - ".env.local"\n', set()),
+            ("worktree_copy_files:\n  - '.env.local'\n", set()),
+            ("worktree_copy_files:\n  - .env.local # comment\n", set()),
+        )
+        files = {".env.local", "other.local"}
+        for config, expected in forms:
+            with self.subTest(config=config), tempfile.TemporaryDirectory() as temporary:
+                base, worktree, _ = self.start_with_copies(temporary, config, files=files)
+                copied = {name for name in files if (worktree / name).is_file()}
+                self.assertEqual(copied, expected)
+                for root in (base, worktree):
+                    for command in ("status", "next"):
+                        code, output = self.status(root, command)
+                        identified = {name for name in files if f"'{name}'" in output and "Git に無視させる" in output}
+                        self.assertEqual(identified, copied, output)
+                        if copied:
+                            self.assertEqual(code, 0, output)
+                            self.assertIn("waiting=agent", output.splitlines()[0])
+                if len(copied) == 2:
+                    (worktree / "current-ticket").unlink()
+                    for command in ("status", "next"):
+                        code, output = self.status(worktree, command)
+                        self.assertEqual(code, 0, output)
+                        self.assertIn("waiting=agent", output.splitlines()[0])
+                        self.assertIn("Git に無視させる", output)
+                        for name in copied:
+                            self.assertIn(name, output)
+
+    def test_constraint_copy_file_argument_is_not_in_the_configured_list(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            _, worktree, agreed = self.start_with_copies(temporary, "", "--copy-file", ".env.local")
+            self.assertTrue((worktree / ".env.local").is_file())
+            output = self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "ready", str(WORK), agreed,
+                                      success=False)
+            self.assertIn("uncommitted paths must be committed before validation: '.env.local'", output)
+
+    def test_constraint_copy_removed_from_feature_config_is_not_identified(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            _, worktree, agreed = self.start_with_copies(temporary, "worktree_copy_files: [.env.local]\n")
+            self.assertTrue((worktree / ".env.local").is_file())
+            path = worktree / ".ticket-config.yaml"
+            path.write_text(path.read_text(encoding="utf-8").replace("worktree_copy_files: [.env.local]\n", ""),
+                            encoding="utf-8")
+            self.run_command(worktree, "git", "add", "--", ".ticket-config.yaml")
+            self.run_command(worktree, "git", "commit", "-qm", "Remove copy from feature config")
+            output = self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "ready", str(WORK), agreed,
+                                      success=False)
+            self.assertIn("uncommitted paths must be committed before validation: '.env.local'", output)
+
     def test_conflicting_base_blocks_readiness_and_close_without_writing_objects_from_status(self):
         temporary_root = ROOT / "tmp"
         temporary_root.mkdir(exist_ok=True)

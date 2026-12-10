@@ -102,6 +102,34 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         return self.cli("collect", self.ticket, "--source", self.source, "--", sys.executable,
                         self.source, "{junit}", *options, **kw)
 
+    def test_collect_refuses_uncommitted_copies_before_recommending_a_commit(self):
+        self.write(".ticket-config.yaml", "worktree_copy_files: [.env.local]\n")
+        self.commit("Configure copied files")
+        (self.repo / ".env.local").touch()
+        for staged in (False, True):
+            with self.subTest(staged=staged):
+                if staged:
+                    self.git("add", ".env.local")
+                output = self.collect(ok=False)
+                for text in (".env.local", "commit しない", ".git/info/exclude", "Git に無視させる"):
+                    self.assertIn(text, output)
+                for line in output.splitlines():
+                    if "commit inputs before capture" in line:
+                        self.assertNotIn(".env.local", line)
+                if staged:
+                    self.assertIn("index から外す", output)
+
+    def test_collect_accepts_ignored_and_preexisting_tracked_copies(self):
+        self.write(".gitignore", "/ignored.local\n/.ticket-config.yaml\n")
+        (self.repo / "tracked.local").touch()
+        self.commit("Track one file and ignore the other")
+        (self.repo / "ignored.local").touch()
+        self.assertEqual(self.collect(), "")
+        with (self.repo / ".ticket-config.yaml").open("a", encoding="utf-8") as config:
+            config.write("worktree_copy_files: [tracked.local, ignored.local]\n")
+        self.commit("List the tracked and the ignored file as copies")
+        self.assertEqual(self.collect(), "")
+
     def test_vitest_runner_must_disable_retry(self):
         refused = "add --retry=0"
         self.assertIn(refused, self.cli("collect", self.ticket, "--source", self.source, "--", "node_modules/.bin/vitest", "run",

@@ -1089,6 +1089,61 @@ os.openpty = unavailable
         self.commit("Record checklist decisions")
         self.gate("ready")
 
+    def test_ready_refuses_uncommitted_copies_before_recommending_a_commit(self):
+        self.write(".ticket-config.yaml", 'default_branch: main\npre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"\nworktree_copy_files: [.env.local]\n')
+        self.commit("Configure copied files")
+        (self.repo / ".env.local").touch()
+        self.write("other.txt", "uncommitted product change\n")
+        for staged in (False, True):
+            with self.subTest(staged=staged):
+                if staged:
+                    self.git("add", ".env.local")
+                output = self.gate("ready", success=False)
+                for text in (".env.local", "commit しない", ".gitignore", "Git に無視させる"):
+                    self.assertIn(text, output)
+                for line in output.splitlines():
+                    if "uncommitted paths must be committed before validation" in line:
+                        self.assertNotIn(".env.local", line)
+                if staged:
+                    self.assertIn("index から外す", output)
+
+    def test_ready_reports_the_copy_addition_in_branch_history_only(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", 'default_branch: main\npre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"\nworktree_copy_files: [.env.local]\n')
+        self.commit("Configure copied files")
+        self.move_ticket()
+        self.git("switch", "-qc", "feature")
+        (self.repo / ".env.local").touch()
+        added = self.commit("Add empty copied file")
+        for removed in (False, True):
+            with self.subTest(removed=removed):
+                if removed:
+                    self.git("rm", ".env.local")
+                    self.git("commit", "-qm", "Remove copied file")
+                # Set ordinary ready records against the same HEAD to isolate the history check.
+                revision = self.git("rev-parse", "HEAD")
+                self.write(f"{self.ticket}/suite-pass", revision + "\n")
+                self.record_evidence(revision, COUNTEREXAMPLE.format(revision=revision))
+                output = self.gate("ready", success=False)
+                for text in (".env.local", added, "close しない", "履歴から除く", "秘密を取り替える", "人に知らせる"):
+                    self.assertIn(text, output)
+        self.git("switch", "-q", "main")
+        self.git("merge", "--ff-only", "feature")
+        self.gate("ready")
+
+    def test_ready_refuses_copy_added_by_a_merge_commit(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", 'default_branch: main\npre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"\nworktree_copy_files: [.env.local]\n')
+        self.commit("Configure copied files")
+        self.move_ticket()
+        self.git("switch", "-qc", "side")
+        self.git("commit", "--allow-empty", "-qm", "Start another line of work")
+        self.git("switch", "-qc", "feature", "main")
+        self.git("merge", "--no-ff", "--no-commit", "side")
+        (self.repo / ".env.local").touch()
+        added = self.commit("Add empty copied file in the merge")
+        self.assertIn(f"'.env.local' ({added})", self.gate("ready", success=False))
+
     def test_check_headers_reject_missing_empty_or_misplaced_explanations(self):
         path = "pdh/checks/check-headers.sh"
         script = (self.repo / path).read_text()
