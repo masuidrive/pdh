@@ -214,7 +214,7 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 
 PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
 
-worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。
+worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。PDH の更新はベースのブランチで行って commit し、作業中のチケットの枝には `git merge <ベースのブランチ>` で取り込む。チケットの枝で PDH を更新して commit すると、初回合意のあとに `status`・`next`・`ready` が止まる。
 
 更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 

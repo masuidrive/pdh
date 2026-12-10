@@ -1,0 +1,18 @@
+## 利用場面の試験計画
+
+- [x] AC1・AC2（使う人の入口）: `install.py` で PDH を入れた使い捨ての製品（`.ticket-config.yaml` と `.pdh-install.lock` があり、`default_branch` は main）で、main の上で起票・合意し、`./ticket.sh start` で作った worktree の枝から始める。枝で製品のファイルを変えて証拠・反例・差分レビュー・`suite-pass` をそろえ、`ready` が通る状態を引き継ぐ。そこで AC2 の4つ（verify-checklist.sh を exit 0 に書き換える、lock が挙げる検査を1つ消す、pdh_status.py の末尾にコメントの1行を足す、lock の1つの sha256 を書き換える）を1つずつ commit し、記録を取り直してから `pdh.py ready`・`status`・`next` を打つ。照合する事実: ready の終了コードが 0 でなく、標準エラーに変わったパスと、戻して commit すること・ベースで更新して `git merge main` で取り込むことが出る。status・next の1行目が `waiting=agent` で、`next` の後で `workers.json` に新しい worker が増えていない。status が `PDH-close-ticket` を返さない。失敗の印: ready が exit 0、status が close の番を返す、next が worker か全体試験を起こす
+  basis: tests/e2e_installed_product.py が 8627574 で全部 PASS（4つとも ready 非0・status と next は waiting=agent・workers.json 不変）。初回合意の版の release では4つとも ready が通り close の番になって落ちた。
+- [x] AC1 の数え始め: 同じ製品で、初回合意より前に枝で `pdh/` の1ファイルを変えた場合も止まり、ベースのブランチも設定ファイルも無い repo（既存の Fixture）では初回合意の版から数えて止まる。照合する事実: 出力に出る変わったパスがそのファイルだけ。失敗の印: 止まらない、ほかのパスが混じる
+  basis: test_installed_change_before_agreement_is_counted_from_merge_base と test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing と test_pdh_update_without_a_local_base_lists_only_installed_paths が PASS。
+- [x] AC3（止めない4つ）: (1) 製品のファイルだけを変えた枝、(2) main で `pdh/` と lock を入れ替える commit を作り、枝で `git merge main` した枝、(3) 枝で `pdh/checks/` の直下に lock が挙げない `product-rule.sh` を足し、次に変え、次に消した枝、(4) HEAD が main の checkout で合意のあとに `pdh/` が変わった場合で、`status`・`next`・`ready` が1つ目の AC の止まり方をしない。照合する事実: 直す前の版（初回合意の版の `scripts/`）で同じ操作をしたときと同じ1行目・同じ終了コードになり、出力に1つ目の AC の文言が無い。失敗の印: 1つ目の AC の文言が出る
+  basis: test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base と test_product_check_addition_edit_and_deletion_can_reach_approval が PASS。製品のファイルだけを変えた枝は e2e の基準（test_baseline_reaches_the_approval_turn）で close の番に着いた。
+- [x] AC3 の配布元の場面: この repo の今のチケットの枝（`scripts/` を変え `pdh/` は古いまま）で、直したあとの `scripts/pdh.py status` を打っても1つ目の AC で止まらない。照合する事実: 変わったパスの一覧が出ない。失敗の印: `pdh/` のパスが変わったと出る
+  basis: このチケットの枝で BaseComparison.installation_changes が None（on_base=False、shared=7f9cf4b、merge-base からの pdh/・lock の差分0件）。
+- [x] AC4（製品が足した検査を読み手に渡す）: 枝で `pdh/checks/product-rule.sh`（lock が挙げない）を足した版で、差分の全体・修正の差分・反例の読み手に渡す資料（`pdh_next.material`）にそのファイルの差分が入り、`.pdh-config.json` の変更は入らない。差分の読み手が読んだ版のあとに `product-rule.sh` だけを変えて commit すると、status と next が修正の差分を読ませることを求める。照合する事実: 資料の「変わったファイル」の一覧と、status の missing の文。失敗の印: 一覧に出ない、`.pdh-config.json` が出る、修正の差分を求めない
+  basis: test_product_check_reaches_full_fix_and_counterexample_readers が PASS（資料に product-rule.sh が入り .pdh-config.json は入らない、読んだあとの変更で diff-fix）。
+- [x] AC5（文書）: `docs/known-limits.md`・`USAGE.md`・`INSTALL.md` の該当する段落を読み、AC5 が挙げる中身があることと、`python3 tools/check-links.py` が通ることを確かめる。known-limits の行が挙げる見張りの試験の名前が tests に実在する
+  basis: a04d32e の3つの文書の差分を読み、見張りの試験の名前が tests/gate/test_pdh_status.py にあることと check-links が通ることを確かめた（observe docs-read）。
+- [-] 通常の試験: `bash scripts/test-all.sh`（`pdh.py next` の全体試験）が通る。既存の test_pdh_updated_under_a_ticket_agreed_before_the_answer_field_requires_new_evidence は、止まることを確かめる形に書き換える
+  basis: 全体試験が通ったかは、この行ではなく `suite-pass` の記録と ready の検査が確かめる（PDH-check-readiness）。既存の試験の書き換えは済んだ（test_pdh_updated_under_a_ticket_agreed_before_the_answer_field_stops に書き換え、gate-junit.sh で PASS）
+- [x] 仮定（実装の前に測る）: `BaseComparison` が、HEAD がベースのブランチでない checkout で `shared`（merge-base）を取ること、ベースのブランチか設定が無いときは `shared` が None になること。使い捨ての repo で両方の場合の値を出して確かめる
+  basis: このチケットの枝で BaseComparison を作業ツリーに向けて呼び、branch=main・on_base=False・shared=7f9cf4b を出した。設定のベースのブランチが無い場合に shared が None で初回合意から数えることは test_installed_change_falls_back_to_agreement_when_configured_branch_is_missing が確かめる。

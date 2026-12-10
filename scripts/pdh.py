@@ -137,20 +137,35 @@ VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another w
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
 
 
-def installed_by_pdh(path):
-    """True for what the installer puts into a product: pdh/, its lock, and the entries the lock lists.
+def installed_paths(paths, head):
+    """Find installed paths using the inventory committed in the revision being checked."""
+    if not paths:
+        return set()
+    lock = git_result("show", f"{head}:{INSTALL_LOCK}")
+    listed = {}
+    if lock.returncode == 0:
+        try:
+            listed = json.loads(lock.stdout)["files"]
+        except (ValueError, KeyError, TypeError):
+            pass
+    if not isinstance(listed, dict):
+        listed = {}
 
-    An update of PDH is not a change of the product: it neither starts the review of a change nor goes to a reader.
-    """
-    # .pdh-config.json says which engine runs a worker; it does not change what the product does.
-    if path.startswith("pdh/") or path in (INSTALL_LOCK, ".pdh-config.json"):
-        return True
-    try:
-        import json
-        listed = json.loads((ROOT / INSTALL_LOCK).read_text(encoding="utf-8"))["files"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-    return any(path == name or path.startswith(f"{name}/") for name in listed)
+    def installed(path):
+        if path == INSTALL_LOCK:
+            return True
+        if path == ".pdh-config.json":
+            return False
+        if path.startswith("pdh/") and path.rpartition("/")[0] != CHECKS:
+            return True
+        return any(path == name or path.startswith(f"{name}/") for name in listed)
+
+    return {path for path in paths if installed(path)}
+
+
+def reader_paths(paths, head):
+    # Engine configuration is local to the workflow and has no product diff to read.
+    return paths - installed_paths(paths, head) - {".pdh-config.json"}
 
 
 def changed_paths(*range_args, env=None):
@@ -236,6 +251,7 @@ class BaseComparison:
         self.head = head
         self.branch = close_base_branch(work)
         self.tip = self.shared = None
+        self.on_base = False
         if not self.branch:
             return
         ref = f"refs/heads/{self.branch}"
@@ -243,10 +259,27 @@ class BaseComparison:
         if tip.returncode:
             return
         self.tip = tip.stdout.decode().strip()
-        if git_result("symbolic-ref", "-q", "HEAD").stdout.decode().strip() != ref:
+        self.on_base = git_result("symbolic-ref", "-q", "HEAD").stdout.decode().strip() == ref
+        if not self.on_base:
             shared = git_result("merge-base", head, self.tip)
             if shared.returncode == 0:
                 self.shared = shared.stdout.decode().strip()
+
+    def installation_changes(self, agreed):
+        if self.on_base:
+            return None
+        if self.shared is None:
+            ancestor(agreed, self.head)
+        base = self.shared or agreed
+        changed = sorted(installed_paths(changed_paths(base, self.head), self.head))
+        if not changed:
+            return None
+        reason = "チケットの枝で PDH が入れたパスが変わった: " + ", ".join(repr(path) for path in changed)
+        origin = "ベースのブランチと分かれた所" if self.shared else "初回合意の版"
+        branch = shlex.quote(self.branch) if self.branch else "<ベースのブランチ>"
+        action = (f"上に挙げたパスを{origin}（{base}）の中身に戻して commit する。"
+                  f"PDH を更新するならベースのブランチで更新し、チケットの枝で `git merge {branch}` を実行して取り込む")
+        return reason, action
 
     def _commit_base(self, revision):
         if self.shared is None or self.shared == revision:
@@ -301,13 +334,8 @@ class BaseComparison:
                             "`pdh.py status` に従って証拠と全体試験を取り直す")
 
 
-def product_paths(paths):
-    """The paths that are the product's: not a ticket's records, and not what PDH itself puts into the product.
-
-    The step and the diff a reader is given go by this. The gate does not: a change of its own checks makes the
-    records taken under the former checks stale, as before.
-    """
-    return {path for path in paths if not path.startswith(("tickets/", "work/")) and not installed_by_pdh(path)}
+def product_paths(paths, head):
+    return reader_paths({path for path in paths if not path.startswith(("tickets/", "work/"))}, head)
 
 
 def exclusions(work, head, *, working_tree=False):
@@ -659,7 +687,7 @@ def unread_product(work, allowed, comparison):
     for worker in readers:
         # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
         try:
-            if not product_paths(comparison.changed(str(worker.get("commit"))) - allowed):
+            if not product_paths(comparison.changed(str(worker.get("commit"))) - allowed, comparison.head):
                 return None
         except GateError:
             pass
@@ -1079,7 +1107,11 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
         if command == "ready":
             check_pre_close_command()
             head = git("rev-parse", "HEAD").decode().strip()
-            BaseComparison(work, head).check_conflicts()
+            comparison = BaseComparison(work, head)
+            if changes := comparison.installation_changes(agreed):
+                reason, action = changes
+                raise GateError(f"{reason}。{action}")
+            comparison.check_conflicts()
         for name in RECORDS:
             path = directory / name
             if path.is_symlink() or (path.exists() and not path.is_file()):
