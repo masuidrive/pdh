@@ -11,3 +11,4 @@
 - request | Q2 | open | human | PDH（GitHub issue 200）: 新しいチケットが `tests/gate` に AC の再現を積まないよう、どう守らせるかを決めてください。
 - request | Q3 | open | human | PDH（GitHub issue 200）: tests/gate の試験を代表だけにするチケットの完了条件（AC）に合意するかを決めてください。
 - request | Q1 | closed | Q1=1（会話の Q760=1、12/10 に依頼者が「推奨」と答えた。監督が伝えた）。10 秒以上の 63 件を扱う。
+- request | Q2 | closed | Q2=1（会話の Q761=1、12/10 に依頼者が「推奨」と答えた。監督が伝えた）。PDH の3か所の文に SKILL.md 93〜94 行の文をそのまま入れる。
