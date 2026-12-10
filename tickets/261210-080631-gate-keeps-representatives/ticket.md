@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "tests/gate に積んだ AC の再現と形の総当たりを、時間のかかる上位から代表だけ残してチケットの tests/ に移し、試験を足すよう言う PDH の文を SKILL.md の分け方にそろえる（GitHub issue 200）"
 created_at: "2026-12-10T08:06:31Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-10T10:00:43Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
