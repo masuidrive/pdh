@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "a24a25244f4c1e6c29fc09cde000ad9eec3d4bbd",
+      "request": "next:ac-read",
+      "request_sha256": "77bc17a6cde40407c810947ef9abb73a1b6346dd2ca1cd1cd30e13917533f925",
+      "started_at": "2026-12-11T00:47:35Z",
+      "ended_at": "2026-12-11T00:50:18Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261211-002254-gate-runs-split-with-real-git/tmp/workers/ac-read-1",
+      "pdh_release": "2da93bfa47939dd3b36b3ab240708cd23c887625",
+      "tree": "tickets/261211-002254-gate-runs-split-with-real-git/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261211-002254-gate-runs-split-with-real-git",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
