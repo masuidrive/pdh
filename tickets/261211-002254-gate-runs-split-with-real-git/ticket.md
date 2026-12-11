@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "全体試験は macOS で xcrun の中継を通さず git の本体を使い、gate の試験を複数の process に分けて同時に回し、偽の claude と codex を PATH の先頭に置く（GitHub issue 202）"
 created_at: "2026-12-11T00:22:54Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-11T01:04:30Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
