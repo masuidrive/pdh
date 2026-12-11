@@ -1,0 +1,2737 @@
+{
+  "rows": [
+    {
+      "test": "gate-moves-ast",
+      "mode": "manual",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "取り込んだ版 7b323a08（main 02f9eab を取り込み、GitHub issue 201 の直しを含む）で、tests/gate の試験の関数を ast で比べた（PM が書いた比較の写しを repo の外で回した）。新しい分かれ目の版 02f9eab の試験は、gate-times.tsv の yes 63 件と no 247 件と、main が e162a04 のあとに足した 14 件に分かれる。no の 247 件は取り込んだ版に全部残り、関数の本体の ast は 247 件とも同じ。main が足した 14 件も ast が同じで、このチケットの差分はかからない（02f9eab からの差分は scripts/pdh_status.py、scripts/pdh_worker.py、tests/gate/test_pdh_status.py、tests/gate/test_pdh_worker.py だけ）。名前か説明が「制約: 」で始まる試験と docs/known-limits.md が名前で指す試験の 7 件は、同じ名前で残る。yes のうち tests/gate から消えたのは 7 件（移す 6、置き換える 1）、新しく足したのは 4 件。gate-moves.tsv は 160 行（test 63、scene 97）で、test の行の試験名の集合は gate-times.tsv の yes 63 件と一致し、扱いは残す 36・一部を残す 20・移す 6・置き換える 1",
+      "mapping": [
+        [
+          "C1",
+          "gate-moves.tsv の扱いと 247 件・見張り 7 件を分かれ目の版と ast で比べる",
+          "manual",
+          "gate-moves-ast"
+        ]
+      ]
+    },
+    {
+      "test": "gate-moves-mutations",
+      "mode": "manual",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "gate-moves.tsv の 97 の場面の行は、どれも守っていた振る舞い・入れた誤り・落ちた外した場面・落ちた残る試験の欄が埋まり、誤りを入れる前は passed。残す・一部を残すの 56 行はどれも理由と時間が埋まる。PM が取り込んだ版 7b323a08 の写し（tools/test-shared-gate.sh と同じ配置に moved_test_pdh_status.py を置いたもの）で4組を取り直した。(1) scripts/pdh.py の if matches_cache_key and len(arguments) == 1: を if matches_cache_key: にすると、移した test_suite_does_not_reuse_a_manual_run_with_arguments と残る test_pdh.GateTest.test_suite_with_arguments_only_reuses_a_full_pass が落ちた。(2) lock の if remaining <= 0: を if True: にすると、移した test_parallel_approval_next_next_round_2 と残る test_parallel_approval_turn が落ちた。(3) implement-2 で足した行 worker-fallback-history: scripts/pdh_next.py の受け取り済みの worker を選ぶ条件から state == RUNNING を外すと、移した test_fallback_launch_history_without_helper（5例）と残る test_finished_suite_covers_record_and_ticket_test_commits の rc=0 が落ちた。(4) 反例の誤り（scripts/pdh_status.py の check_suite_revision で ticket_tests=pdh.ticket_tests_prefix(work) を coverage_work=work にする）で、test_finished_suite_covers_record_and_ticket_test_commits の rc=0 が落ち、誤りなしでは通った。どれも表の行のとおり",
+      "mapping": [
+        [
+          "C2",
+          "外した 97 場面の誤りの欄と、PM が取り直した 3 場面と反例の場面",
+          "manual",
+          "gate-moves-mutations"
+        ],
+        [
+          "C3",
+          "残す・一部を残す 56 行の理由と時間",
+          "manual",
+          "gate-moves-mutations"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_bin_bash_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_bin_bash_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_bin_bash_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_bin_sh_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_bin_sh_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_bin_sh_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_bin_sh_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_body_failure_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_body_failure_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_body_failure_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_body_failure_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_body_failure_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_body_failure_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_body_failure_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_body_failure_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_assigns_locale_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_assigns_locale_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_assigns_locale_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_bash_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_bash_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_bash_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_bash_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_clears_environment_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_clears_environment_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_clears_environment_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_without_split_flag_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_env_without_split_flag_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_env_without_split_flag_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_nounset_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_nounset_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_nounset_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_pipefail_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_pipefail_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_pipefail_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errexit_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errexit_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errexit_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errexit_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errtrace_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errtrace_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errtrace_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errtrace_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_errtrace_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_errtrace_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_errtrace_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_errtrace_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_launch_history_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_launch_history_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_launch_history_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_launch_history_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_launch_history_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_launch_history_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_launch_history_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_launch_history_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_separate_bash_flags_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_direct_separate_bash_flags_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_direct_separate_bash_flags_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_env_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_env_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_env_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_env_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_env_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_env_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_env_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_env_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_nounset_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_errexit_nounset_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_errexit_nounset_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_nounset_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_errexit_pipefail_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_errexit_pipefail_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_pipefail_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_errexit_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_errexit_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_errexit_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_with_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_with_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_launch_history_with_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_with_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_launch_history_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_launch_history_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_fallback_zsh_without_helper",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_fallback_zsh_without_helper",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_fallback_zsh_without_helper\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_fallback_zsh_without_helper"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_finished_suite_does_not_cover_a_different_head",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_finished_suite_does_not_cover_a_different_head",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_finished_suite_does_not_cover_a_different_head\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_finished_suite_does_not_cover_a_different_head"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_suite_does_not_reuse_a_manual_run_with_arguments",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_suite_does_not_reuse_a_manual_run_with_arguments",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_suite_does_not_reuse_a_manual_run_with_arguments\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_suite_does_not_reuse_a_manual_run_with_arguments"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_body_creates_an_untracked_file",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_body_creates_an_untracked_file",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_suite_retries_after_the_body_creates_an_untracked_file\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_body_creates_an_untracked_file"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_suite_retries_after_the_pm_modifies_a_file_during_the_body\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_suite_retries_after_the_pm_modifies_a_file_during_the_body"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_suite_that_fails_at_the_end_goes_back_to_the_implementer_and_on_to_the_readers"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedNextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedNextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedNextTest\" name=\"test_suite_worker_matches_direct_launch_for_zsh_shebang\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedNextTest::test_suite_worker_matches_direct_launch_for_zsh_shebang"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_1",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_1",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_approval_next_next_round_1\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_1"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_approval_next_next_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_next_next_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_next_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_next_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_approval_status_next_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_next_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_1",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_1",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_approval_status_status_round_1\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_1"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_approval_status_status_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_approval_status_status_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_1",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_1",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_failed_readiness_next_next_round_1\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_1"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_failed_readiness_next_next_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_next_next_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_next_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_next_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_failed_readiness_status_next_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_next_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_1",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_1",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_failed_readiness_status_status_round_1\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_1"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_2",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_2",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedParallelValidationTest\" name=\"test_parallel_failed_readiness_status_status_round_2\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedParallelValidationTest::test_parallel_failed_readiness_status_status_round_2"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_answer_leaves_agent_approval",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_answer_leaves_agent_approval",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_answer_leaves_agent_approval\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_answer_leaves_agent_approval"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_approval_allows_record_checklist_and_ticket",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_approval_allows_record_checklist_and_ticket",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_approval_allows_record_checklist_and_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_approval_allows_record_checklist_and_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_checklist_and_evidence",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_approval_reasks_checklist_and_evidence",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_approval_reasks_checklist_and_evidence\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_checklist_and_evidence"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_evidence_committed",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_approval_reasks_evidence_committed",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_approval_reasks_evidence_committed\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_evidence_committed"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_known_limits",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_approval_reasks_known_limits",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_approval_reasks_known_limits\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_known_limits"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_workers",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_approval_reasks_workers",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_approval_reasks_workers\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_approval_reasks_workers"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_cancel_approval",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_cancel_approval",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_cancel_approval\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_cancel_approval"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_cancel_followup_agreement",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_cancel_followup_agreement",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_cancel_followup_agreement\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_cancel_followup_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_active_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_unstaged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_unstaged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_active_unstaged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_active_unstaged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_committed",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_committed",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_done_committed\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_committed"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_done_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_unstaged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_unstaged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_done_unstaged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_done_unstaged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_own_ticket_and_other",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_own_ticket_and_other",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_own_ticket_and_other\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_own_ticket_and_other"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_committed",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_committed",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_similarly_named_committed\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_committed"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_similarly_named_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_unstaged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_unstaged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_other_ticket_similarly_named_unstaged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_other_ticket_similarly_named_unstaged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_checklist_committed",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_checklist_committed",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_own_record_checklist_committed\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_checklist_committed"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_and_checklist",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_and_checklist",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_own_record_ticket_and_checklist\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_and_checklist"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_own_record_ticket_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_started",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_started",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_own_record_ticket_started\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_started"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_unstaged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_unstaged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_allows_own_record_ticket_unstaged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_allows_own_record_ticket_unstaged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_active_ticket",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_active_ticket",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_original_candidate_after_active_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_active_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_checklist",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_checklist",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_original_candidate_after_checklist\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_checklist"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_done_ticket",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_done_ticket",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_original_candidate_after_done_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_done_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_similarly_named_ticket",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_similarly_named_ticket",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_original_candidate_after_similarly_named_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_original_candidate_after_similarly_named_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_committed",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_committed",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_brief_committed\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_committed"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_brief_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_brief_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_known_limits",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_known_limits",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_known_limits\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_known_limits"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_new_file_staged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_new_file_staged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_new_file_staged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_new_file_staged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_product",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_product",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_product\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_product"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_scope_unstaged",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_scope_unstaged",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_scope_unstaged\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_scope_unstaged"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_ticket_and_brief",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_ticket_and_brief",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_first_agreement_reasks_ticket_and_brief\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_first_agreement_reasks_ticket_and_brief"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_open_followup_agreement",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_open_followup_agreement",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_open_followup_agreement\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_open_followup_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_open_human_request_counterexample",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_open_human_request_counterexample",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_open_human_request_counterexample\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_open_human_request_counterexample"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedRequestTest::test_open_human_request_readiness",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedRequestTest::test_open_human_request_readiness",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedRequestTest\" name=\"test_open_human_request_readiness\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedRequestTest::test_open_human_request_readiness"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_array_config",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_approval_ignores_array_config",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_approval_ignores_array_config\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_array_config"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_invalid_worker_effort",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_approval_ignores_invalid_worker_effort",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_approval_ignores_invalid_worker_effort\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_invalid_worker_effort"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_null_config",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_approval_ignores_null_config",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_approval_ignores_null_config\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_null_config"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_unknown_config_key",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_approval_ignores_unknown_config_key",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_approval_ignores_unknown_config_key\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_approval_ignores_unknown_config_key"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_empty_line",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_reject_report_config_empty_line",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_reject_report_config_empty_line\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_empty_line"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_line_not_string",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_reject_report_config_line_not_string",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_reject_report_config_line_not_string\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_line_not_string"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_prompts_not_mapping",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_reject_report_config_prompts_not_mapping",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_reject_report_config_prompts_not_mapping\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_prompts_not_mapping"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_report_not_array",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_reject_report_config_report_not_array",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_reject_report_config_report_not_array\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_report_not_array"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_unknown_prompt",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedStatusTest::test_reject_report_config_unknown_prompt",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedStatusTest\" name=\"test_reject_report_config_unknown_prompt\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedStatusTest::test_reject_report_config_unknown_prompt"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_next",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_next",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedValidationLockTest\" name=\"test_status_next_and_ready_wait_for_the_lock_next\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_next"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_ready",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_ready",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedValidationLockTest\" name=\"test_status_next_and_ready_wait_for_the_lock_ready\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedValidationLockTest::test_status_next_and_ready_wait_for_the_lock_ready"
+        ]
+      ]
+    },
+    {
+      "test": "moved_test_pdh_status.MovedValidationLockTest::test_stop_hook_times_out_while_status_waits",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: moved_test_pdh_status.MovedValidationLockTest::test_stop_hook_times_out_while_status_waits",
+      "runner": [
+        "bash",
+        "-c",
+        "bash \"$1/tests/test-ticket-local.sh\"; s=$?; cp \"$1/tmp/gate-moves.junit.xml\" \"$2\"; exit $s",
+        "_",
+        "tickets/261210-080631-gate-keeps-representatives",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261210-080631-gate-keeps-representatives/tests/moved_test_pdh_status.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"moved_test_pdh_status.MovedValidationLockTest\" name=\"test_stop_hook_times_out_while_status_waits\" />",
+      "mapping": [
+        [
+          "C4",
+          "外した場面をチケットの tests/ で回す",
+          "auto",
+          "moved_test_pdh_status.MovedValidationLockTest::test_stop_hook_times_out_while_status_waits"
+        ]
+      ]
+    },
+    {
+      "test": "suite-skips-ticket-tests",
+      "mode": "manual",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "取り込んだ版 7b323a08 の tools/test-all.sh は python3 -B -m unittest discover -s tests -p test_*.py と tools/test-shared-gate.sh（tests/gate/test_pdh*.py だけを写す）で、tickets/ を読まない。チケットの試験のファイル名 moved_test_pdh_status.py は test_*.py の形でもない。取り込んだ版で tests/test-ticket-local.sh が 97 件を回し OK（pdh_coverage collect の記録、385 秒）",
+      "mapping": [
+        [
+          "C4",
+          "test-all.sh がチケットの tests/ を回さない",
+          "manual",
+          "suite-skips-ticket-tests"
+        ]
+      ]
+    },
+    {
+      "test": "suite-time-ratio",
+      "mode": "manual",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "取り込んだ版 7b323a08 と新しい分かれ目の版 02f9eab の bash tools/test-shared-gate.sh を、同じ機械で同時に起こした（git archive で repo の外に写した木。始めの load average 6.6、終わり 6.3）。候補版は Ran 321 tests、934 秒、OK。分かれ目の版は Ran 324 tests、1,162 秒、OK。候補版は分かれ目の版の 80.4% で、70% を超えた。前の回（59a3485 と e162a04、81.2%）で止めて依頼者に戻し、Q4=1 でこのまま進めることになっている",
+      "mapping": [
+        [
+          "C5",
+          "候補版と分かれ目の版の tests/gate を同時に回した時間と件数",
+          "manual",
+          "suite-time-ratio"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_and_new_implementer_give_the_test_placement_guidance",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_and_new_implementer_give_the_test_placement_guidance",
+      "runner": [
+        "bash",
+        "tickets/261210-080631-gate-keeps-representatives/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_next_and_new_implementer_give_the_test_placement_guidance",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_and_new_implementer_give_the_test_placement_guidance\" />",
+      "mapping": [
+        [
+          "C6",
+          "証拠の番・差分を直す番・新しい実装の worker の文",
+          "auto",
+          "test_pdh_status.NextTest::test_next_and_new_implementer_give_the_test_placement_guidance"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "mode": "auto",
+      "sha": "7b323a08aca65440fad12ecf916af75bbc076663",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write",
+      "runner": [
+        "bash",
+        "tickets/261210-080631-gate-keeps-representatives/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_next_and_new_implementer_give_the_test_placement_guidance",
+        "test_pdh_status.StatusTest.test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_each_missing_record_comes_with_the_form_of_the_line_to_write\" />",
+      "mapping": [
+        [
+          "C6",
+          "変えた文を照合する既存の試験を新しい文に合わせた",
+          "auto",
+          "test_pdh_status.StatusTest::test_each_missing_record_comes_with_the_form_of_the_line_to_write"
+        ]
+      ]
+    }
+  ]
+}

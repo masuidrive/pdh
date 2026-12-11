@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 import pdh
+from pdh_worker import TEST_GUIDANCE
 
 # The Stop hook and other callers rely on the first output line and on these exit codes.
 # The hook holds the agent on 0 and 11 only: with several tickets to choose from, the records
@@ -61,7 +62,7 @@ class Unmet(Exception):
 def coverage_forms(work):
     script = f"python3 {pdh.SCRIPTS}/pdh_coverage.py"
     return [f"今回だけの試験は `{work}/tests/test-ticket-local.sh`（実行可能）に置き、`{pdh.SCRIPTS}/test-ticket-local.sh` で呼べる。"
-            "close 後も守る振る舞いは製品の通常スイートに置く",
+            + TEST_GUIDANCE,
             "coverage の順: 1. 試験のコードを commit する。"
             f"2. `{script} collect {work} --source <試験のファイル> -- <試験のコマンド。JUnit XML の出力先を {{junit}} と書く>` で実行する。"
             f"手で確かめた場面は `{script} observe {work} <名前> '<操作、比較相手、実測結果>'`。"
@@ -420,6 +421,7 @@ def forms(key, work, agreed=None):
     if key == "diff-review":
         return template + ["判定は `ok`・`accepted`・`needs-fix`・`rescope` のどれか。SHA は読ませた版の完全な commit SHA。" + allowed,
                 "(1)・(2) は直し、直す前の版で落ちて直したあとの版で通る試験を足す。"
+                + TEST_GUIDANCE + f"チケットの `{work}/tests/` に置く。"
                 "(3) は、添えられた手順で、初回合意の版で動き今の版で動かないことを確かめてから直す。"
                 "壊した所を触らない形に戻して直せるならそうし、その手順を試験にする。"
                 "(4) は、その試験が確かめるはずの誤りを入れると落ちるように直す。(5) は消す。"

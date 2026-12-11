@@ -14,3 +14,26 @@
 - request | Q2 | closed | Q2=1（会話の Q761=1、12/10 に依頼者が「推奨」と答えた。監督が伝えた）。PDH の3か所の文に SKILL.md 93〜94 行の文をそのまま入れる。
 - request | Q3 | closed | Q3=1（会話の Q762=1、12/10 に依頼者が「推奨」と答えた。監督が伝えた）。1df343d の AC で合意する。
 - first-agreement | 1df343da34570d5a32c8e6f553eb87424e3dabed | Q3=1（会話の Q762=1。12/10 に依頼者が「推奨」と答え、監督が伝えた）。範囲は Q1=1（10 秒以上の 63 件）、守らせ方は Q2=1（PDH の3か所の文に SKILL.md 93〜94 行の文をそのまま入れる）
+- 12/10 implement-1（codex）が 63 件を、残す 33・一部を残す 23・移す 6・軽い試験に置き換える 1 にし、外した 98 場面をチケットの tests/moved_test_pdh_status.py に置いた（b6a296d6）。試験を足すよう言う3か所の文を SKILL.md 93〜94 行にそろえた（d0068a36）。PM が、247 件の関数の本体が分かれ目の版と同じことを ast で、表の2行を誤りを入れて取り直して確かめた
+- 12/10 main（e162a04、雛形の pre_close_command の直しの入れ替え）をチケットの枝に取り込んだ。merge の commit は 59a3485ef8c6cf8c1eb1fb04c452550752c84ab0（ぶつかりなし）
+- 12/10 AC5 を測った: 候補版 59a3485 と分かれ目の版 e162a04 の `bash tools/test-shared-gate.sh` を、同じ機械で同時に起こした（repo の外に git archive で写した2つの木。始めの load average 30.9、終わり 6.1。最初の約20分は PM の coverage collect も同じ機械で走っていた）。候補版は 307 件で 1,666 秒（OK）、分かれ目の版は 310 件で 2,052 秒（OK）。候補版は分かれ目の版の 81.2% で、70% を超えたので、AC5 のとおり実装を止め、残した試験と理由を添えて依頼者に戻す。gate-times.tsv の値で、残す 33 件は 604 秒、一部を残す 23 件は 904 秒（そのうち外した場面の分を含む）、移す 6 件は 107 秒、置き換える 1 件は 21 秒。残す理由の内訳は、「制約: 」・known-limits の見張りが 7 件（165 秒）、ほかは、外そうとして入れた誤りで比べた残る試験が落ちなかったもの
+- request | Q4 | open | human | PDH（GitHub issue 200）: tests/gate の時間が分かれ目の版の 81% にとどまり、AC5 の 70% を超えたので止めました。このあとどうするかを決めてください。
+- request | Q4 | closed | Q4=1（会話の Q763=1。12/10 に依頼者が「ぜんぶ推奨だけどもっと早くする方法も考えて」と答え、監督が伝えた）。81% のまま読み手と全体試験に進む。残した試験を速くすることは別の issue にする（監督が起票する）。
+- 12/10 Q4=1（会話の Q763=1、依頼者の原文「ぜんぶ推奨だけどもっと早くする方法も考えて」）。81% のまま読み手と全体試験に進む。残した試験を速くすることは別の issue（監督が起票する）
+- 起票の候補（引き継ぎ）: tests/gate の残した試験を速くする。頻度: すべてのチケットの close の前に全体試験を回すたび（このチケットのあとも tests/gate は約 28 分、同時に回した値）。1回の損失: 全体試験の待ち時間。見直し: このチケットを閉じたあと、依頼者が順番を決めるとき。PM が考えた速くする方法（未測定）: (1) subTest の場面ごとに setUp からチケットと repo を作り直している試験（RequestTest など）で、クラスごとに一度作った repo を場面ごとに写して使う。(2) tests/gate を複数の process に分けて並べて回す（機械は 16 コア。unittest は1本で順に回している）。(3) 全体試験の worker を実際に走らせる試験（test_suite_worker_matches_direct_launch_* など）で、走らせる製品の試験をもっと小さくする。どれも確かめる中身は変えない
+- 12/10 読み手の1巡目（0748ff9）: 全体試験 suite-1 は通った（test-all: all checks passed）。差分の読み手 review-2 は指摘なし。反例の読み手 review-1 は、test_finished_suite_covers_record_and_ticket_test_commits を一部を残すにしたときに、rc=3 の回に続く rc=0 の場面（既にあるチケットの試験を全体試験のあとに書き換える）が消え、その場面だけを拾う誤りで候補版の tests/gate 307 件がすべて通ることを示した
+- PM が選んだ: 反例 review-1 は needs-fix にする。AC2 の「残る試験で落ちるものを示せない場面は tests/gate から外さない」と AC4 の「外した場面はチケットの tests/ に置く」を満たしていない（PM の共通の決まり「読み手の指摘の扱い」の (2)・(3)。このチケットの変更で落としたもの）
+- 12/10 PM が反例を再現した: repo の外の写しで同じ誤りを入れ、分かれ目の版 e162a04 の test_finished_suite_covers_record_and_ticket_test_commits は rc=0 の場面が ERROR、候補版の同じ試験と移した test_failed_suite_covers_record_and_ticket_test_commits は2件とも通った。implement-2 に直しと、setUp をはさまずに場面を続けていた試験の同じ形の落としの確かめを頼む
+- 12/11 implement-2（13eaa4ee）: 消えた場面（失敗した全体試験の回でチケットの試験を足し、同じチケットの次の成功した回のあとにそれを書き換える）を tests/gate の test_finished_suite_covers_record_and_ticket_test_commits に戻した。同じ形の落としを洗い直し、test_changed_pre_close_command_blocks_status_and_next_before_approval・test_invalid_pre_close_command_is_reported_before_deferred_evidence を tests/gate で、直接起動の4件と並行・lock の3件をチケットの tests/ で、前の場面の状態から始まる形に戻した。チケットの試験は 97 件（移した場面の数え直し）。worker の見込みで、変えた tests/gate の3件は合わせて約 31 秒増える
+- 12/11 main d65750f（GitHub issue 196 の pdh/ の入れ替えまで）を b43f3c7d で取り込んだ。衝突なし。main が足した tests/gate の 13 件は取り込んだ版でも ast が同じで、このチケットの差分はかからない。新しい分かれ目の版 d65750f と比べても、no の 247 件の本体は同じで、見張り 7 件は残っている
+- PM が反例を取り直した: 取り込んだ版 b43f3c7d の写しで同じ誤りを入れると test_finished_suite_covers_record_and_ticket_test_commits の rc=0 の場面が落ち（FAIL）、誤りなしでは通った
+- 12/11 取り込んだ版で証拠と coverage を取り直した。チケットの試験 97 件は b43f3c7d で通った（894 秒）。AC5 を測り直し: b43f3c7d と d65750f を同時に回し、320 件 1,428 秒と 323 件 1,766 秒、どちらも OK で 80.9%（始めの load average 20.8）。Q4=1 で 81% のまま進むことになっているので、止めない
+- 12/11 差分の読み手 review-3（diff-fix、5881df1..b050ce8）は指摘なし。review-2 の扱いの内訳の数え違いを訂正した
+- request | Q5 | open | human | PDH（GitHub issue 200）: tests/gate を代表の試験に絞ったチケットを、候補版 5cbfa7d1 で閉じてよいかを決めてください。
+- 12/11 main 02f9eab（GitHub issue 201 の pdh/ の入れ替えまで）を 7b323a08 で取り込んだ。衝突なし。main が足した tests/gate の試験（e162a04 のあとの 14 件）は取り込んだ版でも ast が同じで、no の 247 件の本体も同じ、見張り 7 件も残る
+- 12/11 7b323a08 で証拠と coverage を取り直した。チケットの試験 97 件は通った（385 秒）。PM が写しで4組の誤り（反例の誤りを含む）を入れ直し、どれも表のとおり落ちた。反例の誤りなしでは通った。AC5: 7b323a08 と 02f9eab を同時に回し、321 件 934 秒と 324 件 1,162 秒、どちらも OK で 80.4%（始めの load average 6.6）。Q4=1 のとおり止めない
+- request | Q5 | closed | 取り下げ: 回答の前に main に GitHub issue 201 の直し（02f9eab）が入ったので、取り込んだ版 7b323a08 で証拠・coverage・AC5・全体試験を取り直し、新しい候補版で完了の承認を聞き直す（監督の指示）。Q5 への依頼者の答えは無い
+- 12/11 Q5（候補版 5cbfa7d1 の完了の承認）は、答えの前に main に GitHub issue 201 の直しが入ったので取り下げた（承認ではない。監督の指示で取り込んで取り直す）。7b323a08 で取り直し、全体試験 suite-3 が 34461254 で通った。新しい候補版で完了の承認を聞き直す
+- request | Q6 | open | human | PDH（GitHub issue 200）: tests/gate を代表の試験に絞ったチケットを、候補版 0224aeeb で閉じてよいかを決めてください。
+- request | Q6 | closed | Q6=1（会話の Q765=1。12/11 に依頼者が「推奨」と答え、監督が伝えた）。候補版 0224aeeb4f2c8a26d7772a83dfa29d122ce8a4aa で閉じてよい
+- approval | 0224aeeb4f2c8a26d7772a83dfa29d122ce8a4aa | Q6=1（会話の Q765=1。12/11 に依頼者が「推奨」と答え、監督が伝えた）

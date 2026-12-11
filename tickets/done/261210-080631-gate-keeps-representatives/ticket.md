@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "tests/gate に積んだ AC の再現と形の総当たりを、時間のかかる上位から代表だけ残してチケットの tests/ に移し、試験を足すよう言う PDH の文を SKILL.md の分け方にそろえる（GitHub issue 200）"
 created_at: "2026-12-10T08:06:31Z"
 started_at: 2026-12-10T10:00:43Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-11T00:19:30Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -36,3 +36,11 @@ PM と実装の worker が、AC を確かめる試験を、全体試験に入る
 - 依頼者が 12/10 に Q741=1 で起票を決め、続けて「着手して」と言った。直す向きは issue の「直す方向」（監督が依頼者の決めた向きとして渡したもの）: `tests/gate` は close したあとも守る約束ごとに代表の試験だけを残し、形の総当たりや issue の再現はチケットの `tests/` に移す。消す試験が守っていた振る舞いを1件ずつ確かめ、対応表を evidence に残す。新しいチケットが同じ置き方で積まないよう、守らせ方を AC で決める。
 - `github-bot/` は変えない（依頼者の決まり「coding botは触らなくていい」）。
 - `skills/pdh/SKILL.md`・`USAGE.md`・`skills/pdh/references/implementation.md` の決まり、Brief、PRINCIPLES.md、AGENTS.md は変えない。「制約: 」の試験を通常の試験に置く決まり（implementation.md）も変えない。
+
+## 結果
+
+- tests/gate の 10 秒以上の試験 63 件を、残す 36・一部を残す 20・移す 6・軽い試験に置き換える 1 にした（`gate-moves.tsv`）。外した 97 場面はこのチケットの `tests/moved_test_pdh_status.py` に移した。どの場面も、誤りを入れると外した場面と tests/gate に残る試験の両方が落ちることを確かめてから外した。残りの 247 件の中身と見張り 7 件は変えていない。
+- tests/gate の時間は分かれ目の版の約 80%（最後の版 7b323a08 と main 02f9eab を同時に回して 934 秒と 1,162 秒）。目安の 70% には届かず、依頼者が Q4 でこのまま進めると決めた。残した試験を速くすることは別の issue（監督が起票）。
+- PDH が試験を足すように言う3か所（証拠の番の next、差分の読み手の指摘を直す番、新しい実装の worker の prompt.md）に、SKILL.md 93〜94 行の2文と ticket test の置き場所が出るようにした（`scripts/pdh_worker.py` の `TEST_GUIDANCE`）。
+- 反例の読み手が、場面を分けたときに消えた「前の状態を引き継ぐ場面」を見つけ、tests/gate とチケットの tests/ に戻した。
+- 完了の承認: Q6=1（会話の Q765=1）、候補版 0224aeeb。

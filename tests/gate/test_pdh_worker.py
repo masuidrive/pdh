@@ -99,6 +99,33 @@ def load_module():
     return module
 
 
+class ReportConfigTest(unittest.TestCase):
+    def test_report_prompt_rejects_invalid_config_shapes(self):
+        worker = load_module()
+        cases = (
+            ({"prompts": ["report"]}, "prompts に書けるのは report"),
+            ({"prompts": {"other": ["text"]}}, "prompts に書けるのは report"),
+            ({"prompts": {"report": "text"}}, "prompts.report"),
+            ({"prompts": {"report": [1]}}, "prompts.report"),
+            ({"prompts": {"report": [""]}}, "prompts.report"),
+        )
+        for config, message in cases:
+            with self.subTest(config=config):
+                with self.assertRaisesRegex(worker.WorkerError, message):
+                    worker.report_prompt(config)
+
+    def test_approval_reads_report_config_without_worker_validation(self):
+        worker = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            worker.ROOT = Path(directory)
+            for config in ({"workers": {"review": {"effort": "very high"}}}, {"_comment": "x"}, [], None):
+                with self.subTest(config=config):
+                    (worker.ROOT / worker.CONFIG).write_text(json.dumps(config), encoding="utf-8")
+                    self.assertIsNone(worker.report_prompt(worker.read_config()))
+                    with self.assertRaises(worker.WorkerError):
+                        worker.load_config()
+
+
 class WorkerTest(unittest.TestCase):
     def setUp(self):
         temporary_root = ROOT / "tmp"
