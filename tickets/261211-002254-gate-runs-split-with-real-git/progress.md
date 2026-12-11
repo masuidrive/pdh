@@ -19,3 +19,4 @@
 - 12/11 合意の依頼を記録の Q1 で開いた。会話では Q780 として出す（会話に出す形はチケットの tmp/q780-conversation.md）。
 - 12/11 GitHub issue 200 の pdh/ の入れ替え（d71ce0e6）が main に入った。2da93bfa と d71ce0e6 の間で tests/・tools/・scripts/・checks/・skills/・integration/ に差は無い（git diff --stat が空）。gate は 321 件のままなので、ac-check の計測（2da93bfa）はこの版にも当たる。合意のあとに start する版は d71ce0e6 を含む。
 - request | Q1 | closed | Q780=1（記録の Q1。12/11、依頼者の原文「1」。この AC で進める。監督が伝えた依頼者の答え）
+- first-agreement | 3ed96fd31993acd44fb409e71ead65611e73bf10 | Q1=1（会話の Q780=1。12/11、依頼者の原文「1」。この AC で進める。監督が伝えた依頼者の答え）
