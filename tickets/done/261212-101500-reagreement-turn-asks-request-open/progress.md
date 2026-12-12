@@ -19,3 +19,34 @@
 - 12/12 合意の依頼を記録の Q1 で開いた（11097275）。会話では Q840 として出す（会話に出す形はチケットの tmp/q840-conversation.md）。
 - request | Q1 | closed | Q840=1（記録の Q1。12/12、依頼者の原文「推奨」。Q810・Q820・Q830・Q840 の4つをまとめて推奨で答えた。この AC で進める。監督が伝えた依頼者の答え）
 - first-agreement | be02476ebc36f8bff076765d4cc41e3fbaf62355 | Q1=1（会話の Q840=1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
+
+## 12/12 実装と確かめ（PM）
+
+- implement-1（codex）が c24772f4 で直した。`scripts/pdh_status.py` に `reagreement_request_needs`（`ac-records` の番で初回合意のあとのときだけ1行を返す）を足し、status は `human_turn` の、人宛ての開いている依頼が無く人の番でもない分岐で、next は `main` の、人宛ての開いている依頼が無い分岐で、その行を足す。製品のコードは2ファイルで 12 行の追加と 1 行の書き換え。試験は `tests/gate/test_pdh_status.py` の既存の4つの試験を広げた。
+- 試験の道具: GitHub issue 174・176 のチケットの tests/gate-junit.sh と junit.py を写した（4f191eae）。54c8c25c で4つの試験を collect で回してすべて通過した。同じ試験を直す前の scripts（fb0adc6c）で回すと、再合意の番の6つの subTest が落ちた（observe の before-fix-missing）。
+- 反例の読み手 review-1（27bb5b2a）: 依頼者への依頼を `--to 依頼者` で開くと、人宛ての依頼と扱われず、status・next は waiting=agent のままで、1つ目の AC の行が出る。判定は ok にした（PM が判断した。PM 共通の決まりの「AC が言う範囲は、コードが見分ける範囲と同じにする」。PDH の記録が人宛てと扱うのは `to` が `human` の依頼だけで、直す前の版でもこの依頼は agent の番だった）。宛先の名前で人宛てと扱われない件は起票の候補として報告に並べる。
+- 差分の読み手 review-2（27bb5b2a）: 指摘なし。
+- 全体試験: suite-1（27bb5b2a）は、gate の試験 `tests/gate/test_pdh_worker.py` の中で、試験の作った product の review-2 の worker が全体試験の偽の `claude` を呼び、`test-all: unexpected claude invocation` で止まった。このチケットで変えたファイル（pdh_status.py・pdh_next.py の再合意の行と test_pdh_status.py）は worker を起こす道に入らない。`WorkerTest` には、最後に `self.start("review")` で review-2 を起こして待たずに終わる試験が2つあり（`test_reader_runs_on_claude_…` の終わりと `test_second_worker_of_a_running_role_is_not_started`）、後片付けで worker を止める前に一時ディレクトリの偽の `claude` が消えると、PATH の次の `claude`（GitHub issue 202 で全体試験が置いた偽の CLI）に届く、と PM は見ている（測っていない）。next で取り直した suite-2（4ab77975）は通った（shared gate: 8 processes, 321 tests, 0 skipped、test-all: all checks passed）。前からある試験の揺れなので、起票の候補として報告に並べる。
+- request | Q2 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が依頼を pdh.py request open で開くよう案内するチケットを、候補版 fa09f9e7 で閉じてよいか決めてください
+- 12/12 完了承認の依頼を記録の Q2 で開いた（6a57d919、候補版 fa09f9e7）。会話では Q841 として出す（会話に出す形はチケットの tmp/q841-conversation.md）。
+- request | Q2 | cancelled | 本文の引用の中の番号の書き方の説明を open が番号に置き換え、製品の出力と違う文になったので取り下げ、新しい番号で開き直す
+- request | Q3 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が依頼を pdh.py request open で開くよう案内するチケットを、候補版 fa09f9e7 で閉じてよいか決めてください
+- 12/12 記録の Q2 は、本文の引用（直したあとの needs: の行）の中の `{Q}` を open が番号に置き換え、製品の出力と違う文になったので取り下げた（dc170bb1）。引用のその文を省いた本文で記録の Q3 として開き直した（54ba1725、候補版 fa09f9e7）。会話では Q841 として出す（会話に出す形はチケットの tmp/q841-conversation.md。Q2 はまだ会話に出していない）。
+- request | Q3 | cancelled | 本文の候補版（fa09f9e7）と、open が足す節の候補版（dc170bb1）が違うので取り下げ、開くときの版を本文に書いて開き直す
+- request | Q4 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が依頼を pdh.py request open で開くよう案内するチケットを、候補版 61008d92 で閉じてよいか決めてください
+- 12/12 記録の Q3 は、本文の候補版（fa09f9e7）と open が足す節の候補版（dc170bb1）が違ったので取り下げた。開くときの版（61008d92）を本文に書いて、記録の Q4 として開き直した。会話の Q841 は記録の Q4 にあたる（会話に出す形はチケットの tmp/q841-conversation.md。Q2・Q3 は会話に出していない）。
+- 12/12 監督の指示: 会話の Q841（記録の Q4）は依頼者にまだ出さない。GitHub issue 199 のチケットが先に閉じて main が進むので、閉じたあとに main をこの枝に取り込み、status に従って証拠・全体試験を取り直し、新しい候補版で完了承認の依頼を出し直す。閉じた依頼を返事と見なす案内が出ても approval の行は書かない（GitHub issue 204）。起票の候補3つは監督が依頼者に聞く。
+- request | Q4 | cancelled | GitHub issue 199 のチケットが閉じて main が進み、main を取り込んで証拠と全体試験を取り直すので取り下げる（会話の Q841 は依頼者に出していない）
+- 12/13 記録の Q4（会話の Q841。依頼者に出していない）を取り下げた。GitHub issue 199 のチケットが閉じた main（2be78f7e）をこの枝に取り込んだ（merge の commit 773e37a2a11cf2b6f34c2ea06fa1f6928aae704d。ぶつかりなし）。取り込んだ変更は scripts/pdh.py・scripts/README.md・skills/pdh/SKILL.md・tests/gate/test_pdh_ticket.py と pdh/ の入れ替えで、product-brief.md は変わっていない（git diff が空）ので再合意は要らない。このチケットが変えた pdh_status.py・pdh_next.py・test_pdh_status.py には触れていない。
+- 12/13 取り直し: gate の4つの試験を d48f20c9 で collect し直して通過、同じ試験を main の 2be78f7e の scripts で回すと再合意の番の6つの subTest が落ちた（observe の before-fix-missing を書き直した）。evidence と checklist を d48f20c9 に直した。反例は、next が「反例を新しく探すのは作業ごとに原則1回」と言い review-1 を使い回したので、review-1 の場面（`--to 依頼者` のあと `--to human`）を PM がこの版で試し直し、ok の行を 1d80d193 で書き直した。差分の読み手の行は status が取り直しを求めなかった（取り込んだ変更はこのチケットの差分に入らない）。全体試験 suite-3（90f128c0）は通った（shared gate: 8 processes, 322 tests, 0 skipped、test-all: all checks passed）。suite-pass は b9d1966f。
+- 12/13 監督の知らせ: `tests/gate/test_pdh_worker.py` の worker が全体試験の偽の `claude` に届く件は GitHub issue 208 で起票済み。宛先の名前の件と `request open` の `{Q}` の件は、依頼者が起票しないと決めた（会話の Q853=1）。
+- request | Q5 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が依頼を pdh.py request open で開くよう案内するチケットを、候補版 a940e4bf で閉じてよいか決めてください
+- 12/13 完了承認の依頼を記録の Q5 で開いた（候補版 a940e4bf）。会話では Q842 として出す（会話に出す形はチケットの tmp/q842-conversation.md）。
+- 12/13 監督の指示: 会話の Q842（記録の Q5）は依頼者に出さない。GitHub issue 185 のチケットが閉じると main が scripts/pdh.py で進み、もう一度 main の取り込みと取り直しが要るため。閉じたら Q5 を取り下げ、main を取り込み、取り直して、会話の Q843 で依頼を出し直す。
+- request | Q5 | cancelled | GitHub issue 185 のチケットが閉じて main が進み、main を取り込んで証拠と全体試験を取り直すので取り下げる（会話の Q842 は依頼者に出していない）
+- 12/13 記録の Q5（会話の Q842。依頼者に出していない）を取り下げた。GitHub issue 185 のチケットが閉じた main（9074343c）をこの枝に取り込んだ（merge の commit 9644c6a648a72fc291f9e8b7f78c3e3bd4b755eb。ぶつかりなし。tests/gate/test_pdh_status.py は git が自動で合わせた）。取り込んだ変更は scripts/pdh.py・tests/gate/test_pdh_status.py と pdh/ の入れ替えで、product-brief.md は変わっていない（git diff が空）ので再合意は要らない。
+- 12/13 2回目の取り直し: gate の4つの試験を f305986c で collect し直して通過、同じ試験を main の 9074343c の scripts で回すと再合意の番の6つの subTest が落ちた（observe の before-fix-missing を書き直した）。evidence と checklist を f305986c に直した。反例は review-1 の場面を PM がこの版で試し直して同じ結果で、ok の行を 20310981 で書き直した。差分の読み手の行は status が取り直しを求めなかった。全体試験 suite-4（ed28c28c）は通った（shared gate: 8 processes、test-all: all checks passed）。suite-pass は 26dfc410。
+- request | Q6 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が依頼を pdh.py request open で開くよう案内するチケットを、候補版 0b432ae2 で閉じてよいか決めてください
+- 12/13 完了承認の依頼を記録の Q6 で開いた（候補版 0b432ae2）。会話では Q843 として出す（会話に出す形はチケットの tmp/q843-conversation.md）。
+- request | Q6 | closed | Q843=1（記録の Q6。12/13、依頼者の発言「おけ」。そのとき出ていた問いは Q843 だけ。候補版 0b432ae2 で閉じてよい。監督が伝えた依頼者の答え）
+- approval | 0b432ae2082278239668a734ad70a53e8fd6b35a | Q6=1（会話の Q843=1。12/13、依頼者の発言「おけ」。そのとき出ていた問いは Q843 だけ。候補版 0b432ae2 で閉じてよい。監督が伝えた依頼者の答え）

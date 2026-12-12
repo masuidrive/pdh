@@ -660,7 +660,7 @@ def main(argv, *, deadline):
             extra = ["開いている依頼: " + "、".join(f"{entry['id']} {entry['subject']}" for entry in asking)
                      + "（人の返事を待っている）。返事を待つあいだに進められる作業: 上の needs: のとおり"]
         else:
-            extra = []
+            extra = pdh_status.reagreement_request_needs(unmet.key, context.get("agreed"))
         for line in extra:
             print(f"needs: {line}")
     for note in notes:

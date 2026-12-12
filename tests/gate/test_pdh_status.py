@@ -51,6 +51,7 @@ AGREEMENT_GUIDANCE = (
 )
 REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
 REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
+REQUEST_OPEN = "python3 pdh/scripts/pdh.py request open --file <質問のファイル>"
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
 ASKED = '<request id="Q1" action="open">\nQ1. 進めてよいですか。\n</request>'
@@ -1145,6 +1146,12 @@ class StatusTest(Fixture):
         self.build("agreement")
         output = self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
         self.assertNotIn("証明にはならない", output)
+        self.assertEqual(output.count(REQUEST_OPEN), 1, output)
+        self.assertNotIn("re-agreement", output)
+        result = self.pdh("next")
+        self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count(REQUEST_OPEN), 1, result.stdout)
+        self.assertNotIn("re-agreement", result.stdout)
 
     def test_open_ac_range_stops_status_and_ready_at_the_agreed_scope(self):
         """制約: 改訂した AC は、再合意を記録してから検査する。"""
@@ -1195,11 +1202,36 @@ class StatusTest(Fixture):
     def test_scope_changed_after_the_agreement(self):
         self.build()
         self.write(f"{WORK}/scope.md", "- 別の条件\n")
-        self.commit("Change the scope without asking")
+        self.write(f"{WORK}/progress.md", "- ac-check | 別の条件 | 一覧画面 | 表示できる\n", append=True)
+        revised = self.commit("Change the scope without asking")
         output = self.expect("PDH-agree-scope", "agent", AGENT, "no committed re-agreement")
         # The AC are read by the independent reader once, before the first agreement; nothing here says to start one again.
         self.assertNotIn("読み手を起こす", output)
         self.assertIn("`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答`", output)
+        self.assert_reagreement_guidance()
+
+        with tempfile.TemporaryDirectory() as scratch:
+            question = Path(scratch) / "question.md"
+            question.write_text("別の条件に変更しますか。{Q}=1 変更する\n", encoding="utf-8")
+            code, _, output = self.request("open", "--file", str(question))
+        self.assertEqual(code, 0, output)
+        self.assertIn('<request id="Q1" action="open">', output)
+        for command in ("status", "next"):
+            with self.subTest(command=command, request="open"):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, HUMAN, output)
+                self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-agree-scope .*waiting=human ", output)
+                self.assertNotIn(REQUEST_OPEN, result.stdout, output)
+        code, _, output = self.request("close", "Q1", "Q1=1 変更する")
+        self.assertEqual(code, 0, output)
+        self.write(f"{WORK}/progress.md",
+                   f"- re-agreement | {self.agreed} | {revised} | 範囲変更 | 維持 | 改訂 | Q1=1 変更する\n",
+                   append=True)
+        self.commit("Record the re-agreement")
+
+        self.write(f"{WORK}/scope.md", "- さらに別の条件\n")
+        self.commit("Change the scope after the re-agreement")
         self.assert_reagreement_guidance()
 
     def test_brief_changed_after_the_agreement(self):
@@ -1218,8 +1250,14 @@ class StatusTest(Fixture):
                 self.assertRegex(lines[0], r"step=PDH-agree-scope .*waiting=agent ", output)
                 [missing] = [line for line in lines if line.startswith("missing: ")]
                 self.assertTrue(missing.startswith("missing: 合意した版の Brief・scope・ac-check（"), output)
+                self.assertNotIn("`など` で範囲が開いている AC", missing, output)
                 self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
                                  [REAGREEMENT_GUIDANCE], output)
+                request_needs = [line for line in lines if line.startswith("needs: ") and REQUEST_OPEN in line]
+                self.assertEqual(len(request_needs), 1, output)
+                for advice in ("返された `<request>` を会話に出す", "pdh.py request close で残してあるなら、依頼は開かず",
+                               "その質問番号と本人が選んだ内容", "`re-agreement` の行の `人の明示回答`"):
+                    self.assertIn(advice, request_needs[0], output)
 
     def test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product(self):
         self.build("approval")
@@ -3593,6 +3631,7 @@ class NextTest(Fixture):
                     self.assertIn(instruction, action)
                 self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
                                  [REAGREEMENT_GUIDANCE] if reagreed else [], output)
+                self.assertNotIn(REQUEST_OPEN, output)
 
     def test_open_ac_range_takes_priority_over_an_open_human_request(self):
         criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")

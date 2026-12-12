@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	初回合意のあとに scope.md を変えて commit した番と、再合意のあとにもう一度変えた番で、status と next が request open の行を1行出す	auto	test_pdh_status.StatusTest::test_scope_changed_after_the_agreement
+C1	初回合意のあとに product-brief.md を変えて commit した番で、status と next が request open の行を1行出す	auto	test_pdh_status.StatusTest::test_brief_changed_after_the_agreement
+C1	直す前の scripts では、上の番で status と next が request open の行を出さず、試験が落ちる	manual	before-fix-missing
+C1	など で範囲が開いた AC を再合意した版で見つけた番と、初回合意を聞く番では、この行を出さない	auto	test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked
+C1	初回合意を聞く番の request open の行は今のまま1行で、re-agreement の行の案内は出ない	auto	test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human
+C2	再合意の番で人宛ての依頼を開いたあと、status と next が waiting=human を返し、request open の行を出さない	auto	test_pdh_status.StatusTest::test_scope_changed_after_the_agreement
