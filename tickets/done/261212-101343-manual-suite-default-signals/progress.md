@@ -25,3 +25,32 @@
 - request | Q1 | closed | Q1=1（会話の Q830=1。12/12、依頼者の原文「推奨」。Q810・Q820・Q830・Q840 をまとめて推奨で答えた。この AC で進める。監督が伝えた依頼者の答え）
 - first-agreement | 304072f93863dd7cfa9b5d926a0bf08d69f1291b | Q1=1（会話の Q830=1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
 - 監督の指示（12/12）: SIGHUP・SIGTERM の起票の候補は、確かめていないので起票しない。
+
+## 12/12 実装・確かめ・レビュー（PM）
+
+- 実装の worker implement-1（codex）が e5e4708f で `scripts/pdh.py` の `suite_entry` の `run_body` に、子の SIGINT・SIGQUIT を `SIG_DFL` に戻す `preexec_fn` を足し、`tests/gate/test_pdh_status.py` に AC ごとの試験を3つ足した（`test_manual_suite_starts_with_default_int_and_quit`、`test_failed_manual_signal_suite_starts_a_worker_on_next`、`test_successful_manual_signal_suite_is_reused_on_next`）。既存の `check_suite_worker_starts_with_default_int_and_quit` は、本体と親のシグナルを替える部品を共通にしただけで、確かめる中身は変えていない。
+- 足した試験が直しを見分けることの確かめ: この版の試験を、scripts/ だけ初回合意の版 304072f9 にして回すと3つとも落ちた（AC1 は無視した12通りで 0 が出る、AC2 は手の回が通って記録が使われる、AC3 は手の回が exit 9）。この版の scripts では3つとも通った（coverage の before-fix-macos）。
+- Linux: Docker の ubuntu 24.04（sh は dash、root でない利用者）で同じ試験と worker の試験の4件が通った（linux-docker）。
+- 証拠を取るための gate-junit.sh と junit.py は、GitHub issue 181 のチケット（261208-210904-worker-signals-default）の tests/ から写した。
+- 全体試験 suite-1 が 530f434d で exit 0（`test-all: all checks passed`）。
+- 反例の読み手 review-1: AC を破る場面なし（ok）。いちばん近い候補は、Linux で core の上限が unlimited かつ core を作業ツリーに書く環境で、`ulimit -c 0` の無い AC3 の本体が SIGQUIT で core を書き、`suite-tree-changed:` で記録が残らない場面。PM の判断: 本体のあいだに tickets/ の外が変わった回は記録しない今の決まり（GitHub issue 193）で、記録しない向きに倒れるだけ。直す前の版でも無視しない親からは同じで、無視した親からは本体がそもそも落ちる（PM の決まりの「読み手の指摘の扱い」の(1)と(2)）。起票も known-limits への記入もしない。
+- 差分の読み手 review-2: 指摘なし（ok）。
+- 監督の指示（12/12）のとおり、SIGHUP・SIGTERM の候補は起票しない。このチケットで起票した issue は無い。known-limits に足した行も無い。
+- request | Q2 | open | human | pdh（GitHub issue 185）: 手で回した全体試験も next と同じシグナルの扱いで回すチケットを、候補版 30daf8f8 で閉じてよいかを決めてください
+
+- 完了承認の依頼を `request open` で開いた（記録の Q2、会話の Q831）。会話に出す形は tmp/q831-conversation.md。
+- 監督の指示（12/12）: Q831（記録の Q2）は依頼者にまだ出さない。GitHub issue 199 のチケットが先に閉じると main が進み、取り込んで証拠・全体試験・完了の承認を取り直すため。199 が閉じたら main を取り込み、status に従って取り直し、新しい候補版で承認の依頼を出し直す（Q2 は update か出し直しを next に従って選ぶ。閉じた依頼を返事と見なす案内が出ても approval の行は書かない。GitHub issue 204）。
+- request | Q2 | cancelled | 完了の承認を出す前に GitHub issue 199 が main に入ったので取り下げる。main を取り込み、取り直した候補版で出し直す（監督の指示、12/13）
+
+## 12/13 main の取り込みと取り直し（PM）
+
+- 完了承認の依頼 Q2（会話の Q831）を取り下げた（依頼者には出していない。aa325751）。
+- GitHub issue 199 が入った main（2be78f7e）を worktree の枝に `git merge main` した。merge の commit は 8ad3ddb11593303a9ebd1e340d7947456fbd735b。ぶつかりは無かった。取り込んだ変更は `scripts/pdh.py` の `BaseComparison.check_merge`（`suite_entry` とは別の所）、`tests/gate/test_pdh_ticket.py`、`skills/pdh/SKILL.md`・`scripts/README.md`・`docs/known-limits.md` の各1〜数行と、配布のコピー `pdh/`。`product-brief.md` は変わっていないので、再合意は要らない。
+- 取り直し: AC ごとの試験6件を取り込んだ版で collect し直してすべて PASS。直す前の比較は、取り込んだ main の 2be78f7e の scripts で回して新しい3件が同じように落ちた（before-fix-macos）。Docker の ubuntu 24.04 の4件も通った（linux-docker）。evidence.md の AC の3行を e35c203e に書き直した。
+- 反例: next の案内（反例を探すのは原則1回）に従い読み手は起こさず、review-1 の選んだ場面（Linux で core を作業ツリーに書く環境）を取り込んだ版の tree で PM が試した。`suite-tree-changed:` で 1 で終わり、記録は0件（記録しない向き）で、前と同じ ok。
+- 差分の読み手: next が review-2（530f434d）の ok をそのまま受け取った（取り込んだ変更はこのチケットの差分ではない）。
+- 全体試験 suite-2 が 10cb72f8 で exit 0（`test-all: all checks passed`）。
+- request | Q3 | open | human | pdh（GitHub issue 185）: 手で回した全体試験も next と同じシグナルの扱いで回すチケットを、候補版 1be36247 で閉じてよいかを決めてください（GitHub issue 199 を取り込んで取り直した版）
+- 完了承認の依頼を出し直した（記録の Q3、会話の Q832。候補版 1be36247）。会話に出す形は tmp/q832-conversation.md。
+- request | Q3 | closed | Q3=1（会話の Q832=1。12/13、依頼者の原文「1」。候補版 1be36247 で閉じてよい。監督が伝えた依頼者の答え）
+- approval | 1be3624753f8738d3dbbec7658b3e2b6fc3acdba | Q3=1（会話の Q832=1。12/13、依頼者の原文「1」。候補版 1be36247 で閉じてよい。監督が伝えた依頼者の答え）

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "手で打った全体試験も、本体を SIGINT・SIGQUIT の既定の扱いで回し、next が起こす全体試験と同じ扱いで通った記録だけが使い回されるようにする（GitHub issue 185）"
 created_at: "2026-12-12T10:13:43Z"
 started_at: 2026-12-12T10:44:13Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-12T15:20:24Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
