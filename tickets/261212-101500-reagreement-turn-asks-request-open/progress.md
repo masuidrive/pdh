@@ -18,3 +18,4 @@
 - request | Q1 | open | human | pdh（GitHub issue 187）: 再合意を求める番の status・next が、依頼を pdh.py request open で開くよう案内するチケットの完了条件（AC）を決めてください
 - 12/12 合意の依頼を記録の Q1 で開いた（11097275）。会話では Q840 として出す（会話に出す形はチケットの tmp/q840-conversation.md）。
 - request | Q1 | closed | Q840=1（記録の Q1。12/12、依頼者の原文「推奨」。Q810・Q820・Q830・Q840 の4つをまとめて推奨で答えた。この AC で進める。監督が伝えた依頼者の答え）
+- first-agreement | be02476ebc36f8bff076765d4cc41e3fbaf62355 | Q1=1（会話の Q840=1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
