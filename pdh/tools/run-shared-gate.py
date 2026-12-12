@@ -1,0 +1,97 @@
+"""Run the shared gate in separate processes inside the staged test tree."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+TEST_DIR = "tests/gate"
+PATTERN = "test_pdh*.py"
+
+
+def test_names(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from test_names(test)
+        else:
+            yield test.id()
+
+
+class GateResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.names = []
+
+    def startTest(self, test):
+        super().startTest(test)
+        self.names.append(test.id())
+
+
+def run_tests(report, names):
+    sys.path.insert(0, str(Path(TEST_DIR).resolve()))
+    suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+    result = unittest.TextTestRunner(verbosity=2, resultclass=GateResult).run(suite)
+    if not result.wasSuccessful():
+        return 1
+    Path(report).write_text(json.dumps([result.names, len(result.skipped)]))
+    return 0
+
+
+def run_shard(index, names):
+    report = Path(f".gate-report-{index}.json")
+    command = [sys.executable, "-B", __file__, str(report), *names]
+    # Use a file so a child killed by a signal cannot leave us waiting for a
+    # pipe held open by one of the subprocesses it started during a test.
+    with tempfile.TemporaryFile() as output:
+        status = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT).returncode
+        output.seek(0)
+        log = output.read().decode(errors="replace")
+    if status:
+        reason = f"signal {-status}" if status < 0 else f"exit {status}"
+        print(f"shared gate: process {index} failed ({reason})\n{log}", file=sys.stderr, end="")
+        return None
+    if not report.is_file():
+        print(f"shared gate: process {index} exited without a result\n{log}", file=sys.stderr, end="")
+        return None
+    ran, skipped = json.loads(report.read_text())
+    if ran != names:
+        print(f"shared gate: process {index} ran unexpected tests\n{log}", file=sys.stderr, end="")
+        return None
+    if os.environ.get("PDH_GATE_TEST_VERBOSE") == "1":
+        for name in ran:
+            print(f"shared gate: process {index} ran {name}")
+    return len(ran), skipped
+
+
+def run_gate():
+    loader = unittest.TestLoader()
+    names = list(test_names(loader.discover(TEST_DIR, pattern=PATTERN)))
+    if loader.errors:
+        # Discovery has the original traceback. Loading _FailedTest by name
+        # in another process would lose the reason its module failed to import.
+        print("\n".join(loader.errors), file=sys.stderr)
+        return 1
+    if not names:
+        print("shared gate: no tests discovered", file=sys.stderr)
+        return 1
+    processes = min(os.cpu_count() or 1, 8)
+    with ThreadPoolExecutor(max_workers=processes) as pool:
+        results = list(pool.map(run_shard, range(1, processes + 1),
+                                (names[offset::processes] for offset in range(processes))))
+    if None in results:
+        return 1
+    ran = sum(count for count, _ in results)
+    skipped = sum(count for _, count in results)
+    print(f"shared gate: {processes} processes, {ran} tests, {skipped} skipped")
+    return 0
+
+
+if __name__ == "__main__":
+    # Match the import path of the previous python -m unittest entry point.
+    sys.path[0] = os.getcwd()
+    sys.exit(run_tests(sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else run_gate())
