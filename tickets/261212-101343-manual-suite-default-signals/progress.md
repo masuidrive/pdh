@@ -22,3 +22,4 @@
 - request | Q1 | open | human | pdh（GitHub issue 185）: 手で回した全体試験の記録を next が使い回す条件を直すチケットの、完了条件（AC）と直し方を決めてください
 
 - 合意の依頼を `request open` で開いた（記録の Q1、会話の Q830）。会話に出す形は tmp/q830-conversation.md。
+- request | Q1 | closed | Q1=1（会話の Q830=1。12/12、依頼者の原文「推奨」。Q810・Q820・Q830・Q840 をまとめて推奨で答えた。この AC で進める。監督が伝えた依頼者の答え）
