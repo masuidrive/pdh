@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "PDH から GitHub coding-bot 固有の部分（github-bot/・bot の tools と試験・pr-merge の承認の特例・bot の記述）を削り、文書の agent が PDH の中の PM と worker・読み手を指すと明記する"
 created_at: "2026-12-12T08:25:45Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-12T09:33:30Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
