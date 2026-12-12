@@ -134,7 +134,7 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none>
 | PDH が呼ぶファイル | 役割 |
 | --- | --- |
 | [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `close` のときに `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`first-agreement` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
-| [pdh.py](pdh.py) | `ready` は合意した条件、テスト結果、手動で確かめた記録が提出する版に対応しているかを確認します。close 先の手元のブランチとぶつかる場合は、ファイル名と、チケットの worktree で `git merge` して直す手順を表示します。 |
+| [pdh.py](pdh.py) | `ready` は合意した条件と試験・観察の記録を候補版に照らします。手元の close 先とぶつかるか、合わせた木が全体試験の照合対象のファイルで候補版と異なると、ファイル名と worktree で `git merge` して記録を取り直す手順を表示します。 |
 
 ## 人への依頼と返事を残す
 
