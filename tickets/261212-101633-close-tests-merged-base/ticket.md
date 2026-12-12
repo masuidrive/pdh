@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "ベースのブランチに全体試験を通していない変更があると、ready と close は枝とベースを合わせた版を squash せずに止まる（GitHub issue 199）"
 created_at: "2026-12-12T10:16:33Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-12T10:44:19Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
