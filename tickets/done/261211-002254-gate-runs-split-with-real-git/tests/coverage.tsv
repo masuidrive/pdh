@@ -1,0 +1,12 @@
+ac	scenario	kind	test
+C1	条件の内で全体試験の中の git が本体のリンクになり /usr/bin/git と同じ出力になる	auto	test_gate_split.GateSplitTest::test_ac1_real_git_matches_shim
+C1	条件の外の5つの形で PATH の git と3つの変数を変えない	auto	test_gate_split.GateSplitTest::test_ac1_fallbacks_keep_git_and_environment
+C1	起こした環境に3つの変数のどれかか init.templateDir の設定があると PATH の git と3つの変数を変えない	auto	test_gate_split.GateSplitTest::test_ac1_existing_git_overrides_keep_git_and_environment
+C1	利用者の init.templateDir の雛形が全体試験の中の git init でも /usr/bin/git と同じに入る	auto	test_gate_split.GateSplitTest::test_ac1_real_git_init_preserves_user_template
+C2	偽の CLI が直接と背景で呼ばれると全体試験が失敗し記録を出す	auto	test_gate_split.GateSplitTest::test_ac2_cli_calls_fail_suite_and_replay_log
+C2	試験が自分の claude と codex を先に置くとそれが呼ばれる	auto	test_gate_split.GateSplitTest::test_ac2_test_owned_cli_can_shadow_guards
+C3	分けた process が回した名前が直す前の discover の一覧と同じ	auto	test_gate_split.GateSplitTest::test_ac3_real_gate_matches_old_discovery
+C4	fail と error と import と SIGKILL で全体試験が次の段に進まない	auto	test_gate_split.GateSplitTest::test_ac4_failure_modes_stop_before_next_stage
+C4	全部通ると process と試験と skip の数の1行を出す	auto	test_gate_split.GateSplitTest::test_ac4_success_counts_skips
+C5	直す前と直したあとを同時に回して時間を比べる	manual	c5-side-by-side
+C6	macOS で3回続けて通り Docker で1回通る	manual	c6-repeat-and-docker
