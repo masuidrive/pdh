@@ -22,6 +22,14 @@ from pathlib import Path
 from test_pdh import COUNT_SUITE, PRINT_SHELL, SUITE_HEADER, install_alternate_bash
 from test_pdh_worker import CLAUDE, CODEX, SESSION
 
+SIGNAL_SUITE = r"""ulimit -c 0
+sh -c 'kill -INT $$'
+int_rc=$?
+sh -c 'kill -QUIT $$'
+quit_rc=$?
+printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
+"""
+
 CLAUDE_SESSION = "22222222-2222-2222-2222-222222222222"  # what the stand-in for claude prints
 
 
@@ -5283,34 +5291,87 @@ raise SystemExit(pdh.main())
         self.start_suite("suite-1")
         self.wait_suite("suite-1", 0, "DONE", 0)
 
-    def check_suite_worker_starts_with_default_int_and_quit(self, caller_disposition):
-        self.build("suite", "approval")
-        body = r"""ulimit -c 0
-sh -c 'kill -INT $$'
-int_rc=$?
-sh -c 'kill -QUIT $$'
-quit_rc=$?
-printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
-[[ "$int_rc" = 130 && "$quit_rc" = 131 ]] || exit 9
-"""
-        head = self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+    def run_with_signal_dispositions(self, int_disposition, quit_disposition, *command, env=None):
         launcher = (
             "import os, signal, sys\n"
-            "disposition = getattr(signal, sys.argv[1])\n"
-            "for sig in (signal.SIGINT, signal.SIGQUIT):\n"
-            "    signal.signal(sig, disposition)\n"
-            "os.execvp(sys.argv[2], sys.argv[2:])\n"
+            "signal.signal(signal.SIGINT, getattr(signal, sys.argv[1]))\n"
+            "signal.signal(signal.SIGQUIT, getattr(signal, sys.argv[2]))\n"
+            "os.execvp(sys.argv[3], sys.argv[3:])\n"
         )
-        manual = subprocess.run(
-            [sys.executable, "-c", launcher, "SIG_DFL", "./scripts/test-all.sh"],
-            cwd=self.repo, capture_output=True, text=True, timeout=10,
+        return subprocess.run(
+            [sys.executable, "-c", launcher, int_disposition, quit_disposition, *command],
+            cwd=self.repo, env=env, capture_output=True, text=True, timeout=15,
         )
+
+    def test_manual_suite_starts_with_default_int_and_quit(self):
+        self.build("suite", "approval")
+        self.configure_shebang_suite("#!/bin/bash", SIGNAL_SUITE, helper=True, mode=0o755)
+        commands = (
+            ("./scripts/test-all.sh",),
+            ("bash", "scripts/test-all.sh"),
+            ("sh", "scripts/test-all.sh"),
+            (str(self.repo / "scripts/test-all.sh"),),
+        )
+        for int_disposition in ("SIG_IGN", "SIG_DFL"):
+            for quit_disposition in ("SIG_IGN", "SIG_DFL"):
+                for command in commands:
+                    with self.subTest(sigint=int_disposition, sigquit=quit_disposition, command=command):
+                        result = self.run_with_signal_dispositions(
+                            int_disposition, quit_disposition, *command,
+                            env={**os.environ, "PDH_SUITE_RERUN": "1"},
+                        )
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("int=130 quit=131", result.stdout.splitlines())
+
+    def run_manual_signal_suite(self, expected_int, expected_quit):
+        self.build("suite", "approval")
+        body = SIGNAL_SUITE + f'[ "$int_rc" = {expected_int} ] && [ "$quit_rc" = {expected_quit} ] || exit 9\n'
+        head = self.configure_shebang_suite("#!/bin/bash", body, helper=True, mode=0o755)
+        cache = self.repo / ".git/pdh-suite"
+        self.assertEqual(list(cache.glob("*.txt")), [])
+        environment = os.environ.copy()
+        environment.pop("PDH_SUITE_RERUN", None)
+        manual = self.run_with_signal_dispositions("SIG_IGN", "SIG_IGN", "./scripts/test-all.sh", env=environment)
+        return manual, head, list(cache.glob("*.txt"))
+
+    def test_failed_manual_signal_suite_starts_a_worker_on_next(self):
+        manual, _, saved = self.run_manual_signal_suite(0, 0)
+        with self.subTest(step="manual"):
+            self.assertNotEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+            self.assertEqual(saved, [])
+
+        with self.subTest(step="next"):
+            output = self.start_suite("suite-1", PDH_SUITE_RERUN="")
+            self.assertNotIn("全体試験の記録を使用した", output)
+            self.assertFalse((self.repo / WORK / "suite-pass").exists(), output)
+            self.wait_suite("suite-1", 1, "FAILED", 9)
+
+    def test_successful_manual_signal_suite_is_reused_on_next(self):
+        manual, head, saved = self.run_manual_signal_suite(130, 131)
+        with self.subTest(step="manual"):
+            self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+            result, = saved
+            self.assertEqual(result.read_text().splitlines()[-1], head)
+
+        with self.subTest(step="next"):
+            code, lines, output = self.next(PDH_SUITE_RERUN="")
+            self.assertEqual(code, AGENT, output)
+            self.assertIn(f"commit {head} の全体試験の記録を使用した", output)
+            self.assertIn(f"next=git add {WORK}/suite-pass", lines[0])
+            self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+            self.assertFalse((self.repo / ".git/pdh-workers/workers.json").exists())
+
+    def check_suite_worker_starts_with_default_int_and_quit(self, caller_disposition):
+        self.build("suite", "approval")
+        body = SIGNAL_SUITE + '[[ "$int_rc" = 130 && "$quit_rc" = 131 ]] || exit 9\n'
+        head = self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+        manual = self.run_with_signal_dispositions("SIG_DFL", "SIG_DFL", "./scripts/test-all.sh")
         self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
         self.assertIn("int=130 quit=131", manual.stdout)
 
-        started = subprocess.run(
-            [sys.executable, "-c", launcher, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next"],
-            cwd=self.repo, env={**os.environ, **self.environment()}, capture_output=True, text=True, timeout=15,
+        started = self.run_with_signal_dispositions(
+            caller_disposition, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next",
+            env={**os.environ, **self.environment()},
         )
         self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
         self.assertIn("did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1",

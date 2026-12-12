@@ -1148,6 +1148,10 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
                 shell_options.extend(("-O" if state == "-s" else "+O", option))
 
         def run_body():
+            def restore_interrupt_signals():
+                signal.signal(signal.SIGINT, signal.SIG_DFL)
+                signal.signal(signal.SIGQUIT, signal.SIG_DFL)
+
             if shell:
                 launcher = [shell, *shell_options, "--"]
             else:
@@ -1162,7 +1166,9 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
                     if probe.returncode == 0:
                         launcher.append(option)
                 launcher.append("--")
-            status = subprocess.call([*launcher, *arguments], env=environment)
+            status = subprocess.call(
+                [*launcher, *arguments], env=environment, preexec_fn=restore_interrupt_signals,
+            )
             return status if status >= 0 else 128 - status
 
         if suite_dirty():
