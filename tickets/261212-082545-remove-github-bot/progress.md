@@ -15,3 +15,4 @@
 - alternatives | alternatives-1（codex）が 3 案を返した。1: 製品ごとに外の bot へ先に移し、その後に配布から削る。2: 旧 bot の受付を止め、進行中の案件を会話で終えてから削る。3: 今回は作らず旧版を保つ | 案 1 を採る。依頼の移行の注意（残っていれば、その製品が先に移る）と同じで、llmhub は 2026-12-09 に外の bot へ移り済み。配布元の変更は製品が pdh-update するまで届かないので、外の bot（megane-kun）のチケット 261211-060834 が配備されてから各製品を更新する順番は、製品の側で守る（llmhub は tmp/no-ticket-checklist.md に書いた）。案 2 は Issue の受付が途切れ、案 3 は依頼を果たさない
 - request | Q1 | open | human | Q1. PDH の配布元（masuidrive/pdh）の「GitHub coding-bot 固有の部分を削る」チケット（261212-082545-remove-github-bot）の完了条件に合意するかを決めてください。合意すると実装に進みます。
 - request | Q1 | closed | Q1=1（依頼者の返事 2026-12-12: この完了条件で合意する。実装に進む）
+- first-agreement | 16041fa363a83c6c12d9efd951bd63b454cc4be4 | Q1=1（依頼者の返事 2026-12-12: この完了条件で合意する。実装に進む）
