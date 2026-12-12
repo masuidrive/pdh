@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "再合意を求める番の status と next は、needs で依頼を pdh.py request open で開くよう案内する（GitHub issue 187）"
 created_at: "2026-12-12T10:15:00Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-12T10:44:28Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
