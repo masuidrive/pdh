@@ -1,0 +1,3 @@
+- ヘルパーの1行目を持つ `scripts/test-all.sh` を、SIGINT と SIGQUIT の片方か両方を無視した親から `./scripts/test-all.sh` か `bash scripts/test-all.sh` で打ったとき、本体の試験の中で起こした `sh -c 'kill -INT $$'` と `sh -c 'kill -QUIT $$'` の終了コードは、`pdh.py next` が起こす全体試験の worker の中と同じく 130 と 131 になる。どちらも無視しない親から打ったときも 130 と 131 になる（今と同じ）
+- GitHub issue 185 の場面（上の2つの終了コードがどちらも 0 のときだけ通る本体を、SIGINT と SIGQUIT を無視した親から `./scripts/test-all.sh` で打つ）で、手で打った全体試験は 0 以外で終わり、通った記録を残さない。続けて同じ版で `pdh.py next` を打つと、「全体試験の記録を使用した」を出さず、`suite-pass` を書かず、全体試験の worker を起こす
+- 上の2つの終了コードが 130 と 131 のときに通る本体を、SIGINT と SIGQUIT を無視した親から `./scripts/test-all.sh` で打って通ったときは、今と同じく通った記録を残し、続けて同じ版で打った `pdh.py next` は全体試験を起こさずに、その記録を使って `suite-pass` を書く
