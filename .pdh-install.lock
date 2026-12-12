@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "b82fe4d0ac10d086bc6ab5475765670e1de463e00dfc8ede0d47d474db77afb7"
+      "sha256": "b3ce4e531ce327a362ba86a505c85ac8ba2a19a7e2a9e60a106c7a4b8c007fd4"
     },
     "pdh/github-bot/.devcontainer/Dockerfile": {
       "executable": false,
@@ -378,7 +378,7 @@
     "pdh/scripts/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "7a20c909f7988610c16d75f848a06d5d0c2a9ca21cae81ac152c4e61eb1c2278"
+      "sha256": "c300e263e41e92297192c0a56839dd25095a0a73616a1a1dd65bd74087867a37"
     },
     "pdh/scripts/check_ticket_name.py": {
       "executable": false,
@@ -413,7 +413,7 @@
     "pdh/scripts/pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "a458cb0479d84314553e660849b4f83416c247efbaa1d7b8db45dd405175aebc"
+      "sha256": "7248af0515e53a3e59582ecc7da97fe55d8c6bd83b77b4af2cb360919fe125e5"
     },
     "pdh/scripts/pdh_coverage.py": {
       "executable": false,
@@ -473,7 +473,7 @@
     "pdh/skills/pdh/SKILL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "1635fccbfdb2f28b0ae1ec7c64938628e28015ce1c73085ae1e2655d27e0359f"
+      "sha256": "4bbacaa1e4a25ad62da672aa28206c9ec109f60af6e7174c77754a11f25b6841"
     },
     "pdh/skills/pdh/references/brief.md": {
       "executable": false,
@@ -513,7 +513,7 @@
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "ea2eb3480fd9b1420c3db9f36ef7e6e8441cf3e1c83a57f9be2610824a6ebbc8"
+      "sha256": "55dc29456616aeeabd22af45178001104c659a16baddb745ace59797fe019cdb"
     },
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
@@ -696,7 +696,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "c822a3a5618b81f7416f4c0ed81b608e2078ef13",
+  "release": "309ae2e2d251b10992ffbd2dfd91ef73c2db9524",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

@@ -454,15 +454,27 @@ class BaseComparison:
             base = f'"$(git merge-tree --write-tree --no-messages {revision} {self.shared} | sed -n \'1p\')"'
         return f"git diff {base}..{self.head}"
 
-    def check_conflicts(self):
-        if self.tip is None or self.tip == self.head:
+    def check_merge(self, work):
+        if self.tip is None or self.tip in (self.head, self.shared):
             return
         with temporary_objects() as env:
-            _, conflicts = merge_tree(self.tip, self.head, env=env)
-        if conflicts:
-            files = ", ".join(repr(path) for path in conflicts)
-            raise GateError(f"ベースのブランチとぶつかるファイルは {files}。worktree で "
-                            f"`git merge {shlex.quote(self.branch)}` を実行し、ぶつかりを直して commit する。"
+            tree, conflicts = merge_tree(self.tip, self.head, env=env)
+            if conflicts:
+                paths = conflicts
+                reason = "ベースのブランチとぶつかるファイル"
+                action = "ぶつかりを直して commit する"
+            elif tree is not None:
+                changed = {path for path in changed_paths(self.head, tree, env=env)
+                           if not path.startswith("tickets/")}
+                paths = sorted(changed - exclusions(work, self.head)) if changed else []
+                reason = "ベースのブランチを合わせた版で HEAD と異なるファイル"
+                action = "commit する"
+            else:
+                return
+        if paths:
+            files = ", ".join(repr(path) for path in paths)
+            raise GateError(f"{reason}は {files}。worktree で "
+                            f"`git merge {shlex.quote(self.branch)}` を実行し、{action}。"
                             "`pdh.py status` に従って証拠と全体試験を取り直す")
 
 
@@ -1252,7 +1264,7 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
             if changes := comparison.installation_changes(agreed):
                 reason, action = changes
                 raise GateError(f"{reason}。{action}")
-            comparison.check_conflicts()
+            comparison.check_merge(work)
         for name in RECORDS:
             path = directory / name
             if path.is_symlink() or (path.exists() and not path.is_file()):
