@@ -280,6 +280,16 @@ def requests(work):
         return []
 
 
+def reagreement_request_needs(key, agreed):
+    """Guide the PM when no human request is open."""
+    if key == "ac-records" and agreed:
+        return [f"変更を選んでもらう依頼を {REQUEST} open --file <質問のファイル> で開き、返された `<request>` を会話に出す。"
+                "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える。"
+                f"変更を選ぶ人の返事をすでに {REQUEST} close で残してあるなら、依頼は開かず、"
+                "その質問番号と本人が選んだ内容を `re-agreement` の行の `人の明示回答` の欄に書く"]
+    return []
+
+
 # What the agent does with an answer, by what the records were waiting for.
 REFLECT = {
     "human-agreement": (f"合意なら `{INITIAL}` を progress.md に記録して commit する。"
@@ -329,6 +339,8 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     elif was_human:
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                          "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
+    else:
+        needs += reagreement_request_needs(key, context.get("agreed"))
     if answered:
         notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
     return waiting, missing, action, needs, told
