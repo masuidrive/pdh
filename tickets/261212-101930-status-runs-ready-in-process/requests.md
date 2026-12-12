@@ -60,3 +60,6 @@
     
     Q1=1 のように番号で返してください。自由な返答も受け付けます。Q1=1 なら合意を記録して `./ticket.sh start` し、実装に進みます。
 
+## Q1 closed | human | 2026-12-12T10:44:12Z@8831d411186a841e5565be83ac9356bc6e9af60c | PDH（GitHub issue 203）: `pdh.py status`・`next`・`request open` が `ready` の検査を子の process で起こさず自分の process で行うチケットの、完了条件（AC）に合意してください。
+    Q820=1（記録の Q1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
+
