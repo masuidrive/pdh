@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "pdh.py status・next・request open は ready の検査を子の process で起こさず、自分の process の中で行う（GitHub issue 203）"
 created_at: "2026-12-12T10:19:30Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-12T10:44:24Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
