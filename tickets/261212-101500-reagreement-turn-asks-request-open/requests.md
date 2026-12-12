@@ -56,3 +56,6 @@
     
     Q1=1 と返していただければ、記録して `./ticket.sh start` し、worktree で試験の計画と実装に進みます。
 
+## Q1 closed | human | 2026-12-12T10:44:16Z@eb54b4f9cc89be52f4f72047dc65afe764c46f1a | pdh（GitHub issue 187）: 再合意を求める番の status・next が、依頼を pdh.py request open で開くよう案内するチケットの完了条件（AC）を決めてください
+    Q840=1（記録の Q1。12/12、依頼者の原文「推奨」。Q810・Q820・Q830・Q840 の4つをまとめて推奨で答えた。この AC で進める。監督が伝えた依頼者の答え）
+
