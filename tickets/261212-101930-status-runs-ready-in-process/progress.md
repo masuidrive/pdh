@@ -22,3 +22,4 @@
 - request | Q1 | open | human | PDH（GitHub issue 203）: `pdh.py status`・`next`・`request open` が `ready` の検査を子の process で起こさず自分の process で行うチケットの、完了条件（AC）に合意してください。
 - 会話の問いの番号の対応: 会話の Q820 は記録の Q1（初回合意の依頼。12/12 に開いた）。
 - request | Q1 | closed | Q820=1（記録の Q1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
+- first-agreement | 1b8fc4f35d8110b450cc82fdc15801c74988736a | Q1=1（会話の Q820=1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
