@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "pdh.py status・next・request open は verify-checklist.sh と verify-coverage.sh を ready と二重に起こさない（GitHub issue 206）"
 created_at: "2026-12-13T06:07:22Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-13T14:27:24Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
