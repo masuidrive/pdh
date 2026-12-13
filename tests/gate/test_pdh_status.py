@@ -1,7 +1,7 @@
 """Remove one record at a time from a ticket and see which step and whose turn status reports."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import fcntl
 import hashlib
 import importlib.util
@@ -3167,11 +3167,10 @@ class NextTest(Fixture):
                 if pid <= 0:
                     continue
                 # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
+                # macOS can return EPERM for a group containing only unreaped zombies.
                 for kill in (os.kill, os.killpg):
-                    try:
+                    with suppress(ProcessLookupError, PermissionError):
                         kill(pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
 
     def assert_copy_block(self, step, *guidance, next_options=()):
         private = f"{self.git('rev-parse', '--absolute-git-dir')}/pdh-workers/workers.json"

@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "d435c3a3d61f9e968b1a34990f29ee9a01055ffb",
+      "observation": "初回合意の版 e8afc76e から d435c3a3d61f9e968b1a34990f29ee9a01055ffb への git diff --name-only で、tickets/ の外で変わったのは tests/gate/test_pdh_status.py と tests/gate/test_pdh_worker.py だけ。tickets/ の外の差分の足した行に def test_ は0行",
+      "mapping": [
+        [
+          "C3",
+          "初回合意からの差分で tickets/ の外は2つの試験ファイルだけで、def test_ を足さない",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "issue208-probe",
+      "mode": "manual",
+      "sha": "d435c3a3d61f9e968b1a34990f29ee9a01055ffb",
+      "observation": "tickets/done/261213-060959-gate-tests-stop-unrecorded-cli/tests/test-ticket-local.sh を候補版 d435c3a3 で macOS と Linux（--linux、pdh144-ubuntu-py:local、非 root）で回した。macOS: WorkerTest 3試験 OK、見張り0行、NextTest 96試験 OK（446秒）、見張り0行、終了値0。Linux: WorkerTest 3試験 OK、見張り0行、NextTest 96試験 OK（217秒）、見張り0行、終了値0。直す前の版 2353eca0 でも macOS・Linux とも同じく通り見張り0行（progress.md の ac-check）",
+      "mapping": [
+        [
+          "C2",
+          "issue 208 のチケットの試験を macOS と Linux で回し、全試験が通り見張り0行",
+          "manual",
+          "issue208-probe"
+        ]
+      ]
+    },
+    {
+      "test": "zombie-cleanup",
+      "mode": "manual",
+      "sha": "d435c3a3d61f9e968b1a34990f29ee9a01055ffb",
+      "observation": "tickets/261213-162159-gate-cleanup-zombie-group/tests/test-ticket-local.sh を macOS で、候補版 a078f47b（d435c3a3 と tests/gate と tests/ は同じ）と初回合意の版 e8afc76e で回した。試験は zombie だけの group への killpg が PermissionError を返すことを先に確かめてから、zombie の group と生きている group の2つの worker を .git/pdh-workers/workers.json と started にこの順に置き、NextTest と WorkerTest の stop_workers を呼ぶ。候補版: 2つとも例外なし、2つ目の group は止まり、終了値0。初回合意の版: 2つとも PermissionError: [Errno 1] Operation not permitted、2つ目の group が残り、終了値1",
+      "mapping": [
+        [
+          "C1",
+          "zombie だけの group の worker と生きている group の worker を置いて2つの stop_workers を呼び、例外なく2つ目も止まる（直す前は PermissionError で2つ目が残る）",
+          "manual",
+          "zombie-cleanup"
+        ]
+      ]
+    }
+  ]
+}

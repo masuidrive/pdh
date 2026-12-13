@@ -43,3 +43,57 @@
 ## Q1 closed | human | 2026-12-13T16:37:40Z@d627e7158e6a1f04682178ebf4851dada56c735d | pdh（GitHub issue 211）: gate の試験の後始末が macOS で PermissionError を出して全体試験を落とすことを直すチケットの、完了条件（AC）を決めてください
     Q900=1（記録の Q1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 依頼者が 12/08 に Q373 で決めた「ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して」に当たる、issue 211 の「いつ見直すか」は「すぐ」、except を広げるだけで scripts/ も試験の数も変えない形は依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。AC1〜3 で進める）
 
+## Q2 open | human | 2026-12-13T17:10:00Z#approval | pdh（GitHub issue 211）: gate の試験の後始末が macOS で PermissionError を出して全体試験を落とすことを直したチケットを、候補版 3423f678 で閉じてよいか決めてください
+    pdh（GitHub issue 211）: gate の試験の後始末が macOS で PermissionError を出して全体試験を落とすことを直したチケットを、候補版 3423f678 で閉じてよいか決めてください
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH の配布元で開発する人と、その全体試験（`bash scripts/test-all.sh`）を回す PM・worker。macOS（`setsid` の無い道）。
+    - できるようになったこと: gate の試験 `NextTest`（`tests/gate/test_pdh_status.py`）と `WorkerTest`（`tests/gate/test_pdh_worker.py`）の後始末 `stop_workers` が、worker の process group に SIGKILL を送って macOS が `PermissionError` を返しても、例外を出さずに次の worker へ進む。そのため、後始末で試験が ERROR になって全体試験が落ちることがなくなり、後始末が途中で止まって残りの worker が生きて残ることもなくなった。
+    - 原因: macOS は、process group に、終わって回収を待つ process（zombie）だけが残っているとき、`killpg` に `PermissionError` を返す（Linux は成功を返す）。後始末は `ProcessLookupError` だけを捕まえていたので、SIGKILL で終わった supervisor が回収される前のごく短い間に `killpg` が届くと例外になり、残りの worker を止めずに終わっていた。
+    - 変えたこと: 2つの `stop_workers` で、`os.kill` と `os.killpg` の例外を `contextlib.suppress(ProcessLookupError, PermissionError)` で抑えるようにした（2ファイルで import 1行、コメント1行、`try`/`except` の書き換え）。`scripts/` は変えず、試験の数も変えていない。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. 後始末が `PermissionError` で止まらず、続く worker も止める（macOS）: チケットの試験 `tests/test-ticket-local.sh` で確かめた。試験は、先に、zombie だけの group への `killpg` が `PermissionError` を返すことを確かめる。そのあと zombie の group の worker と生きている group の worker をこの順に置いて、2つの `stop_workers` を呼ぶ。候補版 a078f47b（製品の差分は候補版と同じ）では2つとも例外を出さず、2つ目の group も止まって終了値0。直す前の版 e8afc76e では2つとも `PermissionError`、2つ目の group が残って終了値1。
+    2. GitHub issue 208 のチケットの試験が引き続き通る: d435c3a3（製品の差分は候補版と同じ）で macOS と Linux のコンテナの両方を回した。`WorkerTest` 3試験と `NextTest` 96試験が通り、見張りは各0行、終了値0。
+    3. 差分の範囲: 初回合意の版からの差分で、`tickets/` の外で変わったのは `tests/gate/test_pdh_status.py` と `tests/gate/test_pdh_worker.py` だけ。足した `def test_` は0行。
+    
+    ## 読み手と全体試験
+    
+    - 反例の読み手（42d0dc70）は、zombie の親を別の process にし、zombie だけの group に zombie を2つ入れた場面を試した。違反は出ず、判定は ok。
+    - 差分の読み手（42d0dc70）の指摘は無く、判定は ok。
+    - 全体試験 suite-1（42d0dc70）は通った。その版から候補版までに変わったのはチケットの記録だけ。
+    - main とのぶつかり: main は start のあと進んでいない（6c3f7cfb）。`git merge-tree` もぶつからなかった。
+    
+    ## 利用者が確かめる方法
+    
+    このチケットの worktree で、`bash tickets/261213-162159-gate-cleanup-zombie-group/tests/test-ticket-local.sh` を macOS で回す。2行とも `no exception; live group left running: False` が出て、終了値が0なら直っている。引数に `e8afc76e` を渡すと、直す前の版で2行とも `PermissionError` が出て、終了値が1になる。
+    
+    ## 懸念と確かめていないこと
+    
+    - 実際の全体試験での再発が無いことは、まれ（12/14 の観察で6回中1回）にしか起きないため、回数では確かめていない。原因の場面は、チケットの試験で毎回作って確かめている。
+    - `tickets/*/workers.json` 側に置いた worker の場面と、`pid.txt` の値が異常な場面は、AC の外として試していない。
+    - このチケットで起票したものは無い。作業の中で見つけた `scripts/pdh.py` の `run_suite_probe` の `killpg` の件（同じ macOS の振る舞いで、ごくまれに `PermissionError` が漏れうる）は、監督に渡して扱ってもらっている。
+    
+    ## 選んでください
+    
+    - `Q2=1`（推奨）候補版 `3423f6783eda29de64f22926af9731390125e3e5` で閉じてよい。AC1〜3 を候補版と同じ製品の差分の版で確かめ、全体試験も通った。閉じると、以後の全体試験がこの後始末で落ちなくなる（Brief の「AC に要る以上の時間をかけられる」を防ぐ）。
+    - `Q2=2` 差し戻す。直してほしいことを書いてください（実装に戻る）。
+    
+    返し方: `Q2=1` のように番号で返してください。1 なら、承認を記録し、close の番を受けてから `./ticket.sh close` します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `3423f6783eda29de64f22926af9731390125e3e5`。初回合意の版 `e8afc76e11decb5eb00a73dfae1609213c7c8356`。
+    - 全体試験を通した版（`suite-pass`）`42d0dc704cc02339b7e70196faf0960c08c0fdf7`。その版から候補版までに変わったファイルは `tickets/261213-162159-gate-cleanup-zombie-group/evidence.md`、`tickets/261213-162159-gate-cleanup-zombie-group/progress.md`、`tickets/261213-162159-gate-cleanup-zombie-group/suite-pass`、`tickets/261213-162159-gate-cleanup-zombie-group/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-13T17:10:56Z@b2c03a34c0891f87e4af8254dec18cb77a4d8ccd | pdh（GitHub issue 211）: gate の試験の後始末が macOS で PermissionError を出して全体試験を落とすことを直したチケットを、候補版 3423f678 で閉じてよいか決めてください
+    Q901=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 3423f678 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...3423f678 の tickets の外は tests/gate/test_pdh_status.py と test_pdh_worker.py の stop_workers と import だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone でチケットの試験が候補版で rc=0・2つとも例外なしで生きた group も止まる、e8afc76e では rc=1・2つとも PermissionError で生きた group が残る、suite-pass 42d0dc70 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。監督が伝えた）
+

@@ -21,3 +21,21 @@
 - 12/14 合意の依頼を記録の Q1 で開いた（3e271908）。会話では Q900 として出す（会話に出す形はチケットの tmp/q900-conversation.md）。
 - request | Q1 | closed | Q900=1（記録の Q1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 依頼者が 12/08 に Q373 で決めた「ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して」に当たる、issue 211 の「いつ見直すか」は「すぐ」、except を広げるだけで scripts/ も試験の数も変えない形は依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。AC1〜3 で進める）
 - first-agreement | e8afc76e11decb5eb00a73dfae1609213c7c8356 | Q1=1（会話の Q900=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 依頼者が 12/08 に Q373 で決めた「ある条件のときだけ起きるもの、毎回のチケットで起きるもの は直して」、issue 211 の「いつ見直すか」は「すぐ」、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」。AC1〜3 で進める。監督が伝えた）
+
+## 12/14 実装と確認（worker）
+
+- AC1 — macOS 15.7.2（Python 3.12.8、3.14.2）で `tests/test-ticket-local.sh` を実行した。初回合意版 `e8afc76e` は両クラスで `PermissionError`（errno 1）を出し、後続の process group が残って終了値1。候補版 `a7840379` は両クラスで例外なく後続の group を止め、終了値0。
+- AC2 — issue 208 の `test-ticket-local.sh` を `0c7cb621` に対して macOS と Linux コンテナ（`--linux`）で実行した。各環境で `WorkerTest` 3件と `NextTest` 96件が通り、見張りは各クラスで0行、終了値0。`a7840379` と両版の試験が展開するパスに差分はない。
+- AC3 — `e8afc76e` から候補版までの差分を確認した。`tickets/` 外の変更は `tests/gate/test_pdh_status.py` と `tests/gate/test_pdh_worker.py` の2ファイルで、`def test_` の追加は0行。
+- macOS で `0c7cb621` を展開し、本物の CLI を PATH に含めず `WorkerTest` と `NextTest` を実行した。計114件が通った（375秒）。全体試験は `pdh.py next` の担当。
+
+## 12/14 読み手と全体試験（PM）
+
+- PM が候補版 a078f47b でチケットの試験を回し（初回合意の版 e8afc76e は rc=1、2つとも PermissionError で2つ目の group が残る。候補版は rc=0）、issue 208 のチケットの試験を d435c3a3 で macOS（NextTest 446 秒）と Linux（217 秒）で回して、全試験 OK、見張り各0行、終了値0を見た。
+- 反例の読み手 review-1（42d0dc70）: zombie の親を別の process にし、zombie を2つ入れた group でも違反なし。ok と記録した。
+- 差分の読み手 review-2（42d0dc70）: 指摘なし。ok と記録した。
+- 全体試験 suite-1（42d0dc70）は通った（test-all: all checks passed）。
+- request | Q2 | open | human | pdh（GitHub issue 211）: gate の試験の後始末が macOS で PermissionError を出して全体試験を落とすことを直したチケットを、候補版 3423f678 で閉じてよいか決めてください
+- 12/14 完了承認の依頼を記録の Q2 で開いた（4e7fe95f）。会話では Q901 として出す（会話に出す形はチケットの tmp/q901-conversation.md）。
+- request | Q2 | closed | Q901=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 3423f678 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...3423f678 の tickets の外は tests/gate/test_pdh_status.py と test_pdh_worker.py の stop_workers と import だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone でチケットの試験が候補版で rc=0・2つとも例外なしで生きた group も止まる、e8afc76e では rc=1・2つとも PermissionError で生きた group が残る、suite-pass 42d0dc70 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。監督が伝えた）
+- approval | 3423f6783eda29de64f22926af9731390125e3e5 | Q2=1（会話の Q901=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 3423f678 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...3423f678 の tickets の外は tests/gate/test_pdh_status.py と test_pdh_worker.py の stop_workers と import だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone でチケットの試験が候補版で rc=0・2つとも例外なしで生きた group も止まる、e8afc76e では rc=1・2つとも PermissionError で生きた group が残る、suite-pass 42d0dc70 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。監督が伝えた）
