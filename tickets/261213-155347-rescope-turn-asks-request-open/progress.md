@@ -14,3 +14,4 @@
 - request | Q1 | open | human | pdh（GitHub issue 207）: 読み手が rescope と判定したときの status・next の案内に、依頼を pdh.py request open で開く手順を足すチケットの完了条件（AC）を決めてください
 - 12/14 合意の依頼を記録の Q1 で開いた。会話では Q890 として出す（会話に出す形はチケットの tmp/q890-conversation.md）。
 - request | Q1 | closed | Q1=1（会話の Q890=1。12/14、この AC で進める）。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。監督が挙げた決まり: (1) GitHub issue 207 の本文が「本来は、初回合意の番と同じく request open を案内するはず」と起きるべきことを書いている。(2) 同じ形の GitHub issue 187 のチケット（261212-101500-reagreement-turn-asks-request-open）は依頼者が AC に合意して閉じ、その結果の節で rescope の番を残りとして挙げている。(3) 今ある4つの文の言葉を直すだけでコードを増やさない形は、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。(4) Brief・PRINCIPLES・AGENTS・SKILL の決まりを変えない。読み手の指摘の扱いも監督の手順の「読み手の指摘の扱い」どおりで、直す必要はない。
+- first-agreement | caa7116b6834043e582d0fd065697f7454be1030 | Q1=1（会話の Q890=1。12/14、この AC で進める。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）
