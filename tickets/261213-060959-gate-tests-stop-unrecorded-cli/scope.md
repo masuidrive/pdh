@@ -1,1 +1,3 @@
-
+- `tests/gate/test_pdh_worker.py` の `WorkerTest` の試験が、走っている worker を残して終わり、その worker の supervisor（`pid.txt` の PID）が CLI の子 process をもう起こしていて `child-pid.txt` をまだ書いていないとき、後始末は、偽の `claude`・`codex` を置いた一時ディレクトリを消す前にその子 process も止め、子 process は PATH で偽の CLI の後ろにある `claude`・`codex` を起こさない。macOS（`setsid` の無い道）と Linux（`setsid` の道）の両方で成り立つ
+- `tests/gate/test_pdh_status.py` の `NextTest` の試験が、走っている worker を残して終わり、その worker の supervisor（`pid.txt` の PID）が CLI の子 process をもう起こしていて `child-pid.txt` をまだ書いていないとき、後始末は、偽の `claude`・`codex` を置いた一時ディレクトリを消す前にその子 process も止め、子 process は PATH で偽の CLI の後ろにある `claude`・`codex` を起こさない。macOS（`setsid` の無い道）と Linux（`setsid` の道）の両方で成り立つ
+- このチケットの差分は、製品のファイルのうち `tests/gate/test_pdh_worker.py` と `tests/gate/test_pdh_status.py` だけを変え、`def test_` の行を足さない
