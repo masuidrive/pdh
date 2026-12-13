@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "gate の NextTest のチケットの worktree で worker を起こす試験が途中で落ちても、後始末はその worker を偽の CLI を消す前に止める（GitHub issue 210）"
 created_at: "2026-12-13T17:20:45Z"
 started_at: 2026-12-13T17:28:13Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-13T17:54:43Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

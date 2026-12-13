@@ -20,3 +20,21 @@
 - 12/14 合意の依頼を記録の Q1 で開いた。会話では Q910 として出す（会話に出す形はチケットの tmp/q910-conversation.md）。
 - first-agreement | f0c2e4c716d8c4c26891c61bfa575c38a3bf2f21 | Q1=1（会話の Q910=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: Brief の許せない失敗に触れるので known-limits で受け入れられない、issue 210 の見直しの条件に GitHub issue 211 が当たった、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」。AC1〜3 で進める。監督が伝えた）
 - request | Q1 | closed | Q910=1（記録の Q1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: (1) 起きることが Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」に触れ、pdh-file-issue の決まりでは known-limits で受け入れられない（Q910=2 は決まりで外れる）、(2) issue 210 の見直しの条件「NextTest の後始末を変えるとき」に GitHub issue 211 が当たった、(3) 試験の後始末を数行直すだけで scripts/ も試験の数も変えない形は依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。読み手の指摘の扱いも監督の手順どおりでよい。直し方は 208・211 のチケットの試験の前提を保つ形（progress の (b) のような形）を実装の依頼に書く。AC1〜3 で進める）
+
+- issue 210 の worktree の後始末に既存の `NextTest.stop_workers` を登録し、worktree を削除する前にその worker を止める。障害再現はチケットの試験に置いた。
+- fail を入れただけの試行では旧版も見張り0行だった。試験用の写しで子が `exec` の直前に到達してから fail を起こし、削除済みの作業ディレクトリからも記録できるよう見張りをシェルにした。macOS の本試行では初回合意版が各10行で終了値1、候補版は各0行で終了値0。
+
+## 12/14 実装の受け取り（PM）
+
+- implement-1（codex）の差分は `tests/gate/test_pdh_status.py` の2行（`from types import SimpleNamespace` と、worktree の削除の後始末の直後に `self.addCleanup(NextTest.stop_workers, SimpleNamespace(repo=place))`）。`stop_workers` は変えていないので、208・211 のチケットの試験の前提を保つ。
+- PM が候補版 26eb9264 と初回合意の版 f0c2e4c7 でチケットの試験を回した（本物の CLI を PATH から外した）。候補版は見張り0行・0行で終了値0、初回合意の版は10行・10行で終了値1。
+
+## 12/14 読み手と全体試験（PM）
+
+- 全体試験 suite-1（1baec775）は exit 0 で通った。suite-pass を記録した。
+- 差分の読み手 review-2（1baec775）: 指摘なし。ok と記録した。
+- 反例の読み手 review-1（1baec775）: SHELLOPTS を環境に export したまま回すと、`monitor` が supervisor に引き継がれて子が別の process group に入り、後始末が届かず見張りが10回・10回呼ばれる。PM が同じ写しを 42b6df93 と初回合意の版 f0c2e4c7 で回し、どちらも10行・10行だった。PM が選んだ: 直さず、起票の候補として監督に渡し、判定は accepted と記録した。決めた決まり: PM 共通の決まりの「読み手の指摘は (1) 直す前の版でも同じ動きなら、直さずに起票の候補か known-limits にする」と、Brief の費用の行「製品の Brief の許せない失敗に触れるバグは、まれでも起票する」（known-limits には書かない）。PM は GitHub に書き込まないので、起票は監督に頼む。
+- request | Q2 | open | human | pdh（GitHub issue 210）: gate の NextTest の1つの試験が途中で落ちると本物の claude・codex を起こすことを直したチケットを、候補版 e0a72a61 で閉じてよいか決めてください
+- 12/14 完了承認の依頼を記録の Q2 で開いた（bc4ddecb）。会話では Q911 として出す（会話に出す形はチケットの tmp/q911-conversation.md）。開く前に main とのぶつかりを `git merge-tree --write-tree main HEAD` で見て、ぶつからなかった（main は 404ad115 のまま）。
+- request | Q2 | closed | Q911=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 e0a72a61 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...e0a72a61 の tickets の外は tests/gate/test_pdh_status.py の import 1行と addCleanup 1行だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で見張り 0/0・rc=0、f0c2e4c7 で 10/10・rc=1、211 のチケットの試験も候補版で rc=0、suite-pass 1baec775 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。反例の読み手の SHELLOPTS の場面は直す前の版でも同じなので、監督の手順の「読み手の指摘の扱い」(1) により直さず、監督が起票する。監督が伝えた）
+- approval | e0a72a619bb01b4acde71907c106b30d1c796e7d | Q911=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 e0a72a61 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...e0a72a61 の tickets の外は tests/gate/test_pdh_status.py の import 1行と addCleanup 1行だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で見張り 0/0・rc=0、f0c2e4c7 で 10/10・rc=1、211 のチケットの試験も候補版で rc=0、suite-pass 1baec775 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。反例の読み手の SHELLOPTS の場面は直す前の版でも同じなので、監督の手順の「読み手の指摘の扱い」(1) により直さず、監督が起票する。監督が伝えた）

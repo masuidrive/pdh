@@ -44,3 +44,57 @@
 ## Q1 closed | human | 2026-12-13T17:28:10Z@9fd6c45e6d4196163e9da6d89e65c87b0794d309 | pdh（GitHub issue 210）: gate の NextTest の1つの試験が途中で落ちると本物の claude・codex を起こすことを直すチケットの、完了条件（AC）を決めてください
     Q910=1（記録の Q1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: (1) 起きることが Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」に触れ、pdh-file-issue の決まりでは known-limits で受け入れられない（Q910=2 は決まりで外れる）、(2) issue 210 の見直しの条件「NextTest の後始末を変えるとき」に GitHub issue 211 が当たった、(3) 試験の後始末を数行直すだけで scripts/ も試験の数も変えない形は依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。読み手の指摘の扱いも監督の手順どおりでよい。直し方は 208・211 のチケットの試験の前提を保つ形（progress の (b) のような形）を実装の依頼に書く。AC1〜3 で進める）
 
+## Q2 open | human | 2026-12-13T17:52:31Z#approval | pdh（GitHub issue 210）: gate の NextTest の1つの試験が途中で落ちると本物の claude・codex を起こすことを直したチケットを、候補版 e0a72a61 で閉じてよいか決めてください
+    pdh（GitHub issue 210）: gate の NextTest の1つの試験が途中で落ちると本物の claude・codex を起こすことを直したチケットを、候補版 e0a72a61 で閉じてよいか決めてください
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH の配布元で開発する人と、その gate の試験・全体試験（`bash scripts/test-all.sh`）を回す PM・worker。macOS で確かめた。
+    - できるようになったこと: gate の試験 `tests/gate/test_pdh_status.py` の `NextTest.test_next_from_the_original_checkout_runs_in_the_worktree` が、worker（`implement-1` か `review-1`）を起こしたまま途中で落ちても、後始末がその worker を止めてから偽の CLI を消す。そのため、worker が PATH の次にある本物の `claude`・`codex` を権限の確認を飛ばす引数付きで起こすことがなくなった。
+    - 原因: この試験は worktree を試験の repo の外に作り、worker をその worktree の `workers.json` に記録する。後始末 `stop_workers` は試験の repo の記録しか探さず、しかも worktree の削除が `stop_workers` より先に走っていた。直す前は、worker を待つ前の行で落ちると、10回中10回本物を起こす形だった。
+    - 変えたこと: `tests/gate/test_pdh_status.py` に2行足しただけ（`from types import SimpleNamespace` と、worktree を消す後始末の直後に `self.addCleanup(NextTest.stop_workers, SimpleNamespace(repo=place))`）。後から足した後始末が先に走るので、worktree を消す前に、その worktree の記録の worker を今の `stop_workers` で止める。`stop_workers`、`scripts/`、試験の数は変えていない。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. 途中で落ちても本物を起こさない（macOS）: チケットの試験 `tests/test-ticket-local.sh` で確かめた。試験は、本物の CLI が PATH にあれば始めずに止まり、偽の CLI の後ろに見張りを置き、この試験を `implement-1` の直後と `review-1` の直後で落とす写しを各10回回して、3秒後に見張りの記録を数える。PM が候補版と同じ製品の版 26eb9264 で回して、見張りは0行・0行、終了値0。初回合意の版 f0c2e4c7 では10行・10行、終了値1。実装の worker（a984792a）と差分の読み手（1baec775）も同じ結果。
+    2. GitHub issue 208・211 のチケットの試験が引き続き通る: 実装の worker が 4e0fc5bf（候補版と gate の写しの中身は同じ）で回した。208 のチケットの試験は macOS と Linux のコンテナで WorkerTest 3試験と NextTest 96試験が通り、見張り各0行、終了値0。211 のチケットの試験（macOS）は2つとも例外なく生きた group を止め、終了値0。差分の読み手も 1baec775 で 208（macOS）と 211 を回して通った。
+    3. 差分の範囲: 初回合意の版からの差分で、`tickets/` の外は `tests/gate/test_pdh_status.py` の2行だけ。足した `def test_` は0行。
+    
+    ## 読み手と全体試験
+    
+    - 差分の読み手 review-2（1baec775）: 指摘なし。判定は ok。
+    - 反例の読み手 review-1（1baec775）: SHELLOPTS を環境に export したまま（`set -o pipefail; export SHELLOPTS` など）gate の試験を回すと、`monitor` が worker の supervisor に引き継がれ、supervisor が起こす子が別の process group に入る。後始末はそこに届かず、この試験が途中で落ちると見張りが10回・10回呼ばれた。PM が同じ写しを初回合意の版で回しても同じ（10行・10行）で、後始末の止め方（GitHub issue 208 のチケットで入った形）のほかの試験の worker にも同じに効く。このチケットの変更で起きたものではないので直さず、判定は accepted とした。Brief の許せない失敗に触れるので known-limits には書かず、起票の候補として下に挙げる。
+    - 全体試験 suite-1（1baec775）は通った。その版から候補版までに変わったのはチケットの記録だけ。
+    - main とのぶつかり: main は start のあと進んでいない（404ad115）。`git merge-tree` もぶつからなかった。
+    
+    ## 利用者が確かめる方法
+    
+    このチケットの worktree で、本物の claude・codex を PATH から外した shell から `bash tickets/261213-172045-gate-next-worktree-cleanup/tests/test-ticket-local.sh` を macOS で回す。`implement-1 watchdog lines: 0` と `review-1 watchdog lines: 0` が出て終了値0なら直っている。引数に `f0c2e4c7` を渡すと、直す前の版で10と10が出て終了値1になる。
+    
+    ## 懸念と確かめていないこと
+    
+    - 起票の候補（PM は GitHub に書き込まないので、起票を監督に頼みたい）: 「SHELLOPTS を export した shell から gate の試験を回すと、試験が worker を待つ前に落ちたとき、後始末が worker の子を止められず、本物の claude・codex が権限の確認なしに起きうる」。頻度: SHELLOPTS を export するのはふつうでない使い方で、まだ観察していない（反例の読み手が作った場面）。1回の損失: 本物の CLI の利用料。全体試験の中なら GitHub issue 202 の見張りが失敗にして、回し直しに約5分。いつ見直すか（案）: gate の試験の後始末か `scripts/spawn-worker.sh` の切り離し方を変えるとき、または SHELLOPTS を export した環境で試験を回したことが記録されたとき。
+    - AC1 は macOS だけで確かめた。Linux でこの試験が途中で落ちる場面は試していない（OS で違う道は、AC2 の 208 のチケットの試験の Linux の実行が、NextTest 全体で確かめている）。
+    - チケットの試験は、子を exec の直前で止める待ち合わせで時間をそろえている。待ち合わせなしの普通の失敗では試していない（直す前の版で、待ち合わせなしでも20回中20回起きたことは、合意の前に PM が確かめた）。
+    
+    ## 選んでください
+    
+    - `Q2=1`（推奨）候補版 e0a72a61 で閉じる。この試験が途中で落ちたときに本物の CLI が権限の確認なしに起きる道（Brief の「実データや認証が、許した環境と送信先の外で使われる」）を、試験の2行で塞いだ。製品のコードは変わっていない。
+    - `Q2=2` 閉じずに差し戻す。理由を書いてください。
+    
+    返し方: `Q2=1` のように番号で返してください。1 なら close の番を待って `./ticket.sh close` します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e0a72a619bb01b4acde71907c106b30d1c796e7d`。初回合意の版 `f0c2e4c716d8c4c26891c61bfa575c38a3bf2f21`。
+    - 全体試験を通した版（`suite-pass`）`1baec7756551161ad8a1367289b5e102386f01ce`。その版から候補版までに変わったファイルは `tickets/261213-172045-gate-next-worktree-cleanup/evidence.md`、`tickets/261213-172045-gate-next-worktree-cleanup/progress.md`、`tickets/261213-172045-gate-next-worktree-cleanup/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-13T17:54:33Z@a13fdaa3e21f12ae3dee8f470de01cee22863a09 | pdh（GitHub issue 210）: gate の NextTest の1つの試験が途中で落ちると本物の claude・codex を起こすことを直したチケットを、候補版 e0a72a61 で閉じてよいか決めてください
+    Q911=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。候補版 e0a72a61 で閉じてよい。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...e0a72a61 の tickets の外は tests/gate/test_pdh_status.py の import 1行と addCleanup 1行だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で見張り 0/0・rc=0、f0c2e4c7 で 10/10・rc=1、211 のチケットの試験も候補版で rc=0、suite-pass 1baec775 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。反例の読み手の SHELLOPTS の場面は直す前の版でも同じなので、監督の手順の「読み手の指摘の扱い」(1) により直さず、監督が起票する。監督が伝えた）
+

@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "test": "cleanup-compatibility",
+      "mode": "manual",
+      "sha": "26eb92645ae8f9725cd22a461c24ad6e1a1ad512",
+      "observation": "implement-1 が 4e0fc5bf で回した（4e0fc5bf から候補版までに scripts・checks・skills・tests/gate・integration の差分は無い）。issue 208 のチケットの試験: macOS と Linux（--linux、pdh144-ubuntu-py:local、非 root）で WorkerTest 3試験と NextTest 96試験が通り、見張り各0行、終了値0。issue 211 のチケットの試験（macOS）: NextTest と WorkerTest とも no exception; live group left running: False、終了値0",
+      "mapping": [
+        [
+          "C2",
+          "issue 208 の macOS と Linux の試験、および issue 211 の macOS の試験を回す",
+          "manual",
+          "cleanup-compatibility"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "26eb92645ae8f9725cd22a461c24ad6e1a1ad512",
+      "observation": "初回合意の版 f0c2e4c7 から候補版への git diff --name-only で、tickets/ の外は tests/gate/test_pdh_status.py だけ（2行足した: from types import SimpleNamespace と、worktree の削除のあとに NextTest.stop_workers を repo=place で呼ぶ後始末）。tickets/ の外の足した行に def test_ は0行",
+      "mapping": [
+        [
+          "C3",
+          "初回合意版からの変更パスと追加された試験定義を照合する",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "worktree-worker-watchdog",
+      "mode": "manual",
+      "sha": "26eb92645ae8f9725cd22a461c24ad6e1a1ad512",
+      "observation": "PM が macOS で tests/test-ticket-local.sh を本物の claude・codex を PATH から外して回した。候補版 26eb9264: implement-1・review-1 とも10回すべて差し込んだ fail だけで FAILED、3秒後の見張りは0行・0行、終了値0。初回合意の版 f0c2e4c7: 同じく10回ずつ差し込んだ fail だけ、見張りは10行・10行、終了値1。implement-1（a984792a・f0c2e4c7）でも同じ結果。claude か codex が PATH にあると開始前に終了値2（implement-1 の記録）",
+      "mapping": [
+        [
+          "C1",
+          "macOS で implement-1 と review-1 の起動直後に各10回失敗させ、初回合意版と候補版の見張りを照合する",
+          "manual",
+          "worktree-worker-watchdog"
+        ]
+      ]
+    }
+  ]
+}
