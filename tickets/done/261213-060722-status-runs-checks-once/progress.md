@@ -22,3 +22,31 @@
 - 会話の問いの番号の対応: 会話の Q880 は記録の Q1（初回合意の依頼。12/13 に開いた）。会話に出す形は tmp/agreement-request.md（`{Q}` を Q880 に読み替える）。
 - request | Q1 | closed | Q880=1（記録の Q1。12/13、依頼者は会話で「推奨」と答えた。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 だったので、監督が Q880=1 と読んだ。この AC で進める。監督が伝えた依頼者の答え）
 - first-agreement | 2566cf584b40a3d43f4963738d32608efffaf915 | Q1=1（会話の Q880=1。12/13、依頼者は会話で「推奨」と答えた。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 だったので、監督が Q880=1 と読んだ。この AC で進める。監督が伝えた依頼者の答え）
+
+- 実装時の回帰確認（12/13）: 拡張した gate の Git 呼び出し試験を初回合意の版の `scripts/`・`checks/` で実行すると、`status` が検査を2回起こして `2 != 1` で失敗した。同じ試験を変更版で実行すると、両方の検査が各1回で通った。
+
+## 12/13 読み手と全体試験の結果（c3988b56）
+
+- 全体試験 suite-1 は c3988b56 で通った（rc=0）。
+- 反例の読み手 review-1: lock を待つあいだに commit（`checklist.md` に `- [ ]`）が入ると、変えた版の `status` は確かめていない版で `step=PDH-close-ticket waiting=agent` を返し、変える前の版は `step=PDH-check-readiness`（verify-checklist.sh で止まる）を返す。判定は needs-fix とした。PM が選んだ: 変える前の版で動き、変えたあとの版で動かない手順なので、このチケットの変更で壊したもの（PRINCIPLES.md の4、Brief の費用の行）。合意の依頼では「ほかの process が記録を変える場面は AC に入れない」とし、窓を「0.5〜1 秒ほど」と書いたが、lock を待つあいだ（最大 60 秒）も窓になることを見落としていた。完了の承認の依頼でこの訂正を伝える。直し方は、`inspect` が2本を回した HEAD を `ready` に渡し、同じ HEAD のときだけ飛ばす（読み手の案）。lock を待つあいだに2つの記録を commit せずに書き換える場面は直さず、known-limits の候補として完了の承認で依頼者に聞く（足すコードを最小にするため。`pdh_coverage.py` の journal など、2本の結果を変えるものをすべて見張るには検査を回し直すしかない）。
+- 差分の読み手 review-2: (5) `coverage_required` の文字列を定数に置き換えた所は AC に要らない。依頼者が決めたコードレビューの定義（GitHub issue 113 の2つ目のコメント「5 は消す」）に従い、元に戻す。
+- 実装の worker に tmp/implement-request-2.md で頼む。
+
+- 反例の回帰確認（12/13）: 2本の検査が終わってチケットの lock を待つ時点で未チェック項目を commit した。c3988b56 では `status` と `next` が close の番を返し、回帰試験が落ちた。修正版では両方が `PDH-check-readiness` でチェックリストの失敗を返し、初回合意の版と標準出力・標準エラー・終了コードが一致した。
+
+## 12/13 完了の承認の前に PM が見つけた後退（2ff6c945 / 17618278）
+
+- 反例の行の処置に残した「lock を待つあいだに `checklist.md`・`coverage-results.json` を commit せずに書き換える場面」を、PM が再現した（tmp/repro/uncommitted_race.py。close の番の fixture で、ほかの process がチケットのディレクトリの lock を持つあいだに `status` が2本を回して lock 待ちに入り、そこで作業ツリーのファイルだけを書き換えた）。変える前の版（2566cf58）は `checklist.md` で `step=PDH-check-readiness`・`ready が通る記録（pdh/checks/verify-checklist.sh: check failed (exit 1)）`、`coverage-results.json` で同じく `verify-coverage.sh: check failed (exit 1)`。今の版はどちらも `step=PDH-close-ticket waiting=agent`・missing: なし。
+- PM が選んだ: known-limits にせず、このチケットで直す。決めた決まり: PRINCIPLES.md の4（今のチケットの変更で壊したものは直す。変更の前の版で動き、変更のあとの版で動かない手順で確かめた）と、合意の記録（合意の依頼では、lock の外で2本を回すことで広がる窓を「0.5〜1 秒ほど」と説明した。lock を待った時間まで広がるのはこの説明と違う）。直し方は、lock を待たずに取れ、HEAD が同じときだけ2本を飛ばす（lock を待ったら回す）。残るのは、lock を持たない process が、lock を待たない1回の `status` の中の 0.5〜1 秒に記録を書き換える場面で、合意で説明した範囲。
+- `main` とのぶつかり: 監督の指示で、承認の依頼の前に `git merge-tree --write-tree --name-only HEAD main` を打った（12/13、main 553c60ca、merge-base 57c5b83f）。ぶつかりは無く、merge-base から main までに `scripts/`・`checks/`・`tests/gate/` の変更は無かった。承認の依頼の前にもう一度打つ。
+- 実装の worker に tmp/implement-request-3.md で頼む。
+
+- 未コミットの記録の回帰確認（12/14）: 2本の検査後にチケットの lock を待つ時点で、`checklist.md` と `coverage-results.json` をそれぞれ書き換えた。17618278 は両方の記録で `status` と `next` が close の番を返し、4ケースが失敗した。修正版は両コマンドが `PDH-check-readiness` で該当する検査の失敗を返し、初回合意版と標準出力・標準エラー・終了コードが一致した。
+- request | Q2 | open | human | PDH（GitHub issue 206）: `pdh.py status`・`next`・`request open` が `verify-checklist.sh` と `verify-coverage.sh` を `ready` と二重に起こさないようにしたチケットを、候補版 dfa180db8973abe0cbf97921d6b12ee2507af576 で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q881 は記録の Q2（完了の承認の依頼。12/14 に開いた）。会話に出す形は tmp/approval-request.md（`{Q}` を Q881 に読み替える。記録に入った版は requests.md の Q2 で、機械で確かめたことの節が足されている）。
+- request | Q2 | cancelled | main が d5b15366 に進んだ（GitHub issue 208 の squash f1b9f974 と入れ替え）ため取り下げる。main を取り込んで証拠と全体試験を取り直し、新しい番号で聞き直す
+- main を取り込んだ（12/14、merge の commit d3967385。main d5b15366 = GitHub issue 208 の squash f1b9f974 と入れ替え）。ぶつかりは無かった。Q2（会話の Q881）は取り下げ、証拠と全体試験を取り直して新しい番号（会話の Q882）で聞き直す（監督の指示）。
+- request | Q3 | open | human | PDH（GitHub issue 206）: `pdh.py status`・`next`・`request open` が `verify-checklist.sh` と `verify-coverage.sh` を `ready` と二重に起こさないようにしたチケットを、候補版 76771525abd087259fe2d75c4554db866560e4d3 で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q882 は記録の Q3（main を取り込んだあとの完了の承認の依頼。12/14 に開いた）。会話に出す形は tmp/approval-request-2.md（`{Q}` を Q882 に読み替える）。
+- request | Q3 | closed | Q882=1（記録の Q3。12/14、候補版 76771525 で閉じてよい。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...76771525 の tickets の外の差分は scripts/ 3つと tests/gate 2つで dfa180db と同じ、merge-tree でぶつからない、初回合意から github-bot/ の差分なし、監督の clone でチケットの試験が候補版で5件 OK・初回合意の scripts/checks では4件 FAIL、suite-pass b668c390 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。合意のときの説明の訂正は、直したあとに残る場面が合意で説明した範囲に収まるので、決まりで決まると監督が判断した）
+- approval | 76771525abd087259fe2d75c4554db866560e4d3 | Q882=1（記録の Q3。12/14、候補版 76771525 で閉じてよい。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...76771525 の tickets の外の差分は scripts/ 3つと tests/gate 2つで dfa180db と同じ、merge-tree でぶつからない、初回合意から github-bot/ の差分なし、監督の clone でチケットの試験が候補版で5件 OK・初回合意の scripts/checks では4件 FAIL、suite-pass b668c390 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。合意のときの説明の訂正は、直したあとに残る場面が合意で説明した範囲に収まるので、決まりで決まると監督が判断した）

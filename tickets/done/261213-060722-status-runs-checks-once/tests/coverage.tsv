@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	close の番の3コマンドで検査2本が各1回になり、直接の ready は両版で検査4本を各1回実行する	auto	compare_ready.CompareReady::test_check_invocations
+C2	5場面で4コマンドの標準出力・標準エラー・終了コードが初回合意の版と一致する	auto	compare_ready.CompareReady::test_cli_behavior
+C2	lock 待ちのあいだに未チェックの項目を commit すると status と next が初回合意の版と同じ理由で止まる	auto	compare_ready.CompareReady::test_checklist_commit_while_waiting_for_ready
+C2	lock 待ちのあいだに checklist.md または coverage-results.json を commit せず書き換えると status と next が初回合意の版と同じ理由で止まる	auto	compare_ready.CompareReady::test_uncommitted_records_while_waiting_for_ready
+C3	交互に20回ずつ close の番の status を実行し、時間の中央値と Git のプロセス数が減る	auto	compare_ready.CompareReady::test_status_performance
