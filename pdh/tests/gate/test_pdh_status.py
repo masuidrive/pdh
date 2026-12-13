@@ -52,6 +52,12 @@ AGREEMENT_GUIDANCE = (
 REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
 REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
 REQUEST_OPEN = "python3 pdh/scripts/pdh.py request open --file <質問のファイル>"
+RESCOPE_GUIDANCE = (
+    "`rescope` は、元の AC を保つ案と変える案を選んでもらう依頼を "
+    f"{REQUEST_OPEN} で開き、返された `<request>` を会話に出す"
+    "（その依頼をすでに開いたか、返事を python3 pdh/scripts/pdh.py request close で残してあるなら、開かない）。"
+    "変更を選ぶ返事なら PDH-agree-scope に戻る"
+)
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
 ASKED = '<request id="Q1" action="open">\nQ1. 進めてよいですか。\n</request>'
@@ -1300,6 +1306,27 @@ class StatusTest(Fixture):
     def test_diff_review_asks_for_a_fix(self):
         self.build("review-verdict")
         self.expect("PDH-review-change", "agent", AGENT, "needs-fix")
+
+    def test_rescope_guidance_before_and_during_an_open_request(self):
+        self.build("approval")
+        path = f"{WORK}/evidence.md"
+        evidence = (self.repo / path).read_text(encoding="utf-8")
+        for section, step in (("diff-review", "PDH-review-change"),
+                              ("counterexample", "PDH-review-counterexample")):
+            self.write(path, evidence.replace(f"## {section}\n- ok |", f"## {section}\n- rescope |"))
+            self.commit(f"Record {section} rescope verdict")
+            with self.subTest(section=section):
+                output = self.expect(step, "agent", AGENT, "rescope")
+                self.assertIn(RESCOPE_GUIDANCE, output.splitlines()[2])
+
+        question = f"{WORK}/tmp/question.md"
+        self.write(question, "AC を変えますか。\n{Q}=1 元の AC を保つ\n{Q}=2 AC を変える\n")
+        code, _, output = self.request("open", "--file", question)
+        self.assertEqual(code, 0, output)
+        output = self.expect("PDH-review-counterexample", "human", HUMAN, "開いている依頼: Q1")
+        self.assertIn("asked: open Q1", output.splitlines())
+        [action] = [line for line in output.splitlines() if line.startswith("needs: 返事を待つあいだに進められる作業: ")]
+        self.assertIn(RESCOPE_GUIDANCE, action)
 
     def test_diff_review_of_an_earlier_product(self):
         self.build()
@@ -3855,7 +3882,7 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertEqual([worker["kind"] for worker in self.workers()], ["diff-full"] * 3)
         output = self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=write-record")
-        self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", output)
+        self.assertIn("`needs-fix` は PDH-implement-change に戻る。" + RESCOPE_GUIDANCE, output)
         self.assertIn("記録に review-3", output)
 
     def test_implementation_needs_a_request_and_is_started_once(self):
@@ -4693,7 +4720,8 @@ class NextTest(Fixture):
         for absent in ("一覧に期待した結果が表示された", "差分が触れる既存の使い方", "既存機能の退行を見つけたら"):
             self.assertNotIn(absent, prompt)
         output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
-        self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る", output)
+        self.assertIn("`needs-fix` は PDH-implement-change、`unverified` は PDH-verify-behavior に戻る。"
+                      + RESCOPE_GUIDANCE, output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
         self.assert_filing_needs(output.splitlines())
         self.assertIn(f"needs: 今の製品を読んだ差分の読み手の結果は {WORK}/tmp/workers/review-2/result.md", output)

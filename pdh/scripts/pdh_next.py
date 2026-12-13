@@ -381,7 +381,7 @@ def diff_turn(args, located, unmet, context, notes, early_checks):
                 "AC ごとの証拠と `counterexample` の行を今の版で取り直してから、"
                 f"{NEXT} で修正の差分だけを読ませる。直さないなら、evidence.md の `## diff-review` に "
                 f"`- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る")
+                f"{pdh_status.DIFF_REVIEW_GUIDANCE}")
 
 
 def counterexample_turn(located, context, early_checks):
@@ -395,7 +395,7 @@ def counterexample_turn(located, context, early_checks):
     outcome = used("counterexample", earlier[-1],
                    "選ばれた反例を利用者と同じ入口で試す。修正のあとは、既知の再現手順で旧版で失敗した操作と通常の操作を照合する。"
                    f"evidence.md の `## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
-                   "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る")
+                   f"{pdh_status.COUNTEREXAMPLE_GUIDANCE}")
     for reader in reversed(recorded(work, ("diff-full", "diff-fix"))):
         try:
             current = not pdh.product_paths(comparison.changed(reader["commit"]) - context["allowed"], head)
