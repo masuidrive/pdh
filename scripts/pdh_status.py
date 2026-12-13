@@ -28,6 +28,16 @@ SEVERAL_TICKETS = 13
 WORKER = "python3 pdh/scripts/pdh.py worker"
 NEXT = "python3 pdh/scripts/pdh.py next"
 REQUEST = "python3 pdh/scripts/pdh.py request"
+RESCOPE_GUIDANCE = (
+    "`rescope` は、元の AC を保つ案と変える案を選んでもらう依頼を "
+    f"{REQUEST} open --file <質問のファイル> で開き、返された `<request>` を会話に出す"
+    f"（その依頼をすでに開いたか、返事を {REQUEST} close で残してあるなら、開かない）。"
+    "変更を選ぶ返事なら PDH-agree-scope に戻る"
+)
+DIFF_REVIEW_GUIDANCE = "`needs-fix` は PDH-implement-change に戻る。" + RESCOPE_GUIDANCE
+COUNTEREXAMPLE_GUIDANCE = (
+    "`needs-fix` は PDH-implement-change、`unverified` は PDH-verify-behavior に戻る。" + RESCOPE_GUIDANCE
+)
 FAILED = 2
 # The line that names the worktree where `elsewhere` ran the command: the Stop hook reads the ticket's records there.
 MOVED = "moved-worktree"
@@ -1258,15 +1268,14 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         section_record("diff-review", "PDH-review-change",
                        f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
                        f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
+                       f"{DIFF_REVIEW_GUIDANCE}", "diff-review")
 
     # PDH-review-counterexample
     try:
         section_record("counterexample", "PDH-review-counterexample",
                        f"{NEXT} で、会話を引き継がない読み手に反例を選ばせる。選ばれた反例を試し、evidence.md の "
                        f"`## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
-                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、"
-                       "`unverified` は PDH-verify-behavior に戻る", "counterexample")
+                       f"{COUNTEREXAMPLE_GUIDANCE}", "counterexample")
     except Unmet:
         # Keep the counterexample as the current step. Only next needs the prospective diff turn.
         if parallel_readers and review_required:

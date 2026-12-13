@@ -15,3 +15,18 @@
 - 12/14 合意の依頼を記録の Q1 で開いた。会話では Q890 として出す（会話に出す形はチケットの tmp/q890-conversation.md）。
 - request | Q1 | closed | Q1=1（会話の Q890=1。12/14、この AC で進める）。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。監督が挙げた決まり: (1) GitHub issue 207 の本文が「本来は、初回合意の番と同じく request open を案内するはず」と起きるべきことを書いている。(2) 同じ形の GitHub issue 187 のチケット（261212-101500-reagreement-turn-asks-request-open）は依頼者が AC に合意して閉じ、その結果の節で rescope の番を残りとして挙げている。(3) 今ある4つの文の言葉を直すだけでコードを増やさない形は、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う。(4) Brief・PRINCIPLES・AGENTS・SKILL の決まりを変えない。読み手の指摘の扱いも監督の手順の「読み手の指摘の扱い」どおりで、直す必要はない。
 - first-agreement | caa7116b6834043e582d0fd065697f7454be1030 | Q1=1（会話の Q890=1。12/14、この AC で進める。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）
+
+- 12/14 実装試験（GitHub issue 207）: `scripts/` を初回合意版 `caa7116b` にした一時ディレクトリでは、`status` の判定記録後2経路と依頼中1経路、`next` の読み手の結果を受け取った2経路で旧文が出て照合に失敗した。修正版の `scripts/` で同じ4試験がすべて通った（10.931 秒）。
+
+## 12/14 実装・確かめ・読み手・全体試験（PM）
+
+- 実装: implement-1（codex）が e3eedb36 で、`scripts/pdh_status.py` に `RESCOPE_GUIDANCE`（共通の文）と `DIFF_REVIEW_GUIDANCE`・`COUNTEREXAMPLE_GUIDANCE` を置き、4か所の古い文をそれに置き換えた（`pdh_next.py` は `pdh_status` の定数を使う）。試験は `tests/gate/test_pdh_status.py` に `StatusTest.test_rescope_guidance_before_and_during_an_open_request` を足し、古い文を照らしていた2つの assert（`test_counterexample_is_looked_for_once`・`test_reader_that_failed_or_returned_nothing_is_not_counted`）を新しい文に合わせた。
+- 試験の道具: GitHub issue 187 のチケットの tests/gate-junit.sh と junit.py を写した（dc93e10f）。3つの試験を collect で回して3件 PASS。同じ試験を初回合意の版 caa7116b の scripts で回すと5か所すべて落ちた（observe の before-fix-missing）。scripts と checks に古い文は0件（observe の no-old-sentence）。
+- 反例の読み手 review-1（claude、40a56622）: 反例は選ばれなかった。いちばん近い場面（反例の読み手の結果を受け取ったあとに製品を直して next を打つと、修正の差分の読み手を起こし、反例の read-used の案内を出力から落とす）は、直す前の版でも同じ動きで、AC の「出ている文」に当たらない。直さず、起票も known-limits への記入もしない（PM 共通の決まりの読み手の指摘の扱い (1)・(2)）。判定は ok。
+- 差分の読み手 review-2（claude、40a56622）: 指摘なし。判定は ok。
+- 全体試験 suite-1（40a56622）は通った（test-all: all checks passed）。suite-pass は 6c27fb70。
+- 完了の承認を聞く前に、`git merge-tree --write-tree main HEAD` で main とぶつからないことを確かめた（main は 7ce89268 から進んでいない。監督の指示）。
+- request | Q2 | open | human | pdh（GitHub issue 207）: 読み手が rescope と判定したときの status・next の案内を直したチケットを、候補版 4c870969 で閉じてよいか決めてください
+- 12/14 完了の承認の依頼を記録の Q2 で開いた（9d7c0fea）。会話では Q891 として出す（会話に出す形はチケットの tmp/q891-conversation.md）。
+- request | Q2 | closed | Q2=1（会話の Q891=1。12/14、候補版 4c870969af268db49eefeb010b4f2d2132f9e29f で閉じてよい）。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。監督が挙げた決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...4c870969 の tickets の外は scripts/pdh_next.py・pdh_status.py・tests/gate/test_pdh_status.py だけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、監督の clone で gate-junit.sh の3試験が候補版で OK・GATE_SCRIPTS_REVISION=caa7116b では5件 FAIL、suite-pass 40a56622 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。
+- approval | 4c870969af268db49eefeb010b4f2d2132f9e29f | Q2=1（会話の Q891=1。12/14、候補版 4c870969 で閉じてよい。監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った）

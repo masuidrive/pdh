@@ -1,0 +1,116 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-missing",
+      "mode": "manual",
+      "sha": "dc93e10fe76f7b5f2b5201e50367aee132cee92c",
+      "observation": "同じ3つの試験を、試験はこの版（dc93e10f）のまま scripts を初回合意の版 caa7116b にして tests/gate-junit.sh で回した。比較相手は直したあとの版の collect（3件 PASS）。実測: 5か所すべて落ちた（status の rescope の行を書いたあとの差分と反例の2つの subTest、依頼を開いたあとの返事を待つあいだの作業、next の反例と差分全体の読み手の結果を受け取った read-used の番）。どれも古い文（rescope は PDH-agree-scope に戻る、rescope は PDH-agree-scope、）だけを出し request open を言わない",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では、上の番で古い文だけが出て試験が落ちる",
+          "manual",
+          "before-fix-missing"
+        ]
+      ]
+    },
+    {
+      "test": "no-old-sentence",
+      "mode": "manual",
+      "sha": "dc93e10fe76f7b5f2b5201e50367aee132cee92c",
+      "observation": "直したあとの版（dc93e10f）で grep -rn で scripts と checks を、古い文（rescope は PDH-agree-scope）で探した。比較相手は main 330c4abf の4か所（pdh_status.py 1261・1268、pdh_next.py 384・398）。実測: 0件。4か所は pdh_status.py の DIFF_REVIEW_GUIDANCE と COUNTEREXAMPLE_GUIDANCE（共通の RESCOPE_GUIDANCE）を使う",
+      "mapping": [
+        [
+          "C1",
+          "直したあとの scripts と checks に古い文が残っていない",
+          "manual",
+          "no-old-sentence"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "mode": "auto",
+      "sha": "dc93e10fe76f7b5f2b5201e50367aee132cee92c",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_counterexample_is_looked_for_once",
+      "runner": [
+        "bash",
+        "tickets/261213-155347-rescope-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_rescope_guidance_before_and_during_an_open_request",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_counterexample_is_looked_for_once\" />",
+      "mapping": [
+        [
+          "C1",
+          "next が反例の読み手の結果を受け取った read-used の番で、needs: に同じ文を出す",
+          "auto",
+          "test_pdh_status.NextTest::test_counterexample_is_looked_for_once"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_reader_that_failed_or_returned_nothing_is_not_counted",
+      "mode": "auto",
+      "sha": "dc93e10fe76f7b5f2b5201e50367aee132cee92c",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_reader_that_failed_or_returned_nothing_is_not_counted",
+      "runner": [
+        "bash",
+        "tickets/261213-155347-rescope-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_rescope_guidance_before_and_during_an_open_request",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_reader_that_failed_or_returned_nothing_is_not_counted\" />",
+      "mapping": [
+        [
+          "C1",
+          "next が差分全体の読み手の結果を受け取った read-used の番で、needs: に同じ文を出す",
+          "auto",
+          "test_pdh_status.NextTest::test_reader_that_failed_or_returned_nothing_is_not_counted"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request",
+      "mode": "auto",
+      "sha": "dc93e10fe76f7b5f2b5201e50367aee132cee92c",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request",
+      "runner": [
+        "bash",
+        "tickets/261213-155347-rescope-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_rescope_guidance_before_and_during_an_open_request",
+        "test_pdh_status.NextTest.test_counterexample_is_looked_for_once",
+        "test_pdh_status.NextTest.test_reader_that_failed_or_returned_nothing_is_not_counted"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_rescope_guidance_before_and_during_an_open_request\" />",
+      "mapping": [
+        [
+          "C1",
+          "反例と差分の読み手の rescope の行を commit した番で、status の next: が request open・保つ案と変える案・すでに開いたか close で残してあるなら開かない・変更を選ぶ返事なら PDH-agree-scope に戻る、を言い、step と waiting は今と同じ",
+          "auto",
+          "test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request"
+        ],
+        [
+          "C1",
+          "反例の rescope の番で人宛ての依頼を開いたあと、status は waiting=human と asked: open Q1 を返し、返事を待つあいだの作業に同じ文を出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request"
+        ]
+      ]
+    }
+  ]
+}
