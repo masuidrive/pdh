@@ -57,3 +57,57 @@
 ## Q1 closed | human | 2026-12-13T19:35:36Z@846b6a649fae9fb2d2dd829d177f00446c0876d7 | pdh（GitHub issue 214）: gate の試験の後始末が記録に載らない worker を止めず、本物の claude・codex を起こすことを直すチケットの、完了条件（AC）と直す形を決めてください
     Q1=1 を受け取った（会話の Q930=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）。(B) で AC1〜4 のとおり進める。監督が挙げた決まり: (1) (B) は記録に載らない worker をまとめて止めるので、(A) より Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」を防ぐ範囲が広い、(2) (B) は試験の行を減らし（+27/−37）、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う、(3) scripts/ を変えない。読み手の指摘の扱いも監督の手順どおりでよい。起票の候補（class の外の3つの試験が本物に届くか）は、バグを見たのではなく調べていないことなので今は起票せず、監督がこのチケットのあとに調べるかを決める。
 
+## Q2 open | human | 2026-12-13T20:32:41Z#approval | pdh（GitHub issue 214）: gate の試験の後始末が記録に載らない worker も止めるようにしたチケットを、候補版 936750d4 で閉じてよいかを決めてください
+    pdh（GitHub issue 214）: gate の試験の後始末が記録に載らない worker も止めるようにしたチケットを、候補版 936750d4 で閉じてよいかを決めてください
+    
+    ## このチケットで達成したこと
+    
+    PDH の配布元で gate の試験（`tests/gate/test_pdh_worker.py` の `WorkerTest`、`tests/gate/test_pdh_status.py` の `NextTest`）を直接回す人（開発者、PM、worker）向けの直しです。試験が worker を起こし、その終わりを待つ前に落ちても、試験の後始末がその worker を、偽の CLI を消す前に止めるようになりました。worker がどの `workers.json` に載っていても、載っていなくても同じです。そのため、残った worker が PATH の後ろにある本物の `claude`・`codex` を権限の確認なしで起こすことはなくなります（Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」）。issue 214 の場面（`WorkerTest.test_spawn_goes_on_with_a_given_conversation` が `spawn-worker.sh` を直接呼んだ直後に落ちる）も、GitHub issue 210 と同じ形の「記録の外の worker」も、まとめて塞ぎました。
+    
+    - 変えたのは試験の2ファイルだけです（+28 −38 行）。製品のコード（`scripts/`）と `github-bot/` は変えていません。
+    - 後始末は、記録を引く代わりに、試験のディレクトリ（`WorkerTest` は試験の一時ディレクトリ全体、`NextTest` は product の repo）の下をたどります。`pid.txt` があって `rc.txt` の無いディレクトリを見つけると、その PID とその process group を止めます。止める関数は1つにまとめ、`self.started` と、試験ごとにそれへ名前を書き足す決まりは無くなりました。
+    - 反例の読み手の指摘で、壊れた `pid.txt`（int に収まらない値など）が先にあっても走査を止めず、そのディレクトリだけを飛ばすように直しました。
+    
+    ## AC ごとの確かめ（どれも候補版 a886afbb で、本物の `claude`・`codex` を PATH から外して PM が回した。a886afbb から 936750d4 までの差分は記録のファイルだけ）
+    
+    1. AC1（issue の場面）: チケットの試験 `tests/test-ticket-local.sh` を macOS と Linux のコンテナで回しました。候補版は、10回とも見張りが呼ばれず、終了値0でした。直す前の版 517c450f は、macOS・Linux とも5回中5回、見張りが呼ばれました。20回すべて、差し込んだ失敗だけで落ちています（`evidence.md` の AC1 の行）。
+    2. AC2（記録に載らない worker）: macOS で、記録の無いディレクトリに生きた process group を置き、2つの class の後始末を呼びました。候補版では、親に壊れた `pid.txt` を置いた場面も含めて4つとも止まりました。517c450f では4つとも残りました（AC2 の行）。
+    3. AC3（前のチケットの試験）: GitHub issue 208・213 のチケットの試験を macOS と Linux で、210・211 のチケットの試験を macOS で回し、6回とも終了値0でした（AC3 の行）。
+    4. AC4（変更の範囲）: `tickets/` の外で変わったのは2つの試験ファイルだけで、`def test_` の行は足していません（AC4 の行）。
+    - 全体試験: e8659560 で通りました（`suite-pass`。そのあとの差分は記録のファイルだけ）。
+    - 差分の読み手（review-2・review-3）: 指摘なし。
+    - 反例の読み手（review-1）: 壊れた `pid.txt` が先にあると走査が止まる場面を見つけたので、上のとおり直しました。直したあとは ok です。
+    - main とのぶつかり: `git merge-tree` でぶつからないことを確かめました（main は start のときの 422b27eb から進んでいません）。
+    
+    ## 利用者が確かめる方法
+    
+    このチケットの worktree で、本物の `claude`・`codex` を PATH から外した shell から、`bash tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/tests/test-ticket-local.sh` を回します（Linux は `--linux` を足す。`pdh144-ubuntu-py:local` のイメージが要ります）。終了値0で、`AC1 watchdog lines: 0` と `AC2 …: live group left running: False` の4行が出れば成功です。引数に `517c450f` を渡すと、直す前の版で見張りが呼ばれ、group が残ることが見えます。
+    
+    ## 承認の前に知っておいてほしいこと
+    
+    - 待ち合わせを入れない写しでは、直す前の版でも見張りは呼ばれませんでした（AC の読み手の観察。macOS 0/26、Linux 0/15）。worker は CLI を起こす前に、一時ディレクトリへの `cd` と書き込みを通ります。そのため、本物に届くのは、後始末が一時ディレクトリを消している最中だけです。実際に起きる見込みは低かったのですが、起きたときの損失が Brief の許せない失敗に触れるので直しました。
+    - 2つの class の試験が、生きた process の PID を偽の `pid.txt` に書くと、後始末がその process を止めます。今そういう試験はありません（偽の PID を書く `StatusTest` は、この後始末を使いません）。今までの作りでも、偽の記録に載せれば同じことが起きました。
+    - 2つの class の外で worker を起こす試験（`tests/spawn-worker/test-spawn-worker-resume.sh`、`tests/test_install_minimal.py`、`tests/test_stop_hook.py`）が途中で落ちたときに本物に届くかは、調べていません。監督の判断で、今は起票していません（このチケットのあとに、調べるかを監督が決めます）。
+    - このチケットで起票した issue はありません。
+    
+    ## 選んでください
+    
+    - `Q2=1`（推奨）候補版 936750d4 で閉じてよい。AC1〜4 を候補版で確かめ、全体試験と2人の読み手も通っています。閉じると、gate の試験を直接回すときに、試験が途中で落ちても本物の CLI に届かなくなります（Brief の許せない失敗を防ぐため）。
+    - `Q2=2` 差し戻す（理由を書いてください。理由に合うステップへ戻ります）。
+    
+    返し方: `Q2=1` のように番号で返してください。1 なら承認を記録し、監督から close の番を受けてから `./ticket.sh close` します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `936750d4254914f4999da6200fce4c443eb08d1c`。初回合意の版 `809b4324259b42c1ecbd52b73b2e36d3ca966bbe`。
+    - 全体試験を通した版（`suite-pass`）`e865956094100638e06e7c97e05f156e4c97efde`。その版から候補版までに変わったファイルは `tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/evidence.md`、`tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/progress.md`、`tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/suite-pass`、`tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-13T20:34:08Z@5f85534c01aacd955071901d5505341053a7c306 | pdh（GitHub issue 214）: gate の試験の後始末が記録に載らない worker も止めるようにしたチケットを、候補版 936750d4 で閉じてよいかを決めてください
+    Q2=1 を受け取った（会話の Q931=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）。候補版 936750d4 で閉じてよい。監督が挙げた決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...936750d4 の tickets の外は tests/gate の2ファイルだけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、後始末がたどるのは試験ごとの一時ディレクトリの下だけでほかの試験の worker を止めない、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で macOS・Linux とも AC1 見張り 0行・AC2 4場面とも止まる・rc=0、809b4324 では AC1 5行・AC2 4場面とも残る・rc=1、suite-pass e8659560 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。
+

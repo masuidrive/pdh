@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "cleanup-compatibility",
+      "mode": "manual",
+      "sha": "f37321686e1b7e5454c826851e0fd00ca3866cce",
+      "observation": "PM が本物の CLI を PATH から外して候補版 a886afbb で回した。208: macOS・--linux とも WorkerTest 3件・NextTest 96件 OK、見張り0行、終了値0。213: macOS・--linux とも12組 injected 5/5・見張り0行、終了値0。210（macOS）: 10/10・10/10、見張り0行、終了値0。211（macOS）: 2つとも no exception、live group left running: False、終了値0",
+      "mapping": [
+        [
+          "C3",
+          "issue 208・213 の macOS と Linux の試験、issue 210・211 の macOS の試験を候補版で回す",
+          "manual",
+          "cleanup-compatibility"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "f37321686e1b7e5454c826851e0fd00ca3866cce",
+      "observation": "git diff --stat 809b4324（初回合意）a886afbb -- . ':!tickets' が tests/gate/test_pdh_status.py と tests/gate/test_pdh_worker.py の2つだけ（+28 −38）。足した行に def test_ は0行",
+      "mapping": [
+        [
+          "C4",
+          "初回合意の版からの変更パスと def test_ の行を照合する",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-test-watchdog",
+      "mode": "manual",
+      "sha": "f37321686e1b7e5454c826851e0fd00ca3866cce",
+      "observation": "PM が本物の CLI を PATH から外して test-ticket-local.sh を macOS と --linux で、候補版 a886afbb と直す前の版 517c450f で回した。候補版: macOS・Linux とも injected failures 5/5、見張り0行、終了値0。517c450f: macOS・Linux とも injected failures 5/5、見張り5行、終了値1",
+      "mapping": [
+        [
+          "C1",
+          "macOS と Linux で WorkerTest の spawn の試験を worker を起こした直後で5回落とし、直す前の版と候補版の見張りを照合する",
+          "manual",
+          "spawn-test-watchdog"
+        ]
+      ]
+    },
+    {
+      "test": "unrecorded-group",
+      "mode": "manual",
+      "sha": "f37321686e1b7e5454c826851e0fd00ca3866cce",
+      "observation": "PM が test-ticket-local.sh の macOS の実行で、記録の無いディレクトリの pid.txt に生きた process group の PID を書いて NextTest・WorkerTest の stop_workers() を呼んだ（親に壊れた pid.txt を置いた場面を含む4つ）。候補版 a886afbb: 4つとも error=None、group が止まった。517c450f: 4つとも group が残った。4d55ba17: 壊れた pid.txt を置いた2つだけ OverflowError で残った",
+      "mapping": [
+        [
+          "C2",
+          "記録の無いディレクトリの pid.txt に生きた process group を置いて2つの class の後始末を呼ぶ",
+          "manual",
+          "unrecorded-group"
+        ]
+      ]
+    }
+  ]
+}

@@ -46,3 +46,38 @@ ac-read-1（6cc66a91）の指摘を、PM 共通の決まりの読み手の指摘
 - request | Q1 | closed | Q1=1 を受け取った（会話の Q930=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）。(B) で AC1〜4 のとおり進める。監督が挙げた決まり: (1) (B) は記録に載らない worker をまとめて止めるので、(A) より Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」を防ぐ範囲が広い、(2) (B) は試験の行を減らし（+27/−37）、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う、(3) scripts/ を変えない。読み手の指摘の扱いも監督の手順どおりでよい。起票の候補（class の外の3つの試験が本物に届くか）は、バグを見たのではなく調べていないことなので今は起票せず、監督がこのチケットのあとに調べるかを決める。
 
 - first-agreement | 809b4324259b42c1ecbd52b73b2e36d3ca966bbe | Q1=1（会話の Q930=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。(B) で AC1〜4 のとおり進める。決まり: (1) (B) は記録に載らない worker をまとめて止めるので、(A) より Brief の許せない失敗「実データや認証が、許した環境と送信先の外で使われる」を防ぐ範囲が広い、(2) (B) は試験の行を減らし、依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に合う、(3) scripts/ を変えない）
+
+## 12/14 start と実装の依頼（PM）
+
+- Q930=1 を受けて、request close Q1・first-agreement を記録し（f39ae4cb・e273032f）、`./ticket.sh start` した（422b27eb）。試す操作を checklist.md に書いた。実装の依頼（`tmp/request-implement-1.md`。下書きの差分 `tmp/patch-b.diff`、写しの試験の下書き `tmp/probe.sh`・`tmp/unrecorded.py` を添えた）で implement-1 を起こす。
+
+## 12/14 実装での故障再現
+
+- `tests/test-ticket-local.sh` を実行。worker 起動直後に差し込んだ失敗は各5回とも狙った位置で発生した。修正前の `517c450f` は macOS・Linux とも見張り5行で終了値1、macOS の未記録グループは2つとも残った。候補版 `0a32941c` は両環境で見張り0行・終了値0、macOS の未記録グループは両方停止した。
+
+## 12/14 確かめ（PM）
+
+- implement-1（codex、0a32941c・b309071f）の差分は下書きの (B) と同じで、`test_pdh_status.py` の使わなくなった `suppress` の import も外した。config.toml の sha256 は変わっていない。
+- PM が候補版 75dcdbb4 で AC1〜4 を確かめた（evidence.md）。AC3 の4つのチケットの試験は6回とも終了値0。
+- checklist の「通常の試験」の行は外した。全体試験は `next` が起こす `suite-pass` の記録で PDH-check-readiness が照らすので、checklist に二重に持たない。
+
+## 12/14 読み手の結果と扱い（PM）
+
+- 全体試験 suite-1（9e9e92a2）は exit 0（`test-all: all checks passed`）。
+- 差分の読み手 review-2: 指摘なし（ok）。
+- 反例の読み手 review-1: 先に訪れる `pid.txt` が C の int に収まらない数だと、`os.kill` の `OverflowError` で走査が止まり、その下の記録に載らない生きた worker が止まらない。PM も候補版で再現した（`OverflowError`、group が残る）。読み手は `PermissionError`・`IsADirectoryError`・`UnicodeDecodeError`（`pid.txt` を読むとき）でも同じ道になると読んだ（試していない）。
+- PM が選んだ: needs-fix で実装に戻す。決めた決まり: PM 共通の決まりの読み手の指摘の扱い (2)・(3)。AC2 の文（`pid.txt` があり `rc.txt` の無いディレクトリについて止める）に照らして、2つ目のディレクトリについて満たしていないと言える。(1)（直す前の版でも同じ動きなら直さない）は当てはめない: AC2 はこのチケットが新しく約束する振る舞いで、直す前の版にはこの約束が無い。今の試験に壊れた `pid.txt` を書く道は無く、起きる見込みは低いが、起きたときの損失は Brief の許せない失敗に触れ、直しは例外の受け止めを広げるだけで小さい。
+
+## 12/14 反例の再現と修正
+
+- AC2 のチケット試験で、正常な PID の親ディレクトリに範囲外の PID を置いた。macOS の `4d55ba17` は追加した2ケースだけが `OverflowError` で失敗し、グループが残った。候補版 `7687112a` は例外なしで全4ケースのグループが停止し、macOS・Linux とも見張り0行で終了値0。最初の版 `517c450f` は macOS で見張り5行、全4ケースのグループが残り、終了値1。
+
+## 12/14 反例の直しと確かめ直し（PM）
+
+- implement-2（codex、7687112a・26ea250a）: `stop_unended_workers` が `pid.txt` を読むときの `OSError`・`ValueError` と kill のときの `OverflowError` を受け止め、そのディレクトリだけを飛ばす。`pid.txt` はファイル一覧で見る。チケットの試験の AC2 に、親に壊れた `pid.txt` を置く場面を2つの class で足した。config.toml の sha256 は変わっていない。
+- PM が候補版 a886afbb で AC1〜4 と反例を確かめ直した（evidence.md）。AC3 の4つのチケットの試験は6回とも終了値0。反例は ok（候補版で止まり、4d55ba17 では足した場面だけ残る）。
+- 差分の読み手 review-3（修正の差分）: 指摘なし。全体試験 suite-2（e8659560）は exit 0。
+- request | Q2 | open | human | pdh（GitHub issue 214）: gate の試験の後始末が記録に載らない worker も止めるようにしたチケットを、候補版 936750d4 で閉じてよいかを決めてください
+- request | Q2 | closed | Q2=1 を受け取った（会話の Q931=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）。候補版 936750d4 で閉じてよい。監督が挙げた決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...936750d4 の tickets の外は tests/gate の2ファイルだけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、後始末がたどるのは試験ごとの一時ディレクトリの下だけでほかの試験の worker を止めない、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で macOS・Linux とも AC1 見張り 0行・AC2 4場面とも止まる・rc=0、809b4324 では AC1 5行・AC2 4場面とも残る・rc=1、suite-pass e8659560 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。
+
+- approval | 936750d4254914f4999da6200fce4c443eb08d1c | Q2=1 を受け取った（会話の Q931=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない）。候補版 936750d4 で閉じてよい。監督が挙げた決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った（main...936750d4 の tickets の外は tests/gate の2ファイルだけ、merge-tree でぶつからない、初回合意から github-bot/ と docs/ の差分なし、後始末がたどるのは試験ごとの一時ディレクトリの下だけでほかの試験の worker を止めない、監督の clone で claude・codex を外した PATH でチケットの試験が候補版で macOS・Linux とも AC1 見張り 0行・AC2 4場面とも止まる・rc=0、809b4324 では AC1 5行・AC2 4場面とも残る・rc=1、suite-pass e8659560 から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている）。

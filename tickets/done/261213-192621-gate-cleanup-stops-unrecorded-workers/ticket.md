@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "gate の WorkerTest と NextTest の後始末は、記録に載らない worker も試験のディレクトリの pid.txt から見つけて止め、試験が途中で落ちても本物の claude・codex を起こさない（GitHub issue 214）"
 created_at: "2026-12-13T19:26:21Z"
 started_at: 2026-12-13T19:35:44Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-13T20:34:19Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
