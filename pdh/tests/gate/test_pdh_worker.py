@@ -1,5 +1,6 @@
 """Exercise the worker entry against stand-ins for the two CLIs. No real CLI is started."""
 
+from contextlib import suppress
 import hashlib
 import importlib.util
 import json
@@ -226,11 +227,10 @@ class WorkerTest(unittest.TestCase):
             if pid <= 0:
                 continue
             # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
+            # macOS can return EPERM for a group containing only unreaped zombies.
             for kill in (os.kill, os.killpg):
-                try:
+                with suppress(ProcessLookupError, PermissionError):
                     kill(pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
 
     def argv(self, name):
         return (self.fake / name).read_bytes().decode().split("\0")[:-1]
