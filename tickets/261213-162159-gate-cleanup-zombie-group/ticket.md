@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "gate の worker の試験の後始末は、process group に終わった process だけが残るときに macOS が返す PermissionError で止まらない（GitHub issue 211）"
 created_at: "2026-12-13T16:21:59Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-13T16:37:45Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
