@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "cleanup-compatibility",
+      "mode": "manual",
+      "sha": "26b612ff11bc0dde30b27869cf882148cb76064f",
+      "observation": "PM がこの worktree で、本物の CLI を PATH から外して、候補版 26b612ff を引数に3つのチケットの試験を回した。208: macOS で WorkerTest 3件・NextTest 96件 OK、見張り0行・0行、終了値0。`--linux` でも 3件・96件 OK、見張り0行・0行、終了値0。210（macOS）: injected failures 10/10・10/10、見張り0行・0行、終了値0。211（macOS）: NextTest・WorkerTest とも no exception、live group left running: False、終了値0",
+      "mapping": [
+        [
+          "C3",
+          "issue 208 の macOS と Linux の試験、issue 210・211 の macOS の試験を候補版で回す",
+          "manual",
+          "cleanup-compatibility"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "26b612ff11bc0dde30b27869cf882148cb76064f",
+      "observation": "`git diff --stat 7bd6e4d5（初回合意）26b612ff -- . ':!tickets'` が `scripts/spawn-worker.sh`（+1）と `tests/spawn-worker/test-spawn-worker-resume.sh`（+13）の2つだけ。spawn-worker.sh の差分は1行目の直後の `set +m # Disable inherited job control in both the launcher and supervisor.` の1行だけで、この行はファイルの始めにあるので、入口が worker を起こす前と supervisor の始めの両方で走る",
+      "mapping": [
+        [
+          "C4",
+          "初回合意の版からの変更パスと spawn-worker.sh の差分を照合する",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "shellopts-watchdog",
+      "mode": "manual",
+      "sha": "26b612ff11bc0dde30b27869cf882148cb76064f",
+      "observation": "PM がこの worktree で、本物の `claude`・`codex` のあるディレクトリを PATH から外した shell から `bash tickets/261213-180809-gate-worker-path-blocks-real-cli/tests/test-ticket-local.sh`（macOS）と `--linux`（pdh144-ubuntu-py:local、非 root、--network none）を、候補版 26b612ff と直す前の版 083dcacd で回した。候補版: macOS・Linux とも3つの写し・2つの環境の12組すべてで見張り0行、終了値0（60回）。直す前の版: macOS は12組すべて5行（issue の値と monitor を含む値の両方）、Linux は monitor を含む値の3組が5行・issue の値の3組が0行、どちらも終了値1。4回の実行の120回すべてが差し込んだ fail だけで落ちた（injected failures 5/5 が24行）。implement-1 も 4040db19 で同じ数を得た",
+      "mapping": [
+        [
+          "C1",
+          "macOS と Linux で3つの写しを2つの SHELLOPTS で各5回落とし、直す前の版と候補版の見張りを照合する",
+          "manual",
+          "shellopts-watchdog"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-child-group",
+      "mode": "manual",
+      "sha": "26b612ff11bc0dde30b27869cf882148cb76064f",
+      "observation": "PM が scratch の clone で、候補版 26b612ff と、そこから `scripts/spawn-worker.sh` だけを 083dcacd の版に戻した commit で `bash tests/spawn-worker/test-spawn-worker-resume.sh`（`tools/test-all.sh` が回す）を macOS と Linux のコンテナで回した。候補版: 「退行: SHELLOPTS に monitor があっても worker の子は supervisor の process group にいる」が PASS、macOS 83件・Linux 99件とも全件 PASS で終了値0。戻した版: その1件だけが FAIL（macOS で `worker の子の PGID: expected=<69181> actual=<69194>`、Linux で expected=<53> actual=<64>）で終了値1。試験は `env -i` に `SHELLOPTS=braceexpand:hashall:interactive-comments:monitor` を置いて `sleep 2` を起こし、`child-pid.txt` の PID の `ps -o pgid=` を `pid.txt` と比べる",
+      "mapping": [
+        [
+          "C2",
+          "spawn-worker の試験の monitor の1件を候補版と spawn-worker.sh を戻した版で回す",
+          "manual",
+          "spawn-child-group"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+## 利用場面の試験計画
+
+- [x] AC1: このチケットの worktree で、本物の `claude`・`codex` を PATH から外した shell から `bash tickets/261213-180809-gate-worker-path-blocks-real-cli/tests/test-ticket-local.sh [--linux] [版]` を回す（試験は commit した版を git archive で写し、gate の写しを `env -i` に `SHELLOPTS` を足して1試験ずつ回す）。照合する事実は、見張りの記録の行の数（直す前の版 083dcacd で macOS のすべての組と Linux の monitor の組が1行以上、候補版で全部0行）と、どの回も差し込んだ fail だけで落ちたこと（FAILED、failures=1）。差し込んだ fail 以外で落ちた回があれば、または本物の CLI が PATH にあるのに始まれば失敗
+  basis: evidence.md の AC1 の行（coverage の shellopts-watchdog）。候補版 26b612ff は macOS・Linux の12組すべて見張り0行・終了値0、083dcacd は macOS 12組と Linux の monitor の3組が5行・終了値1。120回すべて差し込んだ fail だけで落ちた
+- [x] AC2: `bash scripts/test-all.sh` が回す spawn-worker の試験で、`SHELLOPTS=braceexpand:hashall:interactive-comments:monitor` を環境に置いて worker を起こし、`child-pid.txt` の PID の process group を `ps -o pgid=` で読んで `pid.txt` の PID と比べる。照合する事実は、候補版で同じになり、`scripts/spawn-worker.sh` だけを 083dcacd の版に戻すと macOS でその試験が落ちること（Linux では CI の全体試験で通ることを見る）。比べずに通る、または戻しても通るなら失敗
+  basis: evidence.md の AC2 の行（spawn-child-group）。候補版で monitor の1件が macOS・Linux とも PASS、spawn-worker.sh だけを 083dcacd に戻すとその1件だけが FAIL（PGID の不一致）で終了値1。Linux も CI を待たずにコンテナで確かめた
+- [x] AC3: このチケットの worktree で、GitHub issue 208 のチケットの試験を macOS と `--linux` で、210・211 のチケットの試験を macOS で、候補版に対して回す。照合する事実は、208 が全件 OK で見張り0行、210 が見張り0行・0行で終了値0、211 が終了値0。どれかが落ちれば失敗
+  basis: evidence.md の AC3 の行（cleanup-compatibility）。208 は macOS・Linux とも 3件・96件 OK で見張り0行、210 は見張り0行・0行で終了値0、211 は終了値0
+- [x] AC4: `git diff --stat 8be0524b..候補版 -- . ':!tickets'` で、変わったのが `scripts/spawn-worker.sh` と `tests/` の下だけで、`scripts/spawn-worker.sh` の差分が job control を切る行（と、その理由の注釈）だけであることを見る。ほかのファイルや行が出れば失敗
+  basis: evidence.md の AC4 の行（diff-scope）。初回合意 7bd6e4d5 から 26b612ff の tickets の外は spawn-worker.sh の `set +m` の1行と tests/spawn-worker の13行だけ
+- [x] 製品の worker の起こし方がほかに変わらないこと（監督の頼み）: 候補版と 083dcacd の `scripts/spawn-worker.sh` で、`SHELLOPTS` を置かない場合に、`tests/spawn-worker/test-spawn-worker-resume.sh` の全件、supervisor・子の process group と session、`pid.txt` の process の生死、`--wait` の出力、子の SIGINT・SIGQUIT の扱い（`/proc` か `ps -o` で見える範囲）が同じで、macOS の入口が supervisor を呼び出し側と別の process group に出すことが変わらないことを、macOS と Linux のコンテナで見る。違いが出れば失敗
+  basis: progress.md の「12/14 start と実装の依頼」の比べ。SHELLOPTS なしでは main の版と (A') の版で、子の process group・session・親、pid.txt の process group・session、9つの signal の扱い、--wait の出力が macOS と Linux のコンテナで同じ。SHELLOPTS ありでは (A') の版が SHELLOPTS なしと同じになり、違いは子が受け取る SHELLOPTS から monitor が消えることだけ。tests/spawn-worker の試験は候補版で全件 PASS

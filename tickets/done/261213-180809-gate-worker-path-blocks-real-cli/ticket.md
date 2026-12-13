@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "SHELLOPTS を export した shell から gate の試験を回して途中で落ちても、後始末が worker の子まで止め、本物の claude・codex を起こさないようにする（GitHub issue 213）"
 created_at: "2026-12-13T18:08:09Z"
 started_at: 2026-12-13T18:39:47Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-13T19:10:59Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
