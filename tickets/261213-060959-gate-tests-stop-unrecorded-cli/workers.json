@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "086a3d1658992cbab1c2dbd7c34b1208398485eb",
+      "request": "next:ac-read",
+      "request_sha256": "447106c6e2ed7ffbe049b7a05053f1964151b28ceac4c1e7a6b7952d75fe9846",
+      "started_at": "2026-12-13T06:29:45Z",
+      "ended_at": "2026-12-13T06:32:19Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261213-060959-gate-tests-stop-unrecorded-cli/tmp/workers/ac-read-1",
+      "pdh_release": "ccafb95a8122b91dbd2935aca056f7ef5ef8017b",
+      "tree": "tickets/261213-060959-gate-tests-stop-unrecorded-cli/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261213-060959-gate-tests-stop-unrecorded-cli",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
