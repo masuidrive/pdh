@@ -508,7 +508,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "eb7fae53e287da975ce854c7fc4150298e96bad706417d56c0aea9e4c77a4884"
+      "sha256": "c3a4d08a1cdc0670643f269913b875dfb0041fb32f0ff042822fa72916a5e898"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -518,7 +518,7 @@
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "19b2918ee3e58de649b4ccd3d409665c429c7e45359415b92ac4975f7645da24"
+      "sha256": "da50947854576ea90c03a6fe079ccc96a4517c9652e7050dd572aea63bd93d78"
     },
     "pdh/tests/scripts/coding_bot_branch_worktree_test.sh": {
       "executable": false,
@@ -696,7 +696,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "ccafb95a8122b91dbd2935aca056f7ef5ef8017b",
+  "release": "f1b9f9748f5e283d8008b026b26f6dc68bce0e3f",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

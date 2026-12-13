@@ -217,12 +217,20 @@ class WorkerTest(unittest.TestCase):
     def stop_workers(self):
         for name in self.started:
             run = self.run_dir(name)
-            for file in ("pid.txt", "child-pid.txt"):
-                if not (run / "rc.txt").exists() and (run / file).exists():
-                    try:
-                        os.kill(int((run / file).read_text().strip()), signal.SIGKILL)
-                    except (ProcessLookupError, ValueError):
-                        pass
+            if (run / "rc.txt").exists():
+                continue
+            try:
+                pid = int((run / "pid.txt").read_text().strip())
+            except (FileNotFoundError, ValueError):
+                continue
+            if pid <= 0:
+                continue
+            # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
+            for kill in (os.kill, os.killpg):
+                try:
+                    kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
     def argv(self, name):
         return (self.fake / name).read_bytes().decode().split("\0")[:-1]

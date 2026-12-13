@@ -3130,12 +3130,20 @@ class NextTest(Fixture):
         for record in [*self.repo.glob("tickets/*/workers.json"), *self.repo.glob(".git/pdh-workers/workers.json")]:
             for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
                 run = self.repo / worker["dir"]
-                for file in ("pid.txt", "child-pid.txt"):
-                    if not (run / "rc.txt").exists() and (run / file).exists():
-                        try:
-                            os.kill(int((run / file).read_text().strip()), signal.SIGKILL)
-                        except (ProcessLookupError, ValueError):
-                            pass
+                if (run / "rc.txt").exists():
+                    continue
+                try:
+                    pid = int((run / "pid.txt").read_text().strip())
+                except (FileNotFoundError, ValueError):
+                    continue
+                if pid <= 0:
+                    continue
+                # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
+                for kill in (os.kill, os.killpg):
+                    try:
+                        kill(pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
 
     def assert_copy_block(self, step, *guidance, next_options=()):
         private = f"{self.git('rev-parse', '--absolute-git-dir')}/pdh-workers/workers.json"
