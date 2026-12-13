@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "458f15211d501b98058a4f79e8160c28ccc8e264",
+      "observation": "start の commit 553c60ca から候補版 458f1521 への git diff --name-only で、tickets/ の外で変わったのは tests/gate/test_pdh_worker.py と tests/gate/test_pdh_status.py だけ。tickets/ の外の差分の足した行に def test_ は0行（git diff 553c60ca 458f1521 -- . ':(exclude)tickets/' を grep）",
+      "mapping": [
+        [
+          "C3",
+          "start からの差分で tickets/ の外は2つの試験ファイルだけで、def test_ を足さない",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "nexttest-window",
+      "mode": "manual",
+      "sha": "458f15211d501b98058a4f79e8160c28ccc8e264",
+      "observation": "tickets/261213-060959-gate-tests-stop-unrecorded-cli/tests/test-ticket-local.sh を候補版 458f1521 で macOS と Linux（--linux）で回した。隙間を広げた写しで NextTest の96試験が通り（macOS 494秒、Linux 239秒）、3秒待った後の見張りの記録は macOS 0行・Linux 0行、終了値 0。直す前の版 f408f835 では macOS 5行・Linux 11行（すべて claude）だった（implement-1 の記録）",
+      "mapping": [
+        [
+          "C2",
+          "NextTest の全試験を隙間を広げた写しで macOS と Linux で回し、見張りが呼ばれない",
+          "manual",
+          "nexttest-window"
+        ]
+      ]
+    },
+    {
+      "test": "workertest-window",
+      "mode": "manual",
+      "sha": "458f15211d501b98058a4f79e8160c28ccc8e264",
+      "observation": "tickets/261213-060959-gate-tests-stop-unrecorded-cli/tests/test-ticket-local.sh を候補版 458f1521 で macOS（setsid 無し）と Linux（--linux、ubuntu のコンテナ、非 root、setsid 有り）で回した。隙間を広げた写しで WorkerTest の3試験が通り、3秒待った後の見張りの記録は macOS 0行・Linux 0行、終了値 0。直す前の版 f408f835 では同じ入口で macOS 3行・Linux 3行（claude 2、codex 1）だった（implement-1 の記録）",
+      "mapping": [
+        [
+          "C1",
+          "WorkerTest の3試験を隙間を広げた写しで macOS と Linux で回し、見張りが呼ばれない",
+          "manual",
+          "workertest-window"
+        ]
+      ]
+    }
+  ]
+}

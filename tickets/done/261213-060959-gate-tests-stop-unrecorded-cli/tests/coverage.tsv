@@ -1,0 +1,4 @@
+ac	scenario	kind	test
+C1	WorkerTest の3試験を隙間を広げた写しで macOS と Linux で回し、見張りが呼ばれない	manual	workertest-window
+C2	NextTest の全試験を隙間を広げた写しで macOS と Linux で回し、見張りが呼ばれない	manual	nexttest-window
+C3	start からの差分で tickets/ の外は2つの試験ファイルだけで、def test_ を足さない	manual	diff-scope

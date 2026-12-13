@@ -21,3 +21,17 @@
 - 12/13 合意の依頼を記録の Q1 で開いた（d7b56c38）。会話では Q870 として出す（会話に出す形はチケットの tmp/q870-conversation.md）。
 - request | Q1 | closed | Q870=1（記録の Q1。12/13、依頼者の原文「推奨」。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 なので Q870=1 と読む。AC1〜3 で進める。監督が伝えた依頼者の答え）
 - first-agreement | f408f835db8c27c82ad5fd7167c2b2d2469ef6e1 | Q1=1（会話の Q870=1。12/13、依頼者の原文「推奨」。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 なので Q870=1 と読む。AC1〜3 で進める。監督が伝えた依頼者の答え）
+- 12/13 実装版 `a191eee9` をチケットの試験で初回合意版 `f408f835` と比較した。修正前は macOS の `WorkerTest` で見張り3行（claude 2、codex 1）、`NextTest` で5行（claude）、Linux の `WorkerTest` で3行（claude 2、codex 1）、`NextTest` で11行（claude）が出て、再現スクリプトは両方で終了値1を返した。修正後は両 OS で3試験と96試験がすべて通り、3秒待った後も見張りは各0行で終了値0。Linux は非 root で実行し、書き込み拒否を調べる試験も通った。待ち時間を加えない候補版の `WorkerTest` と `NextTest` は macOS で計114試験が通り、見張りは0行だった。
+
+## 12/13〜12/14 実装と確かめ（PM）
+
+- implement-1（codex）が a191eee9 で2つの `stop_workers` を書き換え（`pid.txt` の PID に SIGKILL、続けて同じ PID の process group に SIGKILL）、チケットの試験 `tests/test-ticket-local.sh` を置いた。ac0f9aec で確かめた結果を足した。`~/.codex/config.toml` の sha256 は 11298e4bbd7a8b3e のまま。
+- PM が候補版 458f1521 でチケットの試験を macOS と Linux（`--linux`、非 root）で回し、WorkerTest の3試験と NextTest の96試験が通り、見張りは各0行だった（evidence.md）。
+- 全体試験 suite-1（cf61748a）は通った（test-all: all checks passed、`unexpected … invocation` は0行）。
+- 反例の読み手 review-1（cf61748a）: 今の WorkerTest には無い試験を足し、チケットの前と最中に同じ名前 `review-1` の worker を起こして後のほうを残すと、`run_dir(name)` が前の置き場を返して後始末が後のほうを飛ばす。判定は ok にした（PM が判断した。AC1 が言う WorkerTest の今の18試験では起きず、読み手も18試験で見張り0行を見た。`run_dir` は直す前の版と同じで、足した試験では直す前の版でも同じ。PM 共通の決まりの「直す前の版でも同じ動きなら、直さずに起票の候補か known-limits にする」）。起票の候補として報告に並べる。
+- 差分の読み手 review-2（cf61748a）: 指摘なし。
+- request | Q2 | open | human | pdh（GitHub issue 208）: gate の worker の試験が本物の claude・codex を起こさないようにしたチケットを、候補版 17136b70 で閉じてよいか決めてください
+- 12/14 完了承認の依頼を記録の Q2 で開いた（db5b06a6、候補版 17136b70）。会話では Q871 として出す（会話に出す形はチケットの tmp/q871-conversation.md）。開く前に `git merge-tree --write-tree main HEAD` で main（553c60ca）とぶつからないことを確かめた（監督の指示）。
+- request | Q2 | closed | Q871=1（記録の Q2。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った: tickets の外の差分は2つの試験ファイルだけ、merge-tree でぶつからない、github-bot/ の差分なし、監督の clone でチケットの試験を macOS と Linux のコンテナで回し、候補版は見張り 0/0・rc=0、f408f835 は macOS 3/7・Linux 3/12・rc=1、suite-pass cf61748a から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている。候補版 17136b70 で閉じてよい）
+- approval | 17136b704d6b99acc2ee9c7dc53f5c59c1b9d9cb | Q2=1（会話の Q871=1。12/14、監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目がすべて通った: tickets の外の差分は2つの試験ファイルだけ、merge-tree でぶつからない、github-bot/ の差分なし、監督の clone でチケットの試験を macOS と Linux のコンテナで回し、候補版は見張り 0/0・rc=0、f408f835 は macOS 3/7・Linux 3/12・rc=1、suite-pass cf61748a から候補版まで tickets の外は同じ、known-limits の追加なし、AC の文は閉じている。候補版 17136b70 で閉じてよい）
+- 12/14 起票の候補の扱い（監督の知らせ）: NextTest の worktree の試験の件は GitHub issue 210 に起票済み。run_dir を名前で探す件は、今ある試験に起きる並びが無く今は起きないので起票しない。
