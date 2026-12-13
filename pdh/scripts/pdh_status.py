@@ -5,7 +5,7 @@ A record says that it exists and which commit it names. It does not say that a s
 """
 import argparse
 import ast
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stderr
 from datetime import datetime, timezone
 from functools import partial
 import os
@@ -14,6 +14,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import traceback
 
 import pdh
 from pdh_worker import TEST_GUIDANCE
@@ -894,16 +895,19 @@ def check_coverage_with_deferred(work, agreed, head):
 
 def run_ready(work, agreed, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"}
     lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext(lock_fd)
-    with lock as inherited:
-        env[pdh.READY_LOCK_FD] = str(inherited)
-        result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
-                                check=False, capture_output=True, text=True, env=env, pass_fds=(inherited,))
-    if result.returncode == 0:
-        return None
-    output = [line for line in result.stderr.splitlines() if line.strip()]
-    return one_line(output[-1]).removeprefix("pdh: ") if output else f"ready が exit {result.returncode} で止まった"
+    with lock as held, open(os.devnull, "w") as diagnostics, redirect_stderr(diagnostics):
+        try:
+            pdh.ready(work, agreed, lock_fd=held, deadline=deadline, quiet=True)
+        except (pdh.GateError, OSError, ValueError, RuntimeError) as error:
+            output = f"pdh: {error}"
+        except Exception as error:
+            output = "".join(traceback.format_exception(error))
+        else:
+            return None
+    # Keep the reason the CLI used to take from the child's stderr.
+    lines = [line for line in output.splitlines() if line.strip()]
+    return one_line(lines[-1]).removeprefix("pdh: ") if lines else "ready が exit 1 で止まった"
 
 
 def recorded(work, kinds, *, state="DONE"):
