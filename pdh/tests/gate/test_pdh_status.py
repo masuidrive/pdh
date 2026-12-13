@@ -1,7 +1,7 @@
 """Remove one record at a time from a ticket and see which step and whose turn status reports."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import importlib.util
@@ -21,7 +21,7 @@ from unittest.mock import call, patch
 from pathlib import Path
 
 from test_pdh import COUNT_SUITE, PRINT_SHELL, SUITE_HEADER, install_alternate_bash
-from test_pdh_worker import CLAUDE, CODEX, SESSION
+from test_pdh_worker import CLAUDE, CODEX, SESSION, stop_unended_workers
 
 SIGNAL_SUITE = r"""ulimit -c 0
 sh -c 'kill -INT $$'
@@ -3156,22 +3156,7 @@ class NextTest(Fixture):
         self.assertCountEqual(files, [f"{WORK}/scope.md", f"{WORK}/tests/sample.txt"])
 
     def stop_workers(self):
-        for record in [*self.repo.glob("tickets/*/workers.json"), *self.repo.glob(".git/pdh-workers/workers.json")]:
-            for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
-                run = self.repo / worker["dir"]
-                if (run / "rc.txt").exists():
-                    continue
-                try:
-                    pid = int((run / "pid.txt").read_text().strip())
-                except (FileNotFoundError, ValueError):
-                    continue
-                if pid <= 0:
-                    continue
-                # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
-                # macOS can return EPERM for a group containing only unreaped zombies.
-                for kill in (os.kill, os.killpg):
-                    with suppress(ProcessLookupError, PermissionError):
-                        kill(pid, signal.SIGKILL)
+        stop_unended_workers(self.repo)
 
     def assert_copy_block(self, step, *guidance, next_options=()):
         private = f"{self.git('rev-parse', '--absolute-git-dir')}/pdh-workers/workers.json"

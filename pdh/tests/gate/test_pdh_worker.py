@@ -93,6 +93,28 @@ esac
 """
 
 
+def stop_unended_workers(root):
+    """Stop every worker started under `root` that has not ended, whether or not a record names it.
+
+    spawn-worker.sh writes pid.txt into each run directory before it returns, and rc.txt when the worker ends.
+    """
+    for directory, _, files in os.walk(root):
+        run = Path(directory)
+        if "pid.txt" not in files or (run / "rc.txt").exists():
+            continue
+        try:
+            pid = int((run / "pid.txt").read_text().strip())
+        except (OSError, ValueError):
+            continue
+        if pid <= 0:
+            continue
+        # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
+        # macOS can return EPERM for a group containing only unreaped zombies.
+        for kill in (os.kill, os.killpg):
+            with suppress(ProcessLookupError, PermissionError, OverflowError):
+                kill(pid, signal.SIGKILL)
+
+
 def load_module():
     spec = importlib.util.spec_from_file_location("pdh_worker", SCRIPTS / "pdh_worker.py")
     module = importlib.util.module_from_spec(spec)
@@ -150,7 +172,6 @@ class WorkerTest(unittest.TestCase):
         # These tests start workers outside the flow of a ticket; the order of the flow has its own test.
         self.write(".pdh-config.json", '{"order_check": "warn"}\n')
         self.head = self.commit("Product")
-        self.started = []
         self.addCleanup(self.stop_workers)
 
     def git(self, *args):
@@ -183,9 +204,7 @@ class WorkerTest(unittest.TestCase):
 
     def start(self, role="implement", **options):
         result = self.worker("start", role, "request.md", **options)
-        name = result.stdout.split("name=", 1)[1].split()[0]
-        self.started.append(name)
-        return name
+        return result.stdout.split("name=", 1)[1].split()[0]
 
     def record(self, name, path=".git/pdh-workers/workers.json"):
         workers = json.loads((self.repo / path).read_text(encoding="utf-8"))["workers"]
@@ -216,21 +235,8 @@ class WorkerTest(unittest.TestCase):
         self.until(self.run_dir(name) / "rc.txt")
 
     def stop_workers(self):
-        for name in self.started:
-            run = self.run_dir(name)
-            if (run / "rc.txt").exists():
-                continue
-            try:
-                pid = int((run / "pid.txt").read_text().strip())
-            except (FileNotFoundError, ValueError):
-                continue
-            if pid <= 0:
-                continue
-            # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
-            # macOS can return EPERM for a group containing only unreaped zombies.
-            for kill in (os.kill, os.killpg):
-                with suppress(ProcessLookupError, PermissionError):
-                    kill(pid, signal.SIGKILL)
+        # Workers run in the product and, started by spawn-worker.sh alone, beside it.
+        stop_unended_workers(self.repo.parent)
 
     def argv(self, name):
         return (self.fake / name).read_bytes().decode().split("\0")[:-1]
@@ -590,7 +596,6 @@ class WorkerTest(unittest.TestCase):
         # The product can choose to be told only.
         self.write(".pdh-config.json", '{"order_check": "warn"}\n')
         told = self.worker("start", "implement", "request.md")
-        self.started.append("implement-1")
         self.assertIn("note: 順序を外した起動", told.stderr)
         self.finish("implement-1")
         (self.repo / ".pdh-config.json").unlink()
