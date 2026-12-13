@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "読み手が rescope と判定したときに戻る先を言う status と next の文は、AC の変え方を選んでもらう依頼を pdh.py request open で開くよう案内する（GitHub issue 207）"
 created_at: "2026-12-13T15:53:47Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-13T15:58:57Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
