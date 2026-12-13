@@ -1,4 +1,5 @@
 #!/bin/bash
+set +m # Disable inherited job control in both the launcher and supervisor.
 # worker を «起動した shell の寿命から切り離して» 走らせ、終わり方を必ず記録する。
 #
 # ⚠ なぜ切り離すのか（2026-09-15 に実測して分かった）:
