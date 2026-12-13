@@ -21,3 +21,4 @@
 - request | Q1 | open | human | PDH（GitHub issue 206）: `pdh.py status`・`next`・`request open` が `verify-checklist.sh` と `verify-coverage.sh` を `ready` と二重に起こさないようにするチケットの、完了条件（AC）に合意してください。
 - 会話の問いの番号の対応: 会話の Q880 は記録の Q1（初回合意の依頼。12/13 に開いた）。会話に出す形は tmp/agreement-request.md（`{Q}` を Q880 に読み替える）。
 - request | Q1 | closed | Q880=1（記録の Q1。12/13、依頼者は会話で「推奨」と答えた。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 だったので、監督が Q880=1 と読んだ。この AC で進める。監督が伝えた依頼者の答え）
+- first-agreement | 2566cf584b40a3d43f4963738d32608efffaf915 | Q1=1（会話の Q880=1。12/13、依頼者は会話で「推奨」と答えた。そのとき未決の問いは Q880 と Q870 の2つで、どちらも推奨は 1 だったので、監督が Q880=1 と読んだ。この AC で進める。監督が伝えた依頼者の答え）
