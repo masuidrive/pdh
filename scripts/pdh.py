@@ -61,8 +61,8 @@ RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md
            "workers.json", "requests.md")
 
 
-# These caches live in the command's Python process. Each ready or coverage
-# subprocess reads its own objects.
+# Status and readiness share immutable Git results within the command's process.
+# Coverage subprocesses have their own caches.
 OBJECT_READS = {}
 ANCESTRY = {}
 
@@ -177,9 +177,6 @@ def read_scope(path):
 
 
 INSTALL_LOCK = ".pdh-install.lock"
-# Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
-SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
-READY_LOCK_FD = "_PDH_READY_LOCK_FD"  # private handoff from run_ready to its child
 VALIDATION_LOCK_WAIT = 60
 VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another worktree
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
@@ -695,8 +692,12 @@ def coverage_required(work, agreed, head):
     return bool(agreed_check or git("log", "-1", "--format=%H", head, "--", *locations))
 
 
-def run_ticket_checks(work, agreed, head, command):
+def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False):
     environment = {**os.environ, "PDH_PHASE": command}
+    output = {"capture_output": command == "test"}
+    if quiet_ready:
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        output = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     checks_dir = Path(CHECKS)
     files = git("ls-tree", "-r", "--name-only", "-z", head, "--", str(checks_dir))
     coverage = command != "test" and coverage_required(work, agreed, head)
@@ -706,12 +707,12 @@ def run_ticket_checks(work, agreed, head, command):
         path = Path(os.fsdecode(name))
         if path.parent != checks_dir or path.suffix != ".sh":
             continue
-        if command == "ready" and os.environ.get(SKIP_PRODUCT_WIDE) and path.name in PRODUCT_WIDE:
+        if quiet_ready and path.name in PRODUCT_WIDE:
             continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
         result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False, env=environment,
-                                capture_output=command == "test", text=True)
+                                text=True, **output)
         if result.returncode != 0:
             diagnosis = " ".join((result.stdout or "").split() + (result.stderr or "").split())
             raise GateError(f"{path}: check failed (exit {result.returncode})" + (f": {diagnosis}" if diagnosis else ""))
@@ -1216,13 +1217,13 @@ def display(path):
 
 @contextmanager
 def validation_lock(work, deadline=None, *, lock_fd=None):
-    """Hold the ticket lock, including across a ready subprocess that inherits it."""
+    """Hold the ticket lock or reuse the descriptor held by the caller."""
     if deadline is None:
         deadline = time.monotonic() + VALIDATION_LOCK_WAIT
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
-    # Reassert on the same open file description when inherited. It already owns the lock.
+    # The caller's descriptor already owns the lock.
     lock = lock_fd if lock_fd is not None else os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
     try:
@@ -1254,7 +1255,7 @@ def validation_lock(work, deadline=None, *, lock_fd=None):
 
 
 @contextmanager
-def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
+def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, quiet_ready=False):
     with validation_lock(work, deadline, lock_fd=lock_fd):
         directory = ROOT / work
         head = None
@@ -1278,12 +1279,12 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
         head, allowed, agreement = check_tree(work, agreed, head=head)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
-        coverage = run_ticket_checks(work, agreed, head, command)
+        coverage = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready)
         yield directory, head, allowed, agreement, coverage
 
 
-def ready(work, agreed, *, lock_fd=None, deadline=None):
-    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline) as (
+def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False):
+    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline, quiet_ready=quiet) as (
             directory, head, allowed, agreement, coverage):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
@@ -1298,7 +1299,8 @@ def ready(work, agreed, *, lock_fd=None, deadline=None):
             raise GateError(f"{work}/evidence.md: {unread}")
         if check_tree(work, agreed)[0] != head:
             raise GateError("HEAD changed during readiness validation")
-        print(f"Evidence and full suite recorded for {head} under agreement {agreement}.")
+        if not quiet:
+            print(f"Evidence and full suite recorded for {head} under agreement {agreement}.")
 
 
 def main():
@@ -1337,14 +1339,10 @@ def main():
     parser.add_argument("agreed")
     args = parser.parse_args()
     try:
-        inherited = os.environ.pop(READY_LOCK_FD, None)
-        lock_fd = int(inherited) if inherited is not None else None
-        if lock_fd is not None:
-            os.set_inheritable(lock_fd, False)
-        ready(args.work, args.agreed, lock_fd=lock_fd, deadline=deadline)
+        ready(args.work, args.agreed, deadline=deadline)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         stale = relabel_hint(args.work)
-        if stale:  # before the reason: `status` reads the last line
+        if stale:
             print(f"pdh: {stale}", file=sys.stderr)
         print(f"pdh: {error}", file=sys.stderr)
         return 1

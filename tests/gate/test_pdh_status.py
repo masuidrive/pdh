@@ -1818,6 +1818,21 @@ def held_validation_lock(directory, release_after=None):
         os.close(lock)
 
 
+CONTEND_FOR_VALIDATION_LOCK = """
+import fcntl, os, sys
+directory = os.open(sys.argv[1], os.O_RDONLY)
+try:
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("contender blocked")
+    else:
+        print("contender acquired lock")
+finally:
+    os.close(directory)
+"""
+
+
 class ValidationLockTest(Fixture):
     def test_status_next_and_ready_wait_for_the_lock(self):
         self.build("approval")
@@ -1841,36 +1856,20 @@ class ValidationLockTest(Fixture):
 
     def test_status_holds_the_lock_at_ready_launch(self):
         self.build("approval")
-        script = """
+        script = f"""
 import subprocess
 import sys
 sys.path.insert(0, "pdh/scripts")
 import pdh
 
-contend = '''
-import fcntl, os, sys
-lock = os.open(sys.argv[1], os.O_RDONLY)
-try:
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    print("contender blocked", flush=True)
-else:
-    print("contender acquired lock", flush=True)
-    sys.stdin.read()
-'''
-run = subprocess.run
-def at_launch(argv, *args, **kwargs):
-    if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
-        return run(argv, *args, **kwargs)
-    with subprocess.Popen([sys.executable, "-c", contend, argv[4]], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, text=True) as contender:
-        try:
-            print(contender.stdout.readline().strip(), file=sys.stderr)
-            return run(argv, *args, **kwargs)
-        finally:
-            contender.communicate(timeout=5)
+ready = pdh.ready
+def at_launch(work, *args, **kwargs):
+    contender = subprocess.check_output(
+        [sys.executable, "-c", {CONTEND_FOR_VALIDATION_LOCK!r}, work], text=True, timeout=5)
+    print(contender.strip(), file=sys.__stderr__)
+    return ready(work, *args, **kwargs)
 
-subprocess.run = at_launch
+pdh.ready = at_launch
 raise SystemExit(pdh.main())
 """
         result = subprocess.run([sys.executable, "-B", "-c", script, "status"], cwd=self.repo,
@@ -2690,11 +2689,13 @@ class ApprovalRequestTest(Fixture):
         script = f"""
 import fcntl
 import os
+import subprocess
 import sys
 from threading import Event, Thread
 import time
 from unittest.mock import patch
 sys.path.insert(0, "pdh/scripts")
+import pdh
 import pdh_request
 import pdh_status
 work = {WORK!r}
@@ -2721,27 +2722,19 @@ if fault.startswith("parent") or fault == "late-timeout":
                 print("released the lock after the request started waiting", file=sys.stderr)
         Thread(target=release_after_wait_starts).start()
 elif fault.startswith("child"):
-    # Try to take the lock at every ready launch, where the preflight used to release it.
-    run = pdh_status.subprocess.run
+    # Try to take the lock when ready starts, where the preflight used to release it.
+    ready = pdh.ready
     attempts = 0
-    def collide(argv, *args, **kwargs):
+    def collide(work, *args, **kwargs):
         global attempts
-        if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
-            return run(argv, *args, **kwargs)
         attempts += 1
-        if fault == "child" and attempts > 2:
-            return run(argv, *args, **kwargs)
-        lock = os.open(work, os.O_RDONLY)
-        try:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                print("competing validation could not take the lock", file=sys.stderr)
-                return run(argv, *args, **kwargs)
-            raise AssertionError("competing validation acquired the lock")
-        finally:
-            os.close(lock)
-    pdh_status.subprocess.run = collide
+        if fault != "child" or attempts <= 2:
+            contender = subprocess.check_output(
+                [sys.executable, "-c", {CONTEND_FOR_VALIDATION_LOCK!r}, work], text=True, timeout=5)
+            assert contender.strip() == "contender blocked", contender
+            print("competing validation could not take the lock", file=sys.__stderr__)
+        return ready(work, *args, **kwargs)
+    pdh.ready = collide
 if fault == "exception":
     with patch.object(pdh_status, "judge", side_effect=RuntimeError("試験で発生させた例外")):
         raise SystemExit(pdh_request.main(["open", "この版を閉じてよいですか。"]))

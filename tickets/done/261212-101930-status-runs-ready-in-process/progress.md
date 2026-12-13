@@ -23,3 +23,31 @@
 - 会話の問いの番号の対応: 会話の Q820 は記録の Q1（初回合意の依頼。12/12 に開いた）。
 - request | Q1 | closed | Q820=1（記録の Q1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
 - first-agreement | 1b8fc4f35d8110b450cc82fdc15801c74988736a | Q1=1（会話の Q820=1。12/12、依頼者の原文「推奨」。この AC で進める。監督が伝えた依頼者の答え）
+
+- 12/12 の lock 試験で、`run_ready` が `pdh.ready` を呼ぶ直前に明示的に `LOCK_UN` すると、別プロセスが取得できて `test_status_holds_the_lock_at_ready_launch` が失敗し、`test_approval_request_keeps_the_lock_through_child_validation` と `test_approval_request_retries_both_validation_lock_races` は依頼が `#question` になって失敗した。解除を取り除くと3件とも通った。
+- request | Q2 | open | human | PDH（GitHub issue 203）: ready の中でコードの誤りによる例外が出たとき、status の理由の行から色の制御文字が消えます。3つ目の AC の文を直すかを決めてください。
+- 会話の問いの番号の対応: 会話の Q821 は記録の Q2（反例で見つけた色の制御文字の食い違いについて、3つ目の AC を直すかの再合意の問い。12/12 に開いた）。
+- 全体試験 suite-1 は 7a02d3d4 で通った（test-all: all checks passed）。
+- request | Q2 | closed | Q821=1（記録の Q2。12/12、依頼者の答え「推奨」。3つ目の AC を、例外の最後の行を色の制御文字なしで出す形に直す。コードは変えない。監督が伝えた依頼者の答え）
+- ac-check | `ready` の検査が通るときと止まるときの、`status`・`next`・`request open` の出力と終了コードは、変える前の版と同じ。ただし、`ready` の中で `pdh.py ready` が捕まえない例外が出て止まるときの、`missing:` の「ready が通る記録（…）」の括弧の中は、Python の `traceback` モジュールが書くその例外の最後の行（`KeyError: 'x'` の形。色の制御文字を含まない）にする。`status`・`next`・`request open` の `ready` の検査が閉じたほかのチケットの検査（`closed-with-acceptance.sh`）を飛ばすことも、変える前の版と同じ | 反例の読み手 review-1 の再現（evidence.md の counterexample の行）と、PM の手元の再現（Python 3.14.2 で FORCE_COLOR=3 のとき、捕まえない例外の traceback の最後の行に色の制御文字が入る）。`scripts/pdh_status.py` の `run_ready`（f038b350）は捕まえない例外を `traceback.format_exception(error)` で文字にし、空でない最後の行を取る。この関数は色を付けない。compare-ready.py の `KeyError in ready` の場面（FORCE_COLOR なし）で、変える前と今の版の missing: がどちらも「ready が通る記録（KeyError: 'x'）」 | 前提どおり。コードは変えずに満たす。色を付ける設定のときだけ、変える前の版と文字単位で違う
+- re-agreement | 1b8fc4f35d8110b450cc82fdc15801c74988736a | 0de83dfc0846b92c58fb735750065fea013fd914 | 反例の読み手が、ready の中で捕まえない例外が出て FORCE_COLOR か PYTHON_COLORS があるとき（Python 3.13 以降）、変える前の版は理由に色の制御文字を含め、今の版は含めないことを見つけた（3つ目の AC の「変える前と同じ」に反する） | 維持: AC の文どおりどの環境でも文字単位で同じになるが、Python の公開されていない _colorize などを使うコードが要り、保守するコードが増える | 変更: コードは今のままで足すものは無く、status の行に制御文字が混じらない。色を付ける設定のときだけ理由の行が変える前と文字単位で違う（読める中身は同じ） | Q2=1（会話の Q821=1。12/12、依頼者の答え「推奨」。監督が伝えた依頼者の答え）
+- PM が直した判断: 差分レビュー review-2 の (5) の指摘（run_ready の起きない except 2行）は、最初は pm-common の (2) で直さないとしたが、依頼者が決めたコードレビューの定義（GitHub issue 113 の2つ目のコメント「5 は消す」）と next の needs（(5) は消す）に従い、消す。実装の worker に頼んだ（tmp/implement-request-2.md）。
+- request | Q3 | open | human | PDH（GitHub issue 203）: status・next・request open が ready の検査を自分の process で行うチケットを、候補版 44f31111374bf5e0c1485c9dacfd30262076dc4f で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q822 は記録の Q3（完了の承認の依頼。12/12 に開いた。GitHub issue 199 が先に閉じたら取り下げ、main を取り込んで取り直してから新しい番号で聞き直す）。
+- 監督から（12/12）: Q822 は依頼者に出さずに預かる。GitHub issue 199 が閉じたら Q3 を取り下げ、main を取り込んで取り直し、新しい番号で聞き直す。起票の候補だった「status と ready が verify-checklist.sh・verify-coverage.sh を2回起こす」件は GitHub issue 206 で起票済みなので、聞き直す依頼では「issue 206 で起票済み」とだけ書く。
+- request | Q3 | cancelled | GitHub issue 199 が閉じて main が進んだため取り下げる。main を取り込んで証拠と全体試験を取り直し、新しい番号で聞き直す
+- main を取り込んだ（12/13、merge の commit e14881b5。GitHub issue 199 の squash 309ae2e2 と入れ替え 2be78f7e を含む）。ぶつかりは無かった。
+- request | Q4 | open | human | PDH（GitHub issue 203）: status・next・request open が ready の検査を自分の process で行うチケットを、候補版 1a3649e28adc8096c7f268e480eef7c0c5e87c0c で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q823 は記録の Q4（main を取り込んだあとの完了の承認の依頼。12/13 に開いた）。#204 の件のため、閉じた依頼を next が答えとして扱っても approval の行は書かない（監督の指示）。
+- 監督から（12/13）: Q823（記録の Q4）は依頼者に出さずに預かる。GitHub issue 185 のチケットが閉じると main が scripts/pdh.py で進むので、知らせが来たら Q4 を取り下げ、main を取り込み、取り直して、会話の Q824 で聞き直す。close はしない。
+- request | Q4 | cancelled | GitHub issue 185 が閉じて main が進んだため取り下げる。main を取り込んで証拠と全体試験を取り直し、新しい番号で聞き直す
+- main を取り込んだ（12/13、merge の commit 3ab1fe72。GitHub issue 185 の squash 7d3e2554 と入れ替え 9074343c を含む）。ぶつかりは無かった。product-brief.md は初回合意の版から変わっていない（git diff 1b8fc4f3 HEAD -- product-brief.md が空）。
+- request | Q5 | open | human | PDH（GitHub issue 203）: status・next・request open が ready の検査を自分の process で行うチケットを、候補版 93fc0bfcb8b8967ee260e49c29d64c0ea63b5f84 で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q824 は記録の Q5（GitHub issue 185 のあとに main を取り込んだあとの完了の承認の依頼。12/13 に開いた）。approval の行は書かない（監督の指示）。
+- 監督から（12/13）: Q824（記録の Q5）は依頼者に出さずに預かる。GitHub issue 187 のチケットが閉じると main が scripts/pdh_status.py・pdh_next.py で進むので、知らせが来たら Q5 を取り下げ、main を取り込み（pdh_status.py がぶつかったら両方を活かして合わせる）、取り直して、会話の Q825 で聞き直す。close はしない。
+- request | Q5 | cancelled | GitHub issue 187 が閉じて main が進んだため取り下げる。main を取り込んで証拠と全体試験を取り直し、新しい番号で聞き直す
+- main を取り込んだ（12/13、merge の commit 980cf248。GitHub issue 187 の squash bdf5b752 と入れ替え de54ce23 を含む）。scripts/pdh_status.py は自動で合わさり、ぶつかりは無かった。run_ready は同じ process で ready を呼ぶ形のまま。product-brief.md は初回合意の版から変わっていない（git diff 1b8fc4f3 HEAD -- product-brief.md が空）。
+- request | Q6 | open | human | PDH（GitHub issue 203）: status・next・request open が ready の検査を自分の process で行うチケットを、候補版 61c5a10fd575363036a2df7557e9954f9d62e950 で閉じてよいかを決めてください。
+- 会話の問いの番号の対応: 会話の Q825 は記録の Q6（GitHub issue 187 のあとに main を取り込んだあとの完了の承認の依頼。12/13 に開いた）。approval の行は書かない（監督の指示、GitHub issue 204）。
+- request | Q6 | closed | Q825=1（記録の Q6。12/13、依頼者の発言「1」。候補版 61c5a10fd575363036a2df7557e9954f9d62e950 で閉じてよい。監督が伝えた依頼者の返事）
+- approval | 61c5a10fd575363036a2df7557e9954f9d62e950 | Q6=1（会話の Q825=1。12/13、依頼者の発言「1」。候補版 61c5a10f で閉じてよい。監督が伝えた依頼者の返事）
