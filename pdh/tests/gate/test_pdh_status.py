@@ -15,6 +15,7 @@ import signal
 import tempfile
 from threading import Barrier, Timer
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import call, patch
 from pathlib import Path
@@ -5689,6 +5690,7 @@ raise SystemExit(pdh.main())
         self.git("commit", "-qm", f"[start] features/{NAME}")
         place = self.repo.parent / f"{self.repo.name}-wt"
         self.addCleanup(shutil.rmtree, place, ignore_errors=True)
+        self.addCleanup(NextTest.stop_workers, SimpleNamespace(repo=place))
         self.git("worktree", "add", "-q", "-b", f"features/{NAME}", str(place))
         (place / "current-ticket").symlink_to(WORK)
         self.write("request.md", "一覧の並び順を直す。\n")
