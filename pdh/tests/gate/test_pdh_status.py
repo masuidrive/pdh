@@ -2708,10 +2708,11 @@ if fault.startswith("parent") or fault == "late-timeout":
     if fault != "late-timeout":
         flock(lock, fcntl.LOCK_EX)
     def contend(fd, operation):
-        if operation == fcntl.LOCK_EX and os.path.samestat(os.fstat(fd), os.fstat(lock)):
-            if fault == "late-timeout":
+        if os.path.samestat(os.fstat(fd), os.fstat(lock)):
+            if fault == "late-timeout" and operation == (fcntl.LOCK_EX | fcntl.LOCK_NB):
                 flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            waiting.set()
+            if operation == fcntl.LOCK_EX:
+                waiting.set()
         return flock(fd, operation)
     fcntl.flock = contend
     if fault == "parent":

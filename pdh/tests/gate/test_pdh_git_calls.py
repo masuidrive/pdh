@@ -1,12 +1,30 @@
 """Git process counts through the status and next entry points."""
 
+import json
+import os
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
 from test_pdh_status import AGENT, Fixture, PRE_CLOSE_COMMAND, WORK
+
+
+TRACE_CHECKS = """
+import json, os, sys
+def trace(event, args):
+    if event == "subprocess.Popen":
+        argv = args[1]
+        if len(argv) >= 2 and argv[0] == "bash" and argv[1].startswith("pdh/checks/") and argv[1].endswith(".sh"):
+            with open(os.environ["PDH_CHECK_TRACE"], "a", encoding="utf-8") as log:
+                print(json.dumps(argv), file=log)
+sys.addaudithook(trace)
+sys.path.insert(0, "pdh/scripts")
+import pdh
+raise SystemExit(pdh.main())
+"""
 
 
 class GitCallsTest(Fixture):
@@ -38,14 +56,20 @@ class GitCallsTest(Fixture):
         self.write(f"{WORK}/progress.md", f"- approval | {passed} | Q2=1 閉じてよい\n", append=True)
         self.commit("Record the approval")
 
-    def measure(self, command, repeat=1):
+    def measure(self, command, repeat=1, *, check_trace=None):
         times, counts = [], []
         with tempfile.TemporaryDirectory(dir=self.repo.parent) as scratch:
             trace = Path(scratch) / "git.trace"
             for _ in range(repeat):
                 trace.write_text("")
+                env = {"GIT_TRACE": str(trace)}
                 start = time.monotonic()
-                result = self.pdh(command, env={"GIT_TRACE": str(trace)})
+                if check_trace is None:
+                    result = self.pdh(command, env=env)
+                else:
+                    result = subprocess.run([sys.executable, "-B", "-c", TRACE_CHECKS, command],
+                                            cwd=self.repo, capture_output=True, text=True,
+                                            env={**os.environ, **env, "PDH_CHECK_TRACE": str(check_trace)})
                 times.append(time.monotonic() - start)
                 output = result.stdout + result.stderr
                 self.assertEqual(result.returncode, AGENT, output)
@@ -56,7 +80,11 @@ class GitCallsTest(Fixture):
 
     def test_status_and_next_git_calls_do_not_grow_with_coverage_tests(self):
         self.build_close_ticket(1)
-        one = {command: self.measure(command)[0][0] for command in ("status", "next")}
+        trace = self.repo / ".git/check-argv.jsonl"
+        one = {"status": self.measure("status", check_trace=trace)[0][0], "next": self.measure("next")[0][0]}
+        calls = [json.loads(line)[1] for line in trace.read_text().splitlines()]
+        for check in ("verify-checklist.sh", "verify-coverage.sh"):
+            self.assertEqual(calls.count(f"pdh/checks/{check}"), 1, calls)
 
         many_fixture = GitCallsTest()
         self.addCleanup(many_fixture.doCleanups)

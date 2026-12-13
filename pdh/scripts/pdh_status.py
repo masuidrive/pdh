@@ -893,12 +893,13 @@ def check_coverage_with_deferred(work, agreed, head):
     return None
 
 
-def run_ready(work, agreed, *, lock_fd=None, deadline=None):
+def run_ready(work, agreed, checked_head, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
-    lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext(lock_fd)
-    with lock as held, open(os.devnull, "w") as diagnostics, redirect_stderr(diagnostics):
+    lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext((lock_fd, False))
+    with lock as (held, waited), open(os.devnull, "w") as diagnostics, redirect_stderr(diagnostics):
         try:
-            pdh.ready(work, agreed, lock_fd=held, deadline=deadline, quiet=True)
+            pdh.ready(work, agreed, lock_fd=held, deadline=deadline, quiet=True,
+                      checked_head=None if waited else checked_head)
         except (pdh.GateError, OSError, ValueError, RuntimeError) as error:
             output = f"pdh: {error}"
         except Exception as error:
@@ -1242,9 +1243,9 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                     "今の版で AC を確かめ、evidence.md に "
                     "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する。"
                     "違反は PDH-implement-change に戻す", "evidence") from None
-    checks = [] if deferred else ["verify-checklist.sh"]
+    checks = [] if deferred else [pdh.CHECKLIST_CHECK]
     if coverage:
-        checks.append("verify-coverage.sh")
+        checks.append(pdh.COVERAGE_CHECK)
     for name in checks:
         stopped = (check_coverage_with_deferred(work, agreed, head) if deferred
                    else run_check(name, work, agreed))
@@ -1295,7 +1296,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         except pdh.GateError as error:
             stopped = one_line(error)
     else:
-        stopped = ready_check(work, agreed)
+        stopped = ready_check(work, agreed, head)
     if stopped:
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     "上の理由を担当するステップに戻って直す", "ready")

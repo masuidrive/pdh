@@ -180,6 +180,8 @@ INSTALL_LOCK = ".pdh-install.lock"
 VALIDATION_LOCK_WAIT = 60
 VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another worktree
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
+CHECKLIST_CHECK = "verify-checklist.sh"
+COVERAGE_CHECK = "verify-coverage.sh"
 
 
 def installed_paths(paths, head):
@@ -692,7 +694,7 @@ def coverage_required(work, agreed, head):
     return bool(agreed_check or git("log", "-1", "--format=%H", head, "--", *locations))
 
 
-def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False):
+def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False, checked_head=None):
     environment = {**os.environ, "PDH_PHASE": command}
     output = {"capture_output": command == "test"}
     if quiet_ready:
@@ -701,7 +703,7 @@ def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False):
     checks_dir = Path(CHECKS)
     files = git("ls-tree", "-r", "--name-only", "-z", head, "--", str(checks_dir))
     coverage = command != "test" and coverage_required(work, agreed, head)
-    if coverage and os.fsencode(checks_dir / "verify-coverage.sh") not in files.split(b"\0"):
+    if coverage and os.fsencode(checks_dir / COVERAGE_CHECK) not in files.split(b"\0"):
         raise GateError("the agreed coverage check is missing")
     for name in sorted(path for path in files.split(b"\0") if path):
         path = Path(os.fsdecode(name))
@@ -711,6 +713,10 @@ def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False):
             continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
+        # Reuse inspect's checks only for the same HEAD after acquiring the lock.
+        if quiet_ready and checked_head == head and (
+                path.name == CHECKLIST_CHECK or (coverage and path.name == COVERAGE_CHECK)):
+            continue
         result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False, env=environment,
                                 text=True, **output)
         if result.returncode != 0:
@@ -1216,22 +1222,26 @@ def display(path):
 
 
 @contextmanager
-def validation_lock(work, deadline=None, *, lock_fd=None):
-    """Hold the ticket lock or reuse the descriptor held by the caller."""
+def validation_lock(work, deadline=None, *, lock_fd=None, wait=None):
+    """Hold the ticket lock and yield its descriptor and whether acquisition had to wait."""
+    if wait is None:
+        wait = VALIDATION_LOCK_WAIT
     if deadline is None:
-        deadline = time.monotonic() + VALIDATION_LOCK_WAIT
+        deadline = time.monotonic() + wait
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
     # The caller's descriptor already owns the lock.
     lock = lock_fd if lock_fd is not None else os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
+    waited = False
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            waited = True
             timeout = ValidationLockTimeout(
-                f"チケットのディレクトリの lock が {VALIDATION_LOCK_WAIT} 秒以内に空かなかった"
+                f"チケットのディレクトリの lock が {wait} 秒以内に空かなかった"
                 f"（{work} で test か ready が実行中）")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -1248,14 +1258,14 @@ def validation_lock(work, deadline=None, *, lock_fd=None):
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
                 signal.signal(signal.SIGALRM, previous_handler)
-        yield lock
+        yield lock, waited
     finally:
         if lock_fd is None:
             os.close(lock)
 
 
 @contextmanager
-def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, quiet_ready=False):
+def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, quiet_ready=False, checked_head=None):
     with validation_lock(work, deadline, lock_fd=lock_fd):
         directory = ROOT / work
         head = None
@@ -1279,12 +1289,13 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, qui
         head, allowed, agreement = check_tree(work, agreed, head=head)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
-        coverage = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready)
+        coverage = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready, checked_head=checked_head)
         yield directory, head, allowed, agreement, coverage
 
 
-def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False):
-    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline, quiet_ready=quiet) as (
+def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False, checked_head=None):
+    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline,
+                           quiet_ready=quiet, checked_head=checked_head) as (
             directory, head, allowed, agreement, coverage):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
