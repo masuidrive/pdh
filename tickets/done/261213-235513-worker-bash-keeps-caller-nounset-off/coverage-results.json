@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "7dcc57f9e914426521fe97312556861ad98a0c2c",
+      "observation": "初回合意の版 371b1762 からの tickets/ の外の差分は scripts/spawn-worker.sh の exec_worker の始めの1行と tests/spawn-worker/test-spawn-worker-resume.sh の12行だけ",
+      "mapping": [
+        [
+          "C5",
+          "初回合意の版からの変更パスと spawn-worker.sh の差分を照合する",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "issue213-compat",
+      "mode": "manual",
+      "sha": "7dcc57f9e914426521fe97312556861ad98a0c2c",
+      "observation": "GitHub issue 213 のチケットの試験をこの版で macOS と --linux で回した。両 OS で6組とも注入した失敗 5/5、見張りの行0、終了値0",
+      "mapping": [
+        [
+          "C4",
+          "GitHub issue 213 のチケットの試験を macOS と Linux でこの版で回す",
+          "manual",
+          "issue213-compat"
+        ]
+      ]
+    },
+    {
+      "test": "regression-scenario",
+      "mode": "manual",
+      "sha": "7dcc57f9e914426521fe97312556861ad98a0c2c",
+      "observation": "test-spawn-worker-resume.sh をこの版で回し、足した場面が PASS、終了値0。spawn-worker.sh だけ 15de5d85 に替えた写しでは、その場面が nounset ありで FAIL、1 failures / 84 cases、終了値1",
+      "mapping": [
+        [
+          "C3",
+          "spawn-worker の試験の nounset の1件を、この版と spawn-worker.sh を戻した版で回す",
+          "manual",
+          "regression-scenario"
+        ]
+      ]
+    },
+    {
+      "test": "worker-bash-nounset",
+      "mode": "manual",
+      "sha": "7dcc57f9e914426521fe97312556861ad98a0c2c",
+      "observation": "偽の CLI を claude の名前で起こすチケットの試験を macOS と --linux で回し、15de5d85 の spawn-worker.sh と比べた。comments・pipefail の環境で直す前は $-=huBc rc=127、この版は $-=hBc rc=0。両 OS で終了値0",
+      "mapping": [
+        [
+          "C1",
+          "偽の CLI の bash の $- と未定義の変数を、macOS と Linux で直す前の版とこの版で比べる",
+          "manual",
+          "worker-bash-nounset"
+        ]
+      ]
+    },
+    {
+      "test": "worker-env-diff",
+      "mode": "manual",
+      "sha": "7dcc57f9e914426521fe97312556861ad98a0c2c",
+      "observation": "同じ試験で python3 の偽の CLI が書いた環境を両版で比べた。SHELLOPTS 無しは identical、ほか3環境は SHELLOPTS の nounset の1語だけが違う。pipefail:monitor は両版で pipefail あり monitor なし。両 OS で終了値0",
+      "mapping": [
+        [
+          "C2",
+          "偽の CLI の環境を4つの SHELLOPTS の環境で両版比べる",
+          "manual",
+          "worker-env-diff"
+        ]
+      ]
+    }
+  ]
+}
