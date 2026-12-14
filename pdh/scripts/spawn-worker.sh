@@ -285,6 +285,7 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
   # job control のない bash は & の子で INT / QUIT を無視する。bash の trap では
   # 起動時に無視された signal を戻せないので、子側で戻して同じ PID のまま exec する。
   exec_worker() {
+    set +u # Keep nounset out of the worker's exported SHELLOPTS.
     # Python が起動時に LC_CTYPE を書き換えないようにし、exec の前に元のロケールを戻す。
     LC_ALL=C exec python3 -I -S -c '
 import os

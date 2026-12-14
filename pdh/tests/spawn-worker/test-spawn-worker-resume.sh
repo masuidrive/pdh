@@ -268,6 +268,18 @@ await_file "$out/rc.txt"
 eq rc 0 "$(cat "$out/rc.txt")"
 report_case
 
+new_case '退行: worker の CLI に渡る SHELLOPTS に nounset が無い'
+must env -i PATH="$PATH" SHELLOPTS=braceexpand:hashall:interactive-comments \
+  "$SCRIPT" "$out" -- printenv SHELLOPTS > "$case_dir/launch.txt"
+supervisors+=("$(cat "$out/pid.txt"):$out")
+done_worker
+eq rc 0 "$(cat "$out/rc.txt")"
+worker_shellopts=$(cat "$out/stdout.txt")
+case ":$worker_shellopts:" in
+  *:nounset:*) fail "worker の SHELLOPTS に nounset がある: $worker_shellopts" ;;
+esac
+report_case
+
 must ln -s codex "$TMP_DIR/bin/claude"
 for worker_kind in exec review claude; do
   new_case "SIGINT・SIGQUIT を無視する親から起動 ($worker_kind)"
