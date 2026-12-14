@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "SHELLOPTS を export した shell から worker を起こしても、spawn-worker.sh の nounset を worker の中の bash に渡さない（GitHub issue 215）"
 created_at: "2026-12-13T23:55:13Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-14T00:05:27Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
