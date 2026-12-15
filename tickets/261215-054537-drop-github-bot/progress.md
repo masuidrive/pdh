@@ -28,3 +28,4 @@
 - Q1=2 で AC を書き直したあと、監督の指示で AC の読み手を回し直そうとした（ac-read の行を一度ほかの形に書き換えて `next` を打った）。`next` は `reason=read-used`（«AC の通読は合意の前に1回で、記録に ac-read-1 がある。もう一度は起こさない»）で断ったので、ac-read の行を元に戻した。読み直しは起こしていない。`worker start` で別に起こすのは PDH の流れの回り道なのでしない。監督に知らせて指示を待つ
 - 監督の指示（12/15）: 読み直しなしで Q961 を開く（監督が「読み手を回し直すよう頼んだのは監督の誤りで、合意の前の AC の通読は1回という PDH の決まりと食い違っていた」と伝えた）。あわせて、`disableAllHooks` が要約のあとの hook も止めることを文書に書くときは、Claude Code の設定の説明を出典にするか実測していないと書くよう求められたので、AC 5・6 にそう足した
 - request | Q2 | open | human | PDH（GitHub issue 216「PDH から GitHub coding-bot 固有の部分を削る」）: `PDH_STOP_HOOK` を消す形に書き直した完了条件（AC）に合意してください
+- 問いの番号: 記録の Q2（書き直した AC への合意）は会話の Q961。会話に出す形は `tickets/261215-054537-drop-github-bot/tmp/Q961-agreement-opened.md`（`request show Q2` の出力）
