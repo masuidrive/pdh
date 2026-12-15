@@ -1,0 +1,5 @@
+- 閉じる版の `tests/test_stop_hook.py` の `test_constraint_removed_stop_hook_switch_is_ignored` は、退いた設定を `{"PDH_STOP_HOOK": "off"}`（キーをふつうの文字列リテラル `"PDH_STOP_HOOK"` で書いた辞書）で渡す。ファイルに `"PDH_STOP_" + "HOOK"` の連結が無く、分けて書く理由を書いたその直前のコメント（«Keep the retired setting as an input without matching the source inventory.»）も無い
+- 閉じる版の `tests/gate/test_pdh_status.py` の `test_approval_line_without_a_revision_does_not_lead_to_close` は、古い承認の値を `obsolete_value = "pr-merge"` で書く。ファイルに `"-".join(("pr", "merge"))` が無い
+- 2つの試験の振る舞いは変わらない。閉じる版の2つの試験は、閉じる版の `scripts/` で通る。`scripts/pdh-stop-hook.py` と `scripts/pdh_status.py` を main 66c5d88e（GitHub issue 216 の前）のものに差し替えた写しでは、直す前の版（main d939965c）の試験と同じ所で失敗する。Stop hook の試験は3つの場面（`waiting='human'`・`'agent'`・`'worker'`）で失敗し、承認の試験は `完全な commit SHA であること（今の値: pr-merge）` が出力に無いことで失敗する。これをチケットの試験で、`claude` と `codex` を PATH から外し `OPENAI_API_KEY` を外して確かめる
+- 初回合意の版から閉じる版までの差分で、`tickets/` の下を除いて変わるファイルは `tests/test_stop_hook.py` と `tests/gate/test_pdh_status.py` の2つだけで、変わる行は AC 1・2 に書いた行だけ。`pdh/`（写し）、`scripts/`、`docs/`、`INSTALL.md` は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
