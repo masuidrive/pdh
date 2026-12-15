@@ -578,9 +578,8 @@ class TicketIntegrationTest(unittest.TestCase):
             for ticket in expected:
                 self.assertIn(f"{ticket}: suite-pass がありません", reported)
 
-    def test_bot_branch_ticket_and_close_without_merge(self):
-        # The GitHub bot creates the ticket on agent/issue-<N>, in a worktree of that branch,
-        # and closes it there with close --no-merge so that the move rides on the pull request.
+    def test_branch_worktree_ticket_and_close_without_merge(self):
+        # Create and close a ticket on a separate branch without moving the base branch.
         name = "261125-120000-issue-7"
         work = Path("tickets") / name
         temporary_root = ROOT / "tmp"
@@ -588,47 +587,47 @@ class TicketIntegrationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
             base = self.make_base(temporary)
             base_before = self.run_command(base, "git", "rev-parse", "HEAD")
-            bot = Path(temporary) / "bot"
-            self.run_command(base, "git", "worktree", "add", "-qb", "agent/issue-7", str(bot))
-            self.run_command(bot, "bash", "pdh/checks/ticket-name.sh", str(work))
-            self.run_command(bot, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
+            checkout = Path(temporary) / "checkout"
+            self.run_command(base, "git", "worktree", "add", "-qb", "agent/issue-7", str(checkout))
+            self.run_command(checkout, "bash", "pdh/checks/ticket-name.sh", str(work))
+            self.run_command(checkout, "./ticket.sh", "new", "issue-7", "--created-at", "261125-120000",
                              "--branch", "agent/issue-7")
-            self.write(bot, work / "scope.md", f"- {CRITERION}\n")
-            self.write(bot, work / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
+            self.write(checkout, work / "scope.md", f"- {CRITERION}\n")
+            self.write(checkout, work / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
                        "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
-            agreed = self.commit(bot, "Propose the scope")
-            self.write(bot, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
-            self.commit(bot, "Record original agreement SHA")
-            self.run_command(bot, "./ticket.sh", "start", name)
+            agreed = self.commit(checkout, "Propose the scope")
+            self.write(checkout, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
+            self.commit(checkout, "Record original agreement SHA")
+            self.run_command(checkout, "./ticket.sh", "start", name)
             worktrees = self.run_command(base, "git", "worktree", "list", "--porcelain")
             self.assertEqual(worktrees.count("worktree "), 2, worktrees)
-            self.assertEqual(self.run_command(bot, "git", "branch", "--show-current").strip(), "agent/issue-7")
-            self.assertTrue((bot / "current_ticket").is_dir())
+            self.assertEqual(self.run_command(checkout, "git", "branch", "--show-current").strip(), "agent/issue-7")
+            self.assertTrue((checkout / "current_ticket").is_dir())
 
-            revision = self.run_command(bot, "git", "rev-parse", "HEAD").strip()
-            self.run_command(bot, "bash", "scripts/test-all.sh")
-            self.write(bot, work / "suite-pass", revision + "\n")
-            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(work),
+            revision = self.run_command(checkout, "git", "rev-parse", "HEAD").strip()
+            self.run_command(checkout, "bash", "scripts/test-all.sh")
+            self.write(checkout, work / "suite-pass", revision + "\n")
+            self.run_command(checkout, sys.executable, "pdh/scripts/pdh_coverage.py", "observe", str(work),
                              "一覧の表示", "一覧に結果の名前が表示された")
-            self.write(bot, work / "tests/coverage.tsv",
+            self.write(checkout, work / "tests/coverage.tsv",
                        "ac\tscenario\tkind\ttest\nC1\t一覧を開く\tmanual\t一覧の表示\n")
-            self.commit(bot, "Map the observed result to the agreement")
-            self.run_command(bot, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
-            self.write(bot, work / "evidence.md",
+            self.commit(checkout, "Map the observed result to the agreement")
+            self.run_command(checkout, sys.executable, "pdh/scripts/pdh_coverage.py", "bind", str(work))
+            self.write(checkout, work / "evidence.md",
                        f"- {CRITERION} | {revision} | 専用試験で結果が表示された\n"
                        f"\n## counterexample\n- ok | {revision} | 再読込 | 結果が残った | 継続\n"
                        f"\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n")
-            self.write(bot, work / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
-            self.commit(bot, "Record observations")
+            self.write(checkout, work / "checklist.md", "- [x] 確認する。\n  basis: 結果を再読込した。\n")
+            self.commit(checkout, "Record observations")
 
-            self.run_command(bot, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
-            self.write(bot, work / "progress.md",
-                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- approval | pr-merge | テスト用\n")
-            self.commit(bot, "Record how the approval is taken")
-            closed = self.run_command(bot, "./ticket.sh", "close", "--no-merge", "--no-push", name)
+            self.run_command(checkout, sys.executable, "pdh/scripts/pdh.py", "ready", str(work), agreed)
+            self.write(checkout, work / "progress.md",
+                       f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n- approval | {revision} | テスト用\n")
+            self.commit(checkout, "Record approval of the tested revision")
+            closed = self.run_command(checkout, "./ticket.sh", "close", "--no-merge", "--no-push", name)
             self.assertIn("Evidence and full suite recorded", closed)
-            self.assertTrue((bot / "tickets/done" / name / "suite-pass").is_file())
-            self.assertFalse((bot / work).exists())
+            self.assertTrue((checkout / "tickets/done" / name / "suite-pass").is_file())
+            self.assertFalse((checkout / work).exists())
             self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD"), base_before)
 
     def test_ticket_stopped_before_the_removed_acceptance_closes_after_the_update(self):

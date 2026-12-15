@@ -14,7 +14,6 @@ SECTIONS = {"差分レビュー": "diff-review", "反例確認": "counterexample
 VERDICTS = {"問題なし": "ok", "許容": "accepted", "要修正": "needs-fix", "約束変更": "rescope", "未確認": "unverified"}
 ALLOWED = ("impact", "workaround", "revisit")
 STATES = {"開": "open", "閉": "closed"}
-BY_MERGE = ("PR の Merge で受ける", "pr-merge")
 BASIS = ("  根拠:", "  basis:")
 INDEPENDENT = ("## 独立検収", "## independent-acceptance")
 HEADERS = (("# 検査:", "# check:"), ("# 理由:", "# why:"))
@@ -24,13 +23,7 @@ UNWRITTEN = re.compile(r"^（(.*を書く.*)）$")
 
 def progress(text):
     def label(match):
-        line = match[1] + PROGRESS[match[2]] + match[3]
-        if match[2] == "完了承認":
-            fields = line.split(" | ")
-            if len(fields) > 1 and fields[1].strip() == BY_MERGE[0]:
-                fields[1] = fields[1].replace(BY_MERGE[0], BY_MERGE[1])
-            line = " | ".join(fields)
-        return line
+        return match[1] + PROGRESS[match[2]] + match[3]
 
     text = re.sub(rf"^(-\s+)({'|'.join(map(re.escape, PROGRESS))})((?=\s*\||\s*$).*)$", label, text, flags=re.M)
     return re.sub(r"^(- 依頼 \| Q[0-9]+ \| )(開|閉)( \|)",

@@ -48,9 +48,6 @@ COPIED_FILES = "copied-files"
 INSTALLATION_CHANGED = "installation-changed"
 AGENT_BLOCKERS = (OPEN_AC_RANGE, INSTALLATION_CHANGED, COPIED_FILES)
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
-# The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
-# (github-bot/_pdh.md), so there is no revision to compare.
-APPROVAL_BY_MERGE = "pr-merge"
 # How a product with one engine only gets its implementer: the PM does not implement instead.
 SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと、'
                "PM と同じ engine で実装の worker を起こせる")
@@ -575,8 +572,6 @@ def approval_needs(work, context):
             "`pdh.py request open` が完了承認の依頼の本文の最後に下の2つの節を足す。",
             "PM が書く本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す。",
             "`pdh.py request open` が返した本文を2つの節ごと人に見せる。",
-            "`pdh.py request open` を使わずに完了承認の依頼を見せるとき（GitHub の bot の `pr-merge` の PR の本文）は、"
-            "下の2つの節を本文の最後に写す。",
             *approval_sections(context)]
 
 
@@ -937,7 +932,7 @@ def recorded(work, kinds, *, state="DONE"):
 
 def reader_note(work, label, notes, covers=None):
     """Say when a reader's line has no record of a reader behind it. Nobody is held for it:
-    a reader may have been started another way (the bot uses a subagent), and that leaves no record."""
+    a reader may have been started another way, and that leaves no record."""
     try:
         readers = recorded(work, READERS[label])
         if covers:
@@ -1325,19 +1320,16 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     if not approvals:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
-    if approved == APPROVAL_BY_MERGE:
-        notes.append(f"完了承認は `{APPROVAL_BY_MERGE}` と記録されている。版の照合はしていない")
-    elif not pdh.SHA.fullmatch(approved):
+    if not pdh.SHA.fullmatch(approved):
         # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
         raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
                     f"{work}/progress.md の approval の行に、人が承認した版の完全な commit SHA を書いて commit する。"
                     "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
-    else:
-        try:
-            pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
-        except pdh.GateError as error:
-            raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
-                        asking, "approval") from None
+    try:
+        pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
+    except pdh.GateError as error:
+        raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
+                    asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
     raise Unmet(step, "agent", "なし（調べた記録に欠けは無い。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close", "./ticket.sh close")

@@ -27,7 +27,7 @@ FORMER = {
         f"- re-agreement | {SHA} | {SHA} | 根拠 | 維持 | 変更 | Q2=1\n"
         "- request | Q1 | open | human | この条件で進めてよいか\n"
         "- request | Q1 | closed | Q1=1\n"
-        "- approval | pr-merge | Merge\n"
+        "- approval | PR の Merge で受ける | Merge\n"
         "初回合意 のことを書いた地の文\n"
         "- 初回合意の経緯 | 地の文の行\n"),
     "evidence.md": (

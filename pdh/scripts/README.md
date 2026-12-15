@@ -58,7 +58,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | `evidence.md` の `## counterexample` の行が今の版を覆い、判定が `ok` か `accepted` | `PDH-review-counterexample` | agent |
 | `evidence.md` の `## diff-review` の行が今の版を覆い、判定が `ok` か `accepted`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |
-| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す）。GitHub の bot が `github_bot.close: pr-merge` のときに2つ目の欄に書く `pr-merge` だけは、版を照合せずに通し、`note:` に書く |
+| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す） |
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
 
@@ -77,7 +77,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 - `pdh.py request open` で記録していない依頼と、記録に書かれなかった頼まれごと。記録した人間宛ての依頼は、人の番として返します。
 - 作業の順序。証拠や反例を確かめる前に差分を読んだことは見つけません。
 - 実装を worker が行ったかどうか。初回合意のあとに製品が変わっているのに、`next --request` が起こして `DONE` で受け取った実装の worker（`implement`）の記録が `workers.json` に無いときは、`note:` を1行出します。番は変えません。PM と別の engine の CLI が無い環境では、`.pdh-config.json` の `workers.implement.engine` を `"pm"` にして worker を起こします（`next` が `needs:` と `detail:` でこの書き方を返します）。
-- 読み手を実際に起こしたかどうか。`ac-read`・`diff-review`・`counterexample` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`diff-review` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので（GitHub の bot は subagent を使います）、番は変えません。
+- 読み手を実際に起こしたかどうか。`ac-read`・`diff-review`・`counterexample` の行があるのに、`next` が起こして `DONE` で受け取った読み手の記録（`diff-review` は今の版の製品を読んだもの）が `workers.json` に無いときは、`note:` を1行出します。読み手を別の方法で起こすこともあるので、番は変えません。
 
 `./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこのコマンドを呼びます。start は止めず、表示するだけです。[設定と外し方](../INSTALL.md#start-の直後に表示する状態)
 
@@ -138,7 +138,7 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none>
 
 ## 人への依頼と返事を残す
 
-人に聞いたことと返事は、会話の中だけでなくチケットに残します。次の会話や bot の次の run が、番号の続きと、前の質問・返事を読めます。
+人に聞いたことと返事は、会話の中だけでなくチケットに残します。次の会話や run が、番号の続きと、前の質問・返事を読めます。
 
 ```sh
 python3 pdh/scripts/pdh.py request open [<短い依頼>] [--file <質問のファイル|->] [--subject <件名>] [--to human|browser-agent|…] [--ticket-dir <DIR>]
@@ -237,9 +237,9 @@ model は既定では指定せず、それぞれの CLI の既定を使います
 
 切り離し、区切って待つ処理、Codex の混雑時の再開、`--resume <会話の id>` での前の会話の再開（codex exec は混雑時と同じ組み立てで `exec resume` に、claude は `--resume` を足す）は [spawn-worker.sh](spawn-worker.sh) が行います。再開の上限と待ち秒数は環境変数 `PDH_CODEX_RESUME_MAX`（既定 4）と `PDH_CODEX_RESUME_DELAY_SECONDS`（既定 60、以後は倍）で変えられます。
 
-## 人のいない環境で動かす（CI、coding-bot）
+## 人のいない環境で動かす
 
-製品のルートで PM の CLI を非対話で起こし、依頼を標準入力で渡します。あとのコマンドは対話のときと同じです。GitHub の Issue から動かすなら、この起動と人とのやり取りを用意してある [coding-bot](../github-bot/INSTALL.md) を使います。
+製品のルートで PM の CLI を非対話で起こし、依頼を標準入力で渡します。あとのコマンドは対話のときと同じです。
 
 ```bash
 claude -p --dangerously-skip-permissions < 依頼.md
@@ -250,7 +250,7 @@ codex exec --dangerously-bypass-approvals-and-sandbox - < 依頼.md
 
 ### PM の engine
 
-`claude -p` と `codex exec` も、自分が実行するコマンドに `CLAUDECODE`・`CODEX_THREAD_ID` を渡します（実測）。その中から呼ぶ `pdh.py` には何も足しません。coding-bot の workflow もこれに任せていて、`PDH_PM_ENGINE` は渡していません。
+`claude -p` と `codex exec` も、自分が実行するコマンドに `CLAUDECODE`・`CODEX_THREAD_ID` を渡します（実測）。その中から呼ぶ `pdh.py` には何も足しません。
 
 workflow の step など CLI の外から `pdh.py worker start` を呼ぶと印が無く、78 で止まります（実測）。その job の環境変数に `PDH_PM_ENGINE=claude`（か `codex`）を置きます。`.pdh-config.json` の `pm_engine` でも通りますが、CLI の印より先に読まれ、対話の会話にも効きます。
 
@@ -261,9 +261,7 @@ workflow の step など CLI の外から `pdh.py worker start` を呼ぶと印�
 | engine | 認証 |
 | --- | --- |
 | claude | 環境変数 `CLAUDE_CODE_OAUTH_TOKEN`（`claude setup-token` で作る）か `ANTHROPIC_API_KEY`（[Claude Code の文書](https://code.claude.com/docs/en/authentication)で確認） |
-| codex | `CODEX_HOME`（既定 `~/.codex`）の `auth.json`。coding-bot はログイン済みのものを secret から置く。API key は `codex login --with-api-key` に標準入力で渡す（help で確認。実行は未確認） |
-
-coding-bot は、選んだ engine が claude のとき Codex のログインも用意し、codex のときは secret `CODING_BOT_CLAUDE_OAUTH_TOKEN` があれば `CLAUDE_CODE_OAUTH_TOKEN` として渡します（`run-action.sh` と workflow を読んで確認。bot の run では未確認）。もう一方の secret を置かないなら、下の設定で寄せます。
+| codex | `CODEX_HOME`（既定 `~/.codex`）の `auth.json`。API key は `codex login --with-api-key` に標準入力で渡す（help で確認。実行は未確認） |
 
 片方の CLI か認証しか無い環境では、製品の `.pdh-config.json` で全部の役割を PM の engine に寄せます（実測）。実装と読み手が同じ engine になります。
 
@@ -306,7 +304,7 @@ TMPDIR=/tmp codex exec --disable shell_snapshot --sandbox workspace-write -c san
 
 ### root で動かさない
 
-Claude Code は Linux と macOS で、root か `sudo` での `--dangerously-skip-permissions` を拒みます（[Claude Code の文書](https://code.claude.com/docs/en/permission-modes)で確認。実行は未確認）。PM も worker もこの指定で起こすので、root でない user で動かします。coding-bot は container の中を `CODING_BOT_USER`（既定 `node`）で実行します。文書は「認識した sandbox の中ではこの検査を飛ばす」とも書いていますが、何を認識するかは書いていません。環境変数 `IS_SANDBOX=1` で通す方法は公式の文書に無く、未確認です。Codex が root で拒むかも未確認です。
+Claude Code は Linux と macOS で、root か `sudo` での `--dangerously-skip-permissions` を拒みます（[Claude Code の文書](https://code.claude.com/docs/en/permission-modes)で確認。実行は未確認）。PM も worker もこの指定で起こすので、root でない user で動かします。文書は「認識した sandbox の中ではこの検査を飛ばす」とも書いていますが、何を認識するかは書いていません。環境変数 `IS_SANDBOX=1` で通す方法は公式の文書に無く、未確認です。Codex が root で拒むかも未確認です。
 
 ### Stop hook
 
@@ -315,21 +313,25 @@ Claude Code は Linux と macOS で、root か `sudo` での `--dangerously-skip
 | `claude -p` | フォルダを信頼していなくても実行する（[Claude Code の文書](https://code.claude.com/docs/en/headless)で確認、実測）。その起動だけ止めるには `--settings '{"disableAllHooks":true}'` を付ける（実測） |
 | `codex exec` | 信頼していない hook は黙って飛ばすので、新しい runner では実行しない（実測）。その起動だけ実行させるには `--dangerously-bypass-hook-trust` を付ける（実測） |
 | `pdh.py worker` が起こした worker | hook が実行されても、`PDH_WORKER` があるので何もしない |
-| 環境変数 `PDH_STOP_HOOK=off` を渡した起動 | hook が実行されても何もしない。起こした worker にも渡る |
 
-hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、チケットの記録に人への依頼が無いとき（`status` の `asked: none`）だけ1回止めます。coding-bot は Issue のコメントを `<request>` で囲まない決まりなので、`run-action.sh` が engine を `PDH_STOP_HOOK=off` で起こし、bot の run では hook を働かせません（hook は試験で確認。bot の run では未確認）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
+hook が働くと、agent の番か worker の終了待ちのまま PM が run を終えるのを止めます。人の番では、チケットの記録に人への依頼が無いとき（`status` の `asked: none`）だけ1回止めます。
+
+人の番で Stop hook に止められずに run を終えるには、次のどちらかを使います。
+
+- `pdh.py request open` で人への依頼を記録してから終えます。`status` が `asked: open` を返すときは、Stop hook は止めません。
+- `claude -p` に `--settings '{"disableAllHooks":true}'` を付けると、その起動では製品のほかの hook と要約のあとの hook も止まります（要約のあとの hook については実測していません）。製品の設定で止める方法は [INSTALL.md](../INSTALL.md#stop-hook) にあります。
 
 ### 人の番
 
-返事をする人がその場にいないので、`status` が 10（人間の番）を返したら、聞くことを人に届けて run を終え、返事を受けてから次の run で続けます。agent の判断は合意にも承認にもなりません。coding-bot は完了条件の合意と完了の承認で Issue に聞いて止まり、人が 🤖 を付けたコメントで返すと次の run が続けます。決まりは [`_pdh.md`](../github-bot/_pdh.md) にあります。bot を使わない CI には、この受け渡しの用意はありません。
+返事をする人がその場にいないので、`status` が 10（人間の番）を返したら、聞くことを人に届けて run を終え、返事を受けてから次の run で続けます。agent の判断は合意にも承認にもなりません。外の bot が依頼者の代わりに返す返事は、人の側の入力として扱います。
 
 ### worker を待つ
 
 `worker start` は worker を別の session に切り離すので、起こした側が止められても worker は走り続けます（実測: 起こした側の process group を SIGKILL したあと、`wait` が `RUNNING`、のちに `DONE` を返した）。job や container が終わると worker も消え、結果は残りません（実測: worker のプロセスを SIGKILL すると `wait` は `LOST`）。
 
-- `wait` が `RUNNING`・`RESUMING`（75）以外を返すまで run を終えない。coding-bot の「別プロセスの終了を待たずに run を終えない」と同じです。
+- `wait` が `RUNNING`・`RESUMING`（75）以外を返すまで run を終えない。
 - 1回の `wait` は既定の 150 秒のまま呼び直す。延ばすと PM の CLI の1コマンドの制限時間に近づきます。
-- job の timeout は、PM の作業と worker の所要時間を合わせたより長く取る。coding-bot では変数 `CODING_BOT_TIMEOUT`（既定 5400 秒）です。Stop hook が worker の終了待ちで止めるのは2時間までです。
+- job の timeout は、PM の作業と worker の所要時間を合わせたより長く取る。Stop hook が worker の終了待ちで止めるのは2時間までです。
 
 CLI の外から待つ step は次の形です（実測。`bash -e` でも動く）。
 
