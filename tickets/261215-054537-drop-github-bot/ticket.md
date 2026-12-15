@@ -16,4 +16,6 @@ issue の背景（要約）: GitHub の Issue から実装を任せる役は PDH
 
 このチケットに限る決まり（監督から受け取った）: 依頼者の決まり「coding botは触らなくていい」は、このチケットでは当てはまらない（issue 216 は依頼者が `github-bot/` を消すよう頼んだもの）。`.ticket-config.yaml` の `github_bot` の節は製品と ticket.sh の設定なので触らない。root の `ticket.sh` と `pdh/`（入れ替えで入る写し）はこのチケットで直さない。`tickets/done` の過去の記録は直さない。
 
+依頼者の答え（監督から受け取った）: 会話の Q960（記録の Q1）=2。人のいない環境で動かす説明は残し、`PDH_STOP_HOOK` を消す。issue の «移行の注意» の «PDH を入れた製品のうち `.github/coding-bot/` を使う製品が残っていないか» には「残っていない」と答えた。
+
 [完了条件](scope.md)
