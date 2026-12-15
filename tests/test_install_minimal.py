@@ -328,7 +328,7 @@ class InstallerTest(unittest.TestCase):
             env={**os.environ, **(extra or {})},
         )
 
-    def legacy(self, *, bot=False):
+    def legacy(self, *, with_workflow=False):
         config = CONFIG + (
             "# Based on https://github.com/masuidrive/pdh/blob/"
             f"{self.old_revision}/claude/templates/.ticket-config.yaml\n"
@@ -343,8 +343,8 @@ class InstallerTest(unittest.TestCase):
         name = "261125-090000-keep-legacy"
         self.write(self.project / "tickets" / name / "ticket.md", "---\npriority: 2\ncreated_at: '2026-11-25T09:00:00Z'\nstarted_at: null\nclosed_at: null\n---\n\n# Retain\n")
         self.write(self.project / "tickets" / name / "note.md", "## Required-Probes\n- [x] Done\n\n## Checklist\n- [x] Done\n")
-        if bot:
-            self.write(self.project / ".github/workflows/coding-bot.yml", "name: Existing bot\n")
+        if with_workflow:
+            self.write(self.project / ".github/workflows/product-checks.yml", "name: Product checks\n")
         self.commit(self.project, "legacy project")
         return name
 
@@ -1205,7 +1205,7 @@ worktree_copy_files:
         self.assertNotIn("/product-local.txt", ignored)
         self.assertEqual((self.project / ".env").read_text(), "untracked private fixture\n")
 
-    def test_non_bot_upgrade_keeps_records_without_installing_the_stage_workflow(self):
+    def test_stage_upgrade_keeps_records_without_installing_the_stage_workflow(self):
         name = self.legacy()
         old_ticket = self.project / "tickets" / name / "ticket.md"
         before = old_ticket.read_bytes()
@@ -1220,23 +1220,26 @@ worktree_copy_files:
         self.assertIn('post_start_command: "printf preparing"', (self.project / ".ticket-config.yaml").read_text())
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n" + NOTE_AFTER_START)
 
-    def test_migration_with_installed_bot_keeps_records_and_one_configuration(self):
-        name = self.legacy(bot=True)
+    def test_migration_with_product_workflow_keeps_records_and_one_configuration(self):
+        name = self.legacy(with_workflow=True)
+        workflow = self.project / ".github/workflows/product-checks.yml"
+        before = workflow.read_bytes()
         self.install()
+        self.assertEqual(workflow.read_bytes(), before)
         configuration = (self.project / ".ticket-config.yaml").read_text()
         self.assertIn('post_start_command: "printf preparing"', configuration)
         self.assertIn('repository: "product-remote"', configuration)
         self.assertIn('pre_close_command: "bash pdh/scripts/pdh-ticket-ready.sh"', configuration)
         self.assertTrue((self.project / "tickets" / name / "ticket.md").is_file())
-        # ticket.sh reads one configuration: bot tickets no longer get a saved stage copy.
+        # ticket.sh reads a single configuration after the migration.
         self.assertFalse((self.project / ".pdh-legacy").exists())
         self.commit(self.project, "migrate")
         new = self.ticket("new", "issue-12", "--created-at", "261126-093000", "--branch", "agent/issue-12",
                           extra={"GITHUB_ACTIONS": "true", "ISSUE_NUMBER": "12"})
         self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
-        bot = self.project / "tickets/261126-093000-issue-12"
-        self.assertNotIn("pdh_workflow", (bot / "ticket.md").read_text())
-        self.assertTrue((bot / "scope.md").is_file())
+        ticket = self.project / "tickets/261126-093000-issue-12"
+        self.assertNotIn("pdh_workflow", (ticket / "ticket.md").read_text())
+        self.assertTrue((ticket / "scope.md").is_file())
 
     def test_stage_distribution_is_deleted_and_project_files_stay(self):
         stage = "stage skill\n"
@@ -1336,7 +1339,7 @@ worktree_copy_files:
             self.assertEqual((self.project / "ticket.sh").read_bytes(), own.read_bytes())
 
     def test_new_close_stays_on_shared_gate_with_missing_scope(self):
-        self.legacy(bot=True)
+        self.legacy(with_workflow=True)
         self.install()
         self.commit(self.project, "migrate")
         new = self.ticket("new", "issue-42", "--created-at", "261126-093000")

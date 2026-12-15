@@ -822,7 +822,7 @@ def unread_product(work, allowed, comparison):
     """Why the diff-review line has no reader of the present product behind it, or None.
 
     Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
-    started another way (the bot may use a subagent) leaves no record to compare with, whoever read the AC.
+    started another way leaves no record to compare with, whoever read the AC.
     A record that cannot be read is said to be that; it is not passed over.
     """
     try:

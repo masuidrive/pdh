@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "PDH から GitHub coding-bot 固有の部分（github-bot/、bot 用の tools と試験、承認の pr-merge の特例、文書の bot の記述）を削り、文書の agent が PDH の中の PM・worker・読み手を指すと明記する（GitHub issue 216）"
 created_at: "2026-12-15T05:45:37Z"
 started_at: 2026-12-15T08:07:07Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-15T08:47:49Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

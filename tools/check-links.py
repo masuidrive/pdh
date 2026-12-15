@@ -26,13 +26,6 @@ import unicodedata
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
-# Files whose links describe a consuming project's layout, not this repo's.
-# github-bot/.github/ is the coding-bot machinery: prompt templates whose
-# "links" are placeholders the agent fills in at runtime ([label](path), (url)).
-# They are not documentation links, so resolving them here is meaningless.
-# PDH's own prose for that layer lives at github-bot/*.md and IS checked.
-SKIP_PREFIXES = ("github-bot/.github/",)
-
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 CODE_SPAN = re.compile(r"`[^`]*`")   # inline code is literal text, not a link
@@ -151,13 +144,10 @@ def main() -> int:
         match = DIRECTORY_WARNING.fullmatch(line)
         if match:
             directory, reason = match.groups()
-            if not directory.startswith(SKIP_PREFIXES):
-                failures.append(f"{directory}: cannot read: {reason}")
+            failures.append(f"{directory}: cannot read: {reason}")
 
     files = []
     for rel in os.fsdecode(listing.stdout).split("\0")[:-1]:
-        if rel.startswith(SKIP_PREFIXES):
-            continue
         try:
             (REPO / rel).lstat()
         except (FileNotFoundError, NotADirectoryError):

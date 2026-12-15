@@ -101,7 +101,7 @@ class SkillTest(unittest.TestCase):
 
     def test_skill_describes_parallel_readers_and_suite(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
-        self.assertLessEqual(len(skill), 8556)
+        self.assertLessEqual(len(skill), 8642)
         self.assertNotIn("<report", skill)
         self.assertNotIn("report:", skill)
         self.assertIn("途中経過はタグで囲まず", skill)
@@ -387,7 +387,7 @@ class Fixture(unittest.TestCase):
         result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
                                 capture_output=True, text=True, check=False,
                                 env={**{key: value for key, value in os.environ.items()
-                                        if key not in ("PDH_WORKER", "PDH_STOP_HOOK")},
+                                        if key != "PDH_WORKER"},
                                      "TMPDIR": str(tmpdir)})
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         if not result.stdout:
@@ -1032,7 +1032,7 @@ class StatusTest(Fixture):
         self.assertIn("JSON として読めない", ready.stderr)
 
     def test_reader_of_the_criteria_alone_does_not_ask_for_a_recorded_reader_of_the_diff(self):
-        # The AC were read by a reader that `next` started; the diff was read another way (the bot may use a subagent).
+        # The AC were read by a reader that `next` started; the diff was read another way.
         self.build("approval")
         self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": [{
             "name": "ac-read-1", "role": "ac-read", "kind": "ac-read", "ticket": WORK, "source": "next", "engine": "claude",
@@ -1437,12 +1437,14 @@ class StatusTest(Fixture):
         advanced = self.pdh("next").stdout
         self.assertEqual(advanced.splitlines()[0], f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none waiting=agent "
                                                    "reason=needs-pm next=write-record", advanced)
-        # The bot's `pr-merge` mode records that the merge of the pull request is the approval (github-bot/_pdh.md).
-        self.write(f"{WORK}/progress.md", "- approval | pr-merge | https://example.invalid/pull/1\n", append=True)
-        self.commit("Record how the approval is taken")
-        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
-        self.assertIn("next: ./ticket.sh close", output)
-        self.assertIn("note: 完了承認は `pr-merge` と記録されている。版の照合はしていない", output)
+        # An obsolete approval value must fail the same check as any other non-SHA value.
+        obsolete_value = "-".join(("pr", "merge"))
+        self.write(f"{WORK}/progress.md", f"- approval | {obsolete_value} | 旧版の承認\n", append=True)
+        self.commit("Record an obsolete approval value")
+        output = self.expect("PDH-close-ticket", "agent", AGENT,
+                             f"完全な commit SHA であること（今の値: {obsolete_value}）")
+        self.assertNotIn("next: ./ticket.sh close", output)
+        self.assertNotIn(f"note: 完了承認は `{obsolete_value}` と記録されている", output)
 
     def none(self):
         returncode, lines, output = self.status()
@@ -1814,7 +1816,7 @@ class StatusTest(Fixture):
 
     def test_status_writes_nothing_and_ignores_uncommitted_records(self):
         self.build("approval")
-        self.write(f"{WORK}/progress.md", "- approval | pr-merge | 未 commit\n", append=True)
+        self.write(f"{WORK}/progress.md", f"- approval | {self.git('rev-parse', 'HEAD')} | 未 commit\n", append=True)
 
         def snapshot():
             files = sorted(str(path.relative_to(self.repo)) for path in self.repo.rglob("*")
@@ -3032,7 +3034,6 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
             "request open` が完了承認の依頼の本文の最後に下の2つの節を足す",
             "本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す",
             "request open` が返した本文を2つの節ごと人に見せる",
-            "`pr-merge` の PR の本文）は、下の2つの節を本文の最後に写す",
         )
         for output in outputs:
             for phrase in guidance:

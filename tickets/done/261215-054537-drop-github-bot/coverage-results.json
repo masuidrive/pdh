@@ -1,0 +1,228 @@
+{
+  "rows": [
+    {
+      "test": "agent-definition",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "SKILL.md 12行と scripts/README.md 326行に agent の定義と人の側の入力の1文がある。SKILL.md のほかの行は初回合意と同じ",
+      "mapping": [
+        [
+          "C11",
+          "agent-definition を確かめる",
+          "manual",
+          "agent-definition"
+        ]
+      ]
+    },
+    {
+      "test": "approval-pr-merge",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "gate 配置で approval の試験をこの版で OK、pdh_status.py を 66c5d88e に戻すと FAIL（missing なし・next close）",
+      "mapping": [
+        [
+          "C2",
+          "approval-pr-merge を確かめる",
+          "manual",
+          "approval-pr-merge"
+        ]
+      ]
+    },
+    {
+      "test": "branch-worktree-close",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "gate 配置で test_branch_worktree_ticket_and_close_without_merge が OK",
+      "mapping": [
+        [
+          "C13",
+          "branch-worktree-close を確かめる",
+          "manual",
+          "branch-worktree-close"
+        ]
+      ]
+    },
+    {
+      "test": "grep-bot-word",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "git grep -i -w bot が許す行（INSTALL.md 212・220〜241・247、scripts/README.md 326、SKILL.md 12）だけ",
+      "mapping": [
+        [
+          "C8",
+          "grep-bot-word を確かめる",
+          "manual",
+          "grep-bot-word"
+        ]
+      ]
+    },
+    {
+      "test": "grep-pattern",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "パターンの git grep が許す行（INSTALL.md 212・220〜239・247、pdh-update 10、fixture 8）だけ",
+      "mapping": [
+        [
+          "C7",
+          "grep-pattern を確かめる",
+          "manual",
+          "grep-pattern"
+        ]
+      ]
+    },
+    {
+      "test": "install-section",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "INSTALL.md 220〜241行を読み (1)〜(4) があり、(2)(3) が github-bot/.github の37件をすべて覆う",
+      "mapping": [
+        [
+          "C9",
+          "install-section を確かめる",
+          "manual",
+          "install-section"
+        ]
+      ]
+    },
+    {
+      "test": "ls-files-empty",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "AC の pathspec の git ls-files を repo のルートで打ち0行（main 66c5d88e は54件）",
+      "mapping": [
+        [
+          "C1",
+          "ls-files-empty を確かめる",
+          "manual",
+          "ls-files-empty"
+        ]
+      ]
+    },
+    {
+      "test": "pdh-update-sentence",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "skills/pdh-update/SKILL.md 10行に節を指す1文がある",
+      "mapping": [
+        [
+          "C10",
+          "pdh-update-sentence を確かめる",
+          "manual",
+          "pdh-update-sentence"
+        ]
+      ]
+    },
+    {
+      "test": "relabel-keeps-field",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "test_relabel をこの版で OK、pdh_relabel.py を 66c5d88e に戻すと FAIL",
+      "mapping": [
+        [
+          "C3",
+          "relabel-keeps-field を確かめる",
+          "manual",
+          "relabel-keeps-field"
+        ]
+      ]
+    },
+    {
+      "test": "stop-hook-docs",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "INSTALL.md の Stop hook と要約のあとの hook の節、scripts/README.md の人のいない環境で動かすの節を読み、PDH_STOP_HOOK の行が無く2つの方法と実測していない旨がある",
+      "mapping": [
+        [
+          "C5",
+          "stop-hook-docs を確かめる",
+          "manual",
+          "stop-hook-docs"
+        ]
+      ]
+    },
+    {
+      "test": "stop-hook-ignores-switch",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "test_stop_hook の新しい場面をこの版で OK、pdh-stop-hook.py を 66c5d88e に戻すと3つの subTest が FAIL",
+      "mapping": [
+        [
+          "C4",
+          "stop-hook-ignores-switch を確かめる",
+          "manual",
+          "stop-hook-ignores-switch"
+        ]
+      ]
+    },
+    {
+      "test": "stop-hook-migration-note",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "INSTALL.md 224行の1文と known-limits 9行を読み、git grep PDH_STOP_HOOK はこの2行だけ",
+      "mapping": [
+        [
+          "C6",
+          "stop-hook-migration-note を確かめる",
+          "manual",
+          "stop-hook-migration-note"
+        ]
+      ]
+    },
+    {
+      "test": "suite-and-checks",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "tools/test-all.sh が all checks passed で0、check-links と pdh/checks/closed-with-acceptance.sh が0",
+      "mapping": [
+        [
+          "C16",
+          "suite-and-checks を確かめる",
+          "manual",
+          "suite-and-checks"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-update",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "codex を外して test-ticket-local.sh を回し ok: 54 files removed, product .github preserved, PDH already up to date",
+      "mapping": [
+        [
+          "C14",
+          "ticket-test-update を確かめる",
+          "manual",
+          "ticket-test-update"
+        ]
+      ]
+    },
+    {
+      "test": "unchanged-paths",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "git diff --stat d369a897..HEAD の対象6つが空",
+      "mapping": [
+        [
+          "C15",
+          "unchanged-paths を確かめる",
+          "manual",
+          "unchanged-paths"
+        ]
+      ]
+    },
+    {
+      "test": "wait-test-runs",
+      "mode": "manual",
+      "sha": "ceabc22cd4a44b2049be978b089768d4880a32fd",
+      "observation": "test-all.sh の出力に ok が6行、check を1つ変えた写しで test-distributed-scripts.sh が終了値1",
+      "mapping": [
+        [
+          "C12",
+          "wait-test-runs を確かめる",
+          "manual",
+          "wait-test-runs"
+        ]
+      ]
+    }
+  ]
+}

@@ -139,3 +139,96 @@
 ## Q2 closed | human | 2026-12-15T08:07:03Z@d369a897044bae5d136edad40f7fab3f8cdb709f | PDH（GitHub issue 216「PDH から GitHub coding-bot 固有の部分を削る」）: `PDH_STOP_HOOK` を消す形に書き直した完了条件（AC）に合意してください
     Q2=1（会話の Q961。この AC 16件で進める）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 書き直した AC 4〜6 は依頼者の Q960=2 の答え（説明は残し PDH_STOP_HOOK を消す）をそのまま形にしたもので、消したときに変わること（外の bot が人の番で止められる、disableAllHooks はほかの hook も止める、AC を書き直す）は Q960 の選択肢で依頼者に示してあった。ほかの13件は依頼者の issue 216 の 1〜8 と Q960 のときから変わっていない。新しく決めることが無いので、監督の手順の「誰が決めるか」で答えが1つに決まる（監督が伝えた）
 
+## Q3 open | human | 2026-12-15T08:44:44Z#approval | PDH（GitHub issue 216「PDH から GitHub coding-bot 固有の部分を削る」）: 候補版 ce723e31 で閉じてよいか決めてください
+    PDH（GitHub issue 216「PDH から GitHub coding-bot 固有の部分を削る」）: 候補版 ce723e31 で閉じてよいか決めてください
+    
+    ## このチケットで達成したこと
+    
+    対象は、PDH を入れている製品の持ち主、PDH を使う人（PM と依頼者）、PDH を直す人です。依頼者の目標「pdhをsimpleにすることです。性能をおとさずに。」に沿い、bot 固有の部分だけを消し、bot 以外の試験は1つも減らしていません。
+    
+    - **製品の持ち主**: `install.py` で更新すると、製品の `pdh/` から bot の原本・道具・試験の54件が消えます。製品の `.github/` は変わりません。`INSTALL.md` の新しい節 «製品から GitHub coding-bot を外す» を読めば、次のことが分かります。
+      - 自分の `.github/coding-bot/` から消してよいもの。
+      - 製品の workflow や skill が使い続けているかもしれないもの（codex の login、issue 本文の検査、smoke-local、`update-tools.sh`、`.devcontainer/`、`notify-devbot.sh`、`_github-issue.md`、`CODING_BOT_` の変数と secret）と、その調べ方（`rg '\.github/coding-bot/'`）。
+      - 消したあとの確かめ方（軽量チェックと `actionlint` などの構文検査）。
+      - `pdh-update` のスキルからも、この節を指す1文で辿れます。
+    - **PDH を使う人**:
+      - 完了承認の記録が完全な commit SHA でなければ、`status` は close を出しません（`pr-merge` の例外は無くなりました）。
+      - Stop hook は `PDH_STOP_HOOK` を読まなくなりました。人の番で止められずに run を終えるには、`pdh.py request open` で依頼を記録してから終えるか、`claude -p --settings '{"disableAllHooks":true}'` を使います。後者は製品のほかの hook と要約のあとの hook も止めます（要約のあとの hook は実測していない、と文書に書きました）。
+      - 人のいない環境で動かす説明（engine、認証、sandbox、root、Stop hook、人の番、worker を待つこと）は bot に触れない形で残しました。
+      - `skills/pdh/SKILL.md` と `scripts/README.md` に «PDH の文書で agent と呼ぶのは内部の PM と PM が起こす worker・読み手に限り、外の bot やその返事は人の側の入力» と明記しました。
+    - **PDH を直す人**: bot の試験と道具を保守しなくてよくなりました。bot の試験と一緒に回っていた worker 待ちの試験（6場面）と、別の枝の worktree で `close --no-merge` まで通す試験は残っています。
+    
+    差分は `tickets/` の外で 77 ファイル、150 行足して 10,992 行消しました（ほとんどが `github-bot/` の削除）。
+    
+    ## 利用者が確かめる方法
+    
+    - 製品の更新: 候補版の repo で、`codex` を PATH から外し、`OPENAI_API_KEY` を外して `bash pdh/scripts/test-ticket-local.sh 261215-054537-drop-github-bot` を実行します。main 66c5d88e の PDH を入れた使い捨ての製品を作り、`.github/coding-bot/run-action.sh` と `.github/workflows/coding-bot.yml` を置いてから候補版で更新します。`ok: 54 files removed, product .github preserved, PDH already up to date` と出れば成功です。
+    - 外す手順: `INSTALL.md` の «製品から GitHub coding-bot を外す»（220〜241行）を読みます。
+    - `pr-merge` で閉じないこと: 完了承認の番まで進んだチケットで、`progress.md` の approval の行の2つ目の欄を `pr-merge` にして commit し、`python3 pdh/scripts/pdh.py status` を実行します。1行目が `waiting=agent` で、`missing:` に «完全な commit SHA であること（今の値: pr-merge）» が出て、`next: ./ticket.sh close` が出なければ成功です。同じ場面は `tests/gate/test_pdh_status.py` の `test_approval_line_without_a_revision_does_not_lead_to_close` が `bash scripts/test-all.sh` の中で確かめます。
+    - 全体: `bash scripts/test-all.sh` が `test-all: all checks passed` で終わります。
+    
+    ## AC ごとの確かめ
+    
+    AC の文は `scope.md`、観察の詳細は `evidence.md` の同じ順の行にあります。確かめた版は、製品の最後の版 26e7151c です（それより後の commit はチケットの記録だけ）。「直す前の版で落ちる」は、64ed55cf の写しで直したファイルだけを main 66c5d88e に戻して確かめました。
+    
+    1. bot のファイル54件が repo に無い: AC の `git ls-files` が0行（26e7151c）。
+    2. `pr-merge` の承認で close を出さない: gate の配置で試験が OK。`pdh_status.py` を戻した写しでは FAIL（26e7151c、戻した写しは 64ed55cf）。
+    3. 旧ラベル `PR の Merge で受ける` を書き換えない: `test_relabel.py` が OK、戻した写しで FAIL（同上）。
+    4. Stop hook が `PDH_STOP_HOOK` を読まない: `test_stop_hook.py` の新しい場面が OK、戻した写しで3つの subTest が FAIL（同上）。
+    5. Stop hook と人のいない環境の説明: `INSTALL.md` と `scripts/README.md` の節を読み、grep で照合（26e7151c）。
+    6. `PDH_STOP_HOOK` の移行の1文と known-limits の1行: `git grep` でこの2行だけ（26e7151c）。
+    7. bot の名前の grep: 許された行だけ（26e7151c）。
+    8. `bot` の語の grep: 許された行だけ（26e7151c）。
+    9. `INSTALL.md` の新しい節の (1)〜(4): 本文を読み、(2)(3) が main 66c5d88e の `github-bot/.github/` の37件をすべて覆うことを照合（26e7151c）。
+    10. `pdh-update` の1文: 本文とリンクを確認（26e7151c）。
+    11. agent の定義の文: `SKILL.md` 12行と `scripts/README.md` 326行。`SKILL.md` のほかの行は初回合意の版と同じ（26e7151c）。
+    12. worker 待ちの試験: `tools/test-all.sh` の出力に `ok:` が6行。期待を1つ変えた写しで終了値1（26e7151c）。
+    13. 別の枝の worktree で閉じる試験: gate の配置で OK（26e7151c）。
+    14. 使い捨ての製品の更新: チケットの試験の出力（上の «利用者が確かめる方法»）（26e7151c）。
+    15. 変えないパス: `git diff --stat d369a897..HEAD` が空（26e7151c）。
+    16. 全体試験と検査: `tools/test-all.sh` が all checks passed（shared gate 326件、skip 0）、`check-links.py` と `pdh/checks/closed-with-acceptance.sh` が終了値0（26e7151c）。`next` が起こした `bash scripts/test-all.sh` は 64ed55cf で exit 0（`suite-pass`）。そこから製品の差分は `docs/known-limits.md` の数字1か所だけです。
+    
+    ## 読み手の結果
+    
+    - 反例の読み手（64ed55cf）: 反例なし。いちばん近い候補は、欄が2つで返事の欄が無い `approval` の行でした。直す前の版でも close を出さない場面なので、AC 2 の外と判断しました。
+    - 差分の読み手（64ed55cf）: 5つの観点の指摘はありませんでした。気づいた点として、`docs/known-limits.md` の SKILL.md の上限が 8,556 のままで、このチケットで上げた試験の上限 8642 と食い違っていました。このチケットの変更で起きた食い違いなので、022e39ab で直しました。
+    
+    ## 途中で直したこと
+    
+    - 最初の実装で worker が `skills/pdh/SKILL.md` を縮めたとき、PM の指示の意味が変わりました（«だけ» と «実装は worker が行う» が落ちた）。そこで元の文に戻し、agent の定義の1文だけを足しました。そのぶん長さの上限の試験を 8556 から 8642 に上げています。
+    
+    ## 未確認のこと・懸念
+    
+    - `disableAllHooks` が要約のあとの hook も止めることは実測していません。文書には実測していないと書きました。
+    - 試験の中では、AC の grep に掛からないように `pr-merge` と `PDH_STOP_HOOK` の文字列を分けて書いています。将来 grep で参照の残りを探すとき、試験の中のものは見つかりません。
+    - 実装の依頼に «`github-bot/.github/` の下の35件» と書きましたが、実際は37件でした。INSTALL の節は37件をすべて覆っています。
+    - main とぶつからないこと: `git merge-tree --write-tree main ce723e31` は衝突なしで終わりました（main は a4d4f22c のまま動いていません）。
+    
+    ## 起票したもの
+    
+    このチケットで起票した issue はありません。
+    
+    ## 決めてほしいこと
+    
+    候補版 ce723e316ec2629b95882e238d4d4729beac6c73 で、このチケットを閉じてよいか選んでください。
+    
+    - 1: 閉じてよい
+    - 2: 直してから（直すことを書いてください）
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - PDH には Stop hook を止める環境変数が無い（旧 `PDH_STOP_HOOK` を削除。12/15、GitHub issue 216） / 人のいない run で Stop hook を無効にするには Claude Code の `disableAllHooks` を使うため、製品のほかの hook と要約のあとの hook も止まる（要約のあとの hook は実測なし） / `pdh.py request open` で人への依頼を記録してから run を終える / ほかの hook を動かしながら Stop hook だけを無効にする必要が出たら見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_constraint_removed_stop_hook_switch_is_ignored`
+    - インストーラーが製品の `pdh/` に置かないのは、pdh の repo が製品として持つ決め打ちの10種類（`pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh`）だけ。pdh の repo がほかの製品側のファイル（`.pdh-config.json` など）を追跡すると、そのファイルも製品の `pdh/` に入る。12/06 に `.pdh-config.json` を commit した配布元で確かめた（GitHub #126） / 製品の `pdh/.pdh-config.json` は効かず（worker の設定は製品のルートのものを読む）、製品がそれを書き換えて commit すると、次の入れ替えが「existing contents differ from the known installed version」で止まる。今の pdh の repo は10種類のほかに製品側のファイルを追跡していないので、今の配布物では起きない / pdh の repo で製品側のファイルを新しく追跡するときは、同じ変更で `install.py` の `PRODUCT_ONLY_DIRS`・`PRODUCT_ONLY_FILES` と INSTALL.md の「導入後の配置」に足す / pdh の repo が10種類のほかに製品側のファイルを追跡することになったら、一覧の持ち方を決め直す / `install.py` の `release_files` / 見張り: `tests/test_install_minimal.py` の `test_constraint_a_product_file_outside_the_fixed_list_is_shipped`
+    - 差分の元は起票前の版なので、起票より前に commit した Brief の変更は表示されず、`request open` も調べない。起票のあとに同じブランチで別のチケットが Brief を変えると、その変更も差分に出る。shallow clone で起票の commit の親が無い場合は、起票前に Brief が無かったものとして HEAD の Brief の全行を追加行として出す。12/07 の合意で受け入れた。合意の返事は監督の Claude が依頼者の代わりに選び、依頼者があとで確かめる（GitHub #123） / 起票前の変更を依頼者が見ないまま合意することがある。起票後の別チケットの変更は依頼に入れるよう求められる / Brief は起票のあとに変える（`skills/pdh/references/brief.md`） / 起票より前に変えた Brief を依頼者が見ないまま合意した例が報告されたら、差分の元の決め方を見直す / `scripts/pdh_status.py`、`scripts/pdh_request.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_brief_change_committed_before_ticket_is_already_in_the_base`
+    - Claude Code は、会話を要約（compaction）したあとにスキルを付け直すとき、1つのスキルの本文の文字数（UTF-16 の単位）を 4 で割った値が 5,000 を超えると、先頭から 20,000 文字（末尾に足す切った印 `[... skill content truncated for compaction; …]` を含む）に切る。実際の tokenizer の token 数では数えない。12/08 に claude 2.1.334 の本体で確かめ、1つの会話の中でスキルを呼んでから `/compact` を打った transcript の `invoked_skills` で、`skills/pdh/SKILL.md` が最後の文まで丸ごと付け直され、24,056 文字の試験用のスキルが 20,000 文字に切られたことを見た。`skills/pdh/SKILL.md` は、GitHub issue 118・119・117 のチケットの前（初回合意の版）が 8,492 文字で実際の tokenizer では 6,454 token、後（そのチケットの版）が 8,556 文字で 6,479 token。どちらも `claude -p --output-format json` を1つの空のディレクトリで2回動かし、usage の、短い問いだけのときとの差で数えた（claude-opus-5-5・claude-sonnet-5-5・claude-haiku-5-5 で同じ値。ディレクトリを分けると、その名前の分だけ 2 ほど揺れる）。Claude Code の見積もりでは後の版が 2,139 で、5,000 を超えない。付け直すスキルの見積もりは新しく呼んだ順に足し、合計の上限 25,000 を超えたスキルは付け直さない。Claude Code 2.1.334 で、PDH のスキルのあとに 20,000 文字を超えるスキルを5つ呼ぶと、手で打った `/compact` と自動の要約のどちらでも PDH のスキルが付け直されなかった / Claude Code の版が数え方を実際の token 数に近いものに変えると、SKILL.md の後ろの節（「質問と引き継ぎ」など）が要約のあとに切られることがある。切られた本文の末尾には、スキルのファイルを読み直す案内が付く。合計の上限にかかると PDH の手順全体が付け直されない。Codex CLI にはこの hook を入れないため、要約のあとの案内は出ない / `pdh/scripts/pdh-compact-hook.sh` が要約のあとに案内を出す。PDH のチケットを進めていてスキルの本文が会話に無ければ、`pdh/skills/pdh/SKILL.md` を読み直して `python3 pdh/scripts/pdh.py status` を実行するよう伝える。agent が読み直すかは保証しない / Claude Code の版を上げたときか、要約のあとに SKILL.md が切られたか、hook の案内が出なかった報告が出たら、数え直し、後ろの節をスキルの外へ移すかを決める / `skills/pdh/SKILL.md`、`migration.py` の `SessionStart` 登録、`scripts/pdh-compact-hook.sh` / 見張り: `tests/test_entry_migration.py` の `test_hooks_are_added_once_beside_the_projects_own_settings` と `test_registered_compact_command_notifies_only_in_product_checkouts_outside_workers`、`tests/test_install_minimal.py` の `test_fresh_check_is_read_only_and_reapply_is_a_no_op` と `test_update_from_the_release_without_instructions`。SKILL.md の長さは `tests/gate/test_pdh_status.py` の `test_skill_describes_parallel_readers_and_suite` が 8,642 文字以下に抑える。通常の試験では本物の Claude Code を動かさない
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `ce723e316ec2629b95882e238d4d4729beac6c73`。初回合意の版 `d369a897044bae5d136edad40f7fab3f8cdb709f`。
+    - 全体試験を通した版（`suite-pass`）`64ed55cf5aac2959b9a349d030c5c5b220821f42`。その版から候補版までに変わったファイルは `docs/known-limits.md`、`tickets/261215-054537-drop-github-bot/evidence.md`、`tickets/261215-054537-drop-github-bot/progress.md`、`tickets/261215-054537-drop-github-bot/suite-pass`、`tickets/261215-054537-drop-github-bot/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q3 closed | human | 2026-12-15T08:47:35Z@460b8810a7c4dd93e46d4b173f20d43f2f8150a6 | PDH（GitHub issue 216「PDH から GitHub coding-bot 固有の部分を削る」）: 候補版 ce723e31 で閉じてよいか決めてください
+    Q3=1（会話の Q962。候補版 ce723e31 で閉じてよい）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。決まり: 監督の手順の「完了の承認の依頼が来たとき、監督が自分で確かめること」の7項目が通った（main...ce723e31 の tickets の外は issue 216 と AC のとおりの77ファイル、merge-tree でぶつからない、github-bot/ の差分は AC 1 の削除だけで、初回合意 d369a897 から .ticket-config.yaml・ticket.sh・integration・pdh・product-brief.md・PRINCIPLES.md は変わらない、監督の clone で claude・codex を外した PATH でチケットの試験が候補版 rc=0（54 files removed, product .github preserved, PDH already up to date）・d369a897 rc=1、test_stop_hook と test_relabel が候補版で49件 OK・scripts の2つを 66c5d88e に戻すと4件 FAIL、AC 1・5・6 の grep は許した行だけ、suite-pass 64ed55cf から候補版までは docs/known-limits.md の数字1か所だけで、その版 26e7151c と候補版は tickets の外で同じで tools/test-all.sh が通っている、known-limits の追加は AC 6 の1行だけ、AC の文は閉じている）。起票の候補3件は監督が扱いを決める（今は起票しない）
+

@@ -216,7 +216,7 @@ class ProjectEntrypointTest(unittest.TestCase):
             command = group["hooks"][0]["command"]
             self.assertIn(COMPACT_PATH, command)
             env = {key: value for key, value in os.environ.items()
-                   if key not in ("CLAUDE_PROJECT_DIR", "PDH_WORKER", "PDH_STOP_HOOK")}
+                   if key not in ("CLAUDE_PROJECT_DIR", "PDH_WORKER")}
 
             def check(cwd, expected, **overrides):
                 result = subprocess.run(command, shell=True, cwd=cwd, env={**env, **overrides},
@@ -233,7 +233,6 @@ class ProjectEntrypointTest(unittest.TestCase):
             hook.parent.mkdir(parents=True)
             shutil.copy2(ROOT / "scripts" / hook.name, hook)
             check(nested, notice)
-            check(nested, notice, PDH_STOP_HOOK="off")
             check(nested, notice, PDH_WORKER="")
             check(nested, "", PDH_WORKER="implement-1")
 
@@ -257,7 +256,7 @@ class ProjectEntrypointTest(unittest.TestCase):
                 subdir.mkdir()
                 for cwd in (checkout, subdir):
                     with self.subTest(cwd=cwd.relative_to(project)):
-                        check(cwd, notice, PDH_STOP_HOOK="off")
+                        check(cwd, notice)
                         check(cwd, "", PDH_WORKER="implement-1")
 
     def test_hook_file_that_cannot_take_the_stop_hook_stops_the_plan(self):
