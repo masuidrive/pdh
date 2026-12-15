@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "試験の2か所でわざと分けて書いた文字列（PDH_STOP_HOOK、pr-merge）を、ふつうの文字列リテラルに戻す"
 created_at: "2026-12-15T23:10:53Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-15T23:18:49Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
