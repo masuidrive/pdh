@@ -11,3 +11,4 @@
 - PM が決まりで選んだこと: 読み手と全体試験を同じ回に起こす番では、読み手は起こし、全体試験だけを止める。決まりは `tests/gate/test_pdh_status.py` の `test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader`（ぶつからない取り込みのあとも `diff-review` の行と、受け取り済みの反例の読み手は使える。取り直すのは AC ごとの証拠・`counterexample` の行・`suite-pass`）と Brief の「AC に要る以上の時間をかけられる」。読み手は取り込みの前の版を読んでも結果が無駄にならないので、止めると待ちが延びるだけになる。
 - PM が決まりで選んだこと: `next --alternatives` は回さない。DB のスキーマも外部が使う API・CLI の契約（出力の行の形、終了コード、引数）も変えず、`next` が全体試験を起こす条件を `ready` の既存の条件にそろえるだけのため（`status` の needs の条件）。
 - request | Q1 | open | human | pdh（GitHub issue 225）: ベースのブランチが進んでいるときに、全体試験を起こす前に merge を求める AC で進めてよいか決めてください（会話の Q1080）
+- 会話の問いの番号の対応: 会話の Q1080 は記録の Q1（初回合意の依頼。12/16 に開いた）。
