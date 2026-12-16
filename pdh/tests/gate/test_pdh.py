@@ -25,6 +25,25 @@ ACCEPTED_PREAMBLES = ("そのまま受け入れる。", "受け入れる / ", "r
 ACCEPTED_PREAMBLE_REASON = "`impact:` が処置の欄の先頭に無い"
 ACCEPTED_PREAMBLE_FIX = "前置きの文を除き、欄の先頭から `impact: … / workaround: … / revisit: …` と書く"
 ACCEPTED_FORMAT_ERROR = "accepted requires impact: … / workaround: … / revisit: …"
+ACCEPTED_WRITTEN_MARKERS = "impact: 履歴のみ… / workaround: ... / revisit: 再発時"
+ACCEPTED_PLACEHOLDER_FIX = "`…` を影響・回避・見直す条件の文に書き換える"
+ACCEPTED_TEMPLATE_ACTION = "impact: … / workaround: … / revisit: …"
+ACCEPTED_ALL_FIELDS = "`impact:`・`workaround:`・`revisit:`"
+REVIEW_SHAPE_ERRORS = {
+    "counterexample": "expected 判定 | SHA | 操作 | 観察結果 | 処置",
+    "diff-review": "expected 判定 | SHA | 読んだ範囲 | 指摘 | 処置",
+}
+ACCEPTED_PLACEHOLDER_CASES = (
+    ("", ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, False),
+    ("", "impact: 履歴のみ / workaround: … / revisit: 再発時", "`workaround:`", False),
+    ("", "impact:   ……   / workaround: 再読込 / revisit: …", "`impact:`・`revisit:`", False),
+    ("受け入れる。", ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, False),
+    ("受け入れる / ", "impact: 履歴のみ / workaround: … / revisit: 再発時", "`workaround:`", False),
+    (ACCEPTED_TODO_PREAMBLE, ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, False),
+    ("", ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, True),
+    ("受け入れる。", ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, True),
+    (ACCEPTED_TODO_PREAMBLE, ACCEPTED_TEMPLATE_ACTION, ACCEPTED_ALL_FIELDS, True),
+)
 
 
 SUITE_HEADER = (ROOT / "pdh/scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
@@ -1209,6 +1228,7 @@ os.openpty = unavailable
 
         malformed = {
             "incomplete acceptance": accepted.replace(" / revisit: 再発時", ""),
+            "incomplete acceptance with a placeholder": accepted.replace(" / revisit: 再発時", "").replace("再読込", "…"),
             "unnamed acceptance": accepted.replace("impact: ", "").replace("workaround: ", "").replace("revisit: ", ""),
             "acceptance named out of order": accepted.replace("impact:", "revisit:").replace("revisit: 再発時", "impact: 再発時"),
             "empty acceptance field": accepted.replace("再読込 /", " /"),
@@ -1222,7 +1242,11 @@ os.openpty = unavailable
                 self.assertNotIn(ACCEPTED_PREAMBLE_REASON, error)
                 self.assertNotIn(ACCEPTED_PREAMBLE_FIX, error)
 
-        for record in (passed, accepted):
+        self.record_evidence(revision, accepted.replace("結果が残った", ""))
+        error = self.gate("ready", success=False).splitlines()[-1]
+        self.assertEqual(error.split(": ", 2)[-1], REVIEW_SHAPE_ERRORS["counterexample"])
+
+        for record in (passed, accepted, accepted.replace(ACCEPTED_ACTION, ACCEPTED_WRITTEN_MARKERS)):
             with self.subTest(record=record):
                 self.record_evidence(revision, record)
                 self.gate("ready")
@@ -1245,6 +1269,41 @@ os.openpty = unavailable
                     error = self.gate("ready", success=False).splitlines()[-1]
                     self.assertIn(ACCEPTED_PREAMBLE_REASON, error)
                     self.assertIn(ACCEPTED_PREAMBLE_FIX, error)
+
+    def test_ready_rejects_accepted_disposition_placeholders(self):
+        self.write("product.txt", "current product\n")
+        self.commit("Change product")
+        revision = self.run_suite()
+        passed = COUNTEREXAMPLE.format(revision=revision)
+        review = REVIEW.format(revision=revision)
+        for section, line in (("counterexample", 4), ("diff-review", 7)):
+            for preamble, action, fields, empty_observation in ACCEPTED_PLACEHOLDER_CASES:
+                with self.subTest(section=section, preamble=preamble, action=action, empty_observation=empty_observation):
+                    if section == "counterexample":
+                        record = passed.replace("- ok |", "- accepted |").replace("継続", preamble + action)
+                        if empty_observation:
+                            record = record.replace(" | 結果が残った | ", " |  | ")
+                        self.record_evidence(revision, record)
+                    else:
+                        record = review.replace("- ok |", "- accepted |").replace("継続", preamble + action)
+                        if empty_observation:
+                            record = record.replace(" | 指摘なし | ", " |  | ")
+                        self.record_evidence(revision, passed, review=record)
+                    result = subprocess.run(
+                        [sys.executable, "pdh/scripts/pdh.py", "ready", self.ticket, self.agreed],
+                        cwd=self.repo, capture_output=True, text=True, check=False,
+                    )
+                    error = result.stderr.strip().rsplit("\n", 1)[-1]
+                    self.assertIn(ACCEPTED_PLACEHOLDER_FIX, error)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn(f"{self.ticket}/evidence.md:{line}:", error)
+                    if empty_observation:
+                        self.assertIn(f"{REVIEW_SHAPE_ERRORS[section]}。", error)
+                    separator = "。" if preamble or empty_observation else ": "
+                    self.assertIn(f"{separator}{fields} の値が雛形の `…` のまま。", error)
+                    if preamble:
+                        self.assertIn(ACCEPTED_PREAMBLE_REASON, error)
+                        self.assertIn(ACCEPTED_PREAMBLE_FIX, error)
 
     def test_reagreement_requires_basis_both_options_and_choice(self):
         self.write(f"{WORK}/scope.md", "- 利用者が結果の範囲を確認できる\n")

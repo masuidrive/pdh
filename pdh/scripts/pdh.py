@@ -820,37 +820,73 @@ class UnwrittenReview(GateError):
     pass
 
 
-def valid_accepted_disposition(action):
+def accepted_disposition_values(action):
     details = [field.strip() for field in action.split(" / ")]
-    return len(details) == len(ALLOWED) and all(
-        detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details))
+    if len(details) != len(ALLOWED):
+        return None
+    values = []
+    for name, detail in zip(ALLOWED, details):
+        label, _, value = detail.partition(":")
+        value = value.strip()
+        if label != name or not value:
+            return None
+        values.append(value)
+    return values
 
 
-def check_accepted_preamble(action, context):
+def accepted_placeholder_guidance(values):
+    placeholders = [f"`{name}:`" for name, value in zip(ALLOWED, values) if not value.strip("…")]
+    if not placeholders:
+        return ""
+    return (f"{'・'.join(placeholders)} の値が雛形の `…` のまま。"
+            "`…` を影響・回避・見直す条件の文に書き換える")
+
+
+def accepted_disposition_error(action, *, placeholders_only=False):
+    values = accepted_disposition_values(action)
+    if values is not None:
+        return accepted_placeholder_guidance(values)
+
     preamble, marker, rest = action.partition("impact:")
-    if preamble and marker and valid_accepted_disposition(marker + rest):
-        raise GateError(f"{context}: `impact:` が処置の欄の先頭に無い。"
+    if preamble and marker:
+        values = accepted_disposition_values(marker + rest)
+        if values is not None:
+            placeholders = accepted_placeholder_guidance(values)
+            if placeholders_only and not placeholders:
+                return ""
+            guidance = ("`impact:` が処置の欄の先頭に無い。"
                         f"前置きの文を除き、欄の先頭から `{ACCEPTED_FORMAT}` と書く")
+            if placeholders:
+                return f"{guidance}。{placeholders}"
+            return guidance
+    if not placeholders_only and not action.startswith(UNWRITTEN):
+        return f"accepted requires {ACCEPTED_FORMAT}"
+    return ""
 
 
 def check_counterexample(record, context, head, allowed, agreement, work, shape=SECTIONS["counterexample"],
                          *, coverage=False, comparison=None):
     fields = [field.strip() for field in record.split(" | ")]
     unwritten = [index for index, field in enumerate(fields) if field.startswith(UNWRITTEN)]
+    complete = len(fields) == 5 and all(fields)
+    if len(fields) == 5 and fields[0] == "accepted" and (not unwritten or unwritten == [4]):
+        if not complete:
+            guidance = accepted_disposition_error(fields[4], placeholders_only=True)
+            if guidance:
+                raise GateError(f"{context}: expected {shape}。{guidance}")
+        if complete or unwritten:
+            guidance = accepted_disposition_error(fields[4])
+            if guidance:
+                raise GateError(f"{context}: {guidance}")
     if unwritten:
-        if len(fields) == 5 and fields[0] == "accepted" and unwritten == [4]:
-            check_accepted_preamble(fields[4], context)
         raise UnwrittenReview(f"{context}: 判定の行の欄が雛形のまま")
-    if len(fields) != 5 or not all(fields):
+    if not complete:
         raise GateError(f"{context}: expected {shape}")
     verdict, revision, _, observation, action = fields
     if verdict in RETURNING:
         raise GateError(f"{context}: {verdict}: {observation} / {action}")
     if verdict not in PASSING:
         raise GateError(f"{context}: unexpected verdict {verdict!r}; expected one of {' / '.join(PASSING + RETURNING)}")
-    if verdict == "accepted" and not valid_accepted_disposition(action):
-        check_accepted_preamble(action, context)
-        raise GateError(f"{context}: accepted requires {ACCEPTED_FORMAT}")
     check_revision(revision, head, allowed, agreement, evidence_work=work, coverage_work=work if coverage else None,
                    comparison=comparison)
 
