@@ -22,6 +22,28 @@
       "ticket": "tickets/261216-160931-rule-reason-audit",
       "base": null,
       "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "572a04c36965214cc01a8a4fc5cee8822847f7fe",
+      "request": "next:ac-read",
+      "request_sha256": "d8300155f00d835aed7ef0b10daf0abc6c4097941ecccb0110ca412046284779",
+      "started_at": "2026-12-16T16:14:00Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261216-160931-rule-reason-audit/tmp/workers/ac-read-1",
+      "pdh_release": "c08e2b7ff019751aff152a929f64161a0d92eb6d",
+      "tree": "tickets/261216-160931-rule-reason-audit/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261216-160931-rule-reason-audit",
+      "base": null,
+      "source": "next"
     }
   ]
 }
