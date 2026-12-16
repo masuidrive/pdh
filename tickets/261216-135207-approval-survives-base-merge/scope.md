@@ -1,1 +1,9 @@
-
+- 完了の承認を `progress.md` の `approval` の行に記録したあと（2つ目の欄は承認した版の完全な SHA）、手元のベースのブランチ（`./ticket.sh close` が取り込む先）が進み、チケットの枝で `git merge <ベースのブランチ>` を行い（1回でも複数回でもよい）、取り込んだ版で AC ごとの証拠・`counterexample` の行・coverage・`suite-pass` を取り直して commit したとき、どの取り込みもぶつからず、取り込みの merge commit とそのあとの commit で、取り直した記録と今も `approval` の行を古くしないファイルのほかに何も変えていなければ、`pdh.py status` は1行目に `step=PDH-close-ticket waiting=agent next=./ticket.sh close` を、`pdh.py next` は1行目に `waiting=agent reason=nothing-missing` を返し、`今の版への完了の承認` を求める人の番を返さない。`approval` の行は承認した版の SHA のまま書き換えない
+- 上の取り込みのあと、AC ごとの証拠・`counterexample` の行・coverage・`suite-pass` のどれかを取り込んだ版で取り直していないあいだは、`pdh.py status` と `pdh.py next` は今と同じく、そのステップ（PDH-verify-behavior・PDH-review-counterexample・PDH-check-readiness）の番を返し、PDH-close-ticket の番を返さない
+- 次の場合は承認を引き継がず、`pdh.py status` は1行目に `step=PDH-close-ticket waiting=human` と `missing: 今の版への完了の承認（記録は別の版への承認: …）` を、`pdh.py next` は1行目に `waiting=human reason=needs-human` を返す: 取り込みでぶつかり、直して commit した場合。取り込みの merge commit（`git commit --amend` でまとめた場合を含む）か、そのあとの commit で、製品のファイルを変えた場合。取り込まずに、承認した版のあとに製品のファイルを変えた場合
+- 手元のベースのブランチか `.ticket-config.yaml` が無いとき、手元のベースのブランチが古いまま `origin/<ベース>` を取り込んだとき、Git 2.38 未満のときは、承認を引き継がず、今と同じく人の番を返す。このことを `docs/known-limits.md` に1行で書く
+- 完了承認の依頼（`requests.md` の見出しが `#approval`）を開いているあいだと、依頼を閉じて `approval` の行を書く前の判定（GitHub issue 204・231 の直し）、初回合意の依頼の判定（GitHub issue 222 の直し）は変えない
+- `scripts/README.md` の、ベースを取り込んだあとの扱いを書いた段落の「`approval` は取り込み後の版で取り直します」と、`status` の表の `approval` の行を、承認を引き継ぐ条件が分かる文に直す。AC ごとの証拠・`counterexample`・`suite-pass` を取り込み後の版で取り直すことは残す
+- 1つ目と3つ目の AC の場面を確かめる試験を `tests/gate/` に足す。直す前の版（main の 31bc23c2）の `scripts/` では、1つ目の AC の場面の試験が落ちる
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは、`scripts/pdh_status.py`・`scripts/pdh.py`・`scripts/README.md`・`docs/known-limits.md`・`tests/gate/` の下の試験のファイルの中に収まる。`product-brief.md`・`PRINCIPLES.md`・`AGENTS.md`・`skills/`・`pdh/`（この repo に入れた写し）は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
