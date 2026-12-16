@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "9fae3b332cc2e35ba8392b6dd104b3971f5b3498",
+      "request": "next:alternatives",
+      "request_sha256": "7bb69a19f41e5d7d1b2b1ff3610fa50f1070e444d1fb070114de866b4d5055d8",
+      "started_at": "2026-12-16T16:13:02Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261216-160931-rule-reason-audit/tmp/workers/alternatives-1",
+      "pdh_release": "c08e2b7ff019751aff152a929f64161a0d92eb6d",
+      "tree": "tickets/261216-160931-rule-reason-audit/tmp/workers/alternatives-1/.tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261216-160931-rule-reason-audit",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
