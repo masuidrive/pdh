@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "PDH の更新で配布物から消えたファイルを製品から消すとき、中が空になった pdh/ の下のディレクトリも消す（GitHub issue 219）"
 created_at: "2026-12-16T03:11:25Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T03:16:50Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
