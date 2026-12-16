@@ -1,1 +1,2 @@
 - request | Q1 | open | human | PDH（GitHub issue 188「AC か合意の行がある done のチケットを base で close --no-merge すると、後のすべてのチケットの全体試験と close が止まり、案内の reopen は使えない」）: 直し方の向きを決めてください
+- 問いの番号: 記録の Q1（直し方の向き）は会話の Q1010。会話に出す形は `tickets/261216-000744-closed-on-base-blocks-later/tmp/q1-direction.md`（`request show Q1` の本文と同じ）
