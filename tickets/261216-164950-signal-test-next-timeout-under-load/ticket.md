@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "INT・QUIT を無視する親から全体試験の worker を起こす試験が、pdh.py next を 15 秒の時間切れで待つので、負荷が高く git の起動が遅いときに落ちる（GitHub issue 240）"
 created_at: "2026-12-16T16:49:50Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T17:04:29Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
