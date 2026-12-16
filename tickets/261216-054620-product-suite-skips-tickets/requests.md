@@ -71,3 +71,6 @@
     - `Q1=3`: AC か known-limits の行の文面を直す（直す所を書いて返す）。
     - 自由な返答も受け付けます。返事を受けたら合意を記録し、`./ticket.sh start` から実装に進みます。
 
+## Q1 closed | human | 2026-12-16T06:11:21Z@adfccba4d277f31e0acfb55c4f864316be2e87eb | pdh（GitHub issue 226）: 製品の全体試験が tickets/ を比べて落ちる件の直し方（INSTALL.md に書く／workers.json を外へ移す）を選び、AC に合意してください（会話の Q1090）
+    Q1=1（会話の Q1090=1。12/16、依頼者の答え。監督が候補 A・B と両方やる案を得失とともに依頼者に聞き、依頼者が A を選んだ。監督の Claude を通して受け取った。候補 A: INSTALL.md に書く。AC 1〜5 と AC 3 の known-limits の行で進める）
+
