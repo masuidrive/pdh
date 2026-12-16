@@ -317,15 +317,13 @@ class TicketIntegrationTest(unittest.TestCase):
             output = self.run_command(tree, "./ticket.sh", "close", success=False)
             self.assertIn("pre_close_command failed", output)
 
-            candidate = self.record_close_candidate(tree, merged)
+            self.record_close_candidate(tree, merged)
             tested = (tree / WORK / "suite-pass").read_text().strip()
             code, output = self.status(tree)
-            self.assertEqual(code, 10, output)
-            self.assertIn("step=PDH-close-ticket waiting=human", output.splitlines()[0])
-            missing = next(line for line in output.splitlines() if line.startswith("missing:"))
-            self.assertIn("別の版への承認", missing)
-            self.write(tree, WORK / "progress.md", progress + f"- approval | {candidate} | Q3=1 閉じてよい\n")
-            self.commit(tree, "Approve the candidate that includes the base change")
+            self.assertEqual(code, 0, output)
+            self.assertTrue(output.splitlines()[0].endswith(
+                "step=PDH-close-ticket waiting=agent next=./ticket.sh close"), output)
+            self.assertIn(f"- approval | {candidate} | Q2=1 閉じてよい", (tree / WORK / "progress.md").read_text())
 
             self.assertIn("Evidence and full suite recorded", self.run_command(tree, *ready))
             self.run_command(tree, "./ticket.sh", "close")

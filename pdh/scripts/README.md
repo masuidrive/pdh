@@ -58,7 +58,7 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | `evidence.md` の `## counterexample` の行が今の版を覆い、判定が `ok` か `accepted` | `PDH-review-counterexample` | agent |
 | `evidence.md` の `## diff-review` の行が今の版を覆い、判定が `ok` か `accepted`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
 | `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |
-| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、その SHA が今の版を覆う | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す） |
+| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、承認した版の比べる木から今の版までに承認の判定で数えるファイルの差が無く、`product-brief.md` の中身が承認した版と同じ | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す） |
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
 
@@ -113,7 +113,7 @@ AC ごとの証拠・チェックリスト・カバレッジの検査が通る�
 
 修正の差分を読ませるのは、`next` が自分で起こす分は 2 回までです。2 回を `DONE` で受け取ったあと、製品がまた変わって今の製品を読んだ読み手の記録が要るとき、`next` は起こさずに `waiting=human reason=reread-limit`（10）を返し、`status` も人の番を返します。`needs:` に、最後の読み手の結果の場所、`diff-review` の行の指摘と処置、人に聞くこと（直す／`accepted` にする／範囲外として起票する／もう1回読ませる）が出ます。人の返事を `pdh.py request close` で残すと、`status` は `next=… next --allow-reread` を返し、`next --allow-reread` が1回だけ読み手を起こします（`--allow-reread` が無ければ `reason=needs-allow`）。受けるのは、上限で人の番になっているあいだに開いて閉じた人間宛ての依頼（`request open` が見出しに `#reread-limit` を付ける）が、最後の修正の読み手が終わったあとに記録にあり、その依頼をまだ使っていないときだけです。ほかの質問への返事では起こしません（使った依頼の番号は worker の記録の `allowed_by` に入ります）。落ちた読み手（`FAILED`・`EMPTY`・`LOST`）と、製品が変わっていないので起こさなかった回は数えません。記録が消えていても、出力のディレクトリ（`rc.txt` が 0、`result.md` があり、`prompt.md` が修正の差分の依頼）から数えます。`ready` の検査は変えていません。
 
-製品の差分の判定、差分全体と反例の読み手、完了承認の `git diff` は、初回合意の比べる木から候補版までを使います。比べる木は、その版と「候補版と手元のベースのブランチの merge-base」を `git merge-tree --write-tree` で合わせた木です。作業中のブランチがベースのブランチと同じ場合は、元の版を使います。修正の差分と `diff-review` の照合では、読んだ版の比べる木を使います。AC ごとの証拠、`counterexample`、`suite-pass`、`approval` は取り込み後の版で取り直します。
+製品の差分の判定、差分全体と反例の読み手、完了承認の `git diff` は、初回合意の比べる木から候補版までを使います。比べる木は、その版と「候補版と手元のベースのブランチの merge-base」を `git merge-tree --write-tree` で合わせた木です。作業中のブランチがベースのブランチと同じ場合は、元の版を使います。修正の差分と `diff-review` の照合では、読んだ版の比べる木を使います。AC ごとの証拠、`counterexample`、coverage、`suite-pass` は取り込み後の版で取り直します。承認した版の比べる木から今の版までに承認の判定で数えるファイルの差やぶつかりが無く、`product-brief.md` の中身が承認した版と同じなら、記録済みの `approval` を引き継ぎます。
 
 読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。差分全体を読むときと反例を探すときは、依頼、Brief、AC、既知の制約（`pdh-prose.txt` に載っている文書）、差分を渡します。新しい会話で修正の差分を読むときは、前の差分の読み手ごとに名前と `result.md` を添え、結果が残っていないときは、誰の指摘を渡していないかを資料と `note:` に書きます。差分からはチケットの記録のファイル（`evidence.md`、`checklist.md`、`progress.md` など）を除くので、実装者の説明と試験の結果は渡りません。対象のチケットが決まっている場合、読み手の checkout では、そのチケットのディレクトリに `scope.md` と `tests/` の下のファイルだけが残ります。差分が 150,000 文字を超えるときは、ファイルの一覧と `git diff` のコマンドだけを入れます。渡した資料は、役割の文を前に付けて worker の出力のディレクトリの `prompt.md` に残ります。worker の記録に入るのは、役割の文を除いた資料の SHA-256（`prompt.md` のものとは違う）と対象の commit です。
 

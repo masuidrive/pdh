@@ -938,6 +938,25 @@ def check_coverage_with_deferred(work, agreed, head, deferred):
     return None
 
 
+def require_merged_base(base, revision):
+    try:
+        pdh.ancestor(base, revision)
+    except pdh.GateError:
+        raise pdh.GateError(f"{revision} は取り込んだベースの版 {base} を含まない") from None
+
+
+def check_coverage_base(work, base):
+    import pdh_coverage
+
+    try:
+        results = pdh_coverage.load(pdh.ROOT / work / pdh_coverage.RESULTS)
+        for result in results.values():
+            require_merged_base(base, result["sha"])
+    except pdh_coverage.ERRORS as error:
+        return "coverage: " + one_line(error)
+    return None
+
+
 def run_ready(work, agreed, checked_head, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
     lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext((lock_fd, False))
@@ -1218,6 +1237,28 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
     observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
+    tests = pdh.ticket_tests_prefix(work)
+    approvals = [fields for fields in labelled(progress, "approval") if len(fields) >= 3 and all(fields[1:])]
+    approved = approvals[-1][1] if approvals else None
+
+    def check_approval():
+        # An approval before a re-agreement cannot count for it.
+        pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests,
+                           comparison=comparison, include_conflicts=True)
+        if pdh.git("show", f"{approved}:{pdh.BRIEF}") != pdh.git("show", f"{head}:{pdh.BRIEF}"):
+            raise pdh.GateError(f"{pdh.BRIEF} の内容が承認した版と異なる")
+
+    records_base = None
+    if approved and pdh.SHA.fullmatch(approved) and comparison.shared:
+        shared = comparison.shared
+        if pdh.git_result("merge-base", "--is-ancestor", shared, approved).returncode == 1:
+            # Require refreshed records only when the approval can carry over.
+            try:
+                check_approval()
+            except pdh.GateError:
+                pass
+            else:
+                records_base = shared
 
     def reread(reason):
         """Past the readings of a fix that `next` starts on its own, the next one is the human's to decide."""
@@ -1241,8 +1282,11 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         try:
             if not entries or len(entries) != 1:
                 raise pdh.GateError(f"evidence.md の ## {name} に行が1つあること")
-            pdh.check_counterexample(*entries[0], head, observed, agreement, work, pdh.SECTIONS[name], coverage=coverage,
-                                     comparison=comparison if name == "diff-review" else None)
+            revision = pdh.check_counterexample(
+                *entries[0], head, observed, agreement, work, pdh.SECTIONS[name], coverage=coverage,
+                comparison=comparison if name == "diff-review" else None)
+            if name == "counterexample" and records_base:
+                require_merged_base(records_base, revision)
         except pdh.UnwrittenReview:
             raise Unmet(step, "agent", f"`{name}` の行は、欄が雛形のまま（{entries[0][1]}）",
                         f"evidence.md の `## {name}` の行の、`TODO:` で始まる欄を書いて commit する", key) from None
@@ -1282,6 +1326,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                 deferred[criterion] = cost
                 continue
             pdh.check_revision(fields[1], head, observed, agreement, evidence_work=work, coverage_work=coverage_work)
+            if records_base:
+                require_merged_base(records_base, fields[1])
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で観察した AC ごとの証拠（{one_line(error)}）",
                     "今の版で AC を確かめ、evidence.md に "
@@ -1294,6 +1340,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     for name in checks:
         stopped = (check_coverage_with_deferred(work, agreed, head, deferred_ids) if deferred
                    else run_check(name, work, agreed))
+        if not stopped and name == pdh.COVERAGE_CHECK and records_base:
+            stopped = check_coverage_base(work, records_base)
         if stopped:
             raise Unmet(step, "agent", f"{name} が通る記録（{stopped}）",
                         "checklist.md の各行を `[x]` か `[-]` にして根拠を書き、"
@@ -1325,9 +1373,10 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
 
     # PDH-check-readiness
     step = "PDH-check-readiness"
-    tests = pdh.ticket_tests_prefix(work)
     try:
         suite_pass = check_suite_pass(work, head, allowed, agreement)
+        if records_base:
+            require_merged_base(records_base, suite_pass)
     except pdh.GateError as error:
         raise Unmet(step, "agent", f"今の版で全体試験が通った記録 suite-pass（{one_line(error)}）",
                     f"{NEXT} で全体試験を実行し、suite-pass を commit する", "suite") from None
@@ -1356,17 +1405,16 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     step = "PDH-close-ticket"
     asking = ("人間（依頼者）に達成したことと対象の版を示して完了の承認を求める。返事を受けたら "
               f"`{APPROVAL}` を {work}/progress.md に記録して commit する")
-    approvals = [fields for fields in labelled(progress, "approval") if len(fields) >= 3 and all(fields[1:])]
-    if not approvals:
+    if not approved:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
-    approved = approvals[-1][1]
     if not pdh.SHA.fullmatch(approved):
         # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
         raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
                     f"{work}/progress.md の approval の行に、人が承認した版の完全な commit SHA を書いて commit する。"
                     "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
     try:
-        pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
+        if not records_base:
+            check_approval()
     except pdh.GateError as error:
         raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
                     asking, "approval") from None

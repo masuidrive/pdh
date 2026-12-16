@@ -443,13 +443,15 @@ class BaseComparison:
                 return commit
         return tree
 
-    def changed(self, revision):
+    def changed(self, revision, *, include_conflicts=False):
         commit = self._commit_base(revision)
         if commit is not None:
             return changed_paths(commit, self.head)
         with temporary_objects() as env:
-            tree = merge_tree(revision, self.shared, env=env)[0]
-            return changed_paths(tree or revision, self.head, env=env)
+            tree, conflicts = merge_tree(revision, self.shared, env=env)
+            paths = changed_paths(tree or revision, self.head, env=env)
+            # A conflict resolution can match the synthetic tree (e.g. modify/delete).
+            return paths | set(conflicts) if include_conflicts else paths
 
     def brief(self, revision):
         agreed_brief = git("show", f"{revision}:{BRIEF}")
@@ -787,7 +789,7 @@ def check_tree(work, agreed, *, comparison=None, check_dirty=True):
 
 
 def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evidence_work=None,
-                   coverage_work=None, comparison=None):
+                   coverage_work=None, comparison=None, include_conflicts=False):
     ancestor(revision, head)
     try:
         ancestor(agreement, revision)
@@ -797,7 +799,8 @@ def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evi
         # Made before the re-agreement: it counts only if the product is still the one it observed.
         ancestor(agreement.first, revision)
         allowed = allowed | agreement.files
-    changed = comparison.changed(revision) if comparison else changed_paths(revision, head)
+    changed = (comparison.changed(revision, include_conflicts=include_conflicts)
+               if comparison else changed_paths(revision, head))
     if evidence_work:
         # Ticket notes are outside the observation. Scope and existing ticket probes still count.
         changed = {path for path in changed if not path.startswith("tickets/")
@@ -893,6 +896,7 @@ def check_counterexample(record, context, head, allowed, agreement, work, shape=
         raise GateError(f"{context}: unexpected verdict {verdict!r}; expected one of {' / '.join(PASSING + RETURNING)}")
     check_revision(revision, head, allowed, agreement, evidence_work=work, coverage_work=work if coverage else None,
                    comparison=comparison)
+    return revision
 
 
 def unread_product(work, allowed, comparison):
