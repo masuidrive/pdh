@@ -4731,11 +4731,15 @@ class NextTest(Fixture):
         self.write("app.txt", "PM's unstaged change\n")
         status = self.git("status", "--porcelain=v1")
 
+        # Keep the reader running until next returns so it cannot report an early failure (issue 243).
+        hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done\n'
+        (self.fake / "bin/claude").write_text(CLAUDE.replace("\n", "\n" + hold, 1), encoding="utf-8")
         wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
         self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}", mode="fail")
         self.assert_worker_commit("RUNNING", head)
         self.assertEqual(self.git("status", "--porcelain=v1"), status)
         launch = self.git("rev-parse", "HEAD")
+        (self.fake / "release-reader").touch()
         self.ended("ac-read-1")
         waited = self.pdh("worker", "wait", "ac-read-1", "--seconds", "0", env=self.environment())
         self.assertEqual((waited.returncode, waited.stdout.split()[0]), (1, "FAILED"), waited.stdout + waited.stderr)
