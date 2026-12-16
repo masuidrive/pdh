@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "519403fafe33afde157cd37d729b5b3b2acbcff7",
+      "request": "next:ac-read",
+      "request_sha256": "6d34093fef61550b18d96eb3119659f86dd9a8d4b4601e351b8a68b3801f2265",
+      "started_at": "2026-12-16T08:59:11Z",
+      "ended_at": "2026-12-16T09:03:51Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261216-085359-stop-hook-exec-command-in-exec/tmp/workers/ac-read-1",
+      "pdh_release": "ebb05310b2e4c8ff7b1597e24e71f8947c63755f",
+      "tree": "tickets/261216-085359-stop-hook-exec-command-in-exec/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261216-085359-stop-hook-exec-command-in-exec",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
