@@ -1,0 +1,17 @@
+## 利用場面の試験計画
+- [x] ac-check と ac-read の行まで書いた start 前のチケット（PM が main で合意の依頼を出した所。gate の `RequestTest.answer_first_agreement_request` と同じ並べ方）で、`request open` で初回合意の依頼 Q1 を開き（見出しが `#human-agreement`）、scope.md の AC の文と ac-check の行を書き換えて commit してから、Q1 を `request close Q1 "Q1=1 進める"` で閉じる。`status` が `step=PDH-agree-scope waiting=human`・`asked: none`・`needs:` に `request open` を返し、`next` の1行目が `waiting=human` で `reason=answered` を含まないことを照合する。`人の返事（Q1` や `first-agreement` の行を書けという案内が出れば失敗
+  basis: `test_stale_agreement_answer_requires_a_new_request` が status と next で人の番・`asked: none`・`request open` を照合して通った。ticket test は候補版で rc=0、直す前の版（4471f5df）で `reason=answered` で落ちた。
+- [x] 同じ流れで、Q1 を閉じたあとに新しい依頼 Q2 を開いて `Q2=1` で閉じると、返事を反映する agent の番（`next` の `reason=answered`、`first-agreement` の行の案内）になることを照合する。Q2 でも人の番のままなら失敗（聞き直しが進まない）
+  basis: 同じ試験が、Q2 を開いて閉じると `reason=answered` と `first-agreement` の行の案内に進むことを照合して通った。
+- [x] Q1 を開いたあとに変えるのを `product-brief.md` の commit、scope.md の commit していない書き換え、未追跡の scope.md（scope.md を消して作り直さず、git rm --cached で未追跡にした場合）に替えても、閉じた Q1 は人の番、開いた Q1 は cancel の案内になることを照合する。変えて元に戻した scope.md は差分に数えず、今と同じく反映の番になることも照合する
+  basis: `test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes`（brief・worktree・index・untracked）と、`test_agreement_request_stays_current_after_unrelated_edits_or_reverted_scope` の reverted-scope が通った。
+- [x] Q1 を開いたまま scope.md を変えて commit した所で `status`・`next` を出す。1行目が `step=PDH-agree-scope waiting=human`、`status` は `asked: none`、`needs:` に `request cancel Q1` と `request open` があり、その cancel の行が `初回合意` の語を含み `候補版` と `完了承認` を含まないこと、`返事を待つ` と `request close Q1` が出ないことを照合する。そのあと `request cancel Q1` で取り下げると、取り下げのときの人の番（needs に `request open`）になる
+  basis: `test_stale_agreement_answer_requires_a_new_request` と `test_stale_open_agreement_can_be_cancelled` が cancel の行の語（`初回合意` を含み `候補版`・`完了承認` を含まない）と、cancel のあとの人の番を照合して通った。
+- [x] Q1 を開いたあとに変えたのが、このチケットの progress.md の ac-check の行だけ、ほかのチケットのファイルだけ、`scripts/` の下のファイル（ほかのチケットの commit が main に入った場合の代わり）だけのときは、開いたままなら `返事を待つ` と `request close Q1` の案内（cancel の案内は出ない）、閉じれば今と同じ反映の番（`next` の `reason=answered`）になることを照合する。人の番か cancel の案内が出れば失敗（聞かなくてよいことを聞く）
+  basis: `test_agreement_request_stays_current_after_unrelated_edits_or_reverted_scope` の progress・other-ticket・scripts が通った。直す前の版でも通る（今と同じ振る舞い）。
+- [x] `request open` の commit が断られた場合（開いた commit が無い）に、初回合意の依頼でも、開いたままなら「返事を待つ」、閉じれば閉じた commit からの変更で決める今の振る舞いのままであることを照合する。完了承認の依頼の既存の試験（`test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval` ほか 204 の4つ、`test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn`、`test_cancel_leaves_agreement_and_approval_on_the_humans_turn`、`test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn`）が変えずに通ることも照合する
+  basis: `test_agreement_request_falls_back_to_close_when_open_commit_was_refused` が通った。204 の4つと既存の4つの試験も候補版で通った（collect、13件）。
+- [x] ticket test（`current-ticket/tests/`）で、issue の場面（合意の依頼を開く→scope.md と ac-check を書き換えて commit→close→status と next）を候補版で通し、直す前の版（main の 4471f5df に固定）の scripts では `reason=answered` が出て落ちることを確かめる
+  basis: 候補版で rc=0、直す前の版（`GATE_SCRIPTS_REVISION=4471f5df`）で rc=1（`waiting=agent reason=answered`）。
+- [x] `git diff main...HEAD --stat` で、`tickets/` の外で変わるファイルが `scripts/pdh_status.py`・`scripts/README.md`・`tests/gate/test_pdh_status.py` だけで、README の request の節の 204 の項目に初回合意の依頼の扱いが書いてあることを照合する
+  basis: `git diff main...HEAD --name-only` で tickets/ の外は `scripts/README.md`・`scripts/pdh_status.py`・`tests/gate/test_pdh_status.py` の3つ。README の 166 行に初回合意の依頼の扱いが書いてある。

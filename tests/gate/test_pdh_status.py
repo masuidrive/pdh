@@ -2258,6 +2258,149 @@ class RequestTest(Fixture):
     def test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn(self):
         self.check_cancelling_a_followup("approval", "PDH-close-ticket", "完了の承認")
 
+    def test_stale_agreement_answer_requires_a_new_request(self):
+        self.open_first_agreement_request()
+        self.revise_first_agreement_ac()
+        self.commit("Revise the AC and its check")
+        self.assert_stale_agreement(opened=True)
+        self.answered_agreement()
+        self.assert_stale_agreement(opened=False)
+
+        code, lines, output = self.request("open", "新しい AC で進めてよいですか。")
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("id=Q2 state=open to=human for=human-agreement", lines[0])
+        self.answered_agreement("Q2")
+        self.assert_reflects_agreement("Q2")
+
+    def test_stale_agreement_request_counts_scope_amended_into_the_opening_commit(self):
+        self.open_first_agreement_request()
+        self.revise_first_agreement_ac()
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        self.assert_stale_agreement(opened=True)
+        self.answered_agreement()
+        self.assert_stale_agreement(opened=False)
+
+    def test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes(self):
+        scope = f"{WORK}/scope.md"
+        for change in ("brief", "worktree", "index", "untracked-scope", "untracked-brief"):
+            with self.subTest(change=change):
+                self.setUp()
+                if change == "untracked-brief":
+                    self.git("rm", "product-brief.md")
+                    self.commit("Remove the Brief before filing the ticket")
+                self.open_first_agreement_request()
+                if change == "brief":
+                    self.write("product-brief.md", "利用場面の説明を追加する。\n", append=True)
+                    self.commit("Revise the Brief")
+                elif change == "untracked-scope":
+                    self.git("rm", "--cached", scope)
+                    self.assertEqual(self.git("ls-files", "--others", "--", scope), scope)
+                elif change == "untracked-brief":
+                    self.write("product-brief.md", "# Brief\n利用場面を説明する。\n")
+                    self.assertEqual(self.git("diff", "--name-only", "HEAD", "--", "product-brief.md"), "")
+                else:
+                    self.write(scope, "\n", append=True)
+                    if change == "index":
+                        self.git("add", scope)
+                        self.write(scope, f"- {CRITERION}\n")
+                self.assert_stale_agreement(opened=True)
+                self.answered_agreement()
+                self.assert_stale_agreement(opened=False)
+
+    def test_stale_open_agreement_can_be_cancelled(self):
+        self.open_first_agreement_request()
+        self.write(f"{WORK}/scope.md", "\n", append=True)
+        self.commit("Revise the scope")
+        self.assert_stale_agreement(opened=True)
+        code, _, output = self.request("cancel", "Q1", "AC を更新したため")
+        self.assertEqual(code, AGENT, output)
+        self.assert_stale_agreement(opened=False)
+
+    def test_agreement_request_stays_current_after_unrelated_edits_or_reverted_scope(self):
+        scope = f"{WORK}/scope.md"
+        for change in ("progress", "other-ticket", "scripts", "reverted-scope"):
+            with self.subTest(change=change):
+                self.setUp()
+                self.open_first_agreement_request()
+                if change == "reverted-scope":
+                    self.write(scope, "\n", append=True)
+                    self.commit("Revise the scope")
+                    self.write(scope, f"- {CRITERION}\n")
+                elif change == "progress":
+                    self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 再確認した\n",
+                               append=True)
+                elif change == "other-ticket":
+                    self.write("tickets/another/ticket.md", "別のチケット\n")
+                else:
+                    self.write("scripts/other-check.sh", "#!/bin/sh\n")
+                self.commit("Save the edit")
+                self.assert_waits_for_agreement_answer()
+                self.answered_agreement()
+                self.assert_reflects_agreement("Q1")
+
+    def test_agreement_request_falls_back_to_close_when_open_commit_was_refused(self):
+        self.git("config", "core.hooksPath", ".git/hooks")
+        hook = ".git/hooks/pre-commit"
+        self.write(hook, "#!/bin/sh\nexit 0\n")
+        (self.repo / hook).chmod(0o755)
+        candidate = self.prepare_first_agreement_request()
+        self.write(hook, "#!/bin/sh\nexit 1\n")
+        code, lines, output = self.request("open", "この AC で進めてよいですか。")
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("for=human-agreement", lines[0])
+        self.assertIn("commit できなかった", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), candidate)
+
+        self.write(hook, "#!/bin/sh\nexit 0\n")
+        self.write(f"{WORK}/scope.md", "\n", append=True)
+        self.commit("Save the revised scope and the uncommitted request")
+        self.assert_waits_for_agreement_answer()
+        self.answered_agreement()
+        self.assert_reflects_agreement("Q1")
+        self.write(f"{WORK}/scope.md", "\n", append=True)
+        self.assert_stale_agreement(opened=False)
+
+    def assert_stale_agreement(self, *, opened):
+        for command in ("status", "next"):
+            with self.subTest(command=command, opened=opened):
+                result = self.pdh(command)
+                output = result.stdout
+                self.assertEqual(result.returncode, HUMAN, output)
+                first = output.splitlines()[0]
+                self.assertIn("step=PDH-agree-scope waiting=human" if command == "status"
+                              else "waiting=human", first, output)
+                self.assertNotIn("reason=answered", first, output)
+                self.assertNotIn("人の返事（Q1", output)
+                if command == "status":
+                    self.assertIn("\nasked: none\n", output)
+                self.assertRegex(output, r"(?m)^needs: .*request open")
+                cancel = [line for line in output.splitlines()
+                          if line.startswith("needs: ") and "request cancel Q1" in line]
+                self.assertEqual(len(cancel), int(opened), output)
+                if opened:
+                    self.assertIn("初回合意", cancel[0])
+                    self.assertRegex(cancel[0], r"AC.*scope\.md.*Brief.*変わった")
+                    self.assertNotRegex(cancel[0], r"候補版|完了承認")
+                    self.assertNotRegex(output, r"返事を待|request close Q1")
+
+    def assert_waits_for_agreement_answer(self):
+        status = self.expect("PDH-agree-scope", "human", HUMAN, "開いている依頼: Q1")
+        self.assertIn("\nasked: open Q1\n", status)
+        self.assertIn("返事を待つ", status)
+        self.assertIn("request close Q1", status)
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+        self.assertNotIn("request cancel Q1", status + advanced.stdout)
+
+    def assert_reflects_agreement(self, number):
+        status = self.expect("PDH-agree-scope", "agent", AGENT, f"人の返事（{number}")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
+        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+        for output in (status, advanced.stdout):
+            self.assertIn("`- first-agreement | 完全SHA | 人の明示回答` を", output)
+
     def test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval(self):
         self.build("approval")
         self.asked("approval")
@@ -2595,7 +2738,7 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
     CHECKLIST_ITEM = "- [x] 一覧の件数を照合する。\n  basis: 件数が一致した。\n"
     OTHER_TICKETS = ("tickets/other/ticket.md", "tickets/done/other/ticket.md", f"{WORK}-x/ticket.md")
 
-    def answer_first_agreement_request(self, *, started=False):
+    def prepare_first_agreement_request(self, *, started=False):
         self.ticket(started='"2026-12-01T00:00:00Z"' if started else "null")
         if started:
             (self.repo / "current-ticket").symlink_to(WORK)
@@ -2603,11 +2746,28 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
         self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
                    "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
-        candidate = self.commit("File the ticket and record the AC checks")
+        return self.commit("File the ticket and record the AC checks")
+
+    def open_first_agreement_request(self, *, started=False):
+        candidate = self.prepare_first_agreement_request(started=started)
         code, lines, output = self.request("open", "この AC で進めてよいですか。\n{Q}=1 進めてよい")
         self.assertEqual((code, lines[0]), (AGENT, f"pdh-request: ticket={NAME} id=Q1 state=open to=human for=human-agreement"), output)
-        code, _, output = self.request("close", "Q1", "Q1=1 進めてよい")
+        return candidate
+
+    def revise_first_agreement_ac(self):
+        criterion = "利用者が一覧の件数を確認できる"
+        self.write(f"{WORK}/scope.md", f"- {criterion}\n")
+        progress = f"{WORK}/progress.md"
+        previous = (self.repo / progress).read_text()
+        self.write(progress, previous.replace(f"ac-check | {CRITERION}", f"ac-check | {criterion}"))
+
+    def answered_agreement(self, number="Q1"):
+        code, _, output = self.request("close", number, f"{number}=1 進めてよい")
         self.assertEqual(code, AGENT, output)
+
+    def answer_first_agreement_request(self, *, started=False):
+        candidate = self.open_first_agreement_request(started=started)
+        self.answered_agreement()
         self.assertEqual(self.git("status", "--porcelain"), "")
         return candidate
 

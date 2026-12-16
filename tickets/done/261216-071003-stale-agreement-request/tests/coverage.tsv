@@ -1,0 +1,25 @@
+ac	scenario	kind	test
+C1	初回合意の依頼を開いたあと scope.md と ac-check を書き換えて commit し close すると、status と next は人の番（asked: none、needs に request open）を返し、新しい依頼 Q2 の返事は reason=answered で反映する	auto	test_pdh_status.RequestTest::test_stale_agreement_answer_requires_a_new_request
+C1	Brief の commit、開いた commit に無かった Brief の未追跡、scope.md の作業ツリー・index・未追跡の変更でも、close した古い依頼で人の番になる	auto	test_pdh_status.RequestTest::test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes
+C1	open の commit が断られたときは、閉じた commit からの判定のまま返事を反映する	auto	test_pdh_status.RequestTest::test_agreement_request_falls_back_to_close_when_open_commit_was_refused
+C1	cancel で取り下げたときの人の番は今のまま	auto	test_pdh_status.RequestTest::test_cancel_leaves_agreement_and_approval_on_the_humans_turn
+C1	issue の場面（scope と ac-check を書き換えて close）で next が reason=answered を返さない。直す前は返す	manual	ticket-test-issue-scene
+C1	直す前の scripts では新しい試験が落ちる	manual	before-fix-fails
+C2	開いたままの古い合意の依頼に、status と next は人の番と request cancel Q1・request open を返し、cancel の行は 初回合意 と AC・Brief を含み 候補版・完了承認 を含まず、返事を待つと request close Q1 を出さない	auto	test_pdh_status.RequestTest::test_stale_agreement_answer_requires_a_new_request
+C2	Brief・作業ツリー・index・未追跡の変更でも、開いた依頼に cancel を案内する	auto	test_pdh_status.RequestTest::test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes
+C2	開いたままの古い依頼を cancel すると、取り下げのときの人の番になる	auto	test_pdh_status.RequestTest::test_stale_open_agreement_can_be_cancelled
+C2	open の commit が断られたときは、開いたままなら返事を待つ	auto	test_pdh_status.RequestTest::test_agreement_request_falls_back_to_close_when_open_commit_was_refused
+C2	直す前の scripts では新しい試験が落ちる	manual	before-fix-fails
+C1	開いた commit に scope.md と ac-check の書き換えを amend で足して close しても、人の番になる	auto	test_pdh_status.RequestTest::test_stale_agreement_request_counts_scope_amended_into_the_opening_commit
+C2	開いた commit に scope.md の書き換えを amend で足すと、開いた依頼に cancel を案内する	auto	test_pdh_status.RequestTest::test_stale_agreement_request_counts_scope_amended_into_the_opening_commit
+C3	開いたあとに progress.md の ac-check の行だけ、ほかのチケットだけ、scripts/ だけを変えた場合と、scope.md を変えて元に戻した場合は、開いたままなら返事を待つ、閉じれば reason=answered	auto	test_pdh_status.RequestTest::test_agreement_request_stays_current_after_unrelated_edits_or_reverted_scope
+C3	完了承認の依頼の扱いは今のまま（204 の試験）	auto	test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval
+C3	完了承認の依頼の扱いは今のまま（件名の先頭に文字を足す hook）	auto	test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix
+C3	完了承認の依頼の扱いは今のまま（ほかのチケット・作業ツリーの変更）	auto	test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes
+C3	完了承認の依頼の扱いは今のまま（open の commit が断られたとき）	auto	test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused
+C3	4つの記録だけが変わったときは今と同じく返事を反映する	auto	test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn
+C3	返事を受けたあと agent の番になる今の振る舞い	auto	test_pdh_status.RequestTest::test_answer_that_leaves_the_agent_something_to_record_is_the_agents_turn
+C3	合意・承認の依頼の update を断る今の振る舞い	auto	test_pdh_status.RequestTest::test_update_refuses_agreement_and_approval_requests_by_the_opening_reason
+C4	README の request の節の 204 の項目に初回合意の依頼の扱いが書いてある	manual	diff-files
+C5	git diff main...HEAD で tickets/ の外は3つのファイルだけ	manual	diff-files
+C6	閉じる版で scripts/test-all.sh が終了値 0 で終わる	manual	suite-run
