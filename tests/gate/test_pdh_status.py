@@ -3426,8 +3426,14 @@ class NextTest(Fixture):
         link.parent.mkdir(parents=True)
         link.symlink_to("../../pdh/skills/pdh")
         self.write("pdh/skills/pdh/SKILL.md", "# PDH\n")
+        self.write_ticket_script()
         self.write(".pdh-install.lock", self.install_inventory_text())
         return self.commit("Record the installed inventory")
+
+    def write_ticket_script(self):
+        # The installer manages this file separately from the lock inventory.
+        self.write("ticket.sh", "#!/usr/bin/env bash\n# Installed ticket script\n")
+        (self.repo / "ticket.sh").chmod(0o755)
 
     def install_inventory_text(self):
         files = {}
@@ -3483,8 +3489,11 @@ class NextTest(Fixture):
                 ("pdh/checks/check-headers.sh", None),
                 ("pdh/scripts/pdh_status.py", "# changed after agreement\n"),
                 (".pdh-install.lock", "sha256"),
-                (".agents/skills/pdh", None)):
-            with self.subTest(path=path):
+                (".agents/skills/pdh", None),
+                ("ticket.sh", "# Ticket script edited on the feature branch\n"),
+                ("ticket.sh", "mode"),
+                ("ticket.sh", None)):
+            with self.subTest(path=path, change=body):
                 self.git("reset", "--hard", healthy)
                 if body is None:
                     (self.repo / path).unlink()
@@ -3492,8 +3501,10 @@ class NextTest(Fixture):
                     lock = json.loads((self.repo / path).read_text())
                     lock["files"]["pdh/checks/verify-checklist.sh"]["sha256"] = "0" * 64
                     self.write(path, json.dumps(lock) + "\n")
+                elif body == "mode":
+                    (self.repo / path).chmod(0o644)
                 else:
-                    self.write(path, body, append=path.endswith(".py"))
+                    self.write(path, body, append=path.endswith(".py") or path == "ticket.sh")
                 changed = self.commit("Change an installed path")
                 self.fresh_records(changed)
                 before = self.git("rev-parse", "HEAD")
@@ -3507,6 +3518,17 @@ class NextTest(Fixture):
                     (self.repo / WORK / "suite-pass").unlink()
                     self.commit("Return to the stage where readers and the suite would start")
                     self.assert_installation_blocked(path, base)
+
+    def test_ticket_script_change_blocks_without_install_lock(self):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", f"default_branch: main\n{PRE_CLOSE_COMMAND}\n")
+        self.write_ticket_script()
+        base = self.commit("Install the ticket script without an inventory")
+        self.git("switch", "-qc", "feature")
+        self.write("ticket.sh", "# Edited before agreement\n", append=True)
+        self.commit("Edit the ticket script before agreement")
+        self.build("product", "approval")
+        self.assert_installation_blocked("ticket.sh", base)
 
     def test_installed_change_before_agreement_is_counted_from_merge_base(self):
         base = self.install_inventory()
@@ -3543,6 +3565,29 @@ class NextTest(Fixture):
         self.git("merge", "--no-edit", "origin/main")
         self.assert_installation_blocked(path, base)
 
+    def test_constraint_rewritten_base_commit_counts_merged_ticket_script(self):
+        """制約: merge で取り込んだ main の commit を main で書き換えると、取り込んだ ticket.sh を枝の変更に数える。"""
+        self.install_inventory()
+        self.build("product", "approval")
+        self.git("switch", "-qc", "feature")
+        self.write("scripts/app.sh", "echo product\n")
+        self.commit("Change product code")
+        self.git("switch", "-q", "main")
+        self.write("ticket.sh", "# Ticket script updated on main\n", append=True)
+        self.commit("Update only the ticket script on main")
+        base = self.git("rev-parse", "HEAD~1")
+        self.git("switch", "-q", "feature")
+        self.git("merge", "--no-edit", "main")
+        self.fresh_records(self.git("rev-parse", "HEAD"))
+        self.assert_can_ask_for_approval()
+        self.git("switch", "-q", "main")
+        self.git("commit", "--amend", "-qm", "Reword the ticket script update")
+        self.git("switch", "-q", "feature")
+        self.assert_installation_blocked("ticket.sh", base)
+        self.git("merge", "--no-edit", "main")
+        self.fresh_records(self.git("rev-parse", "HEAD"))
+        self.assert_can_ask_for_approval()
+
     def test_constraint_ticket_branch_as_its_own_base_allows_installed_changes(self):
         """制約: ticket.md がチケット自身の枝を指すと、PDH の変更があっても完了承認の番に着く。"""
         self.install_inventory()
@@ -3576,6 +3621,10 @@ class NextTest(Fixture):
         self.commit("Change product code and edit PDH")
 
         self.git("switch", "-q", "main")
+        self.write("ticket.sh", "# Ticket script updated on main\n", append=True)
+        self.fresh_records(self.commit("Update only the ticket script on main"))
+        self.assert_can_ask_for_approval()
+
         self.write("app.txt", "base product change\n")
         self.write(path, "# base update\n", append=True)
         self.write(".pdh-install.lock", self.install_inventory_text())

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "チケットの枝で製品のルートの ticket.sh を変えたら、status・next・ready が PDH の入れたパスの変更として止める（GitHub issue 198）"
 created_at: "2026-12-16T03:20:10Z"
 started_at: 2026-12-16T03:26:38Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T09:29:33Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

@@ -404,7 +404,8 @@ class BaseComparison:
         if self.shared is None:
             ancestor(agreed, self.head)
         base = self.shared or agreed
-        changed = sorted(installed_paths(changed_paths(base, self.head), self.head))
+        paths = changed_paths(base, self.head)
+        changed = sorted(installed_paths(paths, self.head) | (paths & {"ticket.sh"}))
         if not changed:
             return None
         reason = "チケットの枝で PDH が入れたパスが変わった: " + ", ".join(repr(path) for path in changed)

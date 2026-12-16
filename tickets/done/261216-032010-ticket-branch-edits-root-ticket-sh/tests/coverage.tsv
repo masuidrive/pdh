@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	合意のあとに枝でルートの ticket.sh の中身・実行権を変えるか消して記録を取り直すと、ready が理由と戻し方を出して止まり、status・next は waiting=agent で、next は worker を起こさない	auto	test_pdh_status.NextTest::test_installed_changes_block_fresh_records_and_next_does_not_start_work
+C1	lock の無い製品で、合意の前に枝で変えた ticket.sh も merge-base から数えて止まる	auto	test_pdh_status.NextTest::test_ticket_script_change_blocks_without_install_lock
+C1	install.py で入れた製品で issue 198 の書き換え（pre_close_command を呼ばない）をした版は、ready と status が止まり、直す前の版では承認の番に行く	manual	ticket-script-issue-edit
+C2	main でルートの ticket.sh だけを変えた版（HEAD が main、合意のあとの製品の変更が ticket.sh だけ）と、main の更新を merge して ticket.sh を変えていない枝は承認の番に行く	auto	test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base
+C2	merge で取り込んだ main の commit を main で書き換えると止まり、もう一度 merge すると承認の番に戻る（受け入れる制約の見張り。反例 review-1）	auto	test_pdh_status.NextTest::test_constraint_rewritten_base_commit_counts_merged_ticket_script
+C3	known-limits の2行をコードと照らして読む	manual	docs-read
+C3	書き換えた ticket.sh で直接 close すると ready を通らずに squash する（known-limits に書いた残る道）	manual	direct-close-remaining-path
