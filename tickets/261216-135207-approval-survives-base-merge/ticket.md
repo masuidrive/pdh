@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "完了の承認のあとにベースを取り込んでも、このチケットの変更が承認した版と同じで、取り込んだ版で記録がそろえば、承認を引き継いで人に頼み直させない（GitHub issue 237）"
 created_at: "2026-12-16T13:52:07Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T14:07:35Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
