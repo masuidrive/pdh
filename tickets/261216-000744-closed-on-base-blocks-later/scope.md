@@ -1,1 +1,5 @@
-
+- このチケットの版の PDH を入れた製品で、HEAD の `scope.md` に `- ` で始まる行（AC の行）か、HEAD の `progress.md` に commit を挙げた `first-agreement` の行があり、`suite-pass` の無いチケットを、`./ticket.sh start` をせずに base branch の上で `./ticket.sh close --no-merge <名前>` で `tickets/done/<名前>` に入れたとする（以下、全体試験なしで閉じたチケット）。そのあと start したチケットの worktree で、`pdh.py next` は全体試験を起こす前の検査でそのチケットを理由に止まらず、全体試験の worker を起こす。その出力に、`tickets/done/<名前>` が全体試験の記録（`suite-pass`）なしで閉じられたことと、今のチケットでは直さず起票することを書いた `needs:` の行を出す。その行にも出力のほかの行にも、`./ticket.sh reopen` の案内は無い。
+- 同じ製品で、全体試験なしで閉じたチケットがあっても、そのあと start したチケットの worktree の `./ticket.sh close`（`pre_close_command` が呼ぶ `pdh.py ready`）は、ほかの記録がそろっていれば、そのチケットを理由に止まらずに close を終える。close の出力に、`tickets/done/<名前>` が全体試験の記録なしで閉じられたことと、今のチケットでは直さず起票することを出し、`./ticket.sh reopen` を案内しない。
+- 同じ製品で `bash pdh/checks/closed-with-acceptance.sh` を直接実行すると、今までどおり、全体試験なしで閉じたチケットのパスと `suite-pass` が無いことを標準エラーに出して exit 1 で終わり、`./ticket.sh reopen` を案内しない。挙げるチケットは今と変えない（AC の行も合意の行も無いチケット、名前に `-CANCELED-` のあるチケット、`suite-pass` のあるチケットは挙げない）。
+- 同じ製品で、`closed-with-acceptance.sh` 以外の `pdh/checks/` の検査が 0 以外で終わったときと、`closed-with-acceptance.sh` が 0 と 1 以外の値で終わったときは、今までどおり `pdh.py next` は全体試験を起こさず、`./ticket.sh close` は止まる。
+- `docs/known-limits.md` の「受け入れた制約」に、全体試験なしで閉じたチケットは後のチケットの `next` と close で知らせるだけで止めず、その記録は直さずに残ることを、ほかの行と同じ形で1行足す。
