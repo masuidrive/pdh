@@ -148,3 +148,6 @@
     - Q3=3 Brief と scope.md に加えて、progress.md の `ac-check`・`ac-read` の行の変更も数える。確かめた前提の書き換えでも聞き直しになります。合意のあとの検査（`check_tree`）は ac-check の行の中身を比べないので、合意の前だけ厳しくなります。
     - 自由記述でも受け付けます。
 
+## Q3 closed | human | 2026-12-16T07:38:57Z@8df903bd40abe50019dace8f6e230e7728c1bb9e | pdh（GitHub issue 222）: 初回合意の依頼を開いたあとに AC か Brief が変わったら、その依頼の返事を合意として扱わないようにする AC で進めてよいか決めてください（会話の Q1120）
+    Q3=1（会話の Q1120=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 で進める。数えるのは Brief と scope.md。監督の理由: 合意のあとに check_tree が比べるファイルと揃い、読んでいない AC での合意を止められる。main に関係の無い commit が入っても依頼は古くならない。2 は Brief の穴を残し、3 は合意のあとの検査より合意の前だけを厳しくする。issue 220 との意味の重なりの見立てもそのとおりでよい（後から入るほうで確かめる）。cancelled_followup の振る舞いは既存の試験 test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn が見張っている意図した動きなので起票しない）
+
