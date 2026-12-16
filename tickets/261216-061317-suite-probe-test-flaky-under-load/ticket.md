@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "端末で全体試験を起こす試験の部品が、擬似端末の出力処理で改行の前に CR が2つ入る出力を読み、負荷が高いときに test_suite_probe_discards_terminal_output が1回だけ落ちる（GitHub issue 224）"
 created_at: "2026-12-16T06:13:17Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T06:27:01Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
