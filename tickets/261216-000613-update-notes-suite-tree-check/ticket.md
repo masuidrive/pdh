@@ -20,7 +20,7 @@ GitHub issue 193 の直し（5d09514）から、`scripts/test-all.sh` に PDH �
 
 ## 直し方
 
-更新の前に入れてある PDH が全体試験の後に作業ツリーを比べない版で、製品の `scripts/test-all.sh` に PDH の1行があるとき、`install.py` が `note` の1行で知らせる。`pdh-update` は `note` の行をそのまま報告に写すので、`pdh-update` の手順は変えない。
+更新の前に入れてある PDH が全体試験の後に作業ツリーを比べない版で、製品の `scripts/test-all.sh` に PDH の1行があるとき、`install.py` が `note` の1行で知らせる。入れてある版が比べるかは、製品に入れてある `pdh/scripts/pdh.py` の中身で見分ける（`.pdh-install.lock` の `release` を配布元の履歴と比べる形は、lock の commit が配布元の clone に無い製品と、履歴を持たない試験の配布元で使えないため採らない）。`pdh-update` は `note` の行をそのまま報告に写すので、`pdh-update` の手順は変えない。
 
 依頼に付いた決まり（監督から受け取った）: 製品の範囲を広げない。ついでの直しを入れない。見つけたほかのバグはこのチケットで直さず報告に書く。`pdh/`（この repo に入れた写し）はこのチケットで直さない。
 
