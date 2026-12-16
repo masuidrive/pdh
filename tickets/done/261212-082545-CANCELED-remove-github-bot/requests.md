@@ -82,3 +82,64 @@
 ## Q1 closed | human | 2026-12-12T09:33:23Z@16041fa363a83c6c12d9efd951bd63b454cc4be4 | Q1. PDH の配布元（masuidrive/pdh）の「GitHub coding-bot 固有の部分を削る」チケット（261212-082545-remove-github-bot）の完了条件に合意するかを決めてください。合意すると実装に進みます。
     Q1=1（依頼者の返事 2026-12-12: この完了条件で合意する。実装に進む）
 
+## Q2 open | human | 2026-12-12T10:23:16Z#approval | Q2. PDH の配布元（masuidrive/pdh）の「GitHub coding-bot 固有の部分を削る」チケット（261212-082545-remove-github-bot）を、候補版 `2401739074265ee6e8d69fb40d5e926e7d3ac77c` で閉じてよいかを決めてください。
+    Q2. PDH の配布元（masuidrive/pdh）の「GitHub coding-bot 固有の部分を削る」チケット（261212-082545-remove-github-bot）を、候補版 `2401739074265ee6e8d69fb40d5e926e7d3ac77c` で閉じてよいかを決めてください。
+    
+    ## このチケットで達成したこと
+    
+    対象は、PDH を入れる人・更新する人と、人のいない環境で PM を動かす人（外の bot の runner など）です。
+    
+    - **配布物から bot が無くなりました。** `github-bot/`（45 ファイル）、`check-github-bot.sh`・`smoke-github-bot.sh`・`test-bot-attachments.sh`、bot 用の試験を消しました。全体試験は消したものを呼ばずに通り、spawn_worker の試験は今までどおり回ります
+    - **製品を更新すると、製品の `pdh/` から bot の原本が消えます。** 空になったディレクトリも消えます（このために `install.py` を少し直しました）。製品の `.github/`・`.ticket-config.yaml` の `github_bot` の節・Brief・進行中のチケットは変わりません
+    - **承認の `pr-merge` の特例が無くなりました。** `pr-merge` と書いた承認の行では、status が `waiting=agent` で止まり、SHA に直すよう返します。`next` の案内からも bot の文が消え、relabel も旧い値を書き換えません。`./ticket.sh close` は今までどおり承認の行を読みません
+    - **文書から bot が無くなりました。** `INSTALL.md` には、前の版の bot を写した製品向けの移行の案内を足しました。人のいない環境で PM を動かす説明は、bot を名指ししない形で `INSTALL.md` と `scripts/README.md` に残しました
+    - **「agent」の意味を書きました（`SKILL.md` と `README.md`）。** agent は PM と、PM が起こす worker・読み手を指します。外の bot が渡す依頼者の返事は人の返事として記録してよく、PM・worker・読み手自身の答えは人の返事として記録しません
+    
+    ## AC ごとの確かめ方（どれも候補版の系列で確かめた）
+    
+    1. 消すもの: 全体試験 `bash scripts/test-all.sh` を `24ca8617` で回して通った（294 秒）。`next` の全体試験の記録は `21417cbe`。そのあとの変更は文書の 1 行と記録だけ
+    2. 旧い名前の grep: チケットの試験で、出るのは `INSTALL.md` の移行の節（219・221 行）だけ
+    3. 検査の特例: チケットの試験（使い捨てのチケットで候補版の `pdh.py status` と `next` を呼ぶ）。初回合意の版では落ちることも確かめた
+    4. 移行の案内・5. 人のいない環境・6. agent の意味: 候補版の文書を PM が読み、AC の項目がそろっていることを確かめた
+    7. 製品の更新: チケットの試験（初回合意の版を入れた使い捨ての製品を候補版で更新し、sha256 で前後を比べた）。反例の読み手も、前の版の bot を INSTALL のとおり写した製品で同じ結果を確かめた
+    
+    ## 利用者が確かめる方法
+    
+    - `/workspaces/pdh.worktrees/261212-082545-remove-github-bot` で `bash tickets/261212-082545-remove-github-bot/tests/test-ticket-local.sh` を実行すると、4 件が通ります（全体試験は `bash scripts/test-all.sh`。5 分ほど）
+    - 差分は `git diff 16041fa3..2401739` で読めます
+    
+    ## 未確認の条件と懸念
+    
+    - **反例の読み手が、AC3 から外れる場面を 1 つ見つけました。受け入れて known-limits に書いています。** 承認の行に人の返事の欄が無い（`- approval | pr-merge` だけ）と、status はその行を数えず、行を直す案内の代わりに承認を求める人の番になります。前の版からある欄の数え方によるもので、`pending` など、ほかの SHA でない値でも同じです。人が承認していない版で閉じることはありません。前の版の bot は 3 つの欄で書いていました
+    - **外の bot（megane-kun）は今も、製品の `pdh/github-bot/pdh-hooks.sh` と `pr-merge` の特例に頼っています。** megane-kun のチケット 261211-060834 が配備されるまで、megane-kun を使う製品（llmhub）ではこの版へ pdh-update しないでください（llmhub の checklist に書いてあります）
+    - 人のいない環境で、非対話の PM が `status`・`next`・`request` の流れを最後まで通るかは、今も確かめていません（known-limits に残しています）
+    - このチケットと並行して、チケット 261211-002254（gate の試験を分けて回す）が開いています。どちらも `tools/test-all.sh` を触るので、後から閉じる方が取り込んで合わせます
+    - 起票した issue はありません
+    
+    ## 閉じたあとの push
+    
+    `./ticket.sh close` は手元の main に入れるだけです（このリポジトリは自動で push しません）。配布元の main は push するまで変わらず、各製品に届くのも、製品が pdh-update したときです。
+    
+    ## 返し方
+    
+    - Q2=1: 候補版 `2401739` で閉じてよい。閉じたあと、配布元の main へ push する（push の前に、一緒に載る commit の一覧を報告します）
+    - Q2=2: 閉じてよいが、push はまだしない
+    - Q2=3: 閉じない。直してほしい所を書いてください
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - `approval` の行が欄を3つ持たない（人の返事の欄が無いか空）と、`status` はその行を数えない（12/12、チケット 261212-082545-remove-github-bot の反例） / 2つ目の欄が `pr-merge` などの SHA でない値でも、行の形を直す案内（`waiting=agent`）は出ず、承認の記録が無いとして人の番になる。前に今の版を覆う SHA の承認があれば、それで close へ進む。どちらも、人が承認していない版では閉じない / 承認の行を3つの欄で書き直す / 手で書いた承認の行で人の番から進めなくなったと報告されたら、欄の数え方を見直す / `scripts/pdh_status.py` の PDH-close-ticket の承認の行の数え方 / 見張り: 試験なし
+    - インストーラーが製品の `pdh/` に置かないのは、pdh の repo が製品として持つ決め打ちの10種類（`pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh`）だけ。pdh の repo がほかの製品側のファイル（`.pdh-config.json`、製品独自の CI の設定など）を追跡すると、そのファイルも製品の `pdh/` に入る。12/06 に `.pdh-config.json` を commit した配布元で確かめた（GitHub #126） / 製品の `pdh/.pdh-config.json` は効かず（worker の設定は製品のルートのものを読む）、製品がそれを書き換えて commit すると、次の入れ替えが「existing contents differ from the known installed version」で止まる。今の pdh の repo は10種類のほかに製品側のファイルを追跡していないので、今の配布物では起きない / pdh の repo で製品側のファイルを新しく追跡するときは、同じ変更で `install.py` の `PRODUCT_ONLY_DIRS`・`PRODUCT_ONLY_FILES` と INSTALL.md の「導入後の配置」に足す / pdh の repo が10種類のほかに製品側のファイルを追跡することになったら、一覧の持ち方を決め直す / `install.py` の `release_files` / 見張り: `tests/test_install_minimal.py` の `test_constraint_a_product_file_outside_the_fixed_list_is_shipped`
+    - 差分の元は起票前の版なので、起票より前に commit した Brief の変更は表示されず、`request open` も調べない。起票のあとに同じブランチで別のチケットが Brief を変えると、その変更も差分に出る。shallow clone で起票の commit の親が無い場合は、起票前に Brief が無かったものとして HEAD の Brief の全行を追加行として出す。12/07 の合意で受け入れた。合意の返事は監督の Claude が依頼者の代わりに選び、依頼者があとで確かめる（GitHub #123） / 起票前の変更を依頼者が見ないまま合意することがある。起票後の別チケットの変更は依頼に入れるよう求められる / Brief は起票のあとに変える（`skills/pdh/references/brief.md`） / 起票より前に変えた Brief を依頼者が見ないまま合意した例が報告されたら、差分の元の決め方を見直す / `scripts/pdh_status.py`、`scripts/pdh_request.py` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_brief_change_committed_before_ticket_is_already_in_the_base`
+    - 人のいない環境で非対話で起こした PM が、`status`・`next`・`request` を使う流れは通していない。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `2401739074265ee6e8d69fb40d5e926e7d3ac77c`。初回合意の版 `16041fa363a83c6c12d9efd951bd63b454cc4be4`。
+    - 全体試験を通した版（`suite-pass`）`21417cbe8717d0b6a4bb5e0ccaf4f60167e2638b`。その版から候補版までに変わったファイルは `docs/known-limits.md`、`tickets/261212-082545-remove-github-bot/evidence.md`、`tickets/261212-082545-remove-github-bot/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T01:42:23Z@f359c4d0663fbe2f2c57fe232a755f26b424af54 | Q2. PDH の配布元（masuidrive/pdh）の「GitHub coding-bot 固有の部分を削る」チケット（261212-082545-remove-github-bot）を、候補版 `2401739074265ee6e8d69fb40d5e926e7d3ac77c` で閉じてよいかを決めてください。
+    Q2=3（依頼者の返事 2026-12-16）。閉じない。配布元の main に、同じ依頼を別のチケット 261215-054537-drop-github-bot（GitHub issue 216）で済ませた変更 9d3f1d9b が入っていたため。このチケットは閉じずに片付け、上流に無い差分だけを報告する
+

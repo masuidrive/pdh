@@ -1,11 +1,11 @@
 ---
 priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
-description: "PDH から GitHub coding-bot 固有の部分（github-bot/・bot の tools と試験・pr-merge の承認の特例・bot の記述）を削り、文書の agent が PDH の中の PM と worker・読み手を指すと明記する"
+description: [CANCELED] PDH から GitHub coding-bot 固有の部分（github-bot/・bot の tools と試験・pr-merge の承認の特例・bot の記述）を削り、文書の agent が PDH の中の PM と worker・読み手を指すと明記する
 created_at: "2026-12-12T08:25:45Z"
 started_at: 2026-12-12T09:33:30Z # Do not modify manually
 closed_at: null   # Do not modify manually
-canceled_at: null # Do not modify manually
+canceled_at: 2026-12-16T01:46:52Z # Do not modify manually
 ---
 
 # PDH から GitHub coding-bot 固有の部分を削る
@@ -48,4 +48,5 @@ PDH の中に bot 固有の部分が残っていると、次のことが起き�
 ## 影響の範囲
 
 - 変える: `github-bot/`（消す）、`tools/`、`tests/`、`scripts/pdh_status.py`・`scripts/pdh_relabel.py`・`scripts/pdh-stop-hook.py`・`scripts/spawn-worker.sh` の bot に触れた所、`README.md`・`INSTALL.md`・`AGENTS.md`・`scripts/README.md`・`docs/known-limits.md`・`skills/pdh/SKILL.md`
+- 変える（実装中に追加）: `install.py` の、更新で消したファイルの後に空になった `pdh/` の下のディレクトリを消す所（implement-1 の stop。progress.md の decision の行）
 - 変えない: `product-brief.md`（外の bot も PDH を人のいない環境で動かすので、「GitHub の bot でも動く」は今も成り立つ）、`integration/ticket.sh`、この repo の `pdh/` の写し（close の後にいつもの手順で入れ替える）

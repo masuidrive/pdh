@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	候補版の全体試験が消したファイルを呼ばずに通り spawn_worker の試験も回る	manual	suite-pass-24ca8617
+C2	旧い名前が INSTALL.md の移行の節にだけ出る	auto	tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_old_names_appear_only_in_the_migration_section
+C3	pr-merge の承認の行で status が waiting=agent で止まり案内に特例が出ない	auto	test_approval_without_merge_exception.ApprovalWithoutMergeException::test_merge_value_stops_like_any_value_that_is_not_a_revision
+C3	relabel が旧い印の Merge の値を書き換えない	auto	test_approval_without_merge_exception.ApprovalWithoutMergeException::test_relabel_keeps_the_former_merge_label
+C4	INSTALL.md の移行の案内を読む	manual	docs-migration
+C5	人のいない環境の説明と known-limits の行を読む	manual	docs-unattended
+C6	SKILL.md と README.md の agent の意味を読む	manual	docs-agent
+C7	前の版を入れた製品をこの版へ更新する	auto	tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_install_update_removes_only_the_distributed_copies
