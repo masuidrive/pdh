@@ -11,3 +11,4 @@
 - request | Q1 | open | human | pdh（GitHub issue 226）: 製品の全体試験が tickets/ を比べて落ちる件の直し方（INSTALL.md に書く／workers.json を外へ移す）を選び、AC に合意してください（会話の Q1090）
 - 会話の問いの番号の対応: 会話の Q1090 は記録の Q1（初回合意の依頼。12/16 に開いた）。
 - request | Q1 | closed | Q1=1（会話の Q1090=1。12/16、依頼者の答え。監督が候補 A・B と両方やる案を得失とともに依頼者に聞き、依頼者が A を選んだ。監督の Claude を通して受け取った。候補 A: INSTALL.md に書く。AC 1〜5 と AC 3 の known-limits の行で進める）
+- first-agreement | af45e342b539088659a2c3da9191fc29dd498cb4 | Q1=1（会話の Q1090=1。12/16、依頼者の答え。監督が依頼者に聞き、監督の Claude を通して受け取った。候補 A: INSTALL.md に書く。AC 1〜5 で進め、AC 3 の known-limits の行を受け入れる）
