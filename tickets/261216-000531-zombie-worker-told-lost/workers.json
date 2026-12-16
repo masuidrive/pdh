@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "cbe219d2143004ab2c48aebf1622ff3d818cffe5",
+      "request": "next:ac-read",
+      "request_sha256": "cfc6d351746252e1770f013a629617ac7d240974a6c82fbe569957dca20ee559",
+      "started_at": "2026-12-16T00:07:56Z",
+      "ended_at": "2026-12-16T00:10:23Z",
+      "exit_code": 0,
+      "state": "DONE",
+      "dir": "tickets/261216-000531-zombie-worker-told-lost/tmp/workers/ac-read-1",
+      "pdh_release": "9d3f1d9bd31fc627705e9488a5907615208ab8bf",
+      "tree": "tickets/261216-000531-zombie-worker-told-lost/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261216-000531-zombie-worker-told-lost",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
