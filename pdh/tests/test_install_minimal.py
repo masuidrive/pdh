@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FORMER_RELEASE = "cc95056cc1cd59958fbbcf1125e3c9d1eb21161e"
 # The last release that placed pdh-flow.md in the project and pointed CLAUDE.md and AGENTS.md at it.
 ENTRY_RELEASE = "3554f6a33b818ae41510bdbc9f772f2400936ab9"
+PRE_SUITE_TREE_CHECK_RELEASE = "c2b2afd44ff83ec6544d38a8496973c8bf9ce622"  # Parent of 5d09514.
 STATUS_AFTER_START = 'post_start_command: "python3 pdh/scripts/pdh.py status || true"'
 NOTE_AFTER_START = ("note\t.ticket-config.yaml keeps the project's post_start_command; to show the PDH step "
                     "after ./ticket.sh start, append: ; python3 pdh/scripts/pdh.py status || true\n")
@@ -24,6 +25,12 @@ NOTE_CODEX_HOOK = ("note\t.codex/hooks.json: PDH の hook の項目を足すか�
                    "Codex を使うなら、適用したあと Codex の /hooks で信頼する")
 SUITE_HEADER = (ROOT / "scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
 SUITE_NOTE = "note\tscripts/test-all.sh: "
+SUITE_TREE_CHECK_NOTE = (
+    SUITE_NOTE + "この版から、起動時に tickets/ の外に commit していない変更が無い全体試験は、"
+    "本体が終わったときに tickets/ の外が変わっていると（試験の中の commit を含む）、"
+    "変わったパスを表示し、成功を記録せずに失敗で終わる。試験が作るファイルは .gitignore に入れ、"
+    "追跡しているファイルを書き換える試験は作業ツリーの外の一時ディレクトリに写して書き換える"
+)
 LINUX_SHEBANG_NOTE = SUITE_NOTE + "1行目 "
 LINUX_SHEBANG_CASES = (
     ("#!/bin/bash -e -u", "file"),
@@ -201,6 +208,33 @@ class InstallerTest(unittest.TestCase):
         self.commit(self.project, "Add the suite helper")
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
+    def test_update_from_before_suite_tree_check_warns_once(self):
+        self.install_former(revision=PRE_SUITE_TREE_CHECK_RELEASE)
+        for flags in (("--check",), ()):
+            with self.subTest(flags=flags):
+                self.assertEqual(self.install(*flags).stdout.splitlines().count(SUITE_TREE_CHECK_NOTE), 1)
+        self.commit(self.project, "Update PDH")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_update_from_before_suite_tree_check_without_suite_helper(self):
+        self.write(self.project / "scripts/test-all.sh", "#!/bin/bash\nexit 0\n", 0o755)
+        self.commit(self.project, "Use a suite without the helper")
+        self.install_former(revision=PRE_SUITE_TREE_CHECK_RELEASE)
+        for flags in (("--check",), ()):
+            with self.subTest(flags=flags):
+                notes = [line for line in self.install(*flags).stdout.splitlines() if line.startswith(SUITE_NOTE)]
+                self.assertEqual(notes, [SUITE_NOTE + "結果を使い回すには shebang の次にこの1行を足す: " + SUITE_HEADER])
+
+    def test_constraint_suite_entry_text_mid_line_counts_as_the_helper_line(self):
+        """制約: 行の途中のコメントにある pdh.suite_entry( も PDH の1行と見なす。"""
+        self.write(self.project / "scripts/test-all.sh",
+                   "#!/bin/bash\nexit 0  # This suite does not call pdh.suite_entry(\n", 0o755)
+        self.commit(self.project, "Use a suite that only mentions the helper in an inline comment")
+        self.install_former(revision=PRE_SUITE_TREE_CHECK_RELEASE)
+        result = self.install("--check")
+        notes = [line for line in result.stdout.splitlines() if line.startswith(SUITE_NOTE)]
+        self.assertEqual(notes, [SUITE_TREE_CHECK_NOTE])
+
     def test_installer_notes_linux_shebang_in_plan_apply_and_current_install(self):
         original = self.project
         for number, (first_line, kind) in enumerate(LINUX_SHEBANG_CASES):
@@ -352,6 +386,7 @@ class InstallerTest(unittest.TestCase):
         status = self.run_git(self.project, "status", "--short")
         checked = self.install("--check")
         self.assertIn("create\tcurrent_ticket", checked.stdout)
+        self.assertFalse(any(line.startswith(SUITE_NOTE) for line in checked.stdout.splitlines()))
         self.assertEqual(self.run_git(self.project, "status", "--short"), status)
         self.assertFalse((self.project / ".ticket-config.yaml").exists())
         self.assertFalse((self.release / "__pycache__").exists())
@@ -939,7 +974,8 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual((self.project / name).read_text(), text + READ_BRIEF + "\n")
         self.assertIn("delete\tpdh-flow.md\n", updated)
         self.assertFalse((self.project / "pdh-flow.md").exists())
-        self.assertEqual([line for line in updated.splitlines() if line.startswith("note\t")], [NOTE_CODEX_HOOK])
+        self.assertEqual([line for line in updated.splitlines() if line.startswith("note\t")],
+                         [SUITE_TREE_CHECK_NOTE, NOTE_CODEX_HOOK])
         self.assert_install_is_current()
 
     def test_update_keeps_instructions_that_held_only_the_former_entry(self):
