@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "Stop hook は、Codex の exec の道具に JavaScript の文字列で渡した apply_patch の本文を、ほかの形の apply_patch と同じく伏せて読む（GitHub issue 189）"
 created_at: "2026-12-16T00:05:41Z"
 started_at: 2026-12-16T00:51:38Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T03:30:05Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

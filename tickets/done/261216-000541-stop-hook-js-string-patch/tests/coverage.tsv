@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	3つの囲み方の JavaScript の文字列の patch で、本文の cd が外・製品を指しても、引用符の対応がずれても、相対パスの製品のチケットへの書き込みを数えて X を調べて止める	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_ignores_cd_in_patch_text
+C1	本文の絶対パスの書き先は、checkout と worktree なら X を調べて止め、外なら通す	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_absolute_targets_use_the_target_location
+C2	本文の --ticket-dir・ticket.sh start・ticket.sh close・worktree への cd の文で、shell の道具の実際の改行の patch と同じ判断になる	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_pdh_text_matches_shell_patch
+C2	同じ exec の patch の外の tools.exec_command の本物のコマンドは今と同じく X を指定したと数える	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_keeps_commands_outside_patch_text
+C3	チケットの試験で、直す前の hook では AC 3 の場面にあたる15場面だけが落ち、閉じる版ではすべて通る	manual	ticket-local
+C4	初回合意の版からの差分が scripts/pdh-stop-hook.py と tests/test_stop_hook.py だけ	manual	diff-stat
+C5	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run
+C2	1つの exec の同じ実際の行で patch の前に here-document の開始があっても、本文の close・--ticket-dir・外への cd で shell の道具の patch と同じ判断になる	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_after_heredoc_opener_matches_shell_patch

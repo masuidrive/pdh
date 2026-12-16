@@ -727,6 +727,8 @@ class CheckoutScopeTest(StopHookFixture):
     Y = "261201-090001-other"
     A = "261201-090002-closed"
     STATUS_CMD = "python3 pdh/scripts/pdh.py status"
+    JS_QUOTES = {"double": '"', "single": "'", "template": "`"}
+
     def git(self, *args):
         subprocess.run(["git", "-C", str(self.product), *args], check=True, capture_output=True)
 
@@ -871,6 +873,104 @@ class CheckoutScopeTest(StopHookFixture):
                     self.assert_held_for_x(reason)
                 else:
                     self.assertIsNone(reason)
+
+    def codex_exec_patch(self, patch, quoting, *, prefix="", suffix="", newline=r"\n"):
+        quote = self.JS_QUOTES[quoting]
+        body = patch.replace("\\", "\\\\").replace(quote, "\\" + quote).replace("\n", newline)
+        return {"type": "response_item", "payload": {
+            "type": "custom_tool_call", "name": "exec",
+            "input": f"{prefix}text(await tools.apply_patch({quote}{body}{quote})){suffix}"}}
+
+    @staticmethod
+    def codex_shell_patch(patch):
+        return {"type": "response_item", "payload": {
+            "type": "function_call", "name": "shell", "arguments": json.dumps({"command": ["apply_patch", patch]})}}
+
+    def test_codex_exec_patch_ignores_cd_in_patch_text(self):
+        start = self.claude(f"./ticket.sh start {self.A}")
+        for quoting in self.JS_QUOTES:
+            for location, text_dir in (("outside", self.outside), ("checkout", self.product)):
+                case = f"{quoting}-{location}"
+                patch = ("*** Begin Patch\n*** Update File: notes.md\n@@\n"
+                         "+literal \\n*** End Patch\n"
+                         f"+echo x && cd {text_dir} && echo y\n"
+                         f"*** Update File: tickets/{self.X}/progress.md\n@@\n+x\n*** End Patch\n")
+                with self.subTest(case=case):
+                    self.assert_held_for_x(self.recorded_stop(start, self.codex_exec_patch(patch, quoting),
+                                                              session=case))
+                    if quoting == "template" and text_dir == self.outside:
+                        entry = self.codex_exec_patch(patch, quoting, newline=r"\r\n")
+                        self.assert_held_for_x(self.recorded_stop(start, entry, session=f"{case}-crlf"))
+        patch = ("*** Begin Patch\n*** Update File: notes.md\n@@\n"
+                 f"+echo it's here && cd {self.outside} && echo y\n"
+                 f"*** Update File: tickets/{self.X}/progress.md\n@@\n+x\n*** End Patch")
+        with self.subTest(case="apostrophes-outside"):
+            entry = self.codex_exec_patch(patch, "double", prefix="// user's patch\n")
+            self.assert_held_for_x(self.recorded_stop(start, entry, session="apostrophes-outside"))
+
+    def test_codex_exec_patch_absolute_targets_use_the_target_location(self):
+        start = self.claude(f"./ticket.sh start {self.A}")
+        for case, target_dir in (("checkout", self.product), ("worktree", self.places[self.X]),
+                                 ("outside", self.outside)):
+            with self.subTest(case=case):
+                patch = (f"*** Begin Patch\n*** Update File: {target_dir}/tickets/{self.X}/progress.md\n"
+                         "@@\n+x\n*** End Patch")
+                reason = self.recorded_stop(start, self.codex_exec_patch(patch, "double"), session=case)
+                if case == "outside":
+                    self.assertIsNone(reason)
+                else:
+                    self.assert_held_for_x(reason)
+
+    def test_codex_exec_patch_pdh_text_matches_shell_patch(self):
+        start = self.claude(f"./ticket.sh start {self.A}")
+        commands = {"status": f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}",
+                    "start": f"./ticket.sh start {self.X}",
+                    "close": "./ticket.sh close",
+                    "worktree": f"git status; cd {self.places[self.X]} && python3 pdh/scripts/pdh.py next"}
+        for kind, command in commands.items():
+            patch = f"*** Begin Patch\n*** Update File: notes.md\n@@\n+{command}\n*** End Patch\n"
+            shell = self.codex_shell_patch(patch)
+            shell_reason = self.recorded_stop(start, shell, session=f"shell-{kind}")
+            self.assertIsNone(shell_reason)
+            for quoting in self.JS_QUOTES:
+                case = f"{kind}-{quoting}"
+                with self.subTest(case=case):
+                    entry = self.codex_exec_patch(patch, quoting)
+                    self.assertEqual(self.recorded_stop(start, entry, session=case), shell_reason)
+                    if kind == "close":
+                        # Without a prior start, counting the patch's PDH text still reaches status,
+                        # and treating that text as a real close would let the session stop.
+                        undecided = self.recorded_stop(shell, session=f"shell-only-{case}")
+                        self.assertIn("決められません", undecided or "")
+                        self.assertEqual(self.recorded_stop(entry, session=f"exec-only-{case}"), undecided)
+
+    def test_codex_exec_patch_after_heredoc_opener_matches_shell_patch(self):
+        start = self.claude(f"./ticket.sh start {self.A}")
+        cmd = json.dumps(f"cat <<'EOF' > {self.outside}/msg.txt\nhi\nEOF")
+        prefix = f"await tools.exec_command({{cmd: {cmd}}}); "
+        cases = {"close": ("./ticket.sh close", "double"),
+                 "ticket-dir": (f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}", "double"),
+                 "cd-outside": (f"echo x && cd {self.outside} && echo y\n"
+                                f"*** Update File: tickets/{self.X}/progress.md\n@@\n+x", "template")}
+        for case, (body, quoting) in cases.items():
+            with self.subTest(case=case):
+                patch = f"*** Begin Patch\n*** Update File: notes.md\n@@\n+{body}\n*** End Patch\n"
+                history = () if case == "close" else (start,)
+                shell_reason = self.recorded_stop(*history, self.codex_shell_patch(patch), session=f"shell-{case}")
+                if case == "close":
+                    self.assertIn("決められません", shell_reason or "")
+                elif case == "cd-outside":
+                    self.assert_held_for_x(shell_reason)
+                else:
+                    self.assertIsNone(shell_reason)
+                entry = self.codex_exec_patch(patch, quoting, prefix=prefix, suffix='\ntext("done")')
+                self.assertEqual(self.recorded_stop(*history, entry, session=f"exec-{case}"), shell_reason)
+
+    def test_codex_exec_patch_keeps_commands_outside_patch_text(self):
+        patch = "*** Begin Patch\n*** Update File: notes.md\n@@\n+x\n*** End Patch"
+        cmd = json.dumps(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        entry = self.codex_exec_patch(patch, "double", suffix=f"; text(await tools.exec_command({{cmd:{cmd}}}))")
+        self.assert_held_for_x(self.recorded_stop(entry))
 
     def test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution(self):
         for writer in ("echo x >>", "echo x | tee -a"):

@@ -1,0 +1,166 @@
+{
+  "rows": [
+    {
+      "test": "diff-stat",
+      "mode": "manual",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "main（7ffbfb85 まで）を取り込んだ 1ba37ee3 で git diff --stat main HEAD -- . ':!tickets' は scripts/pdh-stop-hook.py（28行）と tests/test_stop_hook.py（100行）の2つだけ。初回合意の版 ad1c616b から直接比べて出るほかのファイルは、git log --no-merges ad1c616b..HEAD で main 側の commit（f322fd19、75c55137、693aec10、5f4340cd、7ffbfb85）だけが触っており、このチケットの commit は触っていない",
+      "mapping": [
+        [
+          "C4",
+          "初回合意の版からの差分が scripts/pdh-stop-hook.py と tests/test_stop_hook.py だけ",
+          "manual",
+          "diff-stat"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "main（7ffbfb85 まで）を取り込んだ 1ba37ee3 の作業ツリーで bash scripts/test-all.sh を OPENAI_API_KEY を外して回し、終了値 0（最後の行 test-all: all checks passed、所要 459 秒）。閉じる版の全体試験は next が回して suite-pass に記録する",
+      "mapping": [
+        [
+          "C5",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_absolute_targets_use_the_target_location",
+      "mode": "auto",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_absolute_targets_use_the_target_location",
+      "runner": [
+        "python3",
+        "tickets/261216-000541-stop-hook-js-string-patch/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_patch_absolute_targets_use_the_target_location\" />",
+      "mapping": [
+        [
+          "C1",
+          "本文の絶対パスの書き先は、checkout と worktree なら X を調べて止め、外なら通す",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_absolute_targets_use_the_target_location"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_after_heredoc_opener_matches_shell_patch",
+      "mode": "auto",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_after_heredoc_opener_matches_shell_patch",
+      "runner": [
+        "python3",
+        "tickets/261216-000541-stop-hook-js-string-patch/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_patch_after_heredoc_opener_matches_shell_patch\" />",
+      "mapping": [
+        [
+          "C2",
+          "1つの exec の同じ実際の行で patch の前に here-document の開始があっても、本文の close・--ticket-dir・外への cd で shell の道具の patch と同じ判断になる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_after_heredoc_opener_matches_shell_patch"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_ignores_cd_in_patch_text",
+      "mode": "auto",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_ignores_cd_in_patch_text",
+      "runner": [
+        "python3",
+        "tickets/261216-000541-stop-hook-js-string-patch/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_patch_ignores_cd_in_patch_text\" />",
+      "mapping": [
+        [
+          "C1",
+          "3つの囲み方の JavaScript の文字列の patch で、本文の cd が外・製品を指しても、引用符の対応がずれても、相対パスの製品のチケットへの書き込みを数えて X を調べて止める",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_ignores_cd_in_patch_text"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_keeps_commands_outside_patch_text",
+      "mode": "auto",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_keeps_commands_outside_patch_text",
+      "runner": [
+        "python3",
+        "tickets/261216-000541-stop-hook-js-string-patch/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_patch_keeps_commands_outside_patch_text\" />",
+      "mapping": [
+        [
+          "C2",
+          "同じ exec の patch の外の tools.exec_command の本物のコマンドは今と同じく X を指定したと数える",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_keeps_commands_outside_patch_text"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_pdh_text_matches_shell_patch",
+      "mode": "auto",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_pdh_text_matches_shell_patch",
+      "runner": [
+        "python3",
+        "tickets/261216-000541-stop-hook-js-string-patch/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_patch_pdh_text_matches_shell_patch\" />",
+      "mapping": [
+        [
+          "C2",
+          "本文の --ticket-dir・ticket.sh start・ticket.sh close・worktree への cd の文で、shell の道具の実際の改行の patch と同じ判断になる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_patch_pdh_text_matches_shell_patch"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local",
+      "mode": "manual",
+      "sha": "1ba37ee393847d531667f2d47477b2e73a8fa003",
+      "observation": "main（7ffbfb85 まで）を取り込んだ 1ba37ee3 で tickets/261216-000541-stop-hook-js-string-patch/tests/test-ticket-local.sh を回した（スクリプト自身が PATH を /usr/bin:/bin にし claude・codex があれば止まる。OPENAI_API_KEY を外す）。HEAD の写しでは足した5試験がすべて通り、hook だけを初回合意の版 ad1c616b のものに差し替えた写しでは、template-outside、apostrophes-outside、status・start・close の double・single・template、worktree-template、here-document の開始と同じ行の close・ticket-dir・cd-outside の15個の subTest だけが失敗した。終了値 0",
+      "mapping": [
+        [
+          "C3",
+          "チケットの試験で、直す前の hook では AC 3 の場面にあたる15場面だけが落ち、閉じる版ではすべて通る",
+          "manual",
+          "ticket-local"
+        ]
+      ]
+    }
+  ]
+}
