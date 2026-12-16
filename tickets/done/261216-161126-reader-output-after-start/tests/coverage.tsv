@@ -1,0 +1,14 @@
+ac	scenario	kind	test
+C1	読み手が走っているうちに start すると、start の出力の status が waiting=worker と worker wait ac-read-1 を返し、出力のディレクトリが無いの note が無い	auto	test_pdh_ticket.TicketIntegrationTest::test_ac_reader_output_survives_ticket_start
+C1	同じ場面を install.py で入れた使い捨ての製品で確かめた	manual	ticket-test
+C2	worktree で先に wait・元の checkout で先に wait のどちらでも DONE、もう一方も DONE、workers.json に終わり、next は write-record で読み手を起こさず、読み手の checkout が残らない	auto	test_pdh_ticket.TicketIntegrationTest::test_ac_reader_output_survives_ticket_start
+C2	同じ場面を install.py で入れた使い捨ての製品で確かめた	manual	ticket-test
+C3	start の前に受け取った場合と start のあとに受け取った場合で、worktree の status・next・wait が示す result.md を開ける	auto	test_pdh_ticket.TicketIntegrationTest::test_ac_reader_output_survives_ticket_start
+C3	同じ場面を install.py で入れた使い捨ての製品で確かめた	manual	ticket-test
+C4	workers.json の dir と tree が相対パスのまま	manual	ticket-test
+C5	出力のディレクトリがどこにも無いときの今の動き	auto	test_pdh_status.NextTest::test_missing_worker_output_starts_new_conversations
+C6	直す前の版 a59fc6b2 の scripts では足した試験が落ちる	manual	before-fix-fails
+C7	known-limits の sandbox の行	manual	docs-lines
+C8	README の記録と出力の場所の1文	manual	docs-lines
+C9	git diff main...HEAD の範囲	manual	diff-files
+C10	閉じる版で全体試験が通る	manual	suite-run
