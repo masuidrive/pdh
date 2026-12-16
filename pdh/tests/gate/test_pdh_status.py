@@ -20,7 +20,9 @@ import unittest
 from unittest.mock import call, patch
 from pathlib import Path
 
-from test_pdh import COUNT_SUITE, PRINT_SHELL, SUITE_HEADER, install_alternate_bash
+from test_pdh import (ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PREAMBLE_FIX, ACCEPTED_PREAMBLE_REASON,
+                      ACCEPTED_PREAMBLES, ACCEPTED_TODO_PREAMBLE, COUNT_SUITE, PRINT_SHELL, SUITE_HEADER,
+                      install_alternate_bash)
 from test_pdh_worker import CLAUDE, CODEX, SESSION, stop_unended_workers
 
 SIGNAL_SUITE = r"""ulimit -c 0
@@ -538,6 +540,8 @@ class StatusTest(Fixture):
         path = f"{WORK}/evidence.md"
         evidence = (self.repo / path).read_text(encoding="utf-8")
         counterexample_fields = "一覧を再読込した | 結果が残った | 継続"
+        counterexample = f"- ok | {self.candidate} | {counterexample_fields}"
+        written_fields = f"一覧を再読込した | 結果が残った | {ACCEPTED_TODO_PREAMBLE}"
         for original, placeholder, line, step, reason in (
                 ("一覧に期待した結果が表示された", "TODO: 観察を書く: どの入口で何と比べ何を観測したか",
                  1, "PDH-verify-behavior", "観察の欄が雛形のまま"),
@@ -545,6 +549,10 @@ class StatusTest(Fixture):
                 (counterexample_fields, "一覧を再読込した |  | TODO: 処置を書く",
                  4, "PDH-review-counterexample", "欄が雛形のまま"),
                 (counterexample_fields, "`ls | wc -l` を打った | 件数を確認した | TODO: 処置を書く",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample, f"- TODO: 判定を書く | {self.candidate} | {written_fields}{ACCEPTED_ACTION}",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample, f"- accepted | {self.candidate} | {written_fields}impact: 履歴のみ",
                  4, "PDH-review-counterexample", "欄が雛形のまま"),
                 ("合意からの差分全体", "TODO: 読んだ範囲を書く", 7, "PDH-review-change", "欄が雛形のまま")):
             with self.subTest(line=line, placeholder=placeholder):
@@ -1307,6 +1315,33 @@ class StatusTest(Fixture):
     def test_diff_review_asks_for_a_fix(self):
         self.build("review-verdict")
         self.expect("PDH-review-change", "agent", AGENT, "needs-fix")
+
+    def record_accepted_disposition(self, section, action):
+        omit = "review" if section == "diff-review" else section
+        self.evidence((omit,), self.candidate)
+        self.write(f"{WORK}/evidence.md",
+                   f"\n## {section}\n- accepted | {self.candidate} | 一覧を再読込した | 結果が残った | {action}\n",
+                   append=True)
+        self.commit(f"Record {section} with an accepted disposition")
+
+    def test_status_explains_how_to_remove_an_accepted_disposition_preamble(self):
+        self.build("approval")
+        for section, step in (("counterexample", "PDH-review-counterexample"), ("diff-review", "PDH-review-change")):
+            for preamble in ACCEPTED_PREAMBLES:
+                with self.subTest(section=section, preamble=preamble):
+                    self.record_accepted_disposition(section, preamble + ACCEPTED_ACTION)
+                    output = self.expect(step, "agent", AGENT, ACCEPTED_PREAMBLE_REASON)
+                    self.assertIn(ACCEPTED_PREAMBLE_FIX, output.splitlines()[1])
+
+    def test_status_keeps_the_format_error_for_malformed_accepted_dispositions(self):
+        self.build("approval")
+        for section, step in (("counterexample", "PDH-review-counterexample"), ("diff-review", "PDH-review-change")):
+            with self.subTest(section=section):
+                self.record_accepted_disposition(section, "revisit: 再発時 / workaround: 再読込 / impact: 履歴のみ")
+                output = self.expect(step, "agent", AGENT, ACCEPTED_FORMAT_ERROR)
+                missing = output.splitlines()[1]
+                self.assertNotIn(ACCEPTED_PREAMBLE_REASON, missing)
+                self.assertNotIn(ACCEPTED_PREAMBLE_FIX, missing)
 
     def test_rescope_guidance_before_and_during_an_open_request(self):
         self.build("approval")

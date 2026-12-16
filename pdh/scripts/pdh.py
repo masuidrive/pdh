@@ -51,6 +51,7 @@ PASSING = ("ok", "accepted")
 RETURNING = ("needs-fix", "rescope", "unverified")
 # What an `accepted` verdict names, in this order, as `impact: … / workaround: … / revisit: …`.
 ALLOWED = ("impact", "workaround", "revisit")
+ACCEPTED_FORMAT = " / ".join(f"{name}: …" for name in ALLOWED)
 SCRIPTS = "pdh/scripts"
 CHECKS = "pdh/checks"
 PROSE = f"{SCRIPTS}/pdh-prose.txt"
@@ -819,10 +820,26 @@ class UnwrittenReview(GateError):
     pass
 
 
+def valid_accepted_disposition(action):
+    details = [field.strip() for field in action.split(" / ")]
+    return len(details) == len(ALLOWED) and all(
+        detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details))
+
+
+def check_accepted_preamble(action, context):
+    preamble, marker, rest = action.partition("impact:")
+    if preamble and marker and valid_accepted_disposition(marker + rest):
+        raise GateError(f"{context}: `impact:` が処置の欄の先頭に無い。"
+                        f"前置きの文を除き、欄の先頭から `{ACCEPTED_FORMAT}` と書く")
+
+
 def check_counterexample(record, context, head, allowed, agreement, work, shape=SECTIONS["counterexample"],
                          *, coverage=False, comparison=None):
     fields = [field.strip() for field in record.split(" | ")]
-    if any(field.startswith(UNWRITTEN) for field in fields):
+    unwritten = [index for index, field in enumerate(fields) if field.startswith(UNWRITTEN)]
+    if unwritten:
+        if len(fields) == 5 and fields[0] == "accepted" and unwritten == [4]:
+            check_accepted_preamble(fields[4], context)
         raise UnwrittenReview(f"{context}: 判定の行の欄が雛形のまま")
     if len(fields) != 5 or not all(fields):
         raise GateError(f"{context}: expected {shape}")
@@ -831,11 +848,9 @@ def check_counterexample(record, context, head, allowed, agreement, work, shape=
         raise GateError(f"{context}: {verdict}: {observation} / {action}")
     if verdict not in PASSING:
         raise GateError(f"{context}: unexpected verdict {verdict!r}; expected one of {' / '.join(PASSING + RETURNING)}")
-    if verdict == "accepted":
-        details = [field.strip() for field in action.split(" / ")]
-        if len(details) != len(ALLOWED) or not all(
-                detail.startswith(f"{name}:") and detail[len(name) + 1:].strip() for name, detail in zip(ALLOWED, details)):
-            raise GateError(f"{context}: accepted requires " + " / ".join(f"{name}: …" for name in ALLOWED))
+    if verdict == "accepted" and not valid_accepted_disposition(action):
+        check_accepted_preamble(action, context)
+        raise GateError(f"{context}: accepted requires {ACCEPTED_FORMAT}")
     check_revision(revision, head, allowed, agreement, evidence_work=work, coverage_work=work if coverage else None,
                    comparison=comparison)
 
