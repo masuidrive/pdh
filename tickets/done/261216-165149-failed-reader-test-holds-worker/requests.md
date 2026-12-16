@@ -44,3 +44,50 @@
 ## Q1 closed | human | 2026-12-16T16:58:58Z@7acab47121d00654aa1c05a6fb608f6efb7d387a | Q1（会話の問いの番号 Q1250）. PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）の AC に合意してください。
     Q1=1（会話の Q1250=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進める。監督の確認: 原因は next ではなく試験の前提で、負荷なしに PDH_NEXT_EARLY_SECONDS=10 の仕掛けで決まって再現している。確かめる中身は今と同じで、変わるのはこの試験の関数の中だけ）
 
+## Q2 open | human | 2026-12-16T17:32:48Z#approval | 会話の問いの番号 Q1251。PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）のチケットを、候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよいか決めてください。
+    会話の問いの番号 Q1251。PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）のチケットを、候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよいか決めてください。
+    
+    ## このチケットで達成したこと
+    
+    PDH の配布元で開発する人と PM の agent は、機械が混んで `pdh.py next` が遅れても、PDH を変えていなければ `tests/gate/test_pdh_status.py` の `NextTest.test_failed_reader_commits_keep_the_pm_changes` の偶然の失敗で全体試験を取り直さなくてよくなりました。この試験の偽の読み手（mode=fail）は、`next` が返り、試験が RUNNING の commit と PM の変更を確かめるまで終わらないようになりました。確かめる中身（`next` の1行目が `waiting=worker`、RUNNING と FAILED の commit が1つずつ足される、PM の staged と unstaged の変更が残る）は変わっていません。`next` と製品のコードは変えていません。
+    
+    変更はこの試験の関数の中の4行の追加だけです（同じ file のほかの試験で使っている待たせ方と同じ形）。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. 仕掛けで偽の worker を next より先に終わらせると、直す前は落ち、直したあとは通る: チケットの試験が mode=fail の `next` にだけ `PDH_NEXT_EARLY_SECONDS=10` を渡し、直す前（1f351b41 の試験）とこの版を3回ずつ回した。直す前は3回とも issue と同じ `waiting=agent reason=worker-failed` で落ち、直したあとは3回とも通り、`next` は 10.4〜10.5 秒待った（仕掛けが届いた印）。仕掛けなしでも通る。確かめた版は main を取り込んだ b1ebe2b3。
+    2. 変わるのはこの試験の関数の中だけ: `git diff main...HEAD` で `tickets/` の外は `tests/gate/test_pdh_status.py` の追加4行だけで、2つの hunk とも関数の中。`scripts/`・`checks/`・`pdh/` は変わらない。確かめた版は b1ebe2b3。
+    3. `bash scripts/test-all.sh` が0で終わる: `pdh.py next` が起こした全体試験 suite-3 が bde342fc で exit 0（test-all: all checks passed）。bde342fc から候補版までに変わったのはチケットの記録だけ。
+    
+    読み手: 反例の読み手は反例なし（main を取り込んだあと PM が同じ確かめを取り直した）。差分の読み手は指摘なし。
+    
+    ## 利用者が確かめる方法
+    
+    チケットの worktree（features/261216-165149-failed-reader-test-holds-worker）で、claude と codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を実行する。`before 1/3`〜`3/3` が `failed as expected (waiting=agent reason=worker-failed)`、`candidate 1/3`〜`3/3` が `passed` で `next=` が 10 秒以上なら成功。約50秒かかる。
+    
+    ## 未確認のことと懸念
+    
+    - 負荷をかけた全体試験での再現と直ったことは確かめていない（負荷をかけないのは監督の指示。仕掛けで代わりに確かめた）。
+    - GitHub の CI（ubuntu）では回していない。直しは試験の中の bash の待ちだけで、OS に依らない見込み。
+    - チケットの試験は、claude と同じディレクトリに python3 や git がある環境では、PATH の絞り込みでそれらも消えて落ちる（落ちる側に倒れるので、通るのに満たさない場面ではない）。
+    - このチケットで起票した issue は無い。main を2回取り込み、そのたびに証拠と全体試験を取り直した。
+    
+    ## 依頼と返し方
+    
+    - Q2=1 (推奨) 候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよい。issue の失敗を負荷なしで決まって再現し、直したあとは同じ仕掛けで通ることを確かめ、製品の動きは変わっていないため。返事のあと、監督が close の番を渡したら `./ticket.sh close` する。
+    - Q2=2 差し戻す（理由を添えてください）。理由に応じて実装か証拠に戻ります。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5`。初回合意の版 `ec98984ff7905adfe0950adf8a99f3fc4fc0fff0`。
+    - 全体試験を通した版（`suite-pass`）`bde342fc0cf9b23d85948828cd94cae5ce7f6baa`。その版から候補版までに変わったファイルは `tickets/261216-165149-failed-reader-test-holds-worker/checklist.md`、`tickets/261216-165149-failed-reader-test-holds-worker/coverage-results.json`、`tickets/261216-165149-failed-reader-test-holds-worker/evidence.md`、`tickets/261216-165149-failed-reader-test-holds-worker/progress.md`、`tickets/261216-165149-failed-reader-test-holds-worker/suite-pass`、`tickets/261216-165149-failed-reader-test-holds-worker/ticket.md`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T17:34:12Z@c6ed96540b0d124de16698b4ed76c37a9680c9d1 | 会話の問いの番号 Q1251。PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）のチケットを、候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよいか決めてください。
+    Q2=1（会話の Q1251=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよい。監督の確認: merge-base からの差分は tests/gate/test_pdh_status.py のこの試験の中の4行だけ、main と merge-tree でぶつかりなし、first-agreement から scope.md と product-brief.md は変わっていない、suite-pass の版 bde342fc と候補版は tickets の外で差が無い、監督の clone でチケットの試験が rc=0）
+

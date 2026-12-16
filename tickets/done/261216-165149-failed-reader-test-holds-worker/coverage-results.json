@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "b1ebe2b39041a3b279afbf95f3dd8b6924927a14",
+      "observation": "main を取り込んだ版（b1ebe2b3）で git diff main...HEAD --numstat を tickets/ を除いて見ると tests/gate/test_pdh_status.py の追加4行だけ。hunk は 4734〜4736 行と 4742 行で、test_failed_reader_commits_keep_the_pm_changes（4722 行から。次の関数は 4751 行）の中。scripts/、checks/、pdh/ の写し以外に差分なし",
+      "mapping": [
+        [
+          "C2",
+          "git diff main...HEAD で tickets/ の外はこの試験の関数の中の4行だけ",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "early-end-trick",
+      "mode": "manual",
+      "sha": "b1ebe2b39041a3b279afbf95f3dd8b6924927a14",
+      "observation": "main を取り込んだ版（b1ebe2b3）で、チケットの試験 tests/test-ticket-local.sh（pdh/scripts/test-ticket-local.sh から）を claude と codex を PATH から外して回した。tools/test-shared-gate.sh と同じ並べ方の写しで、mode=fail の next にだけ PDH_NEXT_EARLY_SECONDS=10 を渡す。直す前（1f351b41 の tests/gate/test_pdh_status.py）は3回とも next の1行目が waiting=agent reason=worker-failed で失敗（next 0.6〜0.6 秒）。この版は3回とも pass、mode=fail の next は 10.539・10.440・10.547 秒（10 秒以上）",
+      "mapping": [
+        [
+          "C1",
+          "仕掛けで偽の読み手を next より先に終わらせ、直す前は3回とも worker-failed で落ち、この版は3回とも通り next が10秒以上待つ",
+          "manual",
+          "early-end-trick"
+        ]
+      ]
+    },
+    {
+      "test": "plain-run",
+      "mode": "manual",
+      "sha": "b1ebe2b39041a3b279afbf95f3dd8b6924927a14",
+      "observation": "main を取り込んだ版（b1ebe2b3）で、仕掛けなし（suite と同じ PDH_NEXT_EARLY_SECONDS=0）に tools/test-shared-gate.sh と同じ並べ方の写しで NextTest.test_failed_reader_commits_keep_the_pm_changes を1回回して OK。git diff main...HEAD で test_pdh_status.py は追加4行、消えた行0（RUNNING と FAILED の commit、staged と unstaged の確かめの assert はそのまま）",
+      "mapping": [
+        [
+          "C1",
+          "仕掛けなしでもこの版の試験が通り、assert が残る",
+          "manual",
+          "plain-run"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "81c303655c4076e3e63bbbda4636f64b51a73b88",
+      "observation": "pdh.py next が起こした全体試験 suite-3 が main を取り込んだ版 bde342fc で exit 0 で終わり、出力の最後は test-all: all checks passed。suite-pass に bde342fc を記録した",
+      "mapping": [
+        [
+          "C3",
+          "閉じる版で scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    }
+  ]
+}

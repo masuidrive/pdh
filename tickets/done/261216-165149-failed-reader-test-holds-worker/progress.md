@@ -7,3 +7,8 @@
 - request | Q1 | open | human | Q1（会話の問いの番号 Q1250）. PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）の AC に合意してください。
 - request | Q1 | closed | Q1=1（会話の Q1250=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進める。監督の確認: 原因は next ではなく試験の前提で、負荷なしに PDH_NEXT_EARLY_SECONDS=10 の仕掛けで決まって再現している。確かめる中身は今と同じで、変わるのはこの試験の関数の中だけ）
 - first-agreement | ec98984ff7905adfe0950adf8a99f3fc4fc0fff0 | Q1=1（会話の Q1250=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進める）
+- 実装試験（GitHub issue 243）: 早期終了の仕掛けを入れたチケット試験で、旧版は3回とも next の1行目が waiting=agent reason=worker-failed となって失敗。修正版は3回とも通り、mode=fail の next は各回10秒以上。仕掛けなしでも修正版は通った。
+- 実装のあと: 反例の読み手 review-1 と差分の読み手 review-2 はどちらも指摘なし。main を2回取り込み（GitHub issue 241 の直しと、その pdh/ の入れ替え）、そのたびにチケットの試験・仕掛けなしの試験・差分の確かめ・全体試験を取り直した。ほかに見つけたバグは無い（起票なし）
+- request | Q2 | open | human | 会話の問いの番号 Q1251。PDH の配布元: GitHub issue 243（失敗する読み手の試験が、偽の worker が next より先に終わって落ちる）のチケットを、候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよいか決めてください。
+- request | Q2 | closed | Q2=1（会話の Q1251=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよい。監督の確認: merge-base からの差分は tests/gate/test_pdh_status.py のこの試験の中の4行だけ、main と merge-tree でぶつかりなし、first-agreement から scope.md と product-brief.md は変わっていない、suite-pass の版 bde342fc と候補版は tickets の外で差が無い、監督の clone でチケットの試験が rc=0）
+- approval | f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 | Q2=1（会話の Q1251=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 f19b9ca5c8962541bcbc53dfd5807fa707f1a6a5 で閉じてよい。監督の確認: merge-base からの差分は tests/gate/test_pdh_status.py のこの試験の中の4行だけ、main と merge-tree でぶつかりなし、first-agreement から scope.md と product-brief.md は変わっていない、suite-pass の版 bde342fc と候補版は tickets の外で差が無い、監督の clone でチケットの試験が rc=0）

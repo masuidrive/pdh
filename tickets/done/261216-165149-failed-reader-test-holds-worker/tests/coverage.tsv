@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	仕掛けで偽の読み手を next より先に終わらせ、直す前は3回とも worker-failed で落ち、この版は3回とも通り next が10秒以上待つ	manual	early-end-trick
+C1	仕掛けなしでもこの版の試験が通り、assert が残る	manual	plain-run
+C2	git diff main...HEAD で tickets/ の外はこの試験の関数の中の4行だけ	manual	diff-files
+C3	閉じる版で scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

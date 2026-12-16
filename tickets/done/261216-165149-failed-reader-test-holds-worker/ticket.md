@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "失敗する読み手の試験が、偽の worker が pdh.py next より先に終わると waiting=agent reason=worker-failed を受け取って落ちる（GitHub issue 243）"
 created_at: "2026-12-16T16:51:49Z"
 started_at: 2026-12-16T16:59:10Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T17:34:23Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -23,3 +23,9 @@ GitHub issue 243（本文は監督が書いたもので、依頼者の言葉で�
 - 直す形の下書き: この試験だけ、偽の claude を「`$FAKE_DIR/release-reader` ができるまで待ってから mode=fail の動きをする」ものに差し替え（同じ file の `test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader` と同じ形）、`next` の記録の確かめが済んでから release する。写しで、仕掛けありで3回、仕掛けなしで1回とも通った。
 
 [完了条件](scope.md)
+
+## 結果（12/17）
+
+- 直したこと: `tests/gate/test_pdh_status.py` の `NextTest.test_failed_reader_commits_keep_the_pm_changes` の中だけで、偽の claude を「`$FAKE_DIR/release-reader` ができるまで待ってから mode=fail の動きをする」ものに差し替え、`next` の1行目・RUNNING の commit・PM の変更を確かめたあとで release する（4行の追加。assert は変えていない）。`next` と製品のコードは変えていない。
+- 確かめたこと: チケットの試験（`tests/test-ticket-local.sh`）が、mode=fail の `next` にだけ `PDH_NEXT_EARLY_SECONDS=10` を渡して偽の worker を `next` より先に終わらせる。直す前は3回とも issue と同じ `waiting=agent reason=worker-failed` で落ち、直したあとは3回とも通り `next` は 10 秒以上待った。仕掛けなしでも通る。反例と差分の読み手は指摘なし。main を2回取り込み、そのたびに証拠と全体試験を取り直した（最後の全体試験は suite-3 で exit 0）。
+- 直さなかったこと: 同じ file で mode=fail の `next` を待ち 0 秒で呼ぶほかの2つの試験は時刻に左右されない（1つは全体試験の worker も起こすので1行目が `waiting=worker` のまま、もう1つは1行目を見ない）。
