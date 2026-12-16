@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "全体試験のあいだに PDH が tickets/ を書き換えるので、作業ツリー全体を比べる製品の全体試験は通っても失敗する（GitHub issue 226）"
 created_at: "2026-12-16T05:46:20Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T06:11:28Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
