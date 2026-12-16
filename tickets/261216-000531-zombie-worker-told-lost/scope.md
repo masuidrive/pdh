@@ -1,0 +1,5 @@
+- Linux のコンテナで PID 1 が終わった子を回収しないとき（ubuntu 24.04、`docker run` を `--init` なしで起こし、root でない利用者で動かす）、worker の supervisor と子を SIGKILL で止めると、止めてから 10 秒以内に、`status` が使う worker の見立て（`pdh_worker.observed`）が RUNNING から LOST に変わり、`pdh.py worker wait <名前> --seconds 0` は1行目に `LOST name=<名前> engine=<engine> dir=<出力ディレクトリ>` を出して終了コード 5 で終わり、記録の state を LOST にする。これを、閉じる版の gate の `test_pdh_worker.WorkerTest.test_running_killed_and_lost_workers_are_told_apart` をそのコンテナで回して確かめる。直す前の版（main 0bf201be）の `scripts/` では、同じ試験が「RUNNING のまま 10 秒」で落ちる
+- 同じコンテナで zombie になった supervisor について、`scripts/spawn-worker.sh --wait <出力ディレクトリ> 0` は `alive=no` を出す（直す前は `alive=yes`）
+- 動いている worker は今までどおり RUNNING と言う。閉じる版の gate の `test_pdh_worker` の試験は、上のコンテナで `--init` なしと `--init` 付きの両方で全部通る
+- 初回合意の版から閉じる版までの差分で、`tickets/` の下を除いて変わるファイルは `scripts/pdh_worker.py` と `scripts/spawn-worker.sh` だけ。`pdh/`（写し）は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
