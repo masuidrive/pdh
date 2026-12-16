@@ -11,3 +11,4 @@
 - PM が選んだ: AC 2 の基準を、Codex の apply_patch の道具ではなく shell の道具に実際の改行で渡した形にした。決めた決まり: PDH 原則 3（AC に要る以上のコードを書かない。今の本文を伏せる仕組み `SHELL_DOCUMENT` をそのまま使え、本文の PDH の文で会話を PDH のコマンドを実行したと数えるのは今の版の JavaScript の形でも同じで、issue はその点を問題にしていない）と、issue が挙げた規則（ed4a3ed の shell の apply_patch の規則）。合意の依頼に並べ、依頼者が直せるようにする
 - PM が選んだ: AC の読み手の (4)・(6) を AC 2 に足した。(4) は issue と同じ «本文をコマンドとして読む» バグの1つの形、(6) は直し方が壊しうる今の振る舞いで、どちらも依頼の範囲の中（SKILL.md の «質問と引き継ぎ» の1つ目、依頼で決まる）
 - request | Q1 | open | human | Q1. PDH（配布元。チケット 261216-000541-stop-hook-js-string-patch「Stop hook は、JavaScript の文字列で渡した apply_patch の本文を伏せて読む」、GitHub issue 189）: 完了条件（AC）5件に合意してください
+- 問いの番号: 記録の Q1（AC への初回合意）は会話の Q990。本文の «Q=2»・«Q=3» は会話の Q990=2・Q990=3 を指す。会話に出す形は `tickets/261216-000541-stop-hook-js-string-patch/tmp/Q990-agreement.md`（`request show Q1` の出力）
