@@ -308,7 +308,22 @@ REFLECT = {
 }
 
 
-def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
+def human_requests(work, context):
+    """Separate open requests that can still be answered from stale approvals."""
+    entries = [entry for entry in requests(work) if entry["to"] == "human"]
+    waiting_for, stale = [], []
+    for entry in entries:
+        if entry["state"] == "open":
+            (stale if stale_approval(work, entry, context) else waiting_for).append(entry)
+    return entries, waiting_for, stale
+
+
+def stale_request_needs(stale):
+    return [f"候補版が変わったので、完了承認の依頼を {REQUEST} cancel {entry['id']} <理由> で取り下げる"
+            for entry in stale]
+
+
+def human_turn(work, waiting, missing, action, needs, notes, context, key, recorded):
     """Put the recorded requests into the answer after blocking corrections have been made.
 
     Returns (waiting, missing, action, needs, asked). The other records keep the step. `asked` is what the
@@ -319,16 +334,16 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     """
     if key in AGENT_BLOCKERS:
         return waiting, missing, action, needs, "none"
-    asked = requests(work)
-    waiting_for = [entry for entry in asked if entry["state"] == "open" and entry["to"] == "human"]
-    answered = [entry for entry in asked if entry["state"] == "closed" and entry["to"] == "human"]
+    entries, waiting_for, stale = recorded
+    answered = [entry for entry in entries if entry["state"] == "closed"]
     was_human, told = waiting == "human", "none"
     last = answered[-1] if answered else None
     cancelled_followup = last is not None and key in ("human-agreement", "approval") and any(
-        entry["state"] == "cancelled" and entry["to"] == "human" and int(entry["id"][1:]) > int(last["id"][1:])
-        for entry in asked)
+        int(entry["id"][1:]) > int(last["id"][1:])
+        for entry in entries if entry["state"] == "cancelled")
     can_reflect = (was_human and key in REFLECT and last is not None and last.get("reason") == key
-                   and not cancelled_followup and settled(work, last, context, key))
+                   and not cancelled_followup and not (key == "approval" and stale)
+                   and settled(work, last, context, key))
     agent_action = action
     if can_reflect:
         first = one_line(next((line for line in (last["answer"] or "").split("\n") if line.strip()), ""))
@@ -354,22 +369,42 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     return waiting, missing, action, needs, told
 
 
-def settled(work, entry, context, key):
-    """Allow requests and progress edits after closing a request.
-
-    Agreement and approval also allow checklist and ticket edits.
-    First agreement also allows changes to other tickets.
-    """
+def request_changes(work, revision, head, key, *, include_untracked=False):
     allowed = {f"{work}/requests.md", f"{work}/progress.md"}
     if key in ("human-agreement", "approval"):
         allowed.update({f"{work}/checklist.md", f"{work}/ticket.md"})
-    try:
-        since = pdh.changed_paths(entry["closed_at"], context["head"]) | pdh.changed_paths() | pdh.changed_paths("--cached", context["head"])
-    except (pdh.GateError, KeyError, TypeError):
-        return False
+    since = pdh.changed_paths(revision, head) | pdh.changed_paths() | pdh.changed_paths("--cached", head)
+    if include_untracked:
+        untracked = pdh.git("ls-files", "--others", "--exclude-standard", "-z")
+        since.update(os.fsdecode(path) for path in untracked.split(b"\0") if path)
     if key == "human-agreement":
         since = {path for path in since if not path.startswith("tickets/") or path.startswith(f"{work}/")}
-    return not since - allowed
+    return since - allowed
+
+
+def stale_approval(work, entry, context):
+    if entry["reason"] != "approval":
+        return False
+    head = context["head"]
+    number = entry["id"]
+    # A refused open commit may leave the heading to be committed by close or another operation.
+    subject = f"[{Path(work).name}] 依頼 {number} を開く:"
+    history = pdh.git("log", "--format=%H%x00%s", f"-G^## {number} open [|]",
+                      head, "--", f"{work}/requests.md").decode(errors="replace")
+    for line in history.split("\n"):
+        revision, _, message = line.partition("\0")
+        if subject in message:
+            return bool(request_changes(work, revision, head, "approval", include_untracked=True))
+    return False
+
+
+def settled(work, entry, context, key):
+    """An approval must still refer to the candidate shown when the question was opened."""
+    try:
+        return not stale_approval(work, entry, context) and not request_changes(
+            work, entry["closed_at"], context["head"], key)
+    except (pdh.GateError, KeyError, TypeError):
+        return False
 
 
 def brief_diff_lines(work):
@@ -1476,12 +1511,14 @@ def main(argv, *, deadline):
         notes += [stale] if stale else []
         step, waiting, missing, action, needs, command, first = (
             turn[name_] for name_ in ("step", "waiting", "missing", "action", "needs", "command", "first"))
+        recorded = human_requests(located.work, context)
+        needs = stale_request_needs(recorded[2]) + needs
         if not first:
             if turn["key"] == "approval":
                 needs += approval_needs(located.work, context)
             before = waiting
             waiting, missing, action, needs, asked = human_turn(located.work, waiting, missing, action, needs, notes, context,
-                                                                turn["key"])
+                                                                turn["key"], recorded)
             command = "ask-human" if waiting == "human" else "write-record" if before == "human" else command
     except pdh.ValidationLockTimeout as error:
         print(f"pdh-status: ticket={name} step=none waiting=none error=busy")
