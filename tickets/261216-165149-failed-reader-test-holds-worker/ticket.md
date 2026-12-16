@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "失敗する読み手の試験が、偽の worker が pdh.py next より先に終わると waiting=agent reason=worker-failed を受け取って落ちる（GitHub issue 243）"
 created_at: "2026-12-16T16:51:49Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T16:59:10Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
