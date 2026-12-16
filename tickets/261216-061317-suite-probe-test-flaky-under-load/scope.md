@@ -1,0 +1,4 @@
+- `tests/gate/test_pdh.py` の、端末で全体試験を起こす部品（`RUN_ON_SUITE_TTY`）は、起こすコマンドの前に擬似端末の出力処理（OPOST）を切る。そのため、コマンドが1回の write で書いた stderr を、擬似端末の出力の待ち行列（macOS で 1024 バイト）の境目に改行が当たっても、書いたバイトのまま読む。これをチケットの試験で確かめる: 改行が待ち行列の境目に当たる 2400 バイト（40 バイトの行を 60 行）を1回の write で書くコマンドを部品に 10 回通し、直す前の部品（main との共通の祖先の `tests/gate/test_pdh.py`）では 10 回とも読んだバイトが書いたバイトと違い（`\r\r\n` が入る）、直したあとの部品では 10 回とも同じになる
+- 直したあとの版の `tests/gate/` で、CPU を使い切る負荷（コア数の2倍の busy loop。1回 75 秒以内に自分で終わるもの）の中で `GateTest.test_suite_probe_discards_terminal_output` を 60 回回し、落ちた回数と、部品が読んだ stderr に `\r\r\n` が入った回数を記録する。1回でも落ちたら止めて人に戻す
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `tests/gate/test_pdh.py` だけ。製品のコード（`scripts/`、`checks/`）と `SUITE_PROBE_TIMEOUT` は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
