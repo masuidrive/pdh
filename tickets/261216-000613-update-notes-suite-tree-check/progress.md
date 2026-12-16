@@ -6,3 +6,4 @@
 - request | Q1 | open | human | Q1. PDH（配布元。チケット 261216-000613-update-notes-suite-tree-check、GitHub issue 197）: 更新の知らせに全体試験の動きの変化を出す完了条件（AC）3件に合意してください
 - 問いの番号: 記録の Q1（AC への初回合意）は会話の Q1000。会話に出す形は `tickets/261216-000613-update-notes-suite-tree-check/tmp/q-agreement.md` を `request open` に渡した出力（`request show Q1`）
 - request | Q1 | closed | Q1=1（会話の Q1000。この AC 3件で進める）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。理由: AC は issue の「全体試験を回す前に知れるはず」をそのまま観察する形で、足すのは note 1行と試験だけ、範囲も広がっていない（監督が伝えた）
+- first-agreement | 8efcea9608ae05bde70d1059c49a3ffb40c7efba | Q1=1（会話の Q1000。この AC 3件で進める）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。理由: AC は issue の「全体試験を回す前に知れるはず」をそのまま観察する形で、足すのは note 1行と試験だけ、範囲も広がっていない（監督が伝えた）
