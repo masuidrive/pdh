@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "start の前のチケットで読み手が走っているうちに ./ticket.sh start しても、start のあと PDH が読み手の出力を読み、終わりを受け取れるようにする（GitHub issue 241）"
 created_at: "2026-12-16T16:11:26Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T16:19:42Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
