@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "ベースのブランチが進んで ready が merge を求める状態なら、next は全体試験を起こさずに先に merge を求める（GitHub issue 225）"
 created_at: "2026-12-16T05:07:41Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T05:14:47Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
