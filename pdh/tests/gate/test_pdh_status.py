@@ -3592,6 +3592,142 @@ class NextTest(Fixture):
             self.assertEqual(code, HUMAN, output)
             self.assertIn("step=PDH-close-ticket", lines[0])
 
+    def merge_base_brief(self, change=None, *, with_coverage=False):
+        brief = "product-brief.md"
+        original = "# Brief\n\nBase policy\n\nUsers\nProblems\nGoals\nCosts\n\nTicket policy\n"
+        self.write(brief, original)
+        if with_coverage:
+            self.install_coverage_check()
+        self.install_inventory()
+        if change is not None:
+            self.git("switch", "-qc", "feature")
+        if change == "combined":
+            self.write(brief, original.replace("Ticket policy", "Agreed ticket policy"))
+        elif change == "conflict":
+            self.write(brief, original.replace("Base policy", "Agreed ticket policy"))
+        self.build("approval")
+        if change is None:
+            self.git("switch", "-qc", "feature")
+            self.git("branch", "-f", "main", self.agreed)
+        if change == "revised":
+            self.write(brief, original.replace("Ticket policy", "Revised ticket policy"))
+            revised = self.commit("Revise the Brief")
+            self.write(f"{WORK}/progress.md",
+                       f"- re-agreement | {self.agreed} | {revised} | 説明を補足 | 維持 | 改訂 | Q2=1 改訂する\n",
+                       append=True)
+            self.commit("Record the re-agreement")
+
+        if with_coverage:
+            self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+            self.commit("Map the list observation on the ticket branch")
+            self.coverage("observe", "list", "取り込み前に一覧に結果が表示された")
+            self.coverage("bind")
+            self.commit("Record coverage before merging")
+
+        self.git("switch", "-q", "main")
+        self.write(brief, original.replace("Base policy", "Updated base policy"))
+        self.commit("Update the Brief on main")
+        self.git("switch", "-q", "feature")
+        if change == "conflict":
+            merge = subprocess.run(["git", "merge", "--no-edit", "main"], cwd=self.repo, capture_output=True, text=True)
+            self.assertEqual(merge.returncode, 1, merge.stdout + merge.stderr)
+            self.assertEqual(self.git("diff", "--name-only", "--diff-filter=U"), brief)
+            self.write(brief, original.replace("Base policy", "Manually resolved policy"))
+            self.commit("Resolve the Brief conflict")
+        else:
+            self.git("merge", "--no-edit", "main")
+
+        # Keep the pre-merge diff review, checklist and agreement records.
+        merged = self.git("rev-parse", "HEAD")
+        review = (self.repo / WORK / "evidence.md").read_text(encoding="utf-8").split("\n## diff-review\n", 1)[1]
+        self.evidence(("review",), merged)
+        self.write(f"{WORK}/evidence.md", "\n## diff-review\n" + review, append=True)
+        self.write(f"{WORK}/suite-pass", merged + "\n")
+        return self.commit("Refresh the observations, counterexample and suite after merging")
+
+    def assert_base_brief_keeps_agreement(self, *commands):
+        for command in commands:
+            with self.subTest(command=command):
+                args = (WORK, self.agreed) if command == "ready" else ()
+                result = self.pdh(command, *args, env=self.environment())
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 0 if command == "ready" else HUMAN, output)
+                if command != "ready":
+                    self.assertIn("step=PDH-close-ticket", output.splitlines()[0], output)
+
+    def test_base_brief_merge_keeps_agreement(self):
+        self.merge_base_brief()
+        self.assert_base_brief_keeps_agreement("status", "next", "ready")
+
+    def test_base_brief_merge_keeps_agreement_with_refreshed_coverage(self):
+        self.merge_base_brief(with_coverage=True)
+        for command in ("status", "next", "ready"):
+            with self.subTest(command=command, coverage="stale"):
+                args = (WORK, self.agreed) if command == "ready" else ()
+                result = self.pdh(command, *args, env=self.environment())
+                output = result.stdout + result.stderr
+                self.assertNotIn("product-brief.md differs from the agreement", output)
+                if command == "ready":
+                    self.assertEqual(result.returncode, 1, output)
+                    self.assertIn("verify-coverage.sh: check failed", result.stderr)
+                else:
+                    self.assertEqual(result.returncode, AGENT, output)
+                    self.assertIn("step=PDH-verify-behavior", result.stdout.splitlines()[0], output)
+                    self.assertIn("missing: verify-coverage.sh が通る記録", result.stdout)
+
+        self.coverage("observe", "list", "取り込み後に一覧に結果が表示された")
+        self.coverage("bind")
+        self.commit("Refresh only the coverage results after merging")
+        self.assert_base_brief_keeps_agreement("status", "next", "ready")
+
+    def test_base_brief_merge_combines_agreed_edits(self):
+        self.merge_base_brief("combined")
+        objects = self.git("count-objects", "-v")
+        self.assert_base_brief_keeps_agreement("status")
+        self.assertEqual(self.git("count-objects", "-v"), objects)
+        self.assert_base_brief_keeps_agreement("next", "ready")
+
+    def test_base_brief_merge_keeps_reagreement(self):
+        self.merge_base_brief("revised")
+        self.assert_base_brief_keeps_agreement("status")
+
+    def assert_base_brief_needs_reagreement(self):
+        reason = f"product-brief.md differs from the agreement at {self.agreed}"
+        for command in ("status", "next", "ready"):
+            with self.subTest(command=command):
+                args = (WORK, self.agreed) if command == "ready" else ()
+                result = self.pdh(command, *args, env=self.environment())
+                output = result.stdout + result.stderr
+                if command == "ready":
+                    self.assertEqual(result.returncode, 1, output)
+                    self.assertIn(reason, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, AGENT, output)
+                    self.assertIn("step=PDH-agree-scope", result.stdout.splitlines()[0], output)
+                    self.assertIn(f"missing: 合意した版の Brief・scope・ac-check（{reason}", result.stdout)
+
+    def test_base_brief_edited_after_merge_needs_reagreement(self):
+        self.merge_base_brief()
+        self.write("product-brief.md", "Unagreed ticket policy\n", append=True)
+        self.commit("Edit the Brief on the ticket branch")
+        self.assert_base_brief_needs_reagreement()
+
+    def test_base_brief_conflict_resolution_needs_reagreement(self):
+        self.merge_base_brief("conflict")
+        self.assert_base_brief_needs_reagreement()
+
+    def test_constraint_base_brief_without_local_base_or_config_needs_reagreement(self):
+        """制約: ベースのブランチか設定が無いときは取り込んだ Brief でも再合意を求める。"""
+        self.merge_base_brief()
+        self.git("branch", "-m", "main", "parked-main")
+        with self.subTest(missing="local base"):
+            self.assert_base_brief_needs_reagreement()
+        self.git("branch", "-m", "parked-main", "main")
+        (self.repo / ".ticket-config.yaml").unlink()
+        self.commit("Remove the close target configuration")
+        with self.subTest(missing="config"):
+            self.assert_base_brief_needs_reagreement()
+
     def test_product_check_addition_edit_and_deletion_can_reach_approval(self):
         self.install_inventory()
         header = "# check: 製品の検査\n# why: 製品の条件\n"
