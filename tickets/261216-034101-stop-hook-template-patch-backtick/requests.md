@@ -47,3 +47,6 @@
     
     返事を受けたら `./ticket.sh start` で作業を始め、実装・確かめ・読み手・全体試験を通してから、完了の承認をお願いします。
 
+## Q1 closed | human | 2026-12-16T03:48:03Z@638e7f659d5c2c4b02a297eb0d740383b980db7a | Q1. PDH（配布元。チケット 261216-034101-stop-hook-template-patch-backtick「Stop hook は、`*** End Patch` の直後が `` ` `` のテンプレート文字列の apply_patch の本文を伏せて読む」、GitHub issue 217）: 完了条件（AC）5件に合意してください
+    Q1=1（会話の Q1050。この AC 5件で進める。ただし AC 4 の差分の起点を「main との共通の祖先から閉じる版までの差分（git diff main...HEAD）」に書き直した文で合意。範囲は変わらず、読み手の読み直しは不要）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。理由: issue の書いた形を、issue の書いたとおり shell の道具の patch と同じ扱いに直す案で、範囲は issue の中。AC 4 の起点は、ほかのチケットで close の前の main の取り込みで AC 4 を文面どおり満たせなくなったため（監督が伝えた）
+
