@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "0ddb8fba146cacfd928df894e3ded229bc68e937178ce6be67d880560e46d3db"
+      "sha256": "0c577362d3a78c9f9897288475a2cdb838e8f529e9defa9d92c2c37c6fcf4d5c"
     },
     "pdh/install.py": {
       "executable": false,
@@ -153,7 +153,7 @@
     "pdh/scripts/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "f4ff2d446f741a84579543f4040c809e48e0ed9684e3e87f4689caf552a5c1ba"
+      "sha256": "82b9a9df6fcd9e2aeb38ea03ad26e80a085d1fe33aaaa290125750c628f25c97"
     },
     "pdh/scripts/check_ticket_name.py": {
       "executable": false,
@@ -198,7 +198,7 @@
     "pdh/scripts/pdh_next.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "0e0819033407eab0d34cce3d5c82f7bf16d46c3083f2d42b19f186c97aee98e1"
+      "sha256": "edc3e5b71ec72af68488d9a71901e51c94825c991971325c105b1d24592f5f95"
     },
     "pdh/scripts/pdh_relabel.py": {
       "executable": false,
@@ -218,7 +218,7 @@
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "fad79229dbdf18627a0e7dc11bc0f88807e7912baed0239d4a480d653f2aa0cf"
+      "sha256": "8c656b734202b3498550e2dd313c6888d27df96933284106c85c6bfa98c1bf1d"
     },
     "pdh/scripts/report-prompt.txt": {
       "executable": false,
@@ -283,7 +283,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "defc7ff4f2f6847262228f7adc0ae1585c038c84a616698e8fb18417656ca002"
+      "sha256": "45adf9476d75ee063066c3067fd2867a5cf617c8d2793abd47c9d79651211fe4"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -293,7 +293,7 @@
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "3fcc824bdca5f5da3da5d1885d6e4cc60488f884dda59046aa07a9950b403839"
+      "sha256": "95c5c461de82cf4467f6cf3fa0470dad11c90043517484e383edb275f017f85b"
     },
     "pdh/tests/scripts/spawn_worker_wait_test.sh": {
       "executable": false,
@@ -426,7 +426,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "b5c4bf887aac6892b861a7487d636586652997ea",
+  "release": "36a1c737e5a4ef44d696a22e8dc181ab71656f91",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
