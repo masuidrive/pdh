@@ -83,6 +83,19 @@ CODEX_SHELL = re.compile(r"shell|exec")  # shell, shell_command, exec_command, e
 CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
 
 
+# Lex only enough JavaScript to find literal calls and skip other property values.
+JS_TOKEN = re.compile(
+    r"""(?P<trivia>[\s\ufeff]+|//[^\r\n\u2028\u2029]*|/\*.*?(?:\*/|\Z))"""
+    r"""|"(?:\\(?:\r\n|.)|[^"\\])*"|'(?:\\(?:\r\n|.)|[^'\\])*'|[\w$]+|\+\+|--|.""", re.S
+)
+JS_TEMPLATE_PART = re.compile(r"(?:\\(?:\r\n|.)|[^\\$\x60]|\$(?!\{))*(\x60|\$\{)", re.S)
+JS_REGEXP = re.compile(r"/(?:\\[^\r\n]|\[(?:\\[^\r\n]|[^\]\\\r\n])*\]|[^/\\[\r\n])+/[\w$]*")
+JS_REGEXP_AFTER = set("([{,:;=!?~&|^+-*%<>") | {"return", "throw", "case", "yield", "void", "typeof", "delete"}
+JS_ESCAPE = re.compile(r"\\(\r\n|x[0-9a-fA-F]{2}|u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})|[0-3][0-7]{1,2}|[4-7][0-7]|.)", re.S)
+JS_ESCAPES = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
+JS_CLOSERS = {"(": ")", "[": "]", "{": "}"}
+
+
 def open_requests(message):
     """The ids of the <request> blocks in the reply that still wait for an answer.
 
@@ -140,6 +153,154 @@ MOVED = re.compile(r"^moved-worktree: (.+)$", re.M)  # `status` names the worktr
 
 
 
+def js_tokens(source, substitutions, start=0):
+    """Yield (text, start, end) for tokens, treating each template as a single token."""
+    previous = ";"
+    while start < len(source):
+        match = JS_TOKEN.match(source, start)
+        end = match.end()
+        if match["trivia"]:
+            start = end
+            continue
+        token = match[0]
+        if token == "\x60":
+            end = js_template_end(source, substitutions, end)
+        elif token == "/" and previous in JS_REGEXP_AFTER:
+            regexp = JS_REGEXP.match(source, start)
+            if regexp:
+                end = regexp.end()
+        previous = source[start:end]
+        yield previous, start, end
+        start = end
+
+
+def js_template_end(source, substitutions, start):
+    # A substitution can contain nested objects, strings, and templates.
+    # Keep its tokens separate so the enclosing template still counts as one value.
+    while part := JS_TEMPLATE_PART.match(source, start):
+        if part[1] == "\x60":
+            return part.end()
+        depth = 0
+        tokens = []
+        for token, offset, end in js_tokens(source, substitutions, part.end()):
+            if token == "}" and depth == 0:
+                substitutions.append(tokens)
+                start = end
+                break
+            tokens.append((token, offset, end))
+            depth += (token == "{") - (token == "}")
+        else:
+            break
+    return len(source)
+
+
+def js_string(token):
+    """Decode one quoted literal, returning None for an expression or invalid escape."""
+    if len(token) < 2 or token[0] not in "\"'\x60" or token[-1] != token[0]:
+        return None
+    template = token[0] == "\x60"
+    if template:
+        part = JS_TEMPLATE_PART.fullmatch(token, 1)
+        if not part or part[1] != "\x60":
+            return None
+    body = token[1:-1]
+    if template:
+        body = body.replace("\r\n", "\n").replace("\r", "\n")
+
+    def unescape(match):
+        escape = match[1]
+        if escape in ("\r\n", "\n", "\r", "\u2028", "\u2029"):
+            return ""
+        if escape[0] in "xu":
+            return chr(int(escape[1:].strip("{}"), 16))
+        if escape[0] in "01234567":
+            if template and (escape != "0" or body[match.end():match.end() + 1].isdigit()):
+                raise ValueError("octal escape in a template")
+            return chr(int(escape, 8))
+        return JS_ESCAPES.get(escape, escape)
+
+    try:
+        decoded = JS_ESCAPE.sub(unescape, body)
+        # JavaScript stores surrogate pairs as two code units.
+        return decoded.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "surrogatepass")
+    except ValueError:
+        return None
+
+
+def js_command_arguments(tokens, start):
+    """Read cmd/workdir from a call's object literal, skipping nested property values."""
+    arguments = {}
+    closers = []
+    field = start
+    for index in range(start, len(tokens)):
+        token = tokens[index][0]
+        if not closers and token in (",", "}"):
+            key = tokens[field][0]
+            if key in ("'cmd'", "'workdir'"):
+                return None
+            if key in ("cmd", '"cmd"', "workdir", '"workdir"'):
+                if index - field != 3 or tokens[field + 1][0] != ":":
+                    return None
+                value = js_string(tokens[field + 2][0])
+                if value is None:
+                    return None
+                arguments[key.strip('"')] = value
+            field = index + 1
+            if token == "}":
+                close = index + 1
+                if close < len(tokens) and tokens[close][0] == ",":
+                    close += 1
+                if "cmd" in arguments and close < len(tokens) and tokens[close][0] == ")":
+                    return arguments, tokens[close][2]
+                return None
+        elif token in JS_CLOSERS:
+            closers.append(JS_CLOSERS[token])
+        elif token in JS_CLOSERS.values():
+            if not closers or token != closers.pop():
+                return None
+    return None
+
+
+def command_at(command, workdir):
+    return f"cd {shlex.quote(workdir)} && {command}" if isinstance(workdir, str) else command
+
+
+def js_command_calls(tokens):
+    for index, (token, start, _) in enumerate(tokens):
+        if token != "tools" or (index and tokens[index - 1][0] == "."):
+            continue
+        if [token[0] for token in tokens[index + 1:index + 5]] != [".", "exec_command", "(", "{"]:
+            continue
+        call = js_command_arguments(tokens, index + 5)
+        if call is not None:
+            arguments, call_end = call
+            yield start, call_end, command_at(arguments["cmd"], arguments.get("workdir"))
+
+
+def exec_commands(source):
+    """Separate literal shell calls from the text that the exec heuristic already reads."""
+    if "exec_command" not in source:
+        yield source
+        return
+    substitutions = []
+    try:
+        tokens = list(js_tokens(source, substitutions))
+    except RecursionError:
+        yield source
+        return
+    calls = [call for group in (tokens, *substitutions) for call in js_command_calls(group)]
+    rest = []
+    end = 0
+    for start, call_end, command in sorted(calls):
+        yield command
+        if start >= end:
+            rest.append(source[end:start])
+            rest.append(re.sub(r"[^\r\n]", " ", source[start:call_end]))
+            end = call_end
+    rest.append(source[end:])
+    yield "".join(rest)
+
+
 def shell_commands(entry):
     """The shell commands that one transcript line records the agent as running."""
     if not isinstance(entry, dict):
@@ -155,6 +316,9 @@ def shell_commands(entry):
         item = entry.get("payload")
         if isinstance(item, dict) and item.get("type") in CODEX_CALLS and (
                 item["type"] == "local_shell_call" or CODEX_SHELL.search(str(item.get("name")))):
+            if item["type"] == "custom_tool_call" and item.get("name") == "exec" and isinstance(item.get("input"), str):
+                yield from exec_commands(item["input"])
+                return
             try:
                 arguments = json.loads(item.get("arguments") or "null")
             except (TypeError, ValueError):
@@ -163,9 +327,7 @@ def shell_commands(entry):
             command = arguments.get("cmd", arguments.get("command")) if isinstance(arguments, dict) else None
             if isinstance(command, list):
                 command = " ".join(map(str, command))
-            if isinstance(command, str) and isinstance(arguments.get("workdir"), str):
-                command = f"cd {shlex.quote(arguments['workdir'])} && {command}"
-            yield command if isinstance(command, str) else \
+            yield command_at(command, arguments.get("workdir")) if isinstance(command, str) else \
                 " ".join(str(item[key]) for key in ("arguments", "input", "action") if key in item)
 
 

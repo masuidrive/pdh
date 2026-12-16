@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "e69c40e2c80e754d582847fedcbfcc96ab54f3005bab1d311d987ce1fb8ec113"
+      "sha256": "0ddb8fba146cacfd928df894e3ded229bc68e937178ce6be67d880560e46d3db"
     },
     "pdh/install.py": {
       "executable": false,
@@ -178,7 +178,7 @@
     "pdh/scripts/pdh-stop-hook.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "3344aec84ca84939242a42a18bae58db4448138c94f97bdb8dc0df728a7548ae"
+      "sha256": "818c1df4b055ec8e1f34c498bfabf3e2beeb69837ba0651c767611cce6b21439"
     },
     "pdh/scripts/pdh-ticket-ready.sh": {
       "executable": false,
@@ -358,7 +358,7 @@
     "pdh/tests/test_stop_hook.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "fbf4b9c85fc3f607854e182247e3e7a293f2e1145aefbbcb9ee0cb882fbd9a5f"
+      "sha256": "493b4e51c0ddddfab98496f481372379831b8b716eef539c4cc4270f63cf008a"
     },
     "pdh/tools/check-links.py": {
       "executable": true,
@@ -426,7 +426,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "eb7c221536ffbf92ddb3a9026a096120af7552ef",
+  "release": "dc9124a2f9e862cc13dc6d721cae91216ddbae38",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
