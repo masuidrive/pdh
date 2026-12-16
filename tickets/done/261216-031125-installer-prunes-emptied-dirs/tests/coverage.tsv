@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	github-bot/ の下が全部消える更新（リンクを含む）で pdh/github-bot が消え、出力と更新後の --check が今と同じ	auto	tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories
+C1	issue の場面を使い捨ての配布元と製品で直す前の版と比べる	manual	issue-scene-update
+C1	rmdir が失敗しても更新は 0 で終わり、ファイルは消えディレクトリは残る	auto	tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed
+C2	配布物に残るファイル・retain・追わないファイル・無視するファイル・空のサブディレクトリが残るディレクトリ、もとから空のディレクトリ、pdh/ の外の親が残り、更新の前の --check は何も消さない	auto	tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content
+C2	更新の前の --check は消す予定のファイルとそのディレクトリを残す	auto	tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories
+C3	書き込みの失敗で戻すと pdh/ の下の消す予定のファイルが戻り、ディレクトリも残る	auto	tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory

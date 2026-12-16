@@ -1,0 +1,124 @@
+{
+  "rows": [
+    {
+      "test": "issue-scene-update",
+      "mode": "manual",
+      "sha": "5d2fcbc1702091ea995f647d51ac65d55c900489",
+      "observation": "使い捨ての配布元（この版の install.py ほかを写し github-bot/ の下に .devcontainer/devcontainer.json・.github/workflows/w.yml・.github/coding-bot/engines/a.sh を足した repo）から導入して commit した使い捨ての製品で、配布元の git rm -r github-bot のあと install.py --target . を実行した。比較相手は直す前の main（7ffbfb85）で同じ手順を打った結果（3つの delete と lock の update、find pdh/github-bot -type d が6つ）。この版では出力が同じ4行、commit のあとの --check が PDH already up to date、git status --porcelain が空、pdh/github-bot はディスクに無かった",
+      "mapping": [
+        [
+          "C1",
+          "issue の場面を使い捨ての配布元と製品で直す前の版と比べる",
+          "manual",
+          "issue-scene-update"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory",
+      "mode": "auto",
+      "sha": "5d2fcbc1702091ea995f647d51ac65d55c900489",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-031125-installer-prunes-emptied-dirs/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_apply_failure_restores_removed_assets_and_real_skill_directory\" />",
+      "mapping": [
+        [
+          "C3",
+          "書き込みの失敗で戻すと pdh/ の下の消す予定のファイルが戻り、ディレクトリも残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+      "mode": "auto",
+      "sha": "5d2fcbc1702091ea995f647d51ac65d55c900489",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-031125-installer-prunes-emptied-dirs/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed\" />",
+      "mapping": [
+        [
+          "C1",
+          "rmdir が失敗しても更新は 0 で終わり、ファイルは消えディレクトリは残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content",
+      "mode": "auto",
+      "sha": "5d2fcbc1702091ea995f647d51ac65d55c900489",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-031125-installer-prunes-emptied-dirs/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_snapshot_retirement_preserves_custom_content\" />",
+      "mapping": [
+        [
+          "C2",
+          "配布物に残るファイル・retain・追わないファイル・無視するファイル・空のサブディレクトリが残るディレクトリ、もとから空のディレクトリ、pdh/ の外の親が残り、更新の前の --check は何も消さない",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories",
+      "mode": "auto",
+      "sha": "5d2fcbc1702091ea995f647d51ac65d55c900489",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-031125-installer-prunes-emptied-dirs/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_snapshot_retirement_prunes_empty_github_bot_directories\" />",
+      "mapping": [
+        [
+          "C1",
+          "github-bot/ の下が全部消える更新（リンクを含む）で pdh/github-bot が消え、出力と更新後の --check が今と同じ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories"
+        ],
+        [
+          "C2",
+          "更新の前の --check は消す予定のファイルとそのディレクトリを残す",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_prunes_empty_github_bot_directories"
+        ]
+      ]
+    }
+  ]
+}

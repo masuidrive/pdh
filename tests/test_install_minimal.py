@@ -1517,26 +1517,97 @@ worktree_copy_files:
             self.assertFalse((self.project / "pdh").exists())
             self.assertEqual(extra.read_text(), "private instructions\n")
 
-    def test_snapshot_retirement_preserves_custom_content(self):
-        self.write(self.release / "tools/old.sh", "old tool\n")
-        self.write(self.release / "tools/editable.sh", "unchanged source\n")
-        self.commit(self.release, "two old paths")
+    def test_snapshot_retirement_prunes_empty_github_bot_directories(self):
+        paths = (
+            "github-bot/.devcontainer/devcontainer.json",
+            "github-bot/.github/coding-bot/engines/a.sh",
+            "github-bot/.github/workflows/w.yml",
+        )
+        for path in paths:
+            self.write(self.release / path, "old bot asset\n")
+        link = self.release / paths[1]
+        link.unlink()
+        link.symlink_to("missing.sh")
+        self.commit(self.release, "ship bot assets")
         self.install()
         self.commit(self.project, "initial snapshot")
-        custom = self.project / "pdh/tools/editable.sh"
-        self.write(custom, "local project adaptation\n")
-        self.write(self.project / "pdh/project-notes.md", "local notes outside the inventory\n")
-        self.run_git(self.release, "rm", "tools/old.sh", "tools/editable.sh")
+        self.run_git(self.release, "rm", "-r", "github-bot")
+        self.run_git(self.release, "commit", "-m", "drop bot assets")
+
+        expected = "".join(f"delete\tpdh/{path}\n" for path in paths) + "update\t.pdh-install.lock\n"
+        self.assertEqual(self.install("--check").stdout, expected)
+        for path in paths:
+            self.assertTrue(os.path.lexists(self.project / "pdh" / path))
+        self.assertEqual(self.install().stdout, expected)
+        self.assertFalse((self.project / "pdh/github-bot").exists())
+        self.assertTrue((self.project / "pdh").is_dir())
+        self.commit(self.project, "update snapshot")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_snapshot_retirement_preserves_custom_content(self):
+        obsolete = [f"tools/{case}/old.sh" for case in ("kept", "retained", "untracked", "ignored", "empty-child")]
+        for path in obsolete:
+            self.write(self.release / path, "old tool\n")
+        self.write(self.release / "tools/kept/current.sh", "current tool\n")
+        self.write(self.release / "tools/retained/editable.sh", "unchanged source\n")
+        self.commit(self.release, "ship old and current tools")
+        self.install()
+        outside = self.project / "scripts/checks/bin/pdh-stage-skill-sections.sh"
+        self.write(outside, "old stage check\n")
+        self.commit(self.project, "initial snapshot and former stage check")
+        preserved = {
+            "pdh/tools/kept/current.sh": "current tool\n",
+            "pdh/tools/retained/editable.sh": "local project adaptation\n",
+            "pdh/tools/untracked/notes.md": "untracked project notes\n",
+            "pdh/tools/ignored/local-generated.txt": "ignored project output\n",
+        }
+        for path, contents in preserved.items():
+            if path != "pdh/tools/kept/current.sh":
+                self.write(self.project / path, contents)
+        empty = [self.project / name for name in ("pdh/already-empty", "pdh/tools/empty-child/empty")]
+        for directory in empty:
+            directory.mkdir()
+        self.run_git(self.release, "rm", *obsolete, "tools/retained/editable.sh")
         self.run_git(self.release, "commit", "-m", "drop obsolete tool files")
 
         result = self.install("--check").stdout
-        self.assertIn("delete\tpdh/tools/old.sh\n", result)
-        self.assertIn("retain\tpdh/tools/editable.sh\n", result)
+        deleted = [self.project / "pdh" / path for path in obsolete] + [outside]
+        for path in deleted:
+            self.assertIn(f"delete\t{path.relative_to(self.project)}\n", result)
+            self.assertTrue(path.is_file())
+        self.assertIn("retain\tpdh/tools/retained/editable.sh\n", result)
+        for directory in empty:
+            self.assertTrue(directory.is_dir())
         self.assertEqual(self.install().stdout, result)
-        self.assertFalse((self.project / "pdh/tools/old.sh").exists())
-        self.assertEqual(custom.read_text(), "local project adaptation\n")
-        self.assertEqual((self.project / "pdh/project-notes.md").read_text(), "local notes outside the inventory\n")
+        for path in deleted:
+            self.assertFalse(path.exists())
+            self.assertTrue(path.parent.is_dir())
+        for directory in empty:
+            self.assertTrue(directory.is_dir())
+        for path, contents in preserved.items():
+            self.assertEqual((self.project / path).read_text(), contents)
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
+    def test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed(self):
+        from install import Plan, main, read_file
+
+        former = "pdh/obsolete/tools/old.sh"
+        path = self.project / former
+        self.write(path, "old tool\n")
+        plan = Plan(self.project)
+        plan.add(former, None, read_file(self.project, former))
+        with (
+            patch("install.sys.argv", ["install.py", "--target", str(self.project)]),
+            patch("install.build_plan", return_value=plan),
+            patch("install.sys.stdout"),
+            patch("install.sys.stderr") as stderr,
+            patch.object(Path, "rmdir", autospec=True, side_effect=PermissionError("injected rmdir failure")) as rmdir,
+        ):
+            self.assertEqual(main(), 0)
+        rmdir.assert_called_once_with(path.parent)
+        stderr.write.assert_not_called()
+        self.assertFalse(path.exists())
+        self.assertTrue(path.parent.is_dir())
 
     def test_rejects_nested_git_data_and_uninitialized_gitlink_before_writing(self):
         metadata = self.project / "pdh/.git"
@@ -1558,7 +1629,7 @@ worktree_copy_files:
     def test_apply_failure_restores_removed_assets_and_real_skill_directory(self):
         from install import File, Plan, read_file
 
-        former = "scripts/obsolete-pdh.sh"
+        former = "pdh/obsolete/tools/old.sh"
         skill = ".agents/skills/pdh"
         self.write(self.project / former, "removed only on success\n")
         self.write(self.project / skill / "SKILL.md", "skill backup\n")
@@ -1578,6 +1649,7 @@ worktree_copy_files:
             with self.assertRaisesRegex(OSError, "injected write failure"):
                 plan.apply()
         self.assertEqual((self.project / former).read_text(), "removed only on success\n")
+        self.assertTrue((self.project / former).parent.is_dir())
         self.assertFalse((self.project / skill).is_symlink())
         self.assertEqual((self.project / skill / "SKILL.md").read_text(), "skill backup\n")
         self.assertFalse(list(self.project.glob(".pdh-install-backup-*")))

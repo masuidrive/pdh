@@ -441,6 +441,17 @@ class Plan:
             raise
         if stage is not None:
             shutil.rmtree(stage)
+            # Prune only after the update can no longer roll back.
+            vendor = self.target / "pdh"
+            parents = {(self.target / name).parent for name, (before, after) in self.changes.items()
+                       if after is None and isinstance(before, File) and name.startswith("pdh/")}
+            for directory in parents:
+                while directory != vendor:
+                    try:
+                        directory.rmdir()
+                    except OSError:
+                        break
+                    directory = directory.parent
 
 
 def _put(path, file, created_dirs):
