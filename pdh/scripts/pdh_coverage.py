@@ -33,7 +33,17 @@ def read_source(git, revision, path):
     return committed(git, revision, path).decode("utf-8")
 
 
-def mappings(work, head, missing=None, *, require_all_mappings=True):
+def check_source_revisions(test, result, head):
+    sources = result.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError(f"{test}: missing test sources")
+    for source in sources:
+        measured = read_source(pdh.git, result["sha"], source)
+        if measured != read_source(pdh.git, head, source):
+            raise ValueError(f"{test}: {source} differs from the observed revision")
+
+
+def mappings(work, head, missing=None, *, deferred=frozenset()):
     path = f"{work}/{TABLE}"
     contents = committed(pdh.git, head, path).decode().splitlines()
     if not contents or contents[0].split("\t") != HEADER:
@@ -53,12 +63,16 @@ def mappings(work, head, missing=None, *, require_all_mappings=True):
             raise ValueError(f"{path}:{number}: duplicate mapping or inconsistent mode for {test}")
         rows.append(row)
         seen.add(ac)
-    if require_all_mappings and (absent := expected - seen):
+    if absent := expected - seen - deferred:
         message = f"{path}: missing scenarios for {', '.join(sorted(absent))}"
         if missing is None:
             raise ValueError(message)
         missing.append(message)
     return groups
+
+
+def deferred_only(rows, deferred):
+    return all(row[0] in deferred for row in rows)
 
 
 def load(path):
@@ -112,27 +126,30 @@ def ticket_directory(work):
     return directory
 
 
-def verify(work, agreed, head, *, require_all_mappings=True):
+def verify(work, agreed, head, *, deferred=frozenset()):
     directory = ticket_directory(work)
     if not pdh.coverage_required(work, agreed, head):
         return
-    groups = mappings(work, head, require_all_mappings=require_all_mappings)
+    groups = mappings(work, head, deferred=deferred)
+    required = {test for test, rows in groups.items() if not deferred_only(rows, deferred)}
     result_name = f"{work}/{RESULTS}"
     path = directory / RESULTS
     if pdh.git("diff", "--cached", head, "--", result_name):
         raise ValueError(f"{path}: commit observations before review")
-    # With no mapped tests yet, there are no observations to commit.
-    if not require_all_mappings and not groups and not os.path.lexists(path) and not pdh.tracked_at(head, result_name):
+    # If every mapped test is deferred, there may be no results to commit yet.
+    if deferred and not required and not os.path.lexists(path) and not pdh.tracked_at(head, result_name):
         return
     if committed(pdh.git, head, result_name) != path.read_bytes():
         raise ValueError(f"{path}: commit observations before review")
     records = load(path)
     latest = load(journal_path(work))
-    if groups.keys() != records.keys():
-        raise ValueError(f"{path}: missing or unexpected tests {sorted(groups.keys() ^ records.keys())}")
+    if mismatched := (required - records.keys()) | (records.keys() - groups.keys()):
+        raise ValueError(f"{path}: missing or unexpected tests {sorted(mismatched)}")
     allowed = pdh.exclusions(work, head) - {f"{work}/scope.md"}
     agreement = pdh.revised_agreement(work, agreed, head)
     for test, rows in groups.items():
+        if test not in records:
+            continue
         r = records[test]
         if latest.get(test, {}).get("invalid"):
             raise ValueError(f"{test}: latest execution did not confirm this result")
@@ -155,10 +172,7 @@ def verify(work, agreed, head, *, require_all_mappings=True):
             if (passed_case(ET.fromstring(r["junit"]), test) != r["junit"]
                     or r["observation"] != f"JUnit pass: {test}"):
                 raise ValueError(f"{test}: expected normalized JUnit observation")
-            for source in r["sources"]:
-                measured = read_source(pdh.git, r["sha"], source)
-                if measured != read_source(pdh.git, head, source):
-                    raise ValueError(f"{test}: {source} differs from the observed revision")
+            check_source_revisions(test, r, head)
 
 
 def clean_head(work):
@@ -266,26 +280,52 @@ def capture(args, runner):
         persist()
         return
 
+    deferred = deferred_ids(work)
     missing = []
-    groups = mappings(work, head, missing)
+    groups = mappings(work, head, missing, deferred=deferred)
     for name in recorded.keys() - groups.keys():
         del recorded[name]
     allowed = pdh.exclusions(work, head) - {f"{work}/scope.md"}
-    for name in groups:
+    for name, rows in groups.items():
         row = observed.get(name, recorded.get(name))
+        optional = deferred_only(rows, deferred)
         try:
-            if not row or row.get("invalid") or row["mode"] != groups[name][0][2]:
+            if not row or row.get("invalid") or row["mode"] != rows[0][2]:
                 raise ValueError("no passing execution or matching observation")
             # verify additionally checks the agreement at ready time.
             pdh.check_revision(row["sha"], head, allowed, row["sha"], evidence_work=work, coverage_work=work)
+            if optional and row["mode"] == "auto":
+                check_source_revisions(name, row, head)
         except (ValueError, pdh.GateError) as error:
             recorded.pop(name, None)
-            missing.append(f"{name}: {error}")
+            if not optional:
+                missing.append(f"{name}: {error}")
         else:
-            recorded[name] = dict(row, mapping=groups[name])
+            recorded[name] = dict(row, mapping=rows)
     save(path, recorded)
     if missing:
         raise ValueError("\n".join(missing))
+    for ac in sorted(deferred, key=lambda ac: int(ac[1:])):
+        print(f"{ac}: PDH-check-readiness でこの AC を確かめ、結果を記録してから bind をやり直す")
+
+
+def deferred_ids(work):
+    directory = pdh.ROOT / work
+    try:
+        criteria, _ = pdh.evidence_entries(directory / "evidence.md")
+    except (pdh.GateError, UnicodeError):
+        # status reports malformed evidence. It cannot exempt a mapping from bind.
+        return set()
+    deferred = set()
+    for i, criterion in enumerate(pdh.read_ordered_scope(directory / "scope.md"), 1):
+        fields, _ = criteria.get(criterion, (None, None))
+        try:
+            cost = pdh.check_ac_observation(criterion, fields)
+        except pdh.GateError:
+            continue
+        if cost is not None:
+            deferred.add(f"C{i}")
+    return deferred
 
 
 def main(argv):

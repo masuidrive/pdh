@@ -73,7 +73,7 @@
     "pdh/USAGE.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "538874844b5dbe6093ba7fce873259ebfc77d9944e40ac7e225c3190bc480b1b"
+      "sha256": "1a24efb7538a2828ce5577f7c4fa516c20f89e0c72b259aa0078274fc01f6aae"
     },
     "pdh/checks/check-headers.sh": {
       "executable": true,
@@ -188,12 +188,12 @@
     "pdh/scripts/pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "b3bb77d2e503083a6df613cbc4bc83e1daf02e280bc7d09f8efd86c273d06afa"
+      "sha256": "11e5bed2a757f2db0538553361febe59123c2b9b6ee029d0334a09fb961d4dd1"
     },
     "pdh/scripts/pdh_coverage.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "c42370b48f645a048b8075f2c0ae92f59a8eecba3365766bddf6a41f948079b2"
+      "sha256": "a37f332a7348d37531cb737b3e43f259abbbc1bc5d3a871031166b1243707609"
     },
     "pdh/scripts/pdh_next.py": {
       "executable": false,
@@ -213,7 +213,7 @@
     "pdh/scripts/pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "3c5a18fa60affc250ad2f78d2adb0d2d0ba30f30fb2dc203a821b279daeed21a"
+      "sha256": "e985b71fb5dbd44c16ebbb360000813ba623a18408f168d6cee1392f970638c1"
     },
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
@@ -283,7 +283,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "5296c1bb04bb9f342ad3e1a36d7a1301988faa360c98f1349d807a490ecccafd"
+      "sha256": "3ea5dd10035c47f007220545e84939a7f780a8dd1b20b04134a68c4fd7adebfe"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -426,7 +426,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "bc77883b48a34f6028352fb4dbab5ce62c9e7dfe",
+  "release": "8792e53f46fb00f2f44059304a4db0dead83e25a",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

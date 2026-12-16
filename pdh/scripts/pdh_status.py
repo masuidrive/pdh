@@ -122,7 +122,7 @@ def evidence_lines(argv):
             return elsewhere(located, "evidence-lines", [])
         directory = pdh.ROOT / located.work
         head = pdh.git("rev-parse", "HEAD").decode().strip()
-        written, sections = evidence_entries(directory / "evidence.md")
+        written, sections = pdh.evidence_entries(directory / "evidence.md")
         try:
             inspect(located.work, [], {})
             key = None
@@ -514,7 +514,7 @@ def forms(key, work, agreed=None):
         try:
             import pdh_worker
             readings = recorded(work, ("diff-full", "diff-fix"))
-            review = evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("diff-review")
+            review = pdh.evidence_entries(pdh.ROOT / work / "evidence.md")[1].get("diff-review")
             fields = review[0][0].split(" | ") if review else []
             if readings:
                 lines.append(f"残っている指摘: 最後の読み手 {readings[-1]['name']} の結果は "
@@ -915,25 +915,6 @@ def agreement_sha_problem(work, agreed, head):
     return None
 
 
-def evidence_entries(path):
-    """Locate the records in evidence.md. Whether they pass is left to the gate's own checks."""
-    criteria, sections, section = {}, {}, None
-    if not path.is_file():
-        return criteria, sections
-    for number, line in pdh.lines(path, headings=True):
-        context = f"{path.relative_to(pdh.ROOT)}:{number}"
-        if line.startswith("#"):
-            section = next((name for name in pdh.SECTIONS if line == f"## {name}"), None)
-            if section:
-                sections.setdefault(section, [])
-        elif section:
-            sections[section].append((line[2:].strip(), context))
-        else:
-            fields = [field.strip() for field in line[2:].split(" | ", 2)]
-            criteria.setdefault(fields[0], (fields, context))
-    return criteria, sections
-
-
 def run_check(name, work, agreed):
     """Run one of the gate's check scripts as ready does, and return why it stopped."""
     if not (pdh.ROOT / pdh.CHECKS / name).is_file():
@@ -947,11 +928,11 @@ def run_check(name, work, agreed):
     return one_line(output[-1]) if output else f"{name} が exit {result.returncode} で止まった"
 
 
-def check_coverage_with_deferred(work, agreed, head):
+def check_coverage_with_deferred(work, agreed, head, deferred):
     import pdh_coverage
 
     try:
-        pdh_coverage.verify(work, agreed, head, require_all_mappings=False)
+        pdh_coverage.verify(work, agreed, head, deferred=deferred)
     except pdh_coverage.ERRORS as error:
         return "coverage: " + one_line(error)
     return None
@@ -1152,7 +1133,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     try:
         if not scope_path.is_file():
             raise pdh.GateError(f"{work}/scope.md が無い")
-        scope = pdh.read_scope(scope_path)
+        ordered_scope = pdh.read_ordered_scope(scope_path)
+        scope = set(ordered_scope)
         if not pdh.git("ls-tree", "--name-only", head, "--", f"{work}/scope.md") or not any(
                 line.startswith("- ") for line in pdh.git("show", f"{head}:{work}/scope.md").decode("utf-8").splitlines()):
             raise pdh.GateError(f"{work}/scope.md が commit されていない")
@@ -1224,7 +1206,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         coverage = pdh.coverage_required(work, agreed, head)
         coverage_work = work if coverage else None
         review_required = pdh.agreed_with(agreed, "AC_READING_FORMAT")
-        criteria, sections = evidence_entries(directory / "evidence.md")
+        criteria, sections = pdh.evidence_entries(directory / "evidence.md")
     except pdh.GateError as error:
         raise Unmet("PDH-verify-behavior", "agent", f"読める形の記録（{one_line(error)}）",
                     "上の理由を直して commit する", "records") from None
@@ -1295,9 +1277,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     try:
         for criterion in sorted(scope):
             fields, _ = criteria.get(criterion, (None, None))
-            if not fields or len(fields) != 3 or not all(fields):
-                raise pdh.GateError(f"evidence.md に `{criterion}` の行が無い")
-            cost = pdh.check_observation(fields[2], f"evidence.md の `{criterion}` の行", allow_deferred=True)
+            cost = pdh.check_ac_observation(criterion, fields)
             if cost is not None:
                 deferred[criterion] = cost
                 continue
@@ -1310,8 +1290,9 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     checks = [] if deferred else [pdh.CHECKLIST_CHECK]
     if coverage:
         checks.append(pdh.COVERAGE_CHECK)
+    deferred_ids = {f"C{i}" for i, criterion in enumerate(ordered_scope, 1) if criterion in deferred}
     for name in checks:
-        stopped = (check_coverage_with_deferred(work, agreed, head) if deferred
+        stopped = (check_coverage_with_deferred(work, agreed, head, deferred_ids) if deferred
                    else run_check(name, work, agreed))
         if stopped:
             raise Unmet(step, "agent", f"{name} が通る記録（{stopped}）",
