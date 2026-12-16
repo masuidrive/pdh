@@ -13,3 +13,5 @@
 - request | Q1 | open | human | Q1. PDH（配布元。チケット 261216-000541-stop-hook-js-string-patch「Stop hook は、JavaScript の文字列で渡した apply_patch の本文を伏せて読む」、GitHub issue 189）: 完了条件（AC）5件に合意してください
 - 問いの番号: 記録の Q1（AC への初回合意）は会話の Q990。本文の «Q=2»・«Q=3» は会話の Q990=2・Q990=3 を指す。会話に出す形は `tickets/261216-000541-stop-hook-js-string-patch/tmp/Q990-agreement.md`（`request show Q1` の出力）
 - request | Q1 | closed | Q1=1（会話の Q990。この AC 5件で進める）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。理由: issue が書いた範囲（`\n` の2文字の形）を、issue が挙げた規則（ed4a3ed）のとおりに直す案で、Q990=2 は issue の範囲を広げるため、このチケットには入れない。報告した別のバグ2件（`*** End Patch` の直後が `` ` `` のテンプレート文字列、`tools.exec_command` の中のコマンド）は監督が起票し、別のチケットで扱う（監督が伝えた）
+- first-agreement | ad1c616b7b7b9f7385064971dcd6306441d05276 | Q1=1（会話の Q990。この AC 5件で進める）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。理由: issue が書いた範囲（`
+` の2文字の形）を、issue が挙げた規則（ed4a3ed）のとおりに直す案で、Q990=2 は issue の範囲を広げるため、このチケットには入れない。報告した別のバグ2件（`*** End Patch` の直後が `` ` `` のテンプレート文字列、`tools.exec_command` の中のコマンド）は監督が起票し、別のチケットで扱う（監督が伝えた）
