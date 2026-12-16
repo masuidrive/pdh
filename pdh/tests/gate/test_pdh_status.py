@@ -2423,6 +2423,85 @@ class RequestTest(Fixture):
         self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
         self.assertIn("人の返事（Q2", advanced.stdout)
 
+    def test_stale_approval_request_counts_prose_amended_into_the_opening_commit(self):
+        self.build("approval")
+        self.asked("approval")
+        self.write("docs/known-limits.md", "\n- 確認済みの制約を追記する。\n", append=True)
+        self.git("add", "docs/known-limits.md")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        self.assertTrue(self.git("log", "-1", "--format=%s").startswith(f"[{NAME}] 依頼 Q1 を開く:"))
+        self.assertIn("docs/known-limits.md", self.git("diff", "--name-only", "HEAD^", "HEAD").splitlines())
+
+        for command in ("status", "next"):
+            with self.subTest(command=command, state="open"):
+                result = self.pdh(command)
+                output = result.stdout
+                self.assertEqual(result.returncode, HUMAN, output)
+                self.assertIn("step=PDH-close-ticket", output.splitlines()[0])
+                self.assertIn("waiting=human", output.splitlines()[0])
+                self.assertRegex(output, r"(?m)^needs: 候補版が変わったので、完了承認の依頼を "
+                                 r"python3 pdh/scripts/pdh\.py request cancel Q1 <理由> で取り下げる$")
+                self.assertRegex(output, r"(?m)^needs: .*request open")
+                self.assertNotRegex(output, r"返事を待つ|request close Q1")
+                if command == "status":
+                    self.assertIn("\nasked: none\n", output)
+
+        code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+        self.assertEqual(code, 0, output)
+        for command in ("status", "next"):
+            with self.subTest(command=command, state="closed"):
+                result = self.pdh(command)
+                output = result.stdout
+                self.assertEqual(result.returncode, HUMAN, output)
+                self.assertIn("step=PDH-close-ticket", output.splitlines()[0])
+                self.assertIn("waiting=human", output.splitlines()[0])
+                self.assertNotRegex(output, r"reason=answered|人の返事（Q1")
+                self.assertRegex(output, r"(?m)^needs: .*request open")
+                if command == "status":
+                    self.assertIn("\nasked: none\n", output)
+
+        code, lines, output = self.request("open", "新しい候補で閉じてよいですか。")
+        self.assertEqual(code, 0, output)
+        self.assertIn("id=Q2 state=open to=human for=approval", lines[0])
+        code, _, output = self.request("close", "Q2", "Q2=1 閉じてよい")
+        self.assertEqual(code, 0, output)
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
+        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+        self.assertIn("人の返事（Q2", advanced.stdout)
+
+    def test_stale_approval_request_counts_product_amended_into_the_opening_commit(self):
+        self.build("approval")
+        self.asked("approval")
+        self.write("app.txt", "new candidate\n")
+        self.git("add", "app.txt")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        self.assert_stale_open_approval("PDH-verify-behavior", "agent", AGENT)
+
+    def test_approval_request_allows_ticket_records_amended_into_the_opening_commit(self):
+        self.build("approval")
+        self.asked("approval")
+        self.write(f"{WORK}/progress.md", "\n作業の経緯を補足する。\n", append=True)
+        self.write(f"{WORK}/checklist.md", "- [x] 一覧を開き直す。\n  basis: 名前が再び表示された。\n", append=True)
+        self.write(f"{WORK}/ticket.md", "\n利用場面の補足。\n", append=True)
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        status = self.expect("PDH-close-ticket", "human", HUMAN, "開いている依頼: Q1")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+        self.assertIn("返事を待つ", status)
+        self.assertIn("request close Q1", status)
+        self.assertIn("\nasked: open Q1\n", status)
+        self.assertNotIn(f"needs: {REQUEST_OPEN}", advanced.stdout)
+        self.assertNotIn("request cancel Q1", status + advanced.stdout)
+
+        code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+        self.assertEqual(code, 0, output)
+        self.expect("PDH-close-ticket", "agent", AGENT, "人の返事（Q1")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
+        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+
     def test_stale_approval_request_with_a_commit_subject_prefix(self):
         self.build("approval")
         self.git("config", "core.hooksPath", ".git/hooks")
