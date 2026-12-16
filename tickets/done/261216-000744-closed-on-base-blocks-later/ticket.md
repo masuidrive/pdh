@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "AC か合意の行がある done のチケットを base で close --no-merge しても、後のチケットの全体試験と close を、直せない案内で止めない（GitHub issue 188）"
 created_at: "2026-12-16T00:07:44Z"
 started_at: 2026-12-16T00:57:28Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T03:09:03Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -33,5 +33,21 @@ canceled_at: null # Do not modify manually
 - 製品の範囲を広げない。ついでの直しを入れない。見つけたほかのバグはこのチケットで直さず、報告に書く。
 - ticket.sh 自体（`integration/ticket.sh`）の動きは変えない（AGENTS.md）。
 - `pdh/`（この repo に入れた写し）はこのチケットで直さない。
+
+## 決めたこと
+
+- 直し方の向き（記録の Q1、会話の Q1010）: 依頼者本人が 1 を選んだ。後のチケットを止めず、`next` と close の出力で知らせ続け、reopen は案内しない。閉じたチケットの記録は直さずに残り、知らせは PM あての出力で依頼者に直接は出ない（選択肢 1 の失うものとして示した）。
+- AC への初回合意（記録の Q2、会話の Q1011）: 監督の Claude が依頼者に代わって 1 を選んだ（依頼者の答えではない）。直接実行したときの終了値が 1 から変わる点は、PDH の中の呼び出し元を全部合わせて直すよう監督が指示した。
+
+## 結果
+
+- `checks/closed-with-acceptance.sh`: 挙げる範囲（`uses_gate`・`-CANCELED-`・`suite-pass`）は変えず、文を「全体試験の記録（suite-pass）なしで閉じられました。今のチケットでは直さず、別のチケットを起票してください。」にして reopen の案内を消した。知らせのときの終了値を 42（`CLOSED_TICKET_NOTICE`）にし、検査そのものの失敗（`pdh.py agreement` の例外の 1、`git` の 128 など）と分けた。
+- `scripts/pdh.py` の `run_ticket_checks`: この検査が 42 で終わったときだけ止めずに知らせを集め、`ticket_validation` の6つ目の値で返す。ほかの検査の 0 以外と、この検査の 42 以外の 0 以外は今までどおり `GateError` で止める。`ready`（close）では検査の標準エラーをそのまま出すので、close の出力に知らせが出る。`status` の静かな `ready` がこの検査を外す扱いは変えていない。
+- `scripts/pdh_next.py` の `suite_turn`: 全体試験の worker を起こす番と、同じ版の全体試験の記録を使う番の両方で、知らせを `needs:` の行に出す。
+- 呼び出し元: 終了値で振る舞いを決めるのは `run_ticket_checks` だけ。`ticket_validation` の値を受けるのは `ready` と `suite_turn` で、両方合わせた。試験の直接実行の期待を 42 にし、`INSTALL.md` の1文を知らせる形に直した。`tools/` と `install.py` に呼び出しは無い。
+- `docs/known-limits.md`: 全体試験なしで閉じたチケットの記録は直さずに残り、知らせは後のチケットごとに出ることを「受け入れた制約」に1行足した。
+- 試験: `tests/gate/test_pdh_ticket.py` の後のチケットを close まで進める場面に、AC の行だけ・合意の行だけのチケットを base で閉じる場面を足し、`next`（worker を起こす番と記録を使う番）と close の知らせ・`reopen` が無いこと・close が終わることを確かめる。`tests/gate/test_pdh.py` に、この検査が 1 で終わると止まる試験を足した。チケットの試験（`tests/test-ticket-local.sh`）は、`BEFORE=1` で初回合意の版の `scripts/` と `checks/` に対して回せ、そのとき AC1〜3 の2件が落ちる。
+- レビュー: 反例の読み手は、worker の結果を受け取って `suite-pass` を書く番に知らせが出ないことを挙げた。AC1 はその番を含まない（全体試験の前の検査を回す番だけ）と読んで ok にした。差分の読み手は指摘なし。
+- 経緯: approval の前に main（f322fd19、`skills/pdh/references/implementation.md` のリンク1行）を取り込み、証拠と全体試験を取り直した。
 
 [完了条件](scope.md)

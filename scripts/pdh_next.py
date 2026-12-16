@@ -326,23 +326,26 @@ def suite_turn(located, unmet, context, *, start=False):
 
         try:
             with pdh.ticket_validation("test", work, context["agreed"],
-                                       deadline=context["lock_deadline"]) as (_, checked, _, _, _):
+                                       deadline=context["lock_deadline"]) as (_, checked, _, _, _, notices):
                 if checked != head or head != context["head"]:
                     raise pdh.GateError("全体試験の前の検査中に HEAD が変わった")
                 _, described = pdh.suite_environment()
                 result = pdh.suite_result(head, described)
                 commit = pdh.passed_result(result)
                 if commit and os.environ.get("PDH_SUITE_RERUN") != "1" and not pdh.suite_dirty():
-                    return suite_pass(work, head, f"commit {commit} の全体試験の記録を使用した。記録は {pdh.display(result)}")
-                worker = pdh_worker.launch_suite(work, head, context["agreed"], record_path, record)
+                    outcome = suite_pass(work, head, f"commit {commit} の全体試験の記録を使用した。記録は {pdh.display(result)}")
+                else:
+                    worker = pdh_worker.launch_suite(work, head, context["agreed"], record_path, record)
+                    wait = pdh_status.wait_command(located, worker["name"])
+                    outcome = Outcome("worker", None, wait, did="started-worker",
+                                      done=f"commit {head} の全体試験を worker {worker['name']} で起こした",
+                                      needs=f"{wait} を実行する。RUNNING（75）が返ったら同じコマンドをもう一度実行する")
         except pdh.ValidationLockTimeout:
             raise
         except pdh.GateError as error:
             return Outcome("agent", "test-failed", needs=pdh_status.one_line(error))
-        wait = pdh_status.wait_command(located, worker["name"])
-        return Outcome("worker", None, wait, did="started-worker",
-                       done=f"commit {head} の全体試験を worker {worker['name']} で起こした",
-                       needs=f"{wait} を実行する。RUNNING（75）が返ったら同じコマンドをもう一度実行する")
+        outcome.guidance.extend(notices)
+        return outcome
 
 
 def diff_turn(args, located, unmet, context, notes, early_checks):

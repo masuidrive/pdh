@@ -1029,10 +1029,19 @@ os.openpty = unavailable
         self.gate("ready")
         runs = (self.repo / ".git/check-runs").read_text().splitlines()
         self.assertEqual(runs, [f"{self.ticket} {self.agreed}"] * 2)
-        self.write(check, header + "exit 7\n")
+        # The notice exit code belongs only to the closed-ticket check.
+        self.write(check, header + "exit 42\n")
         self.commit("Make the added check fail")
         for command in ("test", "ready"):
-            self.assertIn(f"{check}: check failed (exit 7)", self.gate(command, success=False))
+            self.assertIn(f"{check}: check failed (exit 42)", self.gate(command, success=False))
+
+    def test_closed_ticket_check_failure_still_stops_validation(self):
+        check = "pdh/checks/closed-with-acceptance.sh"
+        self.write(check, "# check: 終了値1を返す。\n# why: 検査そのものの失敗を再現する。\nexit 1\n")
+        self.agree("Simulate the closed-ticket check failing")
+        for command in ("test", "ready"):
+            with self.subTest(command=command):
+                self.assertIn(f"{check}: check failed (exit 1)", self.gate(command, success=False))
 
     def test_verify_checklist_without_arguments(self):
         env = os.environ.copy()

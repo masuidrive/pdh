@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	AC の行だけ・合意の行だけのチケットを base で close --no-merge したあと、後のチケットの next が suite-1 を起こし（終了コード 11）、2件の知らせの needs: 行があり reopen が無い。同じ HEAD の記録を使う next でも同じ行が出る。初回合意の版の scripts と checks では reason=test-failed で止まる	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C2	同じ場面で後のチケットの ./ticket.sh close が Evidence and full suite recorded で終わり、ベースに squash ができ、出力に2件の知らせがあり reopen が無い。初回合意の版では pre_close_command failed で止まる	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C3	直接実行で AC だけ・合意だけの2件を挙げ（起票だけは挙げない）、終了値 42、reopen が無い	auto	test_pdh_ticket.TicketIntegrationTest::test_closed_check_requires_suite_for_ac_or_agreement
+C3	合意して close したチケットの suite-pass を消すと 42 でそのチケットを挙げる。挙げるのは base で閉じた2件だけで、suite-pass のある後のチケットは挙げない	auto	test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close
+C4	追加した検査が 42 で終わると test と ready の両方が check failed (exit 42) で止まる	auto	test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception
+C4	closed-with-acceptance.sh が 1 で終わると test と ready の両方が check failed (exit 1) で止まる	auto	test_pdh.GateTest::test_closed_ticket_check_failure_still_stops_validation
+C5	known-limits の新しい行を開き、6欄の形と scope の3点を照らした	manual	known-limits-line
+C4	呼び出し元の洗い出し（監督の指示）	manual	callers

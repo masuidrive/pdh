@@ -211,7 +211,7 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 
 新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の GitHub coding-bot を導入した製品は、更新前に[製品から GitHub coding-bot を外す](#製品から-github-coding-bot-を外す)の手順に従う。
 
-PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
+PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が後のチケットの `pdh.py next` と `./ticket.sh close` で知らせる。後のチケットはそのまま進められる。最終的なcloseは対象の版への人の承認を得てから実行する。
 
 worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。PDH の更新はベースのブランチで行って commit し、作業中のチケットの枝には `git merge <ベースのブランチ>` で取り込む。チケットの枝で PDH を更新して commit すると、初回合意のあとに `status`・`next`・`ready` が止まる。
 

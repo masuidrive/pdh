@@ -1,0 +1,140 @@
+{
+  "rows": [
+    {
+      "test": "callers",
+      "mode": "manual",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "e22f182b で git grep（closed-with-acceptance・PRODUCT_WIDE・CLOSED_TICKET・ticket_validation( を tickets と pdh の外で）を回し直した。終了値で振る舞いを決めるのは scripts/pdh.py の run_ticket_checks だけ。値を受ける ticket_validation の呼び出し元は ready と pdh_next.py の suite_turn で、どちらも6つ目の値を受ける。直接実行の期待は試験で 42。tools/ と install.py に呼び出しは無い（取り込んだ install.py の変更は note の文だけで検査を呼ばない）。INSTALL.md 214行は知らせる形の文",
+      "mapping": [
+        [
+          "C4",
+          "呼び出し元の洗い出し（監督の指示）",
+          "manual",
+          "callers"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-line",
+      "mode": "manual",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "e22f182b（main の 0dbf84e5 を取り込んだ版）で docs/known-limits.md の「受け入れた制約」の9行目を開いた。取り込みで GitHub issue 197 の行が別の所に入ったが、この行は変わっていない。' / ' で区切って6欄。何が起きるかに「全体試験の記録なしに検収対象のチケットを閉じると、その記録は直さずに残る」、影響に「後のチケットごとに pdh.py next と ./ticket.sh close で知らせが出るが、そのチケットの作業は止まらない」。scope の5行目の3点がそろう。tools/check-links.py は終了値0",
+      "mapping": [
+        [
+          "C5",
+          "known-limits の新しい行を開き、6欄の形と scope の3点を照らした",
+          "manual",
+          "known-limits-line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception",
+      "mode": "auto",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "JUnit pass: test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception",
+      "runner": [
+        "bash",
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_added_check_runs_once_per_gate_even_for_a_name_exception\" />",
+      "mapping": [
+        [
+          "C4",
+          "追加した検査が 42 で終わると test と ready の両方が check failed (exit 42) で止まる",
+          "auto",
+          "test_pdh.GateTest::test_added_check_runs_once_per_gate_even_for_a_name_exception"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_closed_ticket_check_failure_still_stops_validation",
+      "mode": "auto",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "JUnit pass: test_pdh.GateTest::test_closed_ticket_check_failure_still_stops_validation",
+      "runner": [
+        "bash",
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_closed_ticket_check_failure_still_stops_validation\" />",
+      "mapping": [
+        [
+          "C4",
+          "closed-with-acceptance.sh が 1 で終わると test と ready の両方が check failed (exit 1) で止まる",
+          "auto",
+          "test_pdh.GateTest::test_closed_ticket_check_failure_still_stops_validation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_closed_check_requires_suite_for_ac_or_agreement",
+      "mode": "auto",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_closed_check_requires_suite_for_ac_or_agreement",
+      "runner": [
+        "bash",
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_closed_check_requires_suite_for_ac_or_agreement\" />",
+      "mapping": [
+        [
+          "C3",
+          "直接実行で AC だけ・合意だけの2件を挙げ（起票だけは挙げない）、終了値 42、reopen が無い",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_closed_check_requires_suite_for_ac_or_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "mode": "auto",
+      "sha": "e22f182bcd406e3b509d892e1077454949761cb1",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close",
+      "runner": [
+        "bash",
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-000744-closed-on-base-blocks-later/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_ticket_worktree_restore_and_normal_close\" />",
+      "mapping": [
+        [
+          "C1",
+          "AC の行だけ・合意の行だけのチケットを base で close --no-merge したあと、後のチケットの next が suite-1 を起こし（終了コード 11）、2件の知らせの needs: 行があり reopen が無い。同じ HEAD の記録を使う next でも同じ行が出る。初回合意の版の scripts と checks では reason=test-failed で止まる",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ],
+        [
+          "C2",
+          "同じ場面で後のチケットの ./ticket.sh close が Evidence and full suite recorded で終わり、ベースに squash ができ、出力に2件の知らせがあり reopen が無い。初回合意の版では pre_close_command failed で止まる",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ],
+        [
+          "C3",
+          "合意して close したチケットの suite-pass を消すと 42 でそのチケットを挙げる。挙げるのは base で閉じた2件だけで、suite-pass のある後のチケットは挙げない",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_ticket_worktree_restore_and_normal_close"
+        ]
+      ]
+    }
+  ]
+}

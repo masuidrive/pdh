@@ -384,6 +384,7 @@ class TicketIntegrationTest(unittest.TestCase):
                     self.assertTrue((tree / WORK / "ticket.md").is_file())
 
     def test_ticket_worktree_restore_and_normal_close(self):
+        """制約: 全体試験なしで閉じたチケットは後のチケットで知らせ続ける。"""
         temporary_root = ROOT / "tmp"
         temporary_root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-", dir=temporary_root) as temporary:
@@ -391,12 +392,23 @@ class TicketIntegrationTest(unittest.TestCase):
             self.write(base, "INSTALL.md", "# Stop hook\n")
             self.write(base, "pdh/scripts/pdh-prose.txt", "docs/known-limits.md\n")
             self.commit(base, "Set up the known-limits document and its link target")
-            for slug, timestamp in (("filed-only", "261125-100000"), ("investigated", "261125-110000")):
+            gate_version = self.run_command(base, "git", "rev-parse", "HEAD").strip()
+            notices = []
+            for slug, timestamp in (("filed-only", "261125-100000"), ("investigated", "261125-110000"),
+                                    ("ac-only", "261125-111000"), ("agreement-only", "261125-112000")):
                 name = f"{timestamp}-{slug}"
                 self.run_command(base, "./ticket.sh", "new", slug, "--created-at", timestamp)
+                ticket = Path("tickets") / name
                 if slug == "investigated":
-                    self.write(base, Path("tickets") / name / "scope.md", "")
-                    self.write(base, Path("tickets") / name / "progress.md", "調べた結果を記録した。\n")
+                    self.write(base, ticket / "scope.md", "")
+                    self.write(base, ticket / "progress.md", "調べた結果を記録した。\n")
+                if slug == "ac-only":
+                    self.write(base, ticket / "scope.md", f"- {CRITERION}\n")
+                if slug == "agreement-only":
+                    self.write(base, ticket / "progress.md", f"- first-agreement | {gate_version} | Q1=1 合意\n")
+                if slug in ("ac-only", "agreement-only"):
+                    notices.append(f"tickets/done/{name}: 全体試験の記録（suite-pass）なしで閉じられました。"
+                                   "今のチケットでは直さず、別のチケットを起票してください。")
                 self.commit(base, f"Create {slug} ticket")
                 self.run_command(base, "./ticket.sh", "close", "--no-merge", name)
                 self.assertTrue((base / "tickets/done" / name / "ticket.md").is_file())
@@ -496,12 +508,22 @@ class TicketIntegrationTest(unittest.TestCase):
                                      capture_output=True, text=True, timeout=10)
             self.assertEqual(started.returncode, 11, started.stdout + started.stderr)
             self.assertIn("waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1", started.stdout)
-            self.run_command(worktree, "bash", "pdh/checks/closed-with-acceptance.sh")
+            for notice in notices:
+                self.assertIn(f"needs: {notice}", started.stdout.splitlines())
+            self.assertNotIn("reopen", started.stdout + started.stderr)
             self.run_command(worktree, sys.executable, "pdh/scripts/pdh.py", "worker", "wait", "suite-1",
                              "--seconds", "10", env=environment)
             output = self.run_command(worktree, *next_command, env=environment)
             self.assertIn(f"git add {WORK}/suite-pass", output)
             self.assertEqual((worktree / WORK / "suite-pass").read_text().strip(), tested)
+            # With the worker's result received, ask next to use the cached result for the same HEAD.
+            (worktree / WORK / "suite-pass").rename(Path(temporary) / "first-suite-pass")
+            cached = self.run_command(worktree, *next_command, env=environment)
+            self.assertIn("全体試験の記録を使用した", cached)
+            self.assertEqual((worktree / WORK / "suite-pass").read_text().strip(), tested)
+            for notice in notices:
+                self.assertIn(f"needs: {notice}", cached.splitlines())
+            self.assertNotIn("reopen", cached)
             suite_runs = Path(self.run_command(worktree, "git", "rev-parse", "--path-format=absolute",
                                                "--git-path", "suite-runs").strip())
             self.assertEqual(suite_runs.read_text().splitlines(), ["run"])
@@ -530,6 +552,10 @@ class TicketIntegrationTest(unittest.TestCase):
             self.commit(worktree, "Summarize the results after approval")
             closed = self.run_command(worktree, "./ticket.sh", "close", env=misleading_env)
             self.assertIn("Evidence and full suite recorded", closed)
+            for notice in notices:
+                self.assertIn(notice, closed.splitlines())
+            self.assertNotIn("reopen", closed)
+            self.assertEqual(self.run_command(base, "git", "rev-parse", "HEAD^"), base_before)
             with self.subTest(request_location="done"):
                 saved = base / "tickets/done" / TICKET / "requests.md"
                 self.assertIn(expected_limit, saved.read_text().splitlines())
@@ -548,12 +574,15 @@ class TicketIntegrationTest(unittest.TestCase):
             )
             done = Path("tickets/done") / TICKET
             self.assertIn("一覧と再読込の結果を確認した。", (base / done / "ticket.md").read_text(encoding="utf-8"))
-            self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh")
+            command = ["bash", "pdh/checks/closed-with-acceptance.sh"]
+            reported = subprocess.run(command, cwd=base, capture_output=True, text=True, check=False)
+            self.assertEqual((reported.returncode, reported.stderr.splitlines()), (42, notices))
             self.run_command(base, "git", "rm", "-q", str(done / "suite-pass"))
             self.commit(base, "Lose the record of the suite")
-            reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
-            self.assertIn(f"{done}: suite-pass", reported)
-            self.assertNotIn("decision.json", reported)
+            reported = subprocess.run(command, cwd=base, capture_output=True, text=True, check=False)
+            self.assertEqual(reported.returncode, 42, reported.stderr)
+            self.assertIn(f"{done}: 全体試験の記録（suite-pass）なしで閉じられました", reported.stderr)
+            self.assertNotIn("decision.json", reported.stderr)
 
     def test_closed_check_requires_suite_for_ac_or_agreement(self):
         with tempfile.TemporaryDirectory(prefix="pdh-ticket-") as temporary:
@@ -573,10 +602,15 @@ class TicketIntegrationTest(unittest.TestCase):
                     expected.append(f"tickets/done/{name}")
                 self.commit(base, f"Create {slug} ticket")
                 self.run_command(base, "./ticket.sh", "close", "--no-merge", name)
-            reported = self.run_command(base, "bash", "pdh/checks/closed-with-acceptance.sh", success=False)
-            self.assertEqual([line.split(": ", 1)[0] for line in reported.splitlines()], expected, reported)
+            reported = subprocess.run(["bash", "pdh/checks/closed-with-acceptance.sh"], cwd=base,
+                                      capture_output=True, text=True, check=False)
+            self.assertEqual((reported.returncode, reported.stdout), (42, ""), reported.stderr)
+            self.assertEqual([line.split(": ", 1)[0] for line in reported.stderr.splitlines()],
+                             expected, reported.stderr)
+            self.assertNotIn("reopen", reported.stderr)
             for ticket in expected:
-                self.assertIn(f"{ticket}: suite-pass がありません", reported)
+                self.assertIn(f"{ticket}: 全体試験の記録（suite-pass）なしで閉じられました", reported.stderr)
+                self.assertFalse((base / ticket / "suite-pass").exists())
 
     def test_branch_worktree_ticket_and_close_without_merge(self):
         # Create and close a ticket on a separate branch without moving the base branch.
