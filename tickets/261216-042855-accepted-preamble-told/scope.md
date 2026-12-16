@@ -1,0 +1,5 @@
+- `evidence.md` の `## counterexample` か `## diff-review` の `accepted` の行で、処置の欄の最初の `impact:` より前に別の文があり、その文を除けば欄が `impact: … / workaround: … / revisit: …` の形として通るとき（例「そのまま受け入れる。impact: … / workaround: … / revisit: …」と、前置きを ` / ` で区切った「受け入れる / impact: … / workaround: … / revisit: …」）、`pdh.py status` の `missing:` と `pdh.py ready` のエラーは、今と同じく行を通さず、`impact:` が処置の欄の先頭に無いことと、前置きの文を除いて欄の先頭から `impact: … / workaround: … / revisit: …` と書くことを言う
+- 前置きの無い `accepted` の処置（`impact: … / workaround: … / revisit: …`）は今と同じく通る。前置きを除いても形として通らない誤り（名前の欠け、名前の順の違い、空の欄、名前の無い形）は、今と同じく `accepted requires impact: … / workaround: … / revisit: …` を返して通さない
+- AC 1・2 の場面は `tests/gate/` の試験で見張る。足した試験は閉じる版の `scripts/pdh.py` ではすべて通り、直す前の版（初回合意の版）の `scripts/pdh.py` では AC 1 の場面で失敗する。これをチケットの試験で、`claude` と `codex` を PATH から外し `OPENAI_API_KEY` を外して確かめる
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `scripts/pdh.py` と `tests/gate/` の下の試験だけ。`pdh/`（この repo に入れた写し）は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
