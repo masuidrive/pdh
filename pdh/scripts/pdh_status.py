@@ -309,17 +309,21 @@ REFLECT = {
 
 
 def human_requests(work, context):
-    """Separate open requests that can still be answered from stale approvals."""
+    """Separate open requests that can still be answered from stale requests."""
     entries = [entry for entry in requests(work) if entry["to"] == "human"]
     waiting_for, stale = [], []
     for entry in entries:
         if entry["state"] == "open":
-            (stale if stale_approval(work, entry, context) else waiting_for).append(entry)
+            (stale if stale_request(work, entry, context) else waiting_for).append(entry)
     return entries, waiting_for, stale
 
 
 def stale_request_needs(stale):
-    return [f"候補版が変わったので、完了承認の依頼を {REQUEST} cancel {entry['id']} <理由> で取り下げる"
+    reason = {
+        "human-agreement": "AC（scope.md）か Brief が変わったので、初回合意の依頼を",
+        "approval": "候補版が変わったので、完了承認の依頼を",
+    }
+    return [f"{reason[entry['reason']]} {REQUEST} cancel {entry['id']} <理由> で取り下げる"
             for entry in stale]
 
 
@@ -342,7 +346,7 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key, recor
         int(entry["id"][1:]) > int(last["id"][1:])
         for entry in entries if entry["state"] == "cancelled")
     can_reflect = (was_human and key in REFLECT and last is not None and last.get("reason") == key
-                   and not cancelled_followup and not (key == "approval" and stale)
+                   and not cancelled_followup and not any(entry["reason"] == key for entry in stale)
                    and settled(work, last, context, key))
     agent_action = action
     if can_reflect:
@@ -382,26 +386,47 @@ def request_changes(work, revision, head, key, *, include_untracked=False):
     return since - allowed
 
 
-def stale_approval(work, entry, context):
-    if entry["reason"] != "approval":
+def agreement_inputs_changed(work, revision, head):
+    paths = (pdh.BRIEF, f"{work}/scope.md")
+    diff = ("diff", "--no-renames", "--name-only", "-z")
+    if pdh.git(*diff, revision, "--", *paths):
+        return True
+    # Also count staged edits that differ from the opening version even if the worktree was restored.
+    staged = pdh.git(*diff, "--cached", head, "--", *paths)
+    if staged:
+        since_open = pdh.git(*diff, "--cached", revision, "--", *paths)
+        if set(staged.split(b"\0")[:-1]) & set(since_open.split(b"\0")[:-1]):
+            return True
+    return bool(pdh.git("ls-files", "--others", "--exclude-standard", "-z", "--", *paths))
+
+
+def stale_request(work, entry, context):
+    reason = entry["reason"]
+    if reason not in ("human-agreement", "approval"):
         return False
     head = context["head"]
     number = entry["id"]
     # A refused open commit may leave the heading to be committed by close or another operation.
     subject = f"[{Path(work).name}] 依頼 {number} を開く:"
-    history = pdh.git("log", "--format=%H%x00%s", f"-G^## {number} open [|]",
+    history = pdh.git("log", "--format=%H%x00%P%x00%s", f"-G^## {number} open [|]",
                       head, "--", f"{work}/requests.md").decode(errors="replace")
     for line in history.split("\n"):
-        revision, _, message = line.partition("\0")
+        revision, _, rest = line.partition("\0")
+        parents, _, message = rest.partition("\0")
         if subject in message:
+            if reason == "human-agreement":
+                # Opening only commits the request records. Count input edits folded into that commit, too.
+                parent = parents.partition(" ")[0]
+                base = parent or pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
+                return agreement_inputs_changed(work, base, head)
             return bool(request_changes(work, revision, head, "approval", include_untracked=True))
     return False
 
 
 def settled(work, entry, context, key):
-    """An approval must still refer to the candidate shown when the question was opened."""
+    """Agreement and approval answers must still refer to what the human was asked about."""
     try:
-        return not stale_approval(work, entry, context) and not request_changes(
+        return not stale_request(work, entry, context) and not request_changes(
             work, entry["closed_at"], context["head"], key)
     except (pdh.GateError, KeyError, TypeError):
         return False
