@@ -602,6 +602,9 @@ def main(argv, *, deadline):
                     outcome = started
         if outcome.error:
             raise pdh_status.Failed(outcome.error, outcome.detail)
+        recorded = pdh_status.human_requests(located.work, context)
+        asking = [] if first or blocked else recorded[1]
+        stale_needs = pdh_status.stale_request_needs(recorded[2])
         needs = []
         if not first and outcome.waiting != "worker":
             needs = pdh_status.forms(unmet.key, located.work, context.get("agreed"))
@@ -611,7 +614,7 @@ def main(argv, *, deadline):
         if outcome.waiting == "human" and not first:
             # The same judgment as `status`: an answer that leaves the agent something to record is the agent's turn.
             reflected = pdh_status.human_turn(located.work, "human", missing, outcome.needs or "",
-                                              [], notes, context, unmet.key)
+                                              [], notes, context, unmet.key, recorded)
             if reflected[0] == "agent":
                 outcome.waiting, outcome.reason, outcome.needs, missing = "agent", "answered", reflected[2], reflected[1]
     except pdh.ValidationLockTimeout as error:
@@ -633,9 +636,6 @@ def main(argv, *, deadline):
         return pdh_status.FAILED
     reason = f" reason={outcome.reason}" if outcome.reason else ""
     # An open request to the human is the human's turn for `next` as it is for `status`; what can go on is still said.
-    asking = [] if first or blocked else [
-        entry for entry in pdh_status.requests(located.work) if entry["state"] == "open" and entry["to"] == "human"
-    ]
     waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting
     print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
@@ -647,6 +647,8 @@ def main(argv, *, deadline):
         if item.done:
             print(f"did: {item.done}")
     print(f"missing: {missing}")
+    for line in stale_needs:
+        print(f"needs: {line}")
     for item in (outcome, *outcome.additional):
         if item.error:
             print(f"needs: {item.error}: {item.detail}")

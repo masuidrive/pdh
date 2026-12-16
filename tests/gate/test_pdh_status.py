@@ -2223,6 +2223,125 @@ class RequestTest(Fixture):
     def test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn(self):
         self.check_cancelling_a_followup("approval", "PDH-close-ticket", "完了の承認")
 
+    def test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval(self):
+        self.build("approval")
+        self.asked("approval")
+        self.write("app.txt", "new candidate\n")
+        self.assert_stale_open_approval("PDH-check-readiness", "agent", AGENT)
+        revised = self.commit("Change the candidate after asking for approval")
+        self.assert_stale_open_approval("PDH-verify-behavior", "agent", AGENT)
+
+        self.evidence((), revised)
+        self.write(f"{WORK}/suite-pass", revised + "\n")
+        self.commit("Refresh the evidence and suite result")
+        self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+
+        self.assertEqual(self.request("close", "Q1", "Q1=1 閉じてよい")[0], 0)
+        self.assert_approval_needs_a_new_request()
+        self.request("open", "新しい候補で閉じてよいですか。")
+        self.request("close", "Q2", "Q2=1 閉じてよい")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
+        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+        self.assertIn("人の返事（Q2", advanced.stdout)
+
+    def test_stale_approval_request_with_a_commit_subject_prefix(self):
+        self.build("approval")
+        self.git("config", "core.hooksPath", ".git/hooks")
+        hook = ".git/hooks/prepare-commit-msg"
+        self.write(hook, """#!/bin/sh
+sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+""")
+        (self.repo / hook).chmod(0o755)
+        self.asked("approval")
+        self.assertTrue(self.git("log", "-1", "--format=%s").startswith(f"[PROJ-1] [{NAME}] 依頼 Q1 を開く:"))
+
+        self.write("app.txt", "new candidate\n")
+        revised = self.commit("Change the candidate after asking for approval")
+        self.evidence((), revised)
+        self.write(f"{WORK}/suite-pass", revised + "\n")
+        self.commit("Refresh the evidence and suite result")
+        self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+
+        code, _, output = self.request("close", "Q1", "取り下げ。承認ではない")
+        self.assertEqual(code, 0, output)
+        self.assert_approval_needs_a_new_request()
+
+    def assert_stale_open_approval(self, step, waiting, code):
+        for command in ("status", "next"):
+            with self.subTest(command=command, step=step):
+                result = self.pdh(command)
+                output = result.stdout
+                self.assertEqual(result.returncode, code, output)
+                self.assertIn(f"step={step}", output.splitlines()[0])
+                self.assertIn(f"waiting={waiting}", output.splitlines()[0])
+                self.assertRegex(output, r"(?m)^needs: .*request cancel Q1")
+                self.assertNotRegex(output, r"返事を待つ|request close Q1")
+                if step == "PDH-close-ticket":
+                    self.assertRegex(output, r"(?m)^needs: .*request open")
+                    if command == "status":
+                        self.assertIn("\nasked: none\n", output)
+
+    def assert_approval_needs_a_new_request(self):
+        status = self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認")
+        self.assertIn("\nasked: none\n", status)
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+        self.assertIn("waiting=human", advanced.stdout.splitlines()[0])
+        self.assertNotIn("reason=answered", advanced.stdout.splitlines()[0])
+        for output in (status, advanced.stdout):
+            self.assertRegex(output, r"(?m)^needs: .*request open")
+            self.assertNotIn("人の返事（Q1", output)
+            self.assertNotIn("request cancel Q1", output)
+
+    def test_approval_request_counts_other_tickets_and_worktree_changes(self):
+        for change in ("other-ticket", "worktree", "untracked"):
+            with self.subTest(change=change):
+                self.setUp()
+                self.write("pdh/scripts/pdh-prose.txt", "docs/known-limits.md\ndocs/new-note.md\n")
+                self.commit("Allow edits to prose during readiness validation")
+                self.build("approval")
+                self.asked("approval")
+                if change == "other-ticket":
+                    self.write("tickets/another/ticket.md", "別のチケット\n")
+                    revised = self.commit("Change another ticket")
+                    self.write(f"{WORK}/suite-pass", revised + "\n")
+                    self.commit("Refresh the suite result")
+                elif change == "worktree":
+                    self.write("docs/known-limits.md", "\n未 commit の変更\n", append=True)
+                else:
+                    self.write("docs/new-note.md", "未追跡の変更\n")
+                self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+                if change == "untracked":
+                    code, _, output = self.request("cancel", "Q1", "候補版が変わったため")
+                else:
+                    code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+                self.assertEqual(code, 0, output)
+                self.assert_approval_needs_a_new_request()
+
+    def test_approval_request_falls_back_to_close_when_open_commit_was_refused(self):
+        self.build("approval")
+        self.git("config", "core.hooksPath", ".git/hooks")
+        self.write(".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n")
+        (self.repo / ".git/hooks/pre-commit").chmod(0o755)
+        before = self.git("rev-parse", "HEAD")
+        code, _, output = self.request("open", "閉じてよいですか。")
+        self.assertEqual(code, 0, output)
+        self.assertIn("commit できなかった", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.write(".git/hooks/pre-commit", "#!/bin/sh\nexit 0\n")
+        self.commit("Save the records left by the refused commit")
+        self.write("app.txt", "new candidate\n")
+        revised = self.commit("Change the product")
+        self.evidence((), revised)
+        self.write(f"{WORK}/suite-pass", revised + "\n")
+        self.commit("Refresh the evidence and suite result")
+        self.assertEqual(self.request("close", "Q1", "Q1=1 閉じてよい")[0], 0)
+        self.expect("PDH-close-ticket", "agent", AGENT, "人の返事（Q1")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
+        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+
     def check_cancelling_a_followup(self, omit, step, missing):
         self.setUp()
         self.build(omit)
@@ -2244,6 +2363,13 @@ class RequestTest(Fixture):
         self.assertIn("止まる前に、人に聞くことを書いてください", self.stop() or "")
         # A newer answer can be reflected even after a request to another recipient is cancelled.
         self.request("open", "説明を直しました。これで進めてよいですか。")
+        for name in ("progress.md", "ticket.md"):
+            self.write(f"{WORK}/{name}", "\n追記\n", append=True)
+        self.write(f"{WORK}/checklist.md", "- [x] 一覧を開く。\n  basis: 表示が一致した。\n")
+        self.commit("Update only the ticket records")
+        advanced = self.pdh("next")
+        self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+        self.assertNotIn("request cancel Q3", advanced.stdout)
         self.request("close", "Q3", "Q3=1 進めてよい")
         self.request("open", "表示を確認してください。", "--to", "browser-agent")
         code, _, output = self.request("cancel", "Q4", "確認済み")

@@ -8,3 +8,16 @@
 - 会話の問いの番号の対応: 会話の Q1020 は記録の Q1（初回合意の依頼。12/16 に開いた）。
 - request | Q1 | closed | Q1=1（会話の Q1020=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC1 + AC2 で進める。監督の理由: issue の失敗は取り下げの形を知らない PM が close で書き、next が承認の行を求める道で、AC1 は見ていない版の承認を止め、AC2 はその道の入口（cancel を案内しない）を塞ぐ。どちらも issue の場面の中で範囲は広げていない）
 - first-agreement | 2a03eec8f5d56d73f46bec8660dc033b30b7cd5e | Q1=1（会話の Q1020=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC1 + AC2 で進める）
+- 起票の候補を再現した（監督の指示。直さない）: 今の main の scripts で、初回合意の依頼 Q1 を開いたあとに scope.md の AC の文と ac-check の行を書き換えて commit し、Q1 を `Q1=1 進める` で閉じると、`status` は `waiting=agent next=write-record`（人の返事を記録に反映していない）、`next` は `reason=answered` を返した。依頼者が読んでいない AC で first-agreement を書く案内になる。監督に報告する。
+- GitHub issue 204 の試験: 修正前の scripts で、製品を変更して証拠と suite-pass を更新したあとも、開いた依頼で人の番が続き、close すると next が reason=answered を返したため、gate とチケットの試験が失敗した。候補版では、gate で開いたままの依頼に cancel を案内することを確認し、gate とチケットの試験で close 後に人の番へ戻ることを確認した。
+- 12/16 読み手と全体試験の結果: 反例の読み手（review-1）は prepare-commit-msg hook が件名の先頭に文字を足す repo で開いた commit が見つからない場面を挙げ、PM が fixture で再現した（needs-fix）。差分の読み手（review-2）は指摘なし（ok）。全体試験 suite-1（bca39a1a）は rc=0 で終わった（結果は next で受け取る）。needs-fix を実装に戻す。
+- 12/16 直し: implement-2（8dd26911）が開いた commit を件名の先頭一致でなく包含で探すようにし、hook の場面の gate の試験を足した。PM が反例の場面を直したあとの版で試し直して ok。gate の5つの試験を collect し直して通過、直す前（e841ee42）では計17件の subTest、前の候補（80c0583e）では hook の試験の3件が落ちた。ticket test は候補版で rc=0。coverage.tsv の取り下げの行を、差分の読み手の参考の指摘どおり test_cancelling_a_followup_… に付け替えた。
+- 12/16 修正の差分の読み手 review-3 は指摘なし（ok）。全体試験 suite-2（7b930059）は rc=0、出力の最後は test-all: all checks passed。
+- 12/16 main（5526c22a）を取り込んだ（39f2420b、ぶつかりなし。scripts/pdh_next.py に main 側の変更が入った）。gate の5つの試験を collect し直して通過、ticket test は rc=0、反例の場面を PM が試し直して同じ結果。evidence と counterexample の行をこの版に直した。
+- 12/16 全体試験 suite-3（ef4fc8f0、main を取り込んだ版）は rc=0、出力の最後は test-all: all checks passed。
+- 12/16 main（9cc390bd、GitHub issue 205 のチケット）を再び取り込んだ（e4ba72a1）。gate の5つの試験・ticket test・反例の場面を取り直して同じ結果。evidence と counterexample の行をこの版に直した。
+- 12/16 全体試験 suite-4（5667e3f2）は rc=0、出力の最後は test-all: all checks passed。
+- request | Q2 | open | human | pdh（GitHub issue 204）: 完了承認の依頼を開いたあとに候補版が変わったら、その依頼の返事を承認として扱わないようにしたチケットを、候補版 fdbcccf6 で閉じてよいか決めてください（会話の Q1021）
+- 会話の問いの番号の対応: 会話の Q1021 は記録の Q2（完了承認の依頼。12/16 に開いた。候補版 fdbcccf6）。
+- request | Q2 | closed | Q2=1（会話の Q1021=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 fdbcccf637ad9e6d8da9777c8f22091c9de727d5 で閉じてよい。監督の理由: AC1・AC2 とも候補版で確かめられ、読み手の指摘も残っていない。懸念 (1)〜(3) は確かめていないことで AC の範囲の外。監督が自分の clone で gate の5試験と ticket test を候補版と直す前の版で確かめた）
+- approval | fdbcccf637ad9e6d8da9777c8f22091c9de727d5 | Q2=1（会話の Q1021=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 fdbcccf6 で閉じてよい）

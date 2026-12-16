@@ -1,0 +1,13 @@
+ac	scenario	kind	test
+C1	承認の依頼を開いたあと製品を変えて証拠と suite-pass を取り直し、本当の返事で close すると、status と next は人の番（asked: none、needs に request open）を返し、新しい依頼 Q2 の返事は reason=answered で反映する	auto	test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval
+C1	ほかのチケットのファイルと commit していない変更を数え、close した古い依頼で人の番になる	auto	test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes
+C1	件名の先頭に文字を足す prepare-commit-msg hook があっても開いた commit を見つけ、close した古い依頼で人の番になる	auto	test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix
+C1	open の commit が断られたときは、閉じた commit からの判定のまま返事を反映する	auto	test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused
+C1	このチケットの4つの記録だけが変わったときは、今と同じく返事を反映する	auto	test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn
+C1	cancel で取り下げたときの人の番は今のまま（完了承認の Q2 の取り下げ）	auto	test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn
+C1	issue の場面（close で取り下げ）で next が reason=answered を返さない。直す前は返す	manual	ticket-test-issue-scene
+C1	直す前の scripts では新しい試験が落ちる	manual	before-fix-fails
+C2	開いたままの古い承認の依頼について、check-readiness・verify-behavior では agent の番のまま、close-ticket では人の番（asked: none、needs に request open）で、どれも needs に request cancel Q1 を出し、返事を待つと request close Q1 を出さない	auto	test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval
+C2	ほかのチケット・作業ツリー・未追跡の変更でも、開いた依頼に cancel を案内する	auto	test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes
+C2	件名の先頭に文字を足す prepare-commit-msg hook があっても、開いたままの古い依頼に cancel を案内する	auto	test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix
+C2	直す前の scripts では新しい試験が落ちる	manual	before-fix-fails

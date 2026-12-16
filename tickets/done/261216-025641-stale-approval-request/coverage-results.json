@@ -1,0 +1,202 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "gate の新しい試験を、この版の試験と直す前の scripts（e841ee42）で回した（gate-junit.sh、GATE_SCRIPTS_REVISION=e841ee42）。古い承認の依頼の2つの試験（開いたまま／閉じたあと、件名の先頭に文字を足す hook の場面を含む）と、ほかのチケット・作業ツリー・未追跡の変更の試験の subTest が計17件落ち、open の commit が断られた場面と既存の Q3 の場面は通った。件名の hook の試験は前の候補（80c0583e）の scripts でも3件落ちた。main を取り込んだ候補版 e4ba72a1 では5つとも通った",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では新しい試験が落ちる",
+          "manual",
+          "before-fix-fails"
+        ],
+        [
+          "C2",
+          "直す前の scripts では新しい試験が落ちる",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes",
+      "mode": "auto",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes",
+      "runner": [
+        "bash",
+        "tickets/261216-025641-stale-approval-request/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_request_counts_other_tickets_and_worktree_changes\" />",
+      "mapping": [
+        [
+          "C1",
+          "ほかのチケットのファイルと commit していない変更を数え、close した古い依頼で人の番になる",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes"
+        ],
+        [
+          "C2",
+          "ほかのチケット・作業ツリー・未追跡の変更でも、開いた依頼に cancel を案内する",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+      "mode": "auto",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+      "runner": [
+        "bash",
+        "tickets/261216-025641-stale-approval-request/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_request_falls_back_to_close_when_open_commit_was_refused\" />",
+      "mapping": [
+        [
+          "C1",
+          "open の commit が断られたときは、閉じた commit からの判定のまま返事を反映する",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+      "mode": "auto",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn",
+      "runner": [
+        "bash",
+        "tickets/261216-025641-stale-approval-request/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn\" />",
+      "mapping": [
+        [
+          "C1",
+          "このチケットの4つの記録だけが変わったときは、今と同じく返事を反映する",
+          "auto",
+          "test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+        ],
+        [
+          "C1",
+          "cancel で取り下げたときの人の番は今のまま（完了承認の Q2 の取り下げ）",
+          "auto",
+          "test_pdh_status.RequestTest::test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "mode": "auto",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "runner": [
+        "bash",
+        "tickets/261216-025641-stale-approval-request/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval\" />",
+      "mapping": [
+        [
+          "C1",
+          "承認の依頼を開いたあと製品を変えて証拠と suite-pass を取り直し、本当の返事で close すると、status と next は人の番（asked: none、needs に request open）を返し、新しい依頼 Q2 の返事は reason=answered で反映する",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval"
+        ],
+        [
+          "C2",
+          "開いたままの古い承認の依頼について、check-readiness・verify-behavior では agent の番のまま、close-ticket では人の番（asked: none、needs に request open）で、どれも needs に request cancel Q1 を出し、返事を待つと request close Q1 を出さない",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix",
+      "mode": "auto",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix",
+      "runner": [
+        "bash",
+        "tickets/261216-025641-stale-approval-request/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_with_a_commit_subject_prefix\" />",
+      "mapping": [
+        [
+          "C1",
+          "件名の先頭に文字を足す prepare-commit-msg hook があっても開いた commit を見つけ、close した古い依頼で人の番になる",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix"
+        ],
+        [
+          "C2",
+          "件名の先頭に文字を足す prepare-commit-msg hook があっても、開いたままの古い依頼に cancel を案内する",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-issue-scene",
+      "mode": "manual",
+      "sha": "e4ba72a1c168da19789ad34fba6bc257788f4194",
+      "observation": "ticket test（tests/test-ticket-local.sh）で issue の場面（承認の依頼を開く、製品を変えて証拠と suite-pass を取り直す、request close で取り下げ、next）を通した。main を取り込んだ候補版 e4ba72a1 では next の1行目が step=PDH-close-ticket waiting=human で reason=answered が無く needs に request open が出て rc=0。直す前の scripts（e841ee42）では next が waiting=agent reason=answered を返して rc=1",
+      "mapping": [
+        [
+          "C1",
+          "issue の場面（close で取り下げ）で next が reason=answered を返さない。直す前は返す",
+          "manual",
+          "ticket-test-issue-scene"
+        ]
+      ]
+    }
+  ]
+}
