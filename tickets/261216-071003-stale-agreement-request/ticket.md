@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "初回合意の依頼を開いたあとに AC（scope.md）か Brief が変わったら、その依頼の返事を合意として扱わず、取り下げて聞き直す番を返す（GitHub issue 222）"
 created_at: "2026-12-16T07:10:03Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T07:39:23Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
