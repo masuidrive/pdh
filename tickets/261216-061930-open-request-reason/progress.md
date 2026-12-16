@@ -11,3 +11,4 @@
 - 別の進め方（alternatives-1、e0a94aaa）: 1行目を組み立てる所で理由を出し分ける案、続けられる作業がある間は `waiting=agent` を返す案、作らず今の `did:`・`needs:` で運用する案の3つが返った。`next` の1行目の `reason=` の値を変えるので、外部が使う CLI の契約にあたるとみて回した（`status` の needs の条件）。3案と、1行目に欄を足す案を合意の依頼の候補 1〜4 に載せた。どれを採るかは依頼者が選ぶ。
 - request | Q1 | open | human | pdh（GitHub issue 220）: 人宛ての依頼が開いているときの next の1行目の reason の直し方を選び、AC に合意してください（会話の Q1100）
 - 会話の問いの番号の対応: 会話の Q1100 は記録の Q1（初回合意の依頼。12/16 に開いた）。
+- request | Q1 | closed | Q1=1（会話の Q1100=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補 1: 1行目を waiting=human reason=open-request にし、agent の理由は needs: の行に添える。AC 1〜6 で進める。理由: issue の求め（人の番である理由が分かる出力）にそのまま当たり、1行目の形（欄の並び）は変えない。2 は README の1行目の形を変え、3 は status と食い違う。値が変わるのは人宛ての依頼が開いている回だけ。製品の側で reason= を読むものは確かめていないので、README の変更点にその回の値が変わることを書く。範囲外の waiting=worker reason=test-failed は起票しない）
