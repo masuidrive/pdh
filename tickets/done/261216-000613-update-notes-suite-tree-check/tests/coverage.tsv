@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	5d09514 の親の版から更新すると --check と適用に note が全文どおり1行ずつ出る	auto	tests.test_install_minimal.InstallerTest::test_update_from_before_suite_tree_check_warns_once
+C1	note の文面を scope.md から読み、note が言う全体試験の失敗が更新後に実際に起きる	auto	verify-update.UpdateChecklist::test_warning_matches_the_change_in_the_product_suite
+C1	PDH の1行のある製品で ENTRY_RELEASE から更新すると note が出る	auto	tests.test_install_minimal.InstallerTest::test_update_takes_the_former_entry_out_and_keeps_the_projects_text
+C2	適用と commit のあとの --check に note が出ない	auto	tests.test_install_minimal.InstallerTest::test_update_from_before_suite_tree_check_warns_once
+C2	scope.md の note が適用と commit のあとの --check に出ない	auto	verify-update.UpdateChecklist::test_warning_matches_the_change_in_the_product_suite
+C3	比べる版・初めて入れる・PDH の1行が無いの3つで note の行が c347d311 と同じ	auto	verify-update.UpdateChecklist::test_note_lines_match_baseline_when_no_warning_is_due
+C3	PDH の1行が無い製品は 5d09514 の親の版から更新しても PDH の1行の案内だけ	auto	tests.test_install_minimal.InstallerTest::test_update_from_before_suite_tree_check_without_suite_helper
+C3	初めて入れる製品の --check に scripts/test-all.sh の note が出ない	auto	tests.test_install_minimal.InstallerTest::test_fresh_check_is_read_only_and_reapply_is_a_no_op
+C3	比べる版どうしの更新は PDH already up to date	auto	tests.test_install_minimal.InstallerTest::test_preserves_an_existing_suite_and_shows_the_same_helper_line_on_update

@@ -33,6 +33,7 @@ PRODUCT_ONLY_DIRS = ("pdh/", "tickets/", ".claude/", ".agents/", ".codex/")
 PRODUCT_ONLY_FILES = {INSTALL_LOCK, ".ticket-config.yaml", "ticket.sh", "current_ticket", "scripts/test-all.sh"}
 SUITE = "scripts/test-all.sh"
 SUITE_HEADER = 'if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec python3 -B -c \'import sys; sys.path.insert(0, sys.argv.pop(1)); import pdh; sys.exit(pdh.suite_entry(sys.argv[4:], sys.argv[1], sys.argv[2], sys.argv[3]))\' "$(dirname "$0")/../pdh/scripts" "${BASH:-}" "$-" "$(if [ -n "${BASH:-}" ]; then set +o; shopt -p; fi)" "$0" "$@"; fi'
+SUITE_TREE_CHECK_MARKER = b"suite-tree-changed:"  # SUITE_TREE_CHANGED in scripts/pdh.py.
 KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]|$)")
 CONFIG_KEYS = (
     "default_content", "note_content", "ticket_files", "require_checklist_groups",
@@ -603,9 +604,17 @@ def build_plan(release, target):
         # Keep the CR, if any, in the first line the OS sees.
         with suite.open(encoding="utf-8", newline="\n") as script:
             contents = script.read()
+        installed_pdh = target / "pdh/scripts/pdh.py"
         if not any("pdh.suite_entry(" in line and not line.lstrip().startswith("#")
                    for line in contents.splitlines()):
             plan.notes.append(f"{SUITE}: 結果を使い回すには shebang の次にこの1行を足す: {SUITE_HEADER}")
+        elif installed_pdh.is_file() and SUITE_TREE_CHECK_MARKER not in installed_pdh.read_bytes():
+            plan.notes.append(
+                f"{SUITE}: この版から、起動時に tickets/ の外に commit していない変更が無い全体試験は、"
+                "本体が終わったときに tickets/ の外が変わっていると（試験の中の commit を含む）、"
+                "変わったパスを表示し、成功を記録せずに失敗で終わる。試験が作るファイルは .gitignore に入れ、"
+                "追跡しているファイルを書き換える試験は作業ツリーの外の一時ディレクトリに写して書き換える"
+            )
         first_line = contents.partition("\n")[0]
         if first_line.startswith("#!") and os.access(suite, os.X_OK):
             words = re.findall(r"[^ \t]+", first_line[2:])
