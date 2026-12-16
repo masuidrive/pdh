@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "coverage の bind を、status の後回しの AC の扱いと合わせる（GitHub issue 228）"
 created_at: "2026-12-16T11:05:04Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T11:11:46Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
