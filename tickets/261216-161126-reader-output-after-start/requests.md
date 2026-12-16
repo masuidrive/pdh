@@ -64,3 +64,6 @@
     
     返事を受けたら first-agreement を記録し、`./ticket.sh start` して実装に進む。
 
+## Q1 closed | human | 2026-12-16T16:19:24Z@d35df8e0c7c6d42fe2770a5d8e50ab27c97f2de6 | 件名: pdh（GitHub issue 241）: 読み手が走っているうちに `./ticket.sh start` しても、start のあと PDH が読み手の出力を読めるようにする AC（下の10条件）で進めてよいか決めてください（会話の Q1220）
+    Q1=1（会話の Q1220=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜10 で進め、known-limits の1行も受け入れる。監督の文面は「AC 8 の known-limits」だが、known-limits の行の AC は7つ目（依頼の本文の AC 7）。監督の確認: 再現は今の main（a59fc6b2）で読み手の起こし直しまで出ている。start を止めず読む側で直す形は上流の ticket.sh を変えない決まりに合う。AC 3 は同じ原因で範囲に入れてよい。workers.json の相対パス、出力がどこにも無いときの今の動き、変わるファイルの範囲が AC にある）
+
