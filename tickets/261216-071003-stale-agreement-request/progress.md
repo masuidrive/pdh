@@ -14,3 +14,4 @@
 - 別の進め方（`next --alternatives`）は回さない。DB のスキーマを変えず、`status`・`next` の出力の形（1行目の欄、`needs:` の行の形、`reason=` の値の種類）も変えず、204 が完了承認の依頼に足した判定を初回合意の依頼にも当てるだけで、外部が使う CLI の契約は変えないと判断した（決まり: `scripts/pdh_status.py` の `forms` の ac-records の needs「DB のスキーマか、外部が使う API・CLI の契約を変えるなら」）。
 - request | Q1 | open | human | pdh（GitHub issue 222）: 初回合意の依頼を開いたあとに AC か Brief が変わったら、その依頼の返事を合意として扱わないようにする AC で進めてよいか決めてください（会話の Q1120）
 - request | Q2 | open | human | 件名: pdh（GitHub issue 222）: 初回合意の依頼を開いたあとに AC か Brief が変わったら、その依頼の返事を合意として扱わないようにする AC で進めてよいか決めてください（会話の Q1120）
+- request | Q2 | cancelled | 誤って Q1 と同じ依頼を二度開いた。Q1 で聞く
