@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "人宛ての依頼が開いているあいだに落ちた全体試験を受け取ると、next の1行目が waiting=human reason=test-failed になり、人の番の理由と試験の失敗が混ざる（GitHub issue 220）"
 created_at: "2026-12-16T06:19:30Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T06:28:54Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
