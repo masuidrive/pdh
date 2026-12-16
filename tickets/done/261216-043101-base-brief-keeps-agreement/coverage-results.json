@@ -1,0 +1,300 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "git diff --name-only main...HEAD の tickets/ の外は docs/known-limits.md scripts/README.md scripts/pdh.py scripts/pdh_status.py tests/gate/test_pdh_status.py の5つで、AC 4 の範囲に収まる。pdh/ の下は変わっていない",
+      "mapping": [
+        [
+          "C4",
+          "main との共通の祖先からの差分で tickets/ の外に変わるファイルが AC 4 の範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "787d2faca6bc88c8b924385bfb1bdf7162fd0541",
+      "observation": "next が起こした全体試験 suite-2 が 0272c8d0（scripts と試験はこの版と同じ。あとの変更はチケットの記録だけ）で scripts/test-all.sh を回し exit 0、出力の最後は test-all: all checks passed。suite-pass に記録した",
+      "mapping": [
+        [
+          "C5",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_conflict_resolution_needs_reagreement",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_conflict_resolution_needs_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_conflict_resolution_needs_reagreement\" />",
+      "mapping": [
+        [
+          "C2",
+          "取り込みでぶつかった Brief を手で直すと、status・next は再合意の番、ready は止まる",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_conflict_resolution_needs_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_edited_after_merge_needs_reagreement",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_edited_after_merge_needs_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_edited_after_merge_needs_reagreement\" />",
+      "mapping": [
+        [
+          "C2",
+          "取り込んだあとに枝で Brief を書き換えると、status・next は再合意の番、ready は止まる",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_edited_after_merge_needs_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_merge_combines_agreed_edits",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_merge_combines_agreed_edits",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_merge_combines_agreed_edits\" />",
+      "mapping": [
+        [
+          "C1",
+          "チケットが合意で Brief を変え、ベースの変更とぶつからずに合わさるとき、status・next・ready は通り、status は object を残さない",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_merge_combines_agreed_edits"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_merge_keeps_agreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "ベースのブランチで入った Brief の変更を取り込んでも、チケットが Brief を変えていなければ status・next は完了承認の番、ready は通る",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_merge_keeps_agreement_with_refreshed_coverage\" />",
+      "mapping": [
+        [
+          "C1",
+          "coverage の検査を置いた製品で、取り込む前の coverage の結果を残すと Brief でなく coverage の検査で止まり、取り込んだ版で observe・bind し直すと status・next は完了承認の番、ready は通る",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement_with_refreshed_coverage"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_brief_merge_keeps_reagreement",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_brief_merge_keeps_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_brief_merge_keeps_reagreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "再合意を記録したあとにベースの Brief の変更を取り込んでも、status は完了承認の番を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_base_brief_merge_keeps_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base\" />",
+      "mapping": [
+        [
+          "C2",
+          "ベースから取り込んだ PDH の更新の扱いは今のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+      "mode": "auto",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+      "runner": [
+        "bash",
+        "tickets/261216-043101-base-brief-keeps-agreement/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_agreement_with_refreshed_coverage",
+        "test_pdh_status.NextTest.test_base_brief_merge_combines_agreed_edits",
+        "test_pdh_status.NextTest.test_base_brief_merge_keeps_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_edited_after_merge_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_brief_conflict_resolution_needs_reagreement",
+        "test_pdh_status.NextTest.test_constraint_base_brief_without_local_base_or_config_needs_reagreement",
+        "test_pdh_status.NextTest.test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_base_brief_without_local_base_or_config_needs_reagreement\" />",
+      "mapping": [
+        [
+          "C2",
+          "手元のベースのブランチが無いときと .ticket-config.yaml が無いときは、今と同じく再合意を求める",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_base_brief_without_local_base_or_config_needs_reagreement"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "4112b80e8e343053ab2b71286b220a24e201b8b7",
+      "observation": "HEAD 4112b80e で bash pdh/scripts/test-ticket-local.sh を claude・codex を PATH から外し OPENAI_API_KEY を外して実行した。足した gate の試験7件を、この版の scripts と直す前の版（main との共通の祖先 544ac1ff）の scripts の両方で回し、終了値 0、出力は after: 7 tests, 0 expected Brief failures と before: 7 tests, 13 expected Brief failures（AC 1 の場面の status・next・ready が Brief の違いで落ちた）",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では AC 1 の場面が Brief の違いで落ちる",
+          "manual",
+          "ticket-test-before-after"
+        ],
+        [
+          "C3",
+          "足した gate の試験はこの版で通り、直す前の版で AC 1 の場面が落ちる（claude・codex・OPENAI_API_KEY を外して）",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    }
+  ]
+}

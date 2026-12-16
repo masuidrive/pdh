@@ -445,6 +445,19 @@ class BaseComparison:
             tree = merge_tree(revision, self.shared, env=env)[0]
             return changed_paths(tree or revision, self.head, env=env)
 
+    def brief(self, revision):
+        agreed_brief = git("show", f"{revision}:{BRIEF}")
+        commit = self._commit_base(revision)
+        if commit == revision:
+            return agreed_brief
+        if commit is not None:
+            return git("show", f"{commit}:{BRIEF}")
+        with temporary_objects() as env:
+            tree, _ = merge_tree(revision, self.shared, env=env)
+            if tree is not None:
+                return git("show", f"{tree}:{BRIEF}", env=env)
+        return agreed_brief
+
     def diff_command(self, revision):
         # status must leave no objects behind. Recreate a synthetic tree when the command is used.
         base = self._commit_base(revision)
@@ -730,15 +743,18 @@ def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False, checked
     return coverage, notices
 
 
-def check_tree(work, agreed, *, head=None, check_dirty=True):
-    if head is None:
+def check_tree(work, agreed, *, comparison=None, check_dirty=True):
+    if comparison is None:
         head = git("rev-parse", "HEAD").decode().strip()
+        comparison = BaseComparison(work, head)
+    head = comparison.head
     ancestor(agreed, head)
     agreement = revised_agreement(work, agreed, head)
-    original = (git("show", f"{agreed}:{BRIEF}"), scope_at_agreement(work, agreed))
-    expected_files = original if agreement == agreed else (
-        git("show", f"{agreement}:{BRIEF}"), scope_at_agreement(work, agreement)
-    )
+    if agreement != agreed:
+        # A re-agreement still requires the Brief and scope at the first agreement.
+        git("show", f"{agreed}:{BRIEF}")
+        scope_at_agreement(work, agreed)
+    expected_files = comparison.brief(agreement), scope_at_agreement(work, agreement)
     for path, expected in zip((BRIEF, f"{work}/scope.md"), expected_files):
         current = git("show", f"{head}:{path}")
         if agreement == agreed and current != expected:
@@ -1273,7 +1289,7 @@ def validation_lock(work, deadline=None, *, lock_fd=None, wait=None):
 def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, quiet_ready=False, checked_head=None):
     with validation_lock(work, deadline, lock_fd=lock_fd):
         directory = ROOT / work
-        head = None
+        comparison = None
         if command == "ready":
             check_pre_close_command()
             head = git("rev-parse", "HEAD").decode().strip()
@@ -1291,7 +1307,7 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, qui
             path = directory / name
             if path.is_symlink() or (path.exists() and not path.is_file()):
                 raise GateError(f"{work}/{name}: expected a regular file")
-        head, allowed, agreement = check_tree(work, agreed, head=head)
+        head, allowed, agreement = check_tree(work, agreed, comparison=comparison)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
         coverage, notices = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready,

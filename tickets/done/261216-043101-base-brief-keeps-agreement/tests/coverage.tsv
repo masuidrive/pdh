@@ -1,0 +1,13 @@
+ac	scenario	kind	test
+C1	ベースのブランチで入った Brief の変更を取り込んでも、チケットが Brief を変えていなければ status・next は完了承認の番、ready は通る	auto	test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement
+C1	チケットが合意で Brief を変え、ベースの変更とぶつからずに合わさるとき、status・next・ready は通り、status は object を残さない	auto	test_pdh_status.NextTest::test_base_brief_merge_combines_agreed_edits
+C1	再合意を記録したあとにベースの Brief の変更を取り込んでも、status は完了承認の番を返す	auto	test_pdh_status.NextTest::test_base_brief_merge_keeps_reagreement
+C1	coverage の検査を置いた製品で、取り込む前の coverage の結果を残すと Brief でなく coverage の検査で止まり、取り込んだ版で observe・bind し直すと status・next は完了承認の番、ready は通る	auto	test_pdh_status.NextTest::test_base_brief_merge_keeps_agreement_with_refreshed_coverage
+C1	直す前の scripts では AC 1 の場面が Brief の違いで落ちる	manual	ticket-test-before-after
+C2	取り込んだあとに枝で Brief を書き換えると、status・next は再合意の番、ready は止まる	auto	test_pdh_status.NextTest::test_base_brief_edited_after_merge_needs_reagreement
+C2	取り込みでぶつかった Brief を手で直すと、status・next は再合意の番、ready は止まる	auto	test_pdh_status.NextTest::test_base_brief_conflict_resolution_needs_reagreement
+C2	手元のベースのブランチが無いときと .ticket-config.yaml が無いときは、今と同じく再合意を求める	auto	test_pdh_status.NextTest::test_constraint_base_brief_without_local_base_or_config_needs_reagreement
+C2	ベースから取り込んだ PDH の更新の扱いは今のまま	auto	test_pdh_status.NextTest::test_base_update_is_allowed_on_base_and_after_merge_resolved_to_base
+C3	足した gate の試験はこの版で通り、直す前の版で AC 1 の場面が落ちる（claude・codex・OPENAI_API_KEY を外して）	manual	ticket-test-before-after
+C4	main との共通の祖先からの差分で tickets/ の外に変わるファイルが AC 4 の範囲に収まる	manual	diff-scope
+C5	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

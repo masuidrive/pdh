@@ -1148,7 +1148,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     try:
         if agreed:
             # Dirty paths are reported separately from the agreement and do not change it.
-            agreement = pdh.check_tree(work, agreed, head=head, check_dirty=False)[2]
+            agreement = pdh.check_tree(work, agreed, comparison=comparison, check_dirty=False)[2]
         # Before the agreement is recorded, the revision to be agreed is the current one.
         pdh.check_ac_confirmations(work, agreed or head, agreement, before_agreement=not agreed)
     except pdh.GateError as error:
