@@ -177,8 +177,7 @@ class StopHookTest(StopHookFixture):
         self.assertIn("waiting=worker", self.stop(code=11, waiting="worker"))
 
     def test_constraint_removed_stop_hook_switch_is_ignored(self):
-        # Keep the retired setting as an input without matching the source inventory.
-        retired_setting = {"PDH_STOP_" + "HOOK": "off"}
+        retired_setting = {"PDH_STOP_HOOK": "off"}
         for code, waiting, reason in (
             (10, "human", ASK),
             (0, "agent", "PDH-implement"),

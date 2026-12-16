@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "test": "diff-only-two-lines",
+      "mode": "manual",
+      "sha": "4d3bc3cee1c6478fb20003e3e5eed4d1da683a07",
+      "observation": "版 4d3bc3ce で git diff --stat main...HEAD から tickets を除くと tests/gate/test_pdh_status.py（1行）と tests/test_stop_hook.py（2行消し1行足す）の2ファイルだけ。git diff --name-only main...HEAD -- pdh scripts docs INSTALL.md は0件",
+      "mapping": [
+        [
+          "C4",
+          "diff-only-two-lines を確かめる",
+          "manual",
+          "diff-only-two-lines"
+        ]
+      ]
+    },
+    {
+      "test": "literal-approval",
+      "mode": "manual",
+      "sha": "4d3bc3cee1c6478fb20003e3e5eed4d1da683a07",
+      "observation": "版 4d3bc3ce で git grep が tests/gate/test_pdh_status.py:1441 に `obsolete_value = \"pr-merge\"` を見つけ、`\"-\".join((\"pr\", \"merge\"))` は git grep -F で0件（終了値1）",
+      "mapping": [
+        [
+          "C2",
+          "literal-approval を確かめる",
+          "manual",
+          "literal-approval"
+        ]
+      ]
+    },
+    {
+      "test": "literal-stop-hook",
+      "mode": "manual",
+      "sha": "4d3bc3cee1c6478fb20003e3e5eed4d1da683a07",
+      "observation": "版 4d3bc3ce で git grep が tests/test_stop_hook.py:180 に `retired_setting = {\"PDH_STOP_HOOK\": \"off\"}` を見つけ、`\"PDH_STOP_\" + \"HOOK\"` と «without matching the source inventory» は2つの試験ファイルへの git grep -F で0件（終了値1）",
+      "mapping": [
+        [
+          "C1",
+          "literal-stop-hook を確かめる",
+          "manual",
+          "literal-stop-hook"
+        ]
+      ]
+    },
+    {
+      "test": "same-failures-with-old-scripts",
+      "mode": "manual",
+      "sha": "4d3bc3cee1c6478fb20003e3e5eed4d1da683a07",
+      "observation": "版 4d3bc3ce で ./pdh/scripts/test-ticket-local.sh（claude・codex を PATH から外し OPENAI_API_KEY を外す）が終了値0で `ok: both tests pass on HEAD and d939965c; with the 66c5d88e scripts, d939965c plus the ticket test changes fails like d939965c`",
+      "mapping": [
+        [
+          "C3",
+          "same-failures-with-old-scripts を確かめる",
+          "manual",
+          "same-failures-with-old-scripts"
+        ]
+      ]
+    },
+    {
+      "test": "suite-pass",
+      "mode": "manual",
+      "sha": "4d3bc3cee1c6478fb20003e3e5eed4d1da683a07",
+      "observation": "版 4d3bc3ce で bash tools/test-all.sh（claude・codex を PATH から外し OPENAI_API_KEY を外した）が `test-all: all checks passed` で終了値0（993秒）。suite-pass は next が全体試験の番で取る",
+      "mapping": [
+        [
+          "C5",
+          "suite-pass を確かめる",
+          "manual",
+          "suite-pass"
+        ]
+      ]
+    }
+  ]
+}

@@ -1438,7 +1438,7 @@ class StatusTest(Fixture):
         self.assertEqual(advanced.splitlines()[0], f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none waiting=agent "
                                                    "reason=needs-pm next=write-record", advanced)
         # An obsolete approval value must fail the same check as any other non-SHA value.
-        obsolete_value = "-".join(("pr", "merge"))
+        obsolete_value = "pr-merge"
         self.write(f"{WORK}/progress.md", f"- approval | {obsolete_value} | 旧版の承認\n", append=True)
         self.commit("Record an obsolete approval value")
         output = self.expect("PDH-close-ticket", "agent", AGENT,

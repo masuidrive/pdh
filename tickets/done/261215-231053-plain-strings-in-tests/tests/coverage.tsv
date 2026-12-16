@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	literal-stop-hook を確かめる	manual	literal-stop-hook
+C2	literal-approval を確かめる	manual	literal-approval
+C3	same-failures-with-old-scripts を確かめる	manual	same-failures-with-old-scripts
+C4	diff-only-two-lines を確かめる	manual	diff-only-two-lines
+C5	suite-pass を確かめる	manual	suite-pass
