@@ -1,0 +1,15 @@
+ac	scenario	kind	test
+C1	counterexample・diff-review の両方で、前置きの無い処置の3欄とも … ・1欄だけ … ・…… と … の2欄に、ready が終了値1で、… のままの欄の名前を全部挙げる文と書き換えの文を返す	auto	test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders
+C1	同じ場面で status が完了の承認に進まず、missing: にその節の行と2文を挙げる	auto	test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders
+C2	句点で続けた前置き・ / で区切った前置き・雛形の TODO の前置きと … の値に、ready のエラーが issue 221 の2文と … の2文をどちらも含む（counterexample・diff-review）	auto	test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders
+C2	同じ場面で status の missing: が issue 221 の2文と … の2文をどちらも含む	auto	test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders
+C3	書いた値の処置（履歴のみ… と ... を含む）が ready を通り、形の誤りは accepted requires … を返して前置きの文を出さない	auto	test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition
+C3	前置きを除けば書いた値の形になる処置は、ready が issue 221 の2文を返す	auto	test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble
+C3	同じ場面で status の missing: が issue 221 の2文を返す	auto	test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble
+C3	名前の順の違いで status の missing: が accepted requires … を返す	auto	test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions
+C3	ほかの欄に TODO: が残り処置が … の行と、処置が TODO: で始まり前置きを除いても通らない行は「欄が雛形のまま」	auto	test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line
+C3	evidence-lines の雛形をそのまま貼った行は「欄が雛形のまま」	auto	test_pdh_status.StatusTest::test_lines_of_the_two_readers_come_ready_to_fill_in_too
+C3	履歴のみ… と ... の値の行で status が完了の承認の番に進む（counterexample・diff-review）	auto	test_pdh_status.StatusTest::test_status_accepts_written_values_containing_ellipsis
+C4	閉じる版では足した試験がすべて通り、直す前の版 bfb6c1e6 では AC 1・2 の試験が落ち AC 3 の試験が通る	manual	before-fix-fails
+C5	main との共通の祖先からの差分で tickets/ の外は scripts/pdh.py と tests/gate/ の試験だけ	manual	diff-files
+C6	閉じる版で bash scripts/test-all.sh が終了値0で終わる	manual	suite-run

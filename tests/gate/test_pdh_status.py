@@ -20,8 +20,9 @@ import unittest
 from unittest.mock import call, patch
 from pathlib import Path
 
-from test_pdh import (ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PREAMBLE_FIX, ACCEPTED_PREAMBLE_REASON,
-                      ACCEPTED_PREAMBLES, ACCEPTED_TODO_PREAMBLE, COUNT_SUITE, PRINT_SHELL, SUITE_HEADER,
+from test_pdh import (ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PLACEHOLDER_CASES, ACCEPTED_PLACEHOLDER_FIX,
+                      ACCEPTED_PREAMBLE_FIX, ACCEPTED_PREAMBLE_REASON, ACCEPTED_PREAMBLES, ACCEPTED_TODO_PREAMBLE,
+                      ACCEPTED_WRITTEN_MARKERS, COUNT_SUITE, PRINT_SHELL, REVIEW_SHAPE_ERRORS, SUITE_HEADER,
                       install_alternate_bash)
 from test_pdh_worker import CLAUDE, CODEX, SESSION, stop_unended_workers
 
@@ -553,6 +554,12 @@ class StatusTest(Fixture):
                 (counterexample, f"- TODO: 判定を書く | {self.candidate} | {written_fields}{ACCEPTED_ACTION}",
                  4, "PDH-review-counterexample", "欄が雛形のまま"),
                 (counterexample, f"- accepted | {self.candidate} | {written_fields}impact: 履歴のみ",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample, f"- accepted | {self.candidate} | 一覧を再読込した | TODO: 観察結果を書く | "
+                 "impact: … / workaround: … / revisit: …",
+                 4, "PDH-review-counterexample", "欄が雛形のまま"),
+                (counterexample, f"- accepted | {self.candidate} | 一覧を再読込した | TODO: 観察結果を書く | "
+                 f"{ACCEPTED_TODO_PREAMBLE}impact: … / workaround: … / revisit: …",
                  4, "PDH-review-counterexample", "欄が雛形のまま"),
                 ("合意からの差分全体", "TODO: 読んだ範囲を書く", 7, "PDH-review-change", "欄が雛形のまま")):
             with self.subTest(line=line, placeholder=placeholder):
@@ -1316,11 +1323,11 @@ class StatusTest(Fixture):
         self.build("review-verdict")
         self.expect("PDH-review-change", "agent", AGENT, "needs-fix")
 
-    def record_accepted_disposition(self, section, action):
+    def record_accepted_disposition(self, section, action, *, observation="結果が残った"):
         omit = "review" if section == "diff-review" else section
         self.evidence((omit,), self.candidate)
         self.write(f"{WORK}/evidence.md",
-                   f"\n## {section}\n- accepted | {self.candidate} | 一覧を再読込した | 結果が残った | {action}\n",
+                   f"\n## {section}\n- accepted | {self.candidate} | 一覧を再読込した | {observation} | {action}\n",
                    append=True)
         self.commit(f"Record {section} with an accepted disposition")
 
@@ -1342,6 +1349,39 @@ class StatusTest(Fixture):
                 missing = output.splitlines()[1]
                 self.assertNotIn(ACCEPTED_PREAMBLE_REASON, missing)
                 self.assertNotIn(ACCEPTED_PREAMBLE_FIX, missing)
+
+                self.record_accepted_disposition(section, "受け入れる。" + ACCEPTED_ACTION, observation="")
+                output = self.expect(step, "agent", AGENT, REVIEW_SHAPE_ERRORS[section])
+                self.assertTrue(output.splitlines()[1].endswith(f"{REVIEW_SHAPE_ERRORS[section]}）"), output)
+
+    def test_status_rejects_accepted_disposition_placeholders(self):
+        self.build("approval")
+        for section, step in (("counterexample", "PDH-review-counterexample"), ("diff-review", "PDH-review-change")):
+            for preamble, action, fields, empty_observation in ACCEPTED_PLACEHOLDER_CASES:
+                with self.subTest(section=section, preamble=preamble, action=action, empty_observation=empty_observation):
+                    self.record_accepted_disposition(section, preamble + action,
+                                                     observation="" if empty_observation else "結果が残った")
+                    code, lines, output = self.status()
+                    missing = lines[1]
+                    self.assertIn(ACCEPTED_PLACEHOLDER_FIX, missing)
+                    self.assertEqual(code, AGENT, output)
+                    self.assertIn(f"step={step} waiting=agent", lines[0])
+                    self.assertTrue(missing.startswith("missing: "), output)
+                    self.assertIn(f"`{section}` の行", missing)
+                    if empty_observation:
+                        self.assertIn(f"{REVIEW_SHAPE_ERRORS[section]}。", missing)
+                    separator = "。" if preamble or empty_observation else ": "
+                    self.assertIn(f"{separator}{fields} の値が雛形の `…` のまま。", missing)
+                    if preamble:
+                        self.assertIn(ACCEPTED_PREAMBLE_REASON, missing)
+                        self.assertIn(ACCEPTED_PREAMBLE_FIX, missing)
+
+    def test_status_accepts_written_values_containing_ellipsis(self):
+        self.build("approval")
+        for section in ("counterexample", "diff-review"):
+            with self.subTest(section=section):
+                self.record_accepted_disposition(section, ACCEPTED_WRITTEN_MARKERS)
+                self.expect("PDH-close-ticket", "human", HUMAN, "完了の承認の記録")
 
     def test_rescope_guidance_before_and_during_an_open_request(self):
         self.build("approval")

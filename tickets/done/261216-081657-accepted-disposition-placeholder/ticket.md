@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "accepted の処置の欄の値が雛形の … のままの行を、status と ready が受け入れた制約として数えないようにする（GitHub issue 230）"
 created_at: "2026-12-16T08:16:57Z"
 started_at: 2026-12-16T08:44:26Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T12:23:15Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -17,3 +17,9 @@ GitHub issue 221 のチケット（261216-042855-accepted-preamble-told。承認
 依頼者の言葉は「バグチケは全部進めて」（監督が渡した）。製品の範囲を広げず、ついでの直しを入れない。
 
 [完了条件](scope.md)
+
+## 結果
+
+- `scripts/pdh.py` の `check_counterexample` が、`accepted` の処置の値が `…` だけの欄を書いていないものとして扱う。`status` の `missing:` と `ready` のエラーは、その欄の名前を全部挙げ（「`impact:`・`workaround:` の値が雛形の `…` のまま」）、「`…` を影響・回避・見直す条件の文に書き換える」を続ける。前置きがあれば issue 221 の2文と1回で出し、ほかの欄が空の行では形の誤りの文に続けて出す。`…` だけの欄が無い行は issue 221 を入れた版（bfb6c1e6）と同じ結果。
+- 試験は `tests/gate/test_pdh.py` と `tests/gate/test_pdh_status.py` に足し、チケットの試験 `tests/test-ticket-local.sh` が直す前の版 bfb6c1e6 で足した試験が落ちることを確かめる。
+- 反例の読み手（ほかの欄が空の行）と差分の読み手（名前の欠けの見張りが消えた）の指摘を直した。合意は会話の Q1130=1、承認は Q1131=1（どちらも監督の Claude が依頼者に代わって選んだ）。範囲の外のバグと known-limits への追記は無い。

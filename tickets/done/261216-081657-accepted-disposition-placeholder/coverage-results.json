@@ -1,0 +1,355 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "main を3回目に取り込んだ 7001a1c8 で、チケットの試験 tests/test-ticket-local.sh（claude・codex を PATH から外し OPENAI_API_KEY を外した）が rc=0。今の scripts/ では9試験（AC 1・2 の2試験と AC 3 の7試験）が通過。直す前の版 bfb6c1e6（issue 221 を main に入れた commit）の scripts・checks・skills の組では AC 3 の7試験が通過し、AC 1・2 の2試験（ready と status）がそれぞれ18の subTest で落ちた。落ちた理由はどれも「`…` を影響・回避・見直す条件の文に書き換える」が無いこと（スクリプトが確かめた）",
+      "mapping": [
+        [
+          "C4",
+          "閉じる版では足した試験がすべて通り、直す前の版 bfb6c1e6 では AC 1・2 の試験が落ち AC 3 の試験が通る",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "main を3回目に取り込んだ 7001a1c8 で、git diff --name-only main...HEAD の tickets/ の外は scripts/pdh.py、tests/gate/test_pdh.py、tests/gate/test_pdh_status.py の3つで、pdh/ の下は0件",
+      "mapping": [
+        [
+          "C5",
+          "main との共通の祖先からの差分で tickets/ の外は scripts/pdh.py と tests/gate/ の試験だけ",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "83f20a2d353c6b06ea2fd03a45526a879563b11c",
+      "observation": "main を3回目に取り込んだ版（製品のコードは 7001a1c8 と同じ）の commit 83f20a2d で、next が起こした全体試験 suite-1（bash scripts/test-all.sh）が exit 0 で終わり、最後の行は test-all: all checks passed。suite-pass に 83f20a2d を記録した",
+      "mapping": [
+        [
+          "C6",
+          "閉じる版で bash scripts/test-all.sh が終了値0で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_explains_how_to_remove_an_accepted_disposition_preamble\" />",
+      "mapping": [
+        [
+          "C3",
+          "前置きを除けば書いた値の形になる処置は、ready が issue 221 の2文を返す",
+          "auto",
+          "test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_rejects_accepted_disposition_placeholders\" />",
+      "mapping": [
+        [
+          "C1",
+          "counterexample・diff-review の両方で、前置きの無い処置の3欄とも … ・1欄だけ … ・…… と … の2欄に、ready が終了値1で、… のままの欄の名前を全部挙げる文と書き換えの文を返す",
+          "auto",
+          "test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders"
+        ],
+        [
+          "C2",
+          "句点で続けた前置き・ / で区切った前置き・雛形の TODO の前置きと … の値に、ready のエラーが issue 221 の2文と … の2文をどちらも含む（counterexample・diff-review）",
+          "auto",
+          "test_pdh.GateTest::test_ready_rejects_accepted_disposition_placeholders"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_requires_current_counterexample_with_a_passing_disposition\" />",
+      "mapping": [
+        [
+          "C3",
+          "書いた値の処置（履歴のみ… と ... を含む）が ready を通り、形の誤りは accepted requires … を返して前置きの文を出さない",
+          "auto",
+          "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_lines_of_the_two_readers_come_ready_to_fill_in_too\" />",
+      "mapping": [
+        [
+          "C3",
+          "evidence-lines の雛形をそのまま貼った行は「欄が雛形のまま」",
+          "auto",
+          "test_pdh_status.StatusTest::test_lines_of_the_two_readers_come_ready_to_fill_in_too"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_evidence_placeholders_at_their_line\" />",
+      "mapping": [
+        [
+          "C3",
+          "ほかの欄に TODO: が残り処置が … の行と、処置が TODO: で始まり前置きを除いても通らない行は「欄が雛形のまま」",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_accepts_written_values_containing_ellipsis",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_accepts_written_values_containing_ellipsis",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_accepts_written_values_containing_ellipsis\" />",
+      "mapping": [
+        [
+          "C3",
+          "履歴のみ… と ... の値の行で status が完了の承認の番に進む（counterexample・diff-review）",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_accepts_written_values_containing_ellipsis"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_explains_how_to_remove_an_accepted_disposition_preamble\" />",
+      "mapping": [
+        [
+          "C3",
+          "同じ場面で status の missing: が issue 221 の2文を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_keeps_the_format_error_for_malformed_accepted_dispositions\" />",
+      "mapping": [
+        [
+          "C3",
+          "名前の順の違いで status の missing: が accepted requires … を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders",
+      "mode": "auto",
+      "sha": "7001a1c8e16d6ae6efc746fc145c4009b1f9ff64",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders",
+      "runner": [
+        "bash",
+        "tickets/261216-081657-accepted-disposition-placeholder/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_rejects_accepted_disposition_placeholders",
+        "test_pdh_status.StatusTest.test_status_rejects_accepted_disposition_placeholders",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line",
+        "test_pdh_status.StatusTest.test_lines_of_the_two_readers_come_ready_to_fill_in_too",
+        "test_pdh_status.StatusTest.test_status_accepts_written_values_containing_ellipsis"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_rejects_accepted_disposition_placeholders\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ場面で status が完了の承認に進まず、missing: にその節の行と2文を挙げる",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders"
+        ],
+        [
+          "C2",
+          "同じ場面で status の missing: が issue 221 の2文と … の2文をどちらも含む",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_rejects_accepted_disposition_placeholders"
+        ]
+      ]
+    }
+  ]
+}
