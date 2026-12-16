@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	実改行のテンプレート文字列の patch で、本文の status・start・close・worktree の cd・リダイレクト・tee は shell と同じ判断になり、文字列の外の status は X で止める	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_template_patch_pdh_text_matches_shell_patch
+C2	本文に製品外への cd があっても、相対パスで書いたチケットファイルを製品内の書き込みと数え、shell と同じく X で止める	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_template_patch_ignores_cd_in_patch_text
+C3	閉じる版では全場面が通り、初回合意の hook では本文の6つの文と製品外への cd の計7場面だけが落ちる	manual	ticket-local
+C4	main との共通の祖先からの差分で、tickets/ の外は scripts/pdh-stop-hook.py と tests/test_stop_hook.py だけが変わる	manual	diff-stat
+C5	閉じる版の scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

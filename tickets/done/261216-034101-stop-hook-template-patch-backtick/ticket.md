@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "Stop hook は、実際の改行で書いたテンプレート文字列の apply_patch で *** End Patch の直後が ` のときも、patch の本文を伏せて読む（GitHub issue 217）"
 created_at: "2026-12-16T03:41:01Z"
 started_at: 2026-12-16T03:48:13Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T08:36:39Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

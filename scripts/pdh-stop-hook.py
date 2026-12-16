@@ -58,7 +58,7 @@ ESCAPED_PATCH = re.compile(
 )
 # Match the outer block first, even if a patch contains shell text or a here-document contains a patch.
 SHELL_DOCUMENT = re.compile(
-    HEREDOC.pattern + r"|(?P<patch>\*\*\* Begin Patch\r?\n.*?^\*\*\* End Patch(?=[ \t\r\n\"']|$)|"
+    HEREDOC.pattern + r"|(?P<patch>\*\*\* Begin Patch\r?\n.*?^\*\*\* End Patch(?=[ \t\r\n\"'`]|$)|"
     + ESCAPED_PATCH.pattern + r")", HEREDOC.flags,
 )
 CHANGED = re.compile(r"(?:^|[;&|(]|\s)cd[ \t]+[\"']?(/[^\s\"';&|)]*)", re.M)  # an absolute directory that a command enters
