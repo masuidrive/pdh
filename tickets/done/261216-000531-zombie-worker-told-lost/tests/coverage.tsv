@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	--init なしのコンテナで gate の test_pdh_worker を候補版と scripts/ を 0bf201be にした版で回す	manual	container-lost-worker
+C2	zombie の supervisor に spawn-worker.sh --wait を候補版と 0bf201be で当てる	manual	spawn-wait-zombie
+C3	--init 有無のコンテナで test_pdh_worker を回し、差分で Z のときだけ判断が変わることを読む	manual	running-unchanged
+C3	--init 有無のコンテナで gate の test_pdh_worker を回す	manual	container-lost-worker
+C4	初回合意の版からの変更パスを照合する	manual	diff-scope
+C5	macOS で全体試験を回す	manual	suite-macos

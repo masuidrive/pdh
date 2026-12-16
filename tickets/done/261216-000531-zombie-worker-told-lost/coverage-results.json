@@ -1,0 +1,80 @@
+{
+  "rows": [
+    {
+      "test": "container-lost-worker",
+      "mode": "manual",
+      "sha": "e5d03a0a819cd9247f4df321fbdab939b84a6018",
+      "observation": "main を3回目に取り込んだ e5d03a0a819cd9247f4df321fbdab939b84a6018 で tests/test-ticket-local.sh を実行（claude・codex を PATH から外し OPENAI_API_KEY を外した）。--init なし（unittest pid=1 uid=1000）で gate の test_pdh_worker 20件 OK、--init 付き（pid=7）で 20件 OK。scripts/ だけ 0bf201be にした配置では --init なしで test_running_killed_and_lost_workers_are_told_apart が assertLess の待ちの loop で FAIL",
+      "mapping": [
+        [
+          "C1",
+          "--init なしのコンテナで gate の test_pdh_worker を候補版と scripts/ を 0bf201be にした版で回す",
+          "manual",
+          "container-lost-worker"
+        ],
+        [
+          "C3",
+          "--init 有無のコンテナで gate の test_pdh_worker を回す",
+          "manual",
+          "container-lost-worker"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "e5d03a0a819cd9247f4df321fbdab939b84a6018",
+      "observation": "main を3回目に取り込んだあと git diff --stat main..e5d03a0a819cd9247f4df321fbdab939b84a6018 -- . ':!tickets' は scripts/pdh_worker.py（+9 -2）と scripts/spawn-worker.sh（+9 -1）だけを挙げ、pdh/ は無い",
+      "mapping": [
+        [
+          "C4",
+          "初回合意の版からの変更パスを照合する",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "running-unchanged",
+      "mode": "manual",
+      "sha": "e5d03a0a819cd9247f4df321fbdab939b84a6018",
+      "observation": "e5d03a0a819cd9247f4df321fbdab939b84a6018 の main との差は scripts/pdh_worker.py と scripts/spawn-worker.sh だけで、内容は 5c7db426 と同じ（kill -0 が PermissionError なら真、/proc/pid/stat が読めなければ真、状態が Z のときだけ偽／alive=no）。--init なしのコンテナで同じ試験の前半（RUNNING name=review-1 と 75）が通った（20件 OK の中）",
+      "mapping": [
+        [
+          "C3",
+          "--init 有無のコンテナで test_pdh_worker を回し、差分で Z のときだけ判断が変わることを読む",
+          "manual",
+          "running-unchanged"
+        ]
+      ]
+    },
+    {
+      "test": "spawn-wait-zombie",
+      "mode": "manual",
+      "sha": "e5d03a0a819cd9247f4df321fbdab939b84a6018",
+      "observation": "同じ試験の場面（e5d03a0a819cd9247f4df321fbdab939b84a6018）: PID 1 を python3 にしたコンテナで zombie（state=Z ppid=1）の supervisor（pid=14）に spawn-worker.sh --wait dir 0。候補版は RUNNING pid=14 alive=no、0bf201be は alive=yes",
+      "mapping": [
+        [
+          "C2",
+          "zombie の supervisor に spawn-worker.sh --wait を候補版と 0bf201be で当てる",
+          "manual",
+          "spawn-wait-zombie"
+        ]
+      ]
+    },
+    {
+      "test": "suite-macos",
+      "mode": "manual",
+      "sha": "e5d03a0a819cd9247f4df321fbdab939b84a6018",
+      "observation": "macOS で e5d03a0a819cd9247f4df321fbdab939b84a6018 の bash scripts/test-all.sh を claude・codex を PATH から外し OPENAI_API_KEY を外して実行。終了値0、test-all: all checks passed（8分7秒）",
+      "mapping": [
+        [
+          "C5",
+          "macOS で全体試験を回す",
+          "manual",
+          "suite-macos"
+        ]
+      ]
+    }
+  ]
+}
