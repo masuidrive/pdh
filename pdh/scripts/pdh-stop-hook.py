@@ -50,9 +50,17 @@ TICKET_NAME = r"[0-9]{6}-[0-9]{6}-[a-z0-9]+(?:-[a-z0-9]+)*"
 NAMED = re.compile(r"\bticket\.sh[\s\"',\\]+start[\s\"',\\]+(" + TICKET_NAME + r")(?![\w/.-])"
                    r"|--ticket-dir[=\s\"',\\]+(?:[^\s\"',;&|]*/)?(" + TICKET_NAME + r")/?(?![\w/.-])")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1[^\n]*\n.*?(?:^\t*\2[ \t]*$|\Z)", re.M | re.S)
+# Codex exec can pass a JavaScript string with escaped line endings. An unpaired backslash
+# before End Patch distinguishes a newline escape from a literal backslash-n in the patch.
+ESCAPED_PATCH = re.compile(
+    r"\*\*\* Begin Patch\\(?:r\\)?n.*?(?<!\\)(?:\\\\)*\\(?:r\\)?n\*\*\* End Patch(?=[ \t\r\n\"'`]|\\(?:r\\)?n|$)",
+    HEREDOC.flags,
+)
 # Match the outer block first, even if a patch contains shell text or a here-document contains a patch.
-SHELL_DOCUMENT = re.compile(HEREDOC.pattern + r"|(?P<patch>\*\*\* Begin Patch\r?\n.*?^\*\*\* End Patch(?=[ \t\r\n\"']|$))",
-                            HEREDOC.flags)
+SHELL_DOCUMENT = re.compile(
+    HEREDOC.pattern + r"|(?P<patch>\*\*\* Begin Patch\r?\n.*?^\*\*\* End Patch(?=[ \t\r\n\"']|$)|"
+    + ESCAPED_PATCH.pattern + r")", HEREDOC.flags,
+)
 CHANGED = re.compile(r"(?:^|[;&|(]|\s)cd[ \t]+[\"']?(/[^\s\"';&|)]*)", re.M)  # an absolute directory that a command enters
 SHELL_QUOTED = r"\"(?:\\.|[^\"\\])*\"|'[^']*'"
 SHELL_PATH = SHELL_QUOTED + r'''|[^\s"';&|()<>]+'''
@@ -234,14 +242,18 @@ def shell_text(command):
     """Mask here-document and patch bodies without shifting offsets, and save each body at its opener."""
     bodies = []
 
+    def mask_body(opener, body):
+        bodies.append((opener, body))
+        return re.sub(r"[^\n]", " ", body)
+
     def mask(match):
         if match["patch"] is not None:
-            prefix, body = "", match["patch"]
-        else:
-            header, newline, body = match[0].partition("\n")
-            prefix = header + newline
-        bodies.append((match.start(), body))
-        return prefix + re.sub(r"[^\n]", " ", body)
+            return mask_body(match.start(), match["patch"])
+        header, newline, body = match[0].partition("\n")
+        masked_body = mask_body(match.start(), body)
+        # A JS here-document opener and a later apply_patch call can share one physical line.
+        header = ESCAPED_PATCH.sub(lambda patch: mask_body(match.start() + patch.start(), patch[0]), header)
+        return header + newline + masked_body
 
     return SHELL_DOCUMENT.sub(mask, command), bodies
 
