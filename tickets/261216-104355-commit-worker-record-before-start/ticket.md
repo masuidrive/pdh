@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "start の前のチケットで next と worker wait が書いた workers.json を PDH が commit し、ほかのチケットの close を止めない（GitHub issue 233）"
 created_at: "2026-12-16T10:43:55Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T10:52:38Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
