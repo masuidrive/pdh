@@ -1,1 +1,8 @@
-
+- `worktree_mode` の製品で、チケット A を `./ticket.sh start` で worktree に移し、もう1枚のチケット B は start せずに main の作業ツリーで `pdh.py next` が worker（例: AC の読み手）を起こしたとき、その worker が走っているあいだも、`pdh.py worker wait` が終わり（`DONE` など）を受け取ったあとも、main の作業ツリーの `git status --porcelain` に B の `workers.json` が出ず、close に要る記録をそろえた A の `./ticket.sh close` は「Main repo has uncommitted changes」で止まらずに完了する。B の `workers.json` の、起こした記録と終わりの記録は、それぞれ main のブランチの commit に入り、その commit が変えるファイルは B の `workers.json` だけ
+- 同じ場面で、main の作業ツリーに PM が別のファイルを stage していたり変更していたりしても、PDH が作る commit にはそのファイルが入らず、stage と変更はそのまま残る
+- 同じ場面で commit が断られたとき（例: `.git/index.lock` がある、Git の hook が失敗する）、`next` と `worker wait` は今と同じ1行目と終了値を返し（worker は起こす。終わりの記録は作業ツリーに書く）、`note:` で commit できなかったことと、commit するファイル（`tickets/<名前>/workers.json`）を1行で言う
+- `./ticket.sh start` のあとのチケットでは、`next` と `worker wait` は今と同じく `workers.json` を commit しない（HEAD は動かない）
+- `scripts/README.md` の worker の記録の節に、start の前のチケットの `workers.json` は `next` と `worker wait` が書くたびにそのファイルだけを commit すること、start のあとは今と同じくほかの記録と一緒に commit することを書く
+- `docs/known-limits.md` に、commit が断られたときは `workers.json` が main の作業ツリーに残り、PM が commit するまでほかのチケットの close が止まることを1行足す
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `scripts/pdh_worker.py`、`scripts/README.md`、`docs/known-limits.md`、`tests/gate/test_pdh_worker.py`、`tests/gate/test_pdh_status.py`、`tests/gate/test_pdh_ticket.py` の中に収まる。`integration/ticket.sh`・`.ticket-config.yaml`・`skills/`・`PRINCIPLES.md`・`AGENTS.md`・`product-brief.md`・`pdh/`（この repo に入れた写し）は変わらない
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
