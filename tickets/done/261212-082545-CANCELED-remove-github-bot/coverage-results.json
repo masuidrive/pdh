@@ -1,0 +1,166 @@
+{
+  "rows": [
+    {
+      "test": "docs-agent",
+      "mode": "manual",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "候補版の skills/pdh/SKILL.md「記録と文面の言葉」の冒頭と README.md を読み、agent が PM と worker・読み手を指すこと、外の bot と bot が渡す返事は人の側の入力、PM はその返事を request close と合意・承認の行に記録してよく、PM・worker・読み手自身の答えは記録しないことの 4 点を確かめた。SKILL.md は 8539 文字で上限 8556 以内",
+      "mapping": [
+        [
+          "C6",
+          "SKILL.md と README.md の agent の意味を読む",
+          "manual",
+          "docs-agent"
+        ]
+      ]
+    },
+    {
+      "test": "docs-migration",
+      "mode": "manual",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "候補版の INSTALL.md 219-221 行（既知の移行手順）を読み、bot を配らないこと・.github/ の bot は製品の持ち物で更新で変わらないこと・approval の欄に pr-merge は使えず SHA を書くこと・pr-merge の進行中チケットは waiting=agent で止まり SHA に直せば進むことの 4 つを確かめた",
+      "mapping": [
+        [
+          "C4",
+          "INSTALL.md の移行の案内を読む",
+          "manual",
+          "docs-migration"
+        ]
+      ]
+    },
+    {
+      "test": "docs-unattended",
+      "mode": "manual",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "候補版の INSTALL.md の「人のいない環境で動かす」と scripts/README.md 240 行からの節を読み、非対話の起動・PDH_STOP_HOOK=off・要約のあとの文・worker wait の 75 を待つこと・timeout の取り方が bot を名指しせずに書かれていることを確かめた。docs/known-limits.md 96 行に人のいない環境で流れを通していない行が残る。Stop hook と compact hook の試験は全体試験で判定を変えずに通った",
+      "mapping": [
+        [
+          "C5",
+          "人のいない環境の説明と known-limits の行を読む",
+          "manual",
+          "docs-unattended"
+        ]
+      ]
+    },
+    {
+      "test": "suite-pass-24ca8617",
+      "mode": "manual",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "候補版 24ca8617 で bash scripts/test-all.sh を回し、tests/gate 321 件と残りの段がすべて通って test-all: all checks passed が出た（294 秒）。tools/test-distributed-scripts.sh が spawn_worker_wait_test.sh を回し、spawn-worker capacity resume (98 cases) も PASS。消したファイルは ls で無いことを確かめた",
+      "mapping": [
+        [
+          "C1",
+          "候補版の全体試験が消したファイルを呼ばずに通り spawn_worker の試験も回る",
+          "manual",
+          "suite-pass-24ca8617"
+        ]
+      ]
+    },
+    {
+      "test": "test_approval_without_merge_exception.ApprovalWithoutMergeException::test_merge_value_stops_like_any_value_that_is_not_a_revision",
+      "mode": "auto",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "JUnit pass: test_approval_without_merge_exception.ApprovalWithoutMergeException::test_merge_value_stops_like_any_value_that_is_not_a_revision",
+      "runner": [
+        "bash",
+        "/workspaces/pdh.worktrees/261212-082545-remove-github-bot/tickets/261212-082545-remove-github-bot/tests/approval-in-gate-layout.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-082545-remove-github-bot/tests/test_approval_without_merge_exception.py"
+      ],
+      "junit": "<testcase classname=\"test_approval_without_merge_exception.ApprovalWithoutMergeException\" name=\"test_merge_value_stops_like_any_value_that_is_not_a_revision\" />",
+      "mapping": [
+        [
+          "C3",
+          "pr-merge の承認の行で status が waiting=agent で止まり案内に特例が出ない",
+          "auto",
+          "test_approval_without_merge_exception.ApprovalWithoutMergeException::test_merge_value_stops_like_any_value_that_is_not_a_revision"
+        ]
+      ]
+    },
+    {
+      "test": "test_approval_without_merge_exception.ApprovalWithoutMergeException::test_relabel_keeps_the_former_merge_label",
+      "mode": "auto",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "JUnit pass: test_approval_without_merge_exception.ApprovalWithoutMergeException::test_relabel_keeps_the_former_merge_label",
+      "runner": [
+        "bash",
+        "/workspaces/pdh.worktrees/261212-082545-remove-github-bot/tickets/261212-082545-remove-github-bot/tests/approval-in-gate-layout.sh",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-082545-remove-github-bot/tests/test_approval_without_merge_exception.py"
+      ],
+      "junit": "<testcase classname=\"test_approval_without_merge_exception.ApprovalWithoutMergeException\" name=\"test_relabel_keeps_the_former_merge_label\" />",
+      "mapping": [
+        [
+          "C3",
+          "relabel が旧い印の Merge の値を書き換えない",
+          "auto",
+          "test_approval_without_merge_exception.ApprovalWithoutMergeException::test_relabel_keeps_the_former_merge_label"
+        ]
+      ]
+    },
+    {
+      "test": "tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_install_update_removes_only_the_distributed_copies",
+      "mode": "auto",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "JUnit pass: tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_install_update_removes_only_the_distributed_copies",
+      "runner": [
+        "python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tickets/261212-082545-remove-github-bot/tests/test_remove_github_bot.py",
+        "--junitxml",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-082545-remove-github-bot/tests/test_remove_github_bot.py"
+      ],
+      "junit": "<testcase classname=\"tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest\" name=\"test_install_update_removes_only_the_distributed_copies\" />",
+      "mapping": [
+        [
+          "C7",
+          "前の版を入れた製品をこの版へ更新する",
+          "auto",
+          "tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_install_update_removes_only_the_distributed_copies"
+        ]
+      ]
+    },
+    {
+      "test": "tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_old_names_appear_only_in_the_migration_section",
+      "mode": "auto",
+      "sha": "bbc12b77fba53c5dc83e537cc4817319a24bd3af",
+      "observation": "JUnit pass: tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_old_names_appear_only_in_the_migration_section",
+      "runner": [
+        "python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tickets/261212-082545-remove-github-bot/tests/test_remove_github_bot.py",
+        "--junitxml",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-082545-remove-github-bot/tests/test_remove_github_bot.py"
+      ],
+      "junit": "<testcase classname=\"tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest\" name=\"test_old_names_appear_only_in_the_migration_section\" />",
+      "mapping": [
+        [
+          "C2",
+          "旧い名前が INSTALL.md の移行の節にだけ出る",
+          "auto",
+          "tickets.261212-082545-remove-github-bot.tests.test_remove_github_bot.RemovalTest::test_old_names_appear_only_in_the_migration_section"
+        ]
+      ]
+    }
+  ]
+}
