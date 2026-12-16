@@ -1,0 +1,1 @@
+- request | Q1 | open | human | PDH（GitHub issue 188「AC か合意の行がある done のチケットを base で close --no-merge すると、後のすべてのチケットの全体試験と close が止まり、案内の reopen は使えない」）: 直し方の向きを決めてください
