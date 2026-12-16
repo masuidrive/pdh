@@ -19,6 +19,12 @@ CRITERION = "利用者が結果を確認できる"
 COMPARISON = ("上流は位置の代わりに範囲を返す", "元の意味を保つが位置を返せない", "範囲を返せるが値の意味が変わる")
 COUNTEREXAMPLE = "- ok | {revision} | 一覧を再読込した | 結果が残った | 継続\n"
 REVIEW = "\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n"
+ACCEPTED_ACTION = "impact: 履歴のみ / workaround: 再読込 / revisit: 再発時"
+ACCEPTED_TODO_PREAMBLE = "TODO: 処置を書く。accepted なら "
+ACCEPTED_PREAMBLES = ("そのまま受け入れる。", "受け入れる / ", "revisit: x / ", ACCEPTED_TODO_PREAMBLE)
+ACCEPTED_PREAMBLE_REASON = "`impact:` が処置の欄の先頭に無い"
+ACCEPTED_PREAMBLE_FIX = "前置きの文を除き、欄の先頭から `impact: … / workaround: … / revisit: …` と書く"
+ACCEPTED_FORMAT_ERROR = "accepted requires impact: … / workaround: … / revisit: …"
 
 
 SUITE_HEADER = (ROOT / "pdh/scripts/test-all.sh").read_text().splitlines()[1].replace("../scripts", "../pdh/scripts")
@@ -1184,7 +1190,7 @@ os.openpty = unavailable
         self.commit("Change product")
         revision = self.run_suite()
         passed = COUNTEREXAMPLE.format(revision=revision)
-        accepted = passed.replace("- ok |", "- accepted |").replace("継続", "impact: 履歴のみ / workaround: 再読込 / revisit: 再発時")
+        accepted = passed.replace("- ok |", "- accepted |").replace("継続", ACCEPTED_ACTION)
         rejected = {
             "old format": "",
             "duplicate": passed + passed,
@@ -1192,11 +1198,6 @@ os.openpty = unavailable
             "empty operation": passed.replace("一覧を再読込した", " "),
             "empty observation": passed.replace("結果が残った", " "),
             "empty disposition": passed.removesuffix("継続\n") + "\n",
-            "incomplete acceptance": accepted.replace(" / revisit: 再発時", ""),
-            # The three parts are named: the former form without the names is not counted.
-            "unnamed acceptance": accepted.replace("impact: ", "").replace("workaround: ", "").replace("revisit: ", ""),
-            "acceptance named out of order": accepted.replace("impact:", "revisit:").replace("revisit: 再発時", "impact: 再発時"),
-            "empty acceptance field": accepted.replace("再読込 /", " /"),
         }
         for status in ("needs-fix", "rescope", "unverified"):
             rejected[status] = passed.replace("- ok |", f"- {status} |")
@@ -1206,10 +1207,44 @@ os.openpty = unavailable
                 self.record_evidence(revision, record)
                 self.gate("ready", success=False)
 
+        malformed = {
+            "incomplete acceptance": accepted.replace(" / revisit: 再発時", ""),
+            "unnamed acceptance": accepted.replace("impact: ", "").replace("workaround: ", "").replace("revisit: ", ""),
+            "acceptance named out of order": accepted.replace("impact:", "revisit:").replace("revisit: 再発時", "impact: 再発時"),
+            "empty acceptance field": accepted.replace("再読込 /", " /"),
+            "malformed first impact": accepted.replace("impact:", "前置き impact: / impact:", 1),
+        }
+        for name, record in malformed.items():
+            with self.subTest(name=name):
+                self.record_evidence(revision, record)
+                error = self.gate("ready", success=False).splitlines()[-1]
+                self.assertIn(ACCEPTED_FORMAT_ERROR, error)
+                self.assertNotIn(ACCEPTED_PREAMBLE_REASON, error)
+                self.assertNotIn(ACCEPTED_PREAMBLE_FIX, error)
+
         for record in (passed, accepted):
             with self.subTest(record=record):
                 self.record_evidence(revision, record)
                 self.gate("ready")
+
+    def test_ready_explains_how_to_remove_an_accepted_disposition_preamble(self):
+        self.write("product.txt", "current product\n")
+        self.commit("Change product")
+        revision = self.run_suite()
+        passed = COUNTEREXAMPLE.format(revision=revision)
+        review = REVIEW.format(revision=revision)
+        for preamble in ACCEPTED_PREAMBLES:
+            for section in ("counterexample", "diff-review"):
+                with self.subTest(section=section, preamble=preamble):
+                    if section == "counterexample":
+                        record = passed.replace("- ok |", "- accepted |").replace("継続", preamble + ACCEPTED_ACTION)
+                        self.record_evidence(revision, record)
+                    else:
+                        record = review.replace("- ok |", "- accepted |").replace("継続", preamble + ACCEPTED_ACTION)
+                        self.record_evidence(revision, passed, review=record)
+                    error = self.gate("ready", success=False).splitlines()[-1]
+                    self.assertIn(ACCEPTED_PREAMBLE_REASON, error)
+                    self.assertIn(ACCEPTED_PREAMBLE_FIX, error)
 
     def test_reagreement_requires_basis_both_options_and_choice(self):
         self.write(f"{WORK}/scope.md", "- 利用者が結果の範囲を確認できる\n")

@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	counterexample・diff-review の両方で、句点で続けた前置き・ / で区切った前置き・名前の入った前置きの3形と、雛形の「TODO: 処置を書く。」を残した前置きの4形に、ready のエラーが impact: が欄の先頭に無いことと直し方の2文を含む	auto	test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble
+C1	同じ8場面で status の missing: が2文を含む	auto	test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble
+C2	前置きの無い処置が ready を通り、名前の欠け・名前の無い形・名前の順の違い・空の欄・最初の impact: の後ろも通らない形は accepted requires … を返して前置きの文を出さない	auto	test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition
+C2	名前の順の違いで status の missing: が accepted requires … を返し前置きの文を出さない（counterexample・diff-review）	auto	test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions
+C2	判定の欄が TODO: のままの行と、処置が TODO: で始まり前置きを除いても通らない accepted の行は、今と同じく「欄が雛形のまま」になる	auto	test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line
+C3	閉じる版では足した試験がすべて通り、初回合意の版の scripts/pdh.py では AC 1 の試験が落ち AC 2 の試験が通る	manual	before-fix-fails
+C4	main との共通の祖先からの差分で tickets/ の外は scripts/pdh.py と tests/gate/ の試験だけ	manual	diff-files
+C5	閉じる版で bash scripts/test-all.sh が終了値0で終わる	manual	suite-run

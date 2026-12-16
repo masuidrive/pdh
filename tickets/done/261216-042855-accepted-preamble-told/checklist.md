@@ -1,0 +1,9 @@
+## 利用場面の試験計画
+- [x] PM が PDH-review-counterexample か PDH-review-change の番で `evidence.md` に `accepted` の行を書き終えた状態（今の版を覆う SHA、ほかの欄は埋めた）から始め、処置の欄を「そのまま受け入れる。impact: … / workaround: … / revisit: …」「受け入れる / impact: … / workaround: … / revisit: …」「revisit: x / impact: … / workaround: … / revisit: …」にして commit し、`tools/test-shared-gate.sh` の配置の製品で `pdh.py status` と `pdh.py ready <ticket> <合意の版>` を打つ。照合する事実: `missing:` と `ready` の最後の行に「`impact:` が処置の欄の先頭に無い」と「前置きの文を除き、欄の先頭から `impact: … / workaround: … / revisit: …` と書く」が出て、`ready` の終了値が1。前置きを除いて書き直した行で `ready` が通る。失敗の印: `accepted requires …` だけが出る、または行が通る
+  basis: gate の試験2件（ready・status、counterexample と diff-review の3形ずつ）で2文が出て ready が通らず、前置きを除いた行は通った（coverage-results.json）
+- [x] 同じ配置で、前置きの無い処置が通ること、名前の欠け・名前の順の違い（`tests/gate/test_pdh.py` の `acceptance named out of order` の形を含む）・空の欄・名前の無い形が `accepted requires impact: … / workaround: … / revisit: …` を返して通らないことを、`status` と `ready` の両方で見る（既存の `test_ready_requires_current_counterexample_with_a_passing_disposition` を広げる）。失敗の印: これらの形に前置きの文が出る、または前置きの無い形が通らない
+  basis: test_ready_requires_current_counterexample_with_a_passing_disposition と test_status_keeps_the_format_error_for_malformed_accepted_dispositions が通過し、これらの形に前置きの文が出なかった
+- [x] 足した試験を、閉じる版の `scripts/pdh.py` と、初回合意の版（7a67fce7）の `scripts/pdh.py` を `tools/test-shared-gate.sh` と同じ配置に置いて、`claude`・`codex` を PATH から外し `OPENAI_API_KEY` を外して回す（チケットの試験 `tests/test-ticket-local.sh`）。照合する事実: 閉じる版ではすべて通り、前の版では AC 1 の試験だけが失敗し AC 2 の試験は通る
+  basis: チケットの試験 rc=0。初回合意の版で AC 1 の2試験だけが旧文のせいで落ちた（before-fix-fails）
+- [x] `git diff --name-only main...HEAD` で `tickets/` の外の変更が `scripts/pdh.py` と `tests/gate/` の下だけで、`pdh/` が無いことを見る。全体試験は `next` が起こす `scripts/test-all.sh` の結果（`suite-pass`）で見る
+  basis: 差分は scripts/pdh.py と tests/gate/ の2ファイルだけ（diff-files）。手で回した全体試験は rc=0（suite-run）。閉じる版の suite-pass は next が取る

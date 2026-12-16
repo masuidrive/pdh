@@ -1,0 +1,191 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "main を3回目に取り込んだ c887f5dc で、チケットの試験 tests/test-ticket-local.sh（claude・codex を PATH から外し OPENAI_API_KEY を外した）が rc=0。今の scripts では5試験が通過。初回合意の版 7a67fce7 の scripts/（pdh.py と同じ版の scripts・checks・skills の組）では AC 2 の3試験が通過し、AC 1 の2試験（ready と status）がそれぞれ8つの subTest で落ちた。落ちた理由は前置きの2文が無い旧文（スクリプトが確かめた）",
+      "mapping": [
+        [
+          "C3",
+          "閉じる版では足した試験がすべて通り、初回合意の版の scripts/pdh.py では AC 1 の試験が落ち AC 2 の試験が通る",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "main を3回目に取り込んだ c887f5dc で、git diff --name-only main...HEAD の tickets/ の外は scripts/pdh.py、tests/gate/test_pdh.py、tests/gate/test_pdh_status.py の3つで、pdh/ の下は無い",
+      "mapping": [
+        [
+          "C4",
+          "main との共通の祖先からの差分で tickets/ の外は scripts/pdh.py と tests/gate/ の試験だけ",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "main を3回目に取り込んだ c887f5dc の作業ツリーで bash scripts/test-all.sh を claude・codex を PATH から外し OPENAI_API_KEY を外して回し、終了値0と最後の行 test-all: all checks passed を見た。閉じる版の記録は next の全体試験の suite-pass で取る",
+      "mapping": [
+        [
+          "C5",
+          "閉じる版で bash scripts/test-all.sh が終了値0で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+      "mode": "auto",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+      "runner": [
+        "bash",
+        "tickets/261216-042855-accepted-preamble-told/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_explains_how_to_remove_an_accepted_disposition_preamble\" />",
+      "mapping": [
+        [
+          "C1",
+          "counterexample・diff-review の両方で、句点で続けた前置き・ / で区切った前置き・名前の入った前置きの3形と、雛形の「TODO: 処置を書く。」を残した前置きの4形に、ready のエラーが impact: が欄の先頭に無いことと直し方の2文を含む",
+          "auto",
+          "test_pdh.GateTest::test_ready_explains_how_to_remove_an_accepted_disposition_preamble"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "mode": "auto",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "JUnit pass: test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition",
+      "runner": [
+        "bash",
+        "tickets/261216-042855-accepted-preamble-told/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh.GateTest\" name=\"test_ready_requires_current_counterexample_with_a_passing_disposition\" />",
+      "mapping": [
+        [
+          "C2",
+          "前置きの無い処置が ready を通り、名前の欠け・名前の無い形・名前の順の違い・空の欄・最初の impact: の後ろも通らない形は accepted requires … を返して前置きの文を出さない",
+          "auto",
+          "test_pdh.GateTest::test_ready_requires_current_counterexample_with_a_passing_disposition"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "mode": "auto",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line",
+      "runner": [
+        "bash",
+        "tickets/261216-042855-accepted-preamble-told/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_evidence_placeholders_at_their_line\" />",
+      "mapping": [
+        [
+          "C2",
+          "判定の欄が TODO: のままの行と、処置が TODO: で始まり前置きを除いても通らない accepted の行は、今と同じく「欄が雛形のまま」になる",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_evidence_placeholders_at_their_line"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+      "mode": "auto",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+      "runner": [
+        "bash",
+        "tickets/261216-042855-accepted-preamble-told/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_explains_how_to_remove_an_accepted_disposition_preamble\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ8場面で status の missing: が2文を含む",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_explains_how_to_remove_an_accepted_disposition_preamble"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+      "mode": "auto",
+      "sha": "c887f5dca9f845f4f672a045b9b63e8fbc39f505",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+      "runner": [
+        "bash",
+        "tickets/261216-042855-accepted-preamble-told/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh.GateTest.test_ready_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh_status.StatusTest.test_status_explains_how_to_remove_an_accepted_disposition_preamble",
+        "test_pdh.GateTest.test_ready_requires_current_counterexample_with_a_passing_disposition",
+        "test_pdh_status.StatusTest.test_status_keeps_the_format_error_for_malformed_accepted_dispositions",
+        "test_pdh_status.StatusTest.test_ready_rejects_evidence_placeholders_at_their_line"
+      ],
+      "sources": [
+        "tests/gate/test_pdh.py",
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_status_keeps_the_format_error_for_malformed_accepted_dispositions\" />",
+      "mapping": [
+        [
+          "C2",
+          "名前の順の違いで status の missing: が accepted requires … を返し前置きの文を出さない（counterexample・diff-review）",
+          "auto",
+          "test_pdh_status.StatusTest::test_status_keeps_the_format_error_for_malformed_accepted_dispositions"
+        ]
+      ]
+    }
+  ]
+}
