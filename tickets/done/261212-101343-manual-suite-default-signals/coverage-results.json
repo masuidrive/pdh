@@ -1,0 +1,189 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-macos",
+      "mode": "manual",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "この版の試験を、scripts/・checks/・skills/ だけ取り込んだ main の版 2be78f7e（このチケットの直しが無い版）にして回した（tests/gate-junit.sh に GATE_SCRIPTS_REVISION=2be78f7e、macOS）。比較相手はこの版の scripts で回した同じ3件（すべて PASS）。直す前は3件とも落ちた: AC1 の試験は親が両方を無視した回で本体の出力が int=0 quit=0（片方だけ無視した回も 0 が出る）。AC2 の試験は手の回が int=0 quit=0 で 0 を返した（記録が残り next が使い回す、issue の場面）。AC3 の試験は手の回が int=0 quit=0 で exit 9 になり記録が残らなかった",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版の scripts では、片方か両方を無視した12通りで本体の中に 0 が出る",
+          "manual",
+          "before-fix-macos"
+        ],
+        [
+          "C2",
+          "直す前の版の scripts では手の回が通り、試験が落ちる（issue の場面）",
+          "manual",
+          "before-fix-macos"
+        ],
+        [
+          "C3",
+          "直す前の版の scripts では手の回が落ちて記録が残らない",
+          "manual",
+          "before-fix-macos"
+        ]
+      ]
+    },
+    {
+      "test": "linux-docker",
+      "mode": "manual",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "この版（496bf0fc1221fa2b26809d134a47d088722241b3 の tree）を Docker の ubuntu 24.04 のコンテナ（pdh144-ubuntu-py:local、Python 3.12.3、sh は dash）に写し、root でない利用者で tests/gate-junit.sh から test_manual_suite_starts_with_default_int_and_quit・test_failed_manual_signal_suite_starts_a_worker_on_next・test_successful_manual_signal_suite_is_reused_on_next・test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them の4件を回した。比較相手は macOS の同じ4件。4件とも通った（Ran 4 tests、OK）",
+      "mapping": [
+        [
+          "C1",
+          "Linux（ubuntu 24.04 の Docker、sh は dash）でも同じ試験が通る",
+          "manual",
+          "linux-docker"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_manual_signal_suite_starts_a_worker_on_next",
+      "mode": "auto",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_manual_signal_suite_starts_a_worker_on_next",
+      "runner": [
+        "bash",
+        "tickets/261212-101343-manual-suite-default-signals/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_manual_suite_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_failed_manual_signal_suite_starts_a_worker_on_next",
+        "test_pdh_status.NextTest.test_successful_manual_signal_suite_is_reused_on_next",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_manual_signal_suite_starts_a_worker_on_next\" />",
+      "mapping": [
+        [
+          "C2",
+          "0 と 0 のときだけ通る本体を無視した親から手で打つと落ちて記録が残らず、next が記録を使わず worker を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_manual_signal_suite_starts_a_worker_on_next"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_manual_suite_starts_with_default_int_and_quit",
+      "mode": "auto",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_manual_suite_starts_with_default_int_and_quit",
+      "runner": [
+        "bash",
+        "tickets/261212-101343-manual-suite-default-signals/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_manual_suite_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_failed_manual_signal_suite_starts_a_worker_on_next",
+        "test_pdh_status.NextTest.test_successful_manual_signal_suite_is_reused_on_next",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_manual_suite_starts_with_default_int_and_quit\" />",
+      "mapping": [
+        [
+          "C1",
+          "親が SIGINT・SIGQUIT の片方か両方を無視しても無視しなくても、./ と bash と sh と絶対パスの16通りで本体の中が int=130 quit=131 になる",
+          "auto",
+          "test_pdh_status.NextTest::test_manual_suite_starts_with_default_int_and_quit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_successful_manual_signal_suite_is_reused_on_next",
+      "mode": "auto",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_successful_manual_signal_suite_is_reused_on_next",
+      "runner": [
+        "bash",
+        "tickets/261212-101343-manual-suite-default-signals/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_manual_suite_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_failed_manual_signal_suite_starts_a_worker_on_next",
+        "test_pdh_status.NextTest.test_successful_manual_signal_suite_is_reused_on_next",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_successful_manual_signal_suite_is_reused_on_next\" />",
+      "mapping": [
+        [
+          "C3",
+          "130 と 131 のときだけ通る本体を無視した親から手で打つと通って記録が残り、next が worker を起こさず記録で suite-pass を書く",
+          "auto",
+          "test_pdh_status.NextTest::test_successful_manual_signal_suite_is_reused_on_next"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "mode": "auto",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head",
+      "runner": [
+        "bash",
+        "tickets/261212-101343-manual-suite-default-signals/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_manual_suite_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_failed_manual_signal_suite_starts_a_worker_on_next",
+        "test_pdh_status.NextTest.test_successful_manual_signal_suite_is_reused_on_next",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_reuses_a_manual_success_and_writes_the_current_head\" />",
+      "mapping": [
+        [
+          "C3",
+          "手で打って通った回の記録を next が使い回す今の決まりが変わらない",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+      "mode": "auto",
+      "sha": "496bf0fc1221fa2b26809d134a47d088722241b3",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+      "runner": [
+        "bash",
+        "tickets/261212-101343-manual-suite-default-signals/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_manual_suite_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_failed_manual_signal_suite_starts_a_worker_on_next",
+        "test_pdh_status.NextTest.test_successful_manual_signal_suite_is_reused_on_next",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit",
+        "test_pdh_status.NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them",
+        "test_pdh_status.NextTest.test_suite_reuses_a_manual_success_and_writes_the_current_head"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them\" />",
+      "mapping": [
+        [
+          "C1",
+          "next の worker の中も int=130 quit=131（比較相手。呼んだ側が無視していても同じ）",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them"
+        ]
+      ]
+    }
+  ]
+}

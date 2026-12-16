@@ -1,0 +1,14 @@
+## 利用場面の試験計画
+
+- [x] 子の process を起こさないこと（1つ目の AC）: gate の fixture で、承認を記録したあとの close の番のチケットと、ready の検査が止まるチケットを作り、`status`・`next`・`request open` を、`subprocess.run` と `subprocess.Popen` が受け取った argv を書き出す入口から打つ。照合する事実: argv に `pdh.py` と `ready` を含むものが1つも無く、変える前の版（初回合意の版）では1つずつあること。失敗の印: 変えた版で `pdh.py ready` の argv が出る、または `status` の1行目が変える前と違う
+  basis: 8場面すべてで、変える前は `status`・`next`・`request open` が `pdh.py ready` を1回ずつ起こし、今の版は0回だった。`status` の1行目は変える前と一致した（compare-ready.py、coverage-results.json の CompareReady）
+- [x] close の `pdh.py ready` が変わらないこと（1つ目の AC）: 同じ fixture で、ready が通るとき、検査のスクリプトで止まるとき、閉じたほかのチケットが `closed-with-acceptance.sh` で止まるときに、変える前の版と変えた版の `pdh.py ready <チケット> <合意の版>` を打ち、標準出力・標準エラー・終了コードを比べる。照合する事実: 3つの場面で全部が一致し、3つ目の場面ではどちらも `closed-with-acceptance.sh` の理由で止まること。失敗の印: どれかが食い違う
+  basis: 通る・検査のスクリプトで止まる・閉じたチケットの検査で止まるの3場面で、`pdh.py ready` の標準出力・標準エラー・終了コードが一致し、3つ目はどちらも `closed-with-acceptance.sh` の理由で止まった
+- [x] lock を持っていること（2つ目の AC）: 既存の `test_status_holds_the_lock_at_ready_launch`・`test_approval_request_keeps_the_lock_through_child_validation`・`test_approval_request_retries_both_validation_lock_races` を、同じ process の中で ready を始める所を差し替えて、その時点でほかの process が lock を取れないことを確かめる形に直す。直した試験は、ready の前に lock を外す形に一時的に壊して落ちることを確かめ、元に戻して通ることを確かめる（壊し方と結果を progress.md に1行）。時間切れの出力は既存の `test_approval_and_ready_lock_timeout` と `test_approval_request_explains_failed_judgment_and_commits_question` を変えずに通す。失敗の印: 壊した版で直した試験が通る、または時間切れの試験が落ちる
+  basis: 直した3つの試験は通り、`run_ready` が `pdh.ready` を呼ぶ直前に `LOCK_UN` を入れると3つとも落ち、外すと通った（progress.md に1行）。時間切れの2つの試験は変えずに通った（tests/gate-junit.sh）
+- [x] 出力と終了コードが変わらないこと（3つ目の AC）: 変える前の版と変えた版の `pdh/scripts` を同じ fixture に入れ替えて、`status`・`next`・`request open` の標準出力と終了コードを比べる。場面は、ready が通る、検査のスクリプトで止まる（検査が標準出力と標準エラーに書く）、ready の記録の検査（GateError）で止まる、理由が複数行の GateError で止まる、前の版の印の記録があって relabel の案内が出る、ready の中で捕まえない例外（`KeyError`）が出る、閉じたほかのチケットが `closed-with-acceptance.sh` で止まる（status はこれを飛ばす）の7つ。`next` は worker を起こさない場面で比べる。照合する事実: 7つの場面で、変える前と変えた版の出力と終了コードが一致すること。既存の `ParallelValidationTest` も変えずに通ること。失敗の印: 1行でも食い違う、検査のスクリプトの出力が混じる
+  basis: 7場面で、変える前と今の版の標準出力・標準エラー・終了コードが一致した。検査のスクリプトの出力は出なかった。`ParallelValidationTest` の2つは変えずに通った
+- [x] 速さ（4つ目の AC）: `tests/gate/test_pdh_git_calls.py` の `build_close_ticket` の fixture で、変える前の版と変えた版の `pdh.py status` を交互に20回ずつ打ち、1回の時間の中央値と、`GIT_TRACE` で数えた1回の git の process の数を比べる。照合する事実: どちらも変えた版のほうが小さいこと。両方の値を evidence.md に書く。失敗の印: どちらかが小さくならない（そのときは止めて人に戻す）
+  basis: 中央値 2.147 秒から 1.797 秒、git の process 181 から 155。両方の値を evidence.md に書いた
+- [x] 仮定: `status` がすでに読んだ git の結果（`OBJECT_READS`・`ANCESTRY`）を同じ process の ready が使っても、結果は変わらない。どちらの表も完全な SHA を鍵にした、変わらない object の読み取りだけを持つ（`scripts/pdh.py` の `object_read`）。上の出力の比較と全体試験で確かめる
+  basis: OBJECT_READS・ANCESTRY を ready と共有した今の版で、上の7場面と承認のあとの close の番の出力が変える前と一致した。全体試験は PDH-check-readiness で回す

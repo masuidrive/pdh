@@ -1,0 +1,1136 @@
+{
+  "rows": [
+    {
+      "test": "CompareReady::GateError in ready / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::GateError in ready / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"GateError in ready / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "記録の検査で止まる場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::GateError in ready / next"
+        ],
+        [
+          "C3",
+          "記録の検査（GateError）で止まる場面で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::GateError in ready / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::GateError in ready / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::GateError in ready / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"GateError in ready / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "記録の検査で止まる場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::GateError in ready / request open"
+        ],
+        [
+          "C3",
+          "記録の検査（GateError）で止まる場面で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::GateError in ready / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::GateError in ready / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::GateError in ready / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"GateError in ready / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "記録の検査で止まる場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::GateError in ready / status"
+        ],
+        [
+          "C3",
+          "記録の検査（GateError）で止まる場面で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::GateError in ready / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::KeyError in ready / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::KeyError in ready / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"KeyError in ready / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "捕まえない例外で止まる場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::KeyError in ready / next"
+        ],
+        [
+          "C3",
+          "捕まえない例外（KeyError）で止まる場面で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::KeyError in ready / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::KeyError in ready / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::KeyError in ready / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"KeyError in ready / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "捕まえない例外で止まる場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::KeyError in ready / request open"
+        ],
+        [
+          "C3",
+          "捕まえない例外（KeyError）で止まる場面で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::KeyError in ready / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::KeyError in ready / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::KeyError in ready / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"KeyError in ready / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "捕まえない例外で止まる場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::KeyError in ready / status"
+        ],
+        [
+          "C3",
+          "捕まえない例外（KeyError）で止まる場面で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::KeyError in ready / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::approved close turn / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::approved close turn / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"approved close turn / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "承認のあとの close の番で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::approved close turn / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::approved close turn / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::approved close turn / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"approved close turn / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "承認のあとの close の番で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::approved close turn / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::approved close turn / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::approved close turn / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"approved close turn / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "承認のあとの close の番で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::approved close turn / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::check-script failure / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::check-script failure / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"check-script failure / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "検査のスクリプトが出力して止まる場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::check-script failure / next"
+        ],
+        [
+          "C3",
+          "検査のスクリプトが標準出力と標準エラーに書いて止まる場面で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::check-script failure / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::check-script failure / ready",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::check-script failure / ready",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"check-script failure / ready\" />",
+      "mapping": [
+        [
+          "C1",
+          "検査のスクリプトで止まる場面で close が起こす pdh.py ready の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::check-script failure / ready"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::check-script failure / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::check-script failure / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"check-script failure / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "検査のスクリプトが出力して止まる場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::check-script failure / request open"
+        ],
+        [
+          "C3",
+          "検査のスクリプトが標準出力と標準エラーに書いて止まる場面で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::check-script failure / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::check-script failure / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::check-script failure / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"check-script failure / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "検査のスクリプトが出力して止まる場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::check-script failure / status"
+        ],
+        [
+          "C3",
+          "検査のスクリプトが標準出力と標準エラーに書いて止まる場面で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::check-script failure / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::closed-ticket check runs / ready",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::closed-ticket check runs / ready",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"closed-ticket check runs / ready\" />",
+      "mapping": [
+        [
+          "C1",
+          "閉じたチケットの検査で止まる場面で close が起こす pdh.py ready の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::closed-ticket check runs / ready"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::closed-ticket check skipped / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::closed-ticket check skipped / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"closed-ticket check skipped / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "閉じたチケットの検査が止まる場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::closed-ticket check skipped / next"
+        ],
+        [
+          "C3",
+          "閉じたチケットが closed-with-acceptance.sh で止まる場面（飛ばす）で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::closed-ticket check skipped / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::closed-ticket check skipped / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::closed-ticket check skipped / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"closed-ticket check skipped / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "閉じたチケットの検査が止まる場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::closed-ticket check skipped / request open"
+        ],
+        [
+          "C3",
+          "閉じたチケットが closed-with-acceptance.sh で止まる場面（飛ばす）で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::closed-ticket check skipped / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::closed-ticket check skipped / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::closed-ticket check skipped / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"closed-ticket check skipped / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "閉じたチケットの検査が止まる場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::closed-ticket check skipped / status"
+        ],
+        [
+          "C3",
+          "閉じたチケットが closed-with-acceptance.sh で止まる場面（飛ばす）で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::closed-ticket check skipped / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::multiline GateError / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::multiline GateError / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"multiline GateError / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "複数行の理由で止まる場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::multiline GateError / next"
+        ],
+        [
+          "C3",
+          "複数行の理由で止まる場面（最後の行だけ）で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::multiline GateError / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::multiline GateError / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::multiline GateError / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"multiline GateError / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "複数行の理由で止まる場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::multiline GateError / request open"
+        ],
+        [
+          "C3",
+          "複数行の理由で止まる場面（最後の行だけ）で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::multiline GateError / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::multiline GateError / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::multiline GateError / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"multiline GateError / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "複数行の理由で止まる場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::multiline GateError / status"
+        ],
+        [
+          "C3",
+          "複数行の理由で止まる場面（最後の行だけ）で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::multiline GateError / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::ready passes / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::ready passes / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"ready passes / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "ready が通る場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::ready passes / next"
+        ],
+        [
+          "C3",
+          "ready が通る場面で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::ready passes / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::ready passes / ready",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::ready passes / ready",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"ready passes / ready\" />",
+      "mapping": [
+        [
+          "C1",
+          "通る場面で close が起こす pdh.py ready の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::ready passes / ready"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::ready passes / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::ready passes / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"ready passes / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "ready が通る場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::ready passes / request open"
+        ],
+        [
+          "C3",
+          "ready が通る場面で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::ready passes / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::ready passes / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::ready passes / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"ready passes / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "ready が通る場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::ready passes / status"
+        ],
+        [
+          "C3",
+          "ready が通る場面で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::ready passes / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::relabel hint / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::relabel hint / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"relabel hint / next\" />",
+      "mapping": [
+        [
+          "C1",
+          "relabel の案内が出る場面で next が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::relabel hint / next"
+        ],
+        [
+          "C3",
+          "relabel の案内が出る場面で next の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::relabel hint / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::relabel hint / request open",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::relabel hint / request open",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"relabel hint / request open\" />",
+      "mapping": [
+        [
+          "C1",
+          "relabel の案内が出る場面で request open が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::relabel hint / request open"
+        ],
+        [
+          "C3",
+          "relabel の案内が出る場面で request open の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::relabel hint / request open"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::relabel hint / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::relabel hint / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"relabel hint / status\" />",
+      "mapping": [
+        [
+          "C1",
+          "relabel の案内が出る場面で status が子の pdh.py ready を起こさない（変える前は1回）",
+          "auto",
+          "CompareReady::relabel hint / status"
+        ],
+        [
+          "C3",
+          "relabel の案内が出る場面で status の標準出力・標準エラー・終了コードが変える前と同じ",
+          "auto",
+          "CompareReady::relabel hint / status"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::status speed and git processes",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::status speed and git processes",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"status speed and git processes\" />",
+      "mapping": [
+        [
+          "C4",
+          "build_close_ticket の fixture で変える前と変えた版の status を交互に20回ずつ打ち、時間の中央値と git の process の数が変えた版で小さい",
+          "auto",
+          "CompareReady::status speed and git processes"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::uncaught exception with FORCE_COLOR / next",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::uncaught exception with FORCE_COLOR / next",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"uncaught exception with FORCE_COLOR / next\" />",
+      "mapping": [
+        [
+          "C3",
+          "同じ場面で next の missing: も色の制御文字なし",
+          "auto",
+          "CompareReady::uncaught exception with FORCE_COLOR / next"
+        ]
+      ]
+    },
+    {
+      "test": "CompareReady::uncaught exception with FORCE_COLOR / status",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: CompareReady::uncaught exception with FORCE_COLOR / status",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/compare-ready.py",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/test-ticket-local.sh"
+      ],
+      "junit": "<testcase classname=\"CompareReady\" name=\"uncaught exception with FORCE_COLOR / status\" />",
+      "mapping": [
+        [
+          "C3",
+          "ready の中で捕まえない例外が出て FORCE_COLOR=3 のとき status の missing: が色の制御文字なしの「ready が通る記録（KeyError: 'x'）」（変える前は制御文字付き）",
+          "auto",
+          "CompareReady::uncaught exception with FORCE_COLOR / status"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_explains_failed_judgment_and_commits_question\" />",
+      "mapping": [
+        [
+          "C2",
+          "lock の時間切れで request open は依頼を question で記録し note に理由を出す",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_explains_failed_judgment_and_commits_question"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_keeps_the_lock_through_child_validation\" />",
+      "mapping": [
+        [
+          "C2",
+          "request open が ready を始める時点でほかの process が lock を取れない",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_keeps_the_lock_through_child_validation"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ApprovalRequestTest\" name=\"test_approval_request_retries_both_validation_lock_races\" />",
+      "mapping": [
+        [
+          "C2",
+          "request open が lock の取り合いのどちらの経路でも ready を始める時点で lock を持つ",
+          "auto",
+          "test_pdh_status.ApprovalRequestTest::test_approval_request_retries_both_validation_lock_races"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ParallelValidationTest::test_parallel_approval_turn",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ParallelValidationTest::test_parallel_approval_turn",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ParallelValidationTest\" name=\"test_parallel_approval_turn\" />",
+      "mapping": [
+        [
+          "C2",
+          "status と next を同時に打っても ready が通る答えが1人で打ったときと同じ",
+          "auto",
+          "test_pdh_status.ParallelValidationTest::test_parallel_approval_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ParallelValidationTest\" name=\"test_parallel_failed_readiness_turn\" />",
+      "mapping": [
+        [
+          "C3",
+          "status と next を同時に打って ready が止まるときも、1人で打ったときと同じ答えと理由",
+          "auto",
+          "test_pdh_status.ParallelValidationTest::test_parallel_failed_readiness_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_approval_and_ready_lock_timeout\" />",
+      "mapping": [
+        [
+          "C2",
+          "lock が時間内に空かないと status と next は error=busy を返す",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_approval_and_ready_lock_timeout"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_status_holds_the_lock_at_ready_launch\" />",
+      "mapping": [
+        [
+          "C2",
+          "status が ready を始める時点でほかの process が lock を取れない",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_status_holds_the_lock_at_ready_launch"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock",
+      "mode": "auto",
+      "sha": "21a14556b81a84d0fa62278a46b78c2df678dfa7",
+      "observation": "JUnit pass: test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock",
+      "runner": [
+        "bash",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.ValidationLockTest.test_status_holds_the_lock_at_ready_launch",
+        "test_pdh_status.ValidationLockTest.test_status_next_and_ready_wait_for_the_lock",
+        "test_pdh_status.ValidationLockTest.test_approval_and_ready_lock_timeout",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_keeps_the_lock_through_child_validation",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_retries_both_validation_lock_races",
+        "test_pdh_status.ApprovalRequestTest.test_approval_request_explains_failed_judgment_and_commits_question",
+        "test_pdh_status.ParallelValidationTest.test_parallel_approval_turn",
+        "test_pdh_status.ParallelValidationTest.test_parallel_failed_readiness_turn"
+      ],
+      "sources": [
+        "tickets/261212-101930-status-runs-ready-in-process/tests/gate-junit.sh",
+        "tickets/261212-101930-status-runs-ready-in-process/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.ValidationLockTest\" name=\"test_status_next_and_ready_wait_for_the_lock\" />",
+      "mapping": [
+        [
+          "C2",
+          "status と next が lock の空くのを待ってから同じ答えを返す",
+          "auto",
+          "test_pdh_status.ValidationLockTest::test_status_next_and_ready_wait_for_the_lock"
+        ]
+      ]
+    }
+  ]
+}

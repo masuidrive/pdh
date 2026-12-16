@@ -1,0 +1,17 @@
+ac	scenario	kind	test
+C1	ls-files-empty を確かめる	manual	ls-files-empty
+C2	approval-pr-merge を確かめる	manual	approval-pr-merge
+C3	relabel-keeps-field を確かめる	manual	relabel-keeps-field
+C4	stop-hook-ignores-switch を確かめる	manual	stop-hook-ignores-switch
+C5	stop-hook-docs を確かめる	manual	stop-hook-docs
+C6	stop-hook-migration-note を確かめる	manual	stop-hook-migration-note
+C7	grep-pattern を確かめる	manual	grep-pattern
+C8	grep-bot-word を確かめる	manual	grep-bot-word
+C9	install-section を確かめる	manual	install-section
+C10	pdh-update-sentence を確かめる	manual	pdh-update-sentence
+C11	agent-definition を確かめる	manual	agent-definition
+C12	wait-test-runs を確かめる	manual	wait-test-runs
+C13	branch-worktree-close を確かめる	manual	branch-worktree-close
+C14	ticket-test-update を確かめる	manual	ticket-test-update
+C15	unchanged-paths を確かめる	manual	unchanged-paths
+C16	suite-and-checks を確かめる	manual	suite-and-checks

@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	macOS と Linux で3つの写しを2つの SHELLOPTS で各5回落とし、直す前の版と候補版の見張りを照合する	manual	shellopts-watchdog
+C2	spawn-worker の試験の monitor の1件を候補版と spawn-worker.sh を戻した版で回す	manual	spawn-child-group
+C3	issue 208 の macOS と Linux の試験、issue 210・211 の macOS の試験を候補版で回す	manual	cleanup-compatibility
+C4	初回合意の版からの変更パスと spawn-worker.sh の差分を照合する	manual	diff-scope

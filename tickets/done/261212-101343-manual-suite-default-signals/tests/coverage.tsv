@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	親が SIGINT・SIGQUIT の片方か両方を無視しても無視しなくても、./ と bash と sh と絶対パスの16通りで本体の中が int=130 quit=131 になる	auto	test_pdh_status.NextTest::test_manual_suite_starts_with_default_int_and_quit
+C1	next の worker の中も int=130 quit=131（比較相手。呼んだ側が無視していても同じ）	auto	test_pdh_status.NextTest::test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them
+C1	直す前の版の scripts では、片方か両方を無視した12通りで本体の中に 0 が出る	manual	before-fix-macos
+C1	Linux（ubuntu 24.04 の Docker、sh は dash）でも同じ試験が通る	manual	linux-docker
+C2	0 と 0 のときだけ通る本体を無視した親から手で打つと落ちて記録が残らず、next が記録を使わず worker を起こす	auto	test_pdh_status.NextTest::test_failed_manual_signal_suite_starts_a_worker_on_next
+C2	直す前の版の scripts では手の回が通り、試験が落ちる（issue の場面）	manual	before-fix-macos
+C3	130 と 131 のときだけ通る本体を無視した親から手で打つと通って記録が残り、next が worker を起こさず記録で suite-pass を書く	auto	test_pdh_status.NextTest::test_successful_manual_signal_suite_is_reused_on_next
+C3	手で打って通った回の記録を next が使い回す今の決まりが変わらない	auto	test_pdh_status.NextTest::test_suite_reuses_a_manual_success_and_writes_the_current_head
+C3	直す前の版の scripts では手の回が落ちて記録が残らない	manual	before-fix-macos

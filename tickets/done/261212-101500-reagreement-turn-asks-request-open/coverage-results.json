@@ -1,0 +1,132 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-missing",
+      "mode": "manual",
+      "sha": "f305986c3ffb3d734f74704ac1512ceeb7bca49b",
+      "observation": "同じ4つの試験を、試験はこの版のまま scripts/ を main の 9074343c（GitHub issue 185 のあと。このチケットの直しを含まない）にして gate-junit.sh で回した（GATE_SCRIPTS_REVISION=9074343c、12/13）。test_scope_changed_after_the_agreement は scope.md を変えた番と再合意のあとにもう一度変えた番の status・next の4つの subTest が、test_brief_changed_after_the_agreement は status・next の2つが、request open の行が0行（1行を期待）で落ちた。開いている依頼がある場面の subTest と、初回合意の番・など の番の2つの試験は直す前も通った（今と同じ動きを守る AC2 と外した番）。12/12 の fb0adc6c と 12/13 の 2be78f7e の scripts でも同じ6つが落ちた",
+      "mapping": [
+        [
+          "C1",
+          "直す前の scripts では、上の番で status と next が request open の行を出さず、試験が落ちる",
+          "manual",
+          "before-fix-missing"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "mode": "auto",
+      "sha": "f305986c3ffb3d734f74704ac1512ceeb7bca49b",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked",
+      "runner": [
+        "bash",
+        "tickets/261212-101500-reagreement-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "など で範囲が開いた AC を再合意した版で見つけた番と、初回合意を聞く番では、この行を出さない",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_brief_changed_after_the_agreement",
+      "mode": "auto",
+      "sha": "f305986c3ffb3d734f74704ac1512ceeb7bca49b",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_brief_changed_after_the_agreement",
+      "runner": [
+        "bash",
+        "tickets/261212-101500-reagreement-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_brief_changed_after_the_agreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意のあとに product-brief.md を変えて commit した番で、status と next が request open の行を1行出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_brief_changed_after_the_agreement"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human",
+      "mode": "auto",
+      "sha": "f305986c3ffb3d734f74704ac1512ceeb7bca49b",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261212-101500-reagreement-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_no_recorded_agreement_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意を聞く番の request open の行は今のまま1行で、re-agreement の行の案内は出ない",
+          "auto",
+          "test_pdh_status.StatusTest::test_no_recorded_agreement_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_scope_changed_after_the_agreement",
+      "mode": "auto",
+      "sha": "f305986c3ffb3d734f74704ac1512ceeb7bca49b",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_scope_changed_after_the_agreement",
+      "runner": [
+        "bash",
+        "tickets/261212-101500-reagreement-turn-asks-request-open/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_scope_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_brief_changed_after_the_agreement",
+        "test_pdh_status.StatusTest.test_no_recorded_agreement_waits_for_the_human",
+        "test_pdh_status.NextTest.test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_scope_changed_after_the_agreement\" />",
+      "mapping": [
+        [
+          "C1",
+          "初回合意のあとに scope.md を変えて commit した番と、再合意のあとにもう一度変えた番で、status と next が request open の行を1行出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_scope_changed_after_the_agreement"
+        ],
+        [
+          "C2",
+          "再合意の番で人宛ての依頼を開いたあと、status と next が waiting=human を返し、request open の行を出さない",
+          "auto",
+          "test_pdh_status.StatusTest::test_scope_changed_after_the_agreement"
+        ]
+      ]
+    }
+  ]
+}

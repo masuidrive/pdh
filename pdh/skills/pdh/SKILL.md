@@ -9,7 +9,7 @@ description: Product Brief にある製品の利用場面を実装し、実際�
 
 [PDH 原則](../../PRINCIPLES.md)
 
-PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読み手・全体試験も `next` が始める。
+PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読み手・全体試験も `next` が始める。PDH の文書で agent と呼ぶのは内部の PM と PM が起こす worker・読み手に限り、外の bot やその bot が依頼者の代わりに返す返事は人の側の入力として扱う。
 
 - 作業の前と再開のときは `python3 pdh/scripts/pdh.py status`、ステップの作業を終えたら `python3 pdh/scripts/pdh.py next` を実行し、出力の1行目と `next:`・`needs:` に従う。記録の行の形と書く内容は、その行を書く番に `needs:` が返す。
 - 人間（依頼者）が AC に明示の返事をするまで、実装を始めない。
@@ -125,7 +125,7 @@ flowchart TD
 
 **作業**　`suite-pass` が古いか無ければ、読み手と同時か全体試験の番で起動する。成功記録は再利用する。記録・チケット試験だけの変更なら結果を受け取り、成功時は起動時の SHA を記録する。失敗は `test-failed`、照合対象の変更は `head-changed`。
 
-**成果物**　`suite-pass` は全体試験に通った版を示す。`ready` は記録と候補版を照合し、close 先とのぶつかりを確かめる。
+**成果物**　`suite-pass` は試験済みの版。`ready` は記録を照合し、ベースとの衝突や統合後の未試験の差分で止まる。
 
 **次へ**　3つの結果を受け取り `ready` が通れば `PDH-close-ticket` へ。
 

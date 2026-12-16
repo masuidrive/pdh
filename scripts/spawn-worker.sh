@@ -1,11 +1,12 @@
 #!/bin/bash
+set +m # Disable inherited job control in both the launcher and supervisor.
 # worker を «起動した shell の寿命から切り離して» 走らせ、終わり方を必ず記録する。
 #
 # ⚠ なぜ切り離すのか（2026-09-15 に実測して分かった）:
 #   codex / claude の shell tool は «1 コマンドごとに» timeout を持ち、超えると
 #   そのコマンドのプロセスへ SIGTERM を送る。worker をその呼び出しの中で待つと、
 #   worker 自身がまだ働いていても約 3 分で刈られる。
-#   ある repo の coding-bot の run で 4 回起きた。診断（diag.txt）が捉えた送り主は runner でも
+#   ある repo の GitHub Actions の run で 4 回起きた。診断（diag.txt）が捉えた送り主は runner でも
 #   OOM でもなく «親の codex プロセス» で、2 件とも «自分が起動してから» 181 秒・
 #   183 秒だった（起動時刻は 73 秒ずれていたので、全体の締切ではない）。
 #
@@ -284,6 +285,7 @@ if [ "${_SPAWN_WORKER_SUPERVISOR:-}" = "1" ]; then
   # job control のない bash は & の子で INT / QUIT を無視する。bash の trap では
   # 起動時に無視された signal を戻せないので、子側で戻して同じ PID のまま exec する。
   exec_worker() {
+    set +u # Keep nounset out of the worker's exported SHELLOPTS.
     # Python が起動時に LC_CTYPE を書き換えないようにし、exec の前に元のロケールを戻す。
     LC_ALL=C exec python3 -I -S -c '
 import os

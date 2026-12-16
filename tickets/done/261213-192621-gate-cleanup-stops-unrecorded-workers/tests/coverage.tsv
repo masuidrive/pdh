@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	macOS と Linux で WorkerTest の spawn の試験を worker を起こした直後で5回落とし、直す前の版と候補版の見張りを照合する	manual	spawn-test-watchdog
+C2	記録の無いディレクトリの pid.txt に生きた process group を置いて2つの class の後始末を呼ぶ	manual	unrecorded-group
+C3	issue 208・213 の macOS と Linux の試験、issue 210・211 の macOS の試験を候補版で回す	manual	cleanup-compatibility
+C4	初回合意の版からの変更パスと def test_ の行を照合する	manual	diff-scope

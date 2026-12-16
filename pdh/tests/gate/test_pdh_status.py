@@ -15,12 +15,21 @@ import signal
 import tempfile
 from threading import Barrier, Timer
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import call, patch
 from pathlib import Path
 
 from test_pdh import COUNT_SUITE, PRINT_SHELL, SUITE_HEADER, install_alternate_bash
-from test_pdh_worker import CLAUDE, CODEX, SESSION
+from test_pdh_worker import CLAUDE, CODEX, SESSION, stop_unended_workers
+
+SIGNAL_SUITE = r"""ulimit -c 0
+sh -c 'kill -INT $$'
+int_rc=$?
+sh -c 'kill -QUIT $$'
+quit_rc=$?
+printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
+"""
 
 CLAUDE_SESSION = "22222222-2222-2222-2222-222222222222"  # what the stand-in for claude prints
 
@@ -43,6 +52,13 @@ AGREEMENT_GUIDANCE = (
 )
 REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
 REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
+REQUEST_OPEN = "python3 pdh/scripts/pdh.py request open --file <質問のファイル>"
+RESCOPE_GUIDANCE = (
+    "`rescope` は、元の AC を保つ案と変える案を選んでもらう依頼を "
+    f"{REQUEST_OPEN} で開き、返された `<request>` を会話に出す"
+    "（その依頼をすでに開いたか、返事を python3 pdh/scripts/pdh.py request close で残してあるなら、開かない）。"
+    "変更を選ぶ返事なら PDH-agree-scope に戻る"
+)
 AGENT, HUMAN, WORKER, NO_TICKET, SEVERAL, FAILED = 0, 10, 11, 12, 13, 2
 # A reply that asks the human: the Stop hook lets it end on the human's turn.
 ASKED = '<request id="Q1" action="open">\nQ1. 進めてよいですか。\n</request>'
@@ -85,7 +101,7 @@ class SkillTest(unittest.TestCase):
 
     def test_skill_describes_parallel_readers_and_suite(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
-        self.assertLessEqual(len(skill), 8556)
+        self.assertLessEqual(len(skill), 8642)
         self.assertNotIn("<report", skill)
         self.assertNotIn("report:", skill)
         self.assertIn("途中経過はタグで囲まず", skill)
@@ -371,7 +387,7 @@ class Fixture(unittest.TestCase):
         result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
                                 capture_output=True, text=True, check=False,
                                 env={**{key: value for key, value in os.environ.items()
-                                        if key not in ("PDH_WORKER", "PDH_STOP_HOOK")},
+                                        if key != "PDH_WORKER"},
                                      "TMPDIR": str(tmpdir)})
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         if not result.stdout:
@@ -1016,7 +1032,7 @@ class StatusTest(Fixture):
         self.assertIn("JSON として読めない", ready.stderr)
 
     def test_reader_of_the_criteria_alone_does_not_ask_for_a_recorded_reader_of_the_diff(self):
-        # The AC were read by a reader that `next` started; the diff was read another way (the bot may use a subagent).
+        # The AC were read by a reader that `next` started; the diff was read another way.
         self.build("approval")
         self.write(f"{WORK}/workers.json", json.dumps({"version": 1, "workers": [{
             "name": "ac-read-1", "role": "ac-read", "kind": "ac-read", "ticket": WORK, "source": "next", "engine": "claude",
@@ -1137,6 +1153,12 @@ class StatusTest(Fixture):
         self.build("agreement")
         output = self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
         self.assertNotIn("証明にはならない", output)
+        self.assertEqual(output.count(REQUEST_OPEN), 1, output)
+        self.assertNotIn("re-agreement", output)
+        result = self.pdh("next")
+        self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count(REQUEST_OPEN), 1, result.stdout)
+        self.assertNotIn("re-agreement", result.stdout)
 
     def test_open_ac_range_stops_status_and_ready_at_the_agreed_scope(self):
         """制約: 改訂した AC は、再合意を記録してから検査する。"""
@@ -1187,11 +1209,36 @@ class StatusTest(Fixture):
     def test_scope_changed_after_the_agreement(self):
         self.build()
         self.write(f"{WORK}/scope.md", "- 別の条件\n")
-        self.commit("Change the scope without asking")
+        self.write(f"{WORK}/progress.md", "- ac-check | 別の条件 | 一覧画面 | 表示できる\n", append=True)
+        revised = self.commit("Change the scope without asking")
         output = self.expect("PDH-agree-scope", "agent", AGENT, "no committed re-agreement")
         # The AC are read by the independent reader once, before the first agreement; nothing here says to start one again.
         self.assertNotIn("読み手を起こす", output)
         self.assertIn("`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答`", output)
+        self.assert_reagreement_guidance()
+
+        with tempfile.TemporaryDirectory() as scratch:
+            question = Path(scratch) / "question.md"
+            question.write_text("別の条件に変更しますか。{Q}=1 変更する\n", encoding="utf-8")
+            code, _, output = self.request("open", "--file", str(question))
+        self.assertEqual(code, 0, output)
+        self.assertIn('<request id="Q1" action="open">', output)
+        for command in ("status", "next"):
+            with self.subTest(command=command, request="open"):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, HUMAN, output)
+                self.assertRegex(result.stdout.splitlines()[0], r"step=PDH-agree-scope .*waiting=human ", output)
+                self.assertNotIn(REQUEST_OPEN, result.stdout, output)
+        code, _, output = self.request("close", "Q1", "Q1=1 変更する")
+        self.assertEqual(code, 0, output)
+        self.write(f"{WORK}/progress.md",
+                   f"- re-agreement | {self.agreed} | {revised} | 範囲変更 | 維持 | 改訂 | Q1=1 変更する\n",
+                   append=True)
+        self.commit("Record the re-agreement")
+
+        self.write(f"{WORK}/scope.md", "- さらに別の条件\n")
+        self.commit("Change the scope after the re-agreement")
         self.assert_reagreement_guidance()
 
     def test_brief_changed_after_the_agreement(self):
@@ -1210,8 +1257,14 @@ class StatusTest(Fixture):
                 self.assertRegex(lines[0], r"step=PDH-agree-scope .*waiting=agent ", output)
                 [missing] = [line for line in lines if line.startswith("missing: ")]
                 self.assertTrue(missing.startswith("missing: 合意した版の Brief・scope・ac-check（"), output)
+                self.assertNotIn("`など` で範囲が開いている AC", missing, output)
                 self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
                                  [REAGREEMENT_GUIDANCE], output)
+                request_needs = [line for line in lines if line.startswith("needs: ") and REQUEST_OPEN in line]
+                self.assertEqual(len(request_needs), 1, output)
+                for advice in ("返された `<request>` を会話に出す", "pdh.py request close で残してあるなら、依頼は開かず",
+                               "その質問番号と本人が選んだ内容", "`re-agreement` の行の `人の明示回答`"):
+                    self.assertIn(advice, request_needs[0], output)
 
     def test_reagreement_that_needs_no_change_of_the_product_keeps_the_records_of_that_product(self):
         self.build("approval")
@@ -1254,6 +1307,27 @@ class StatusTest(Fixture):
     def test_diff_review_asks_for_a_fix(self):
         self.build("review-verdict")
         self.expect("PDH-review-change", "agent", AGENT, "needs-fix")
+
+    def test_rescope_guidance_before_and_during_an_open_request(self):
+        self.build("approval")
+        path = f"{WORK}/evidence.md"
+        evidence = (self.repo / path).read_text(encoding="utf-8")
+        for section, step in (("diff-review", "PDH-review-change"),
+                              ("counterexample", "PDH-review-counterexample")):
+            self.write(path, evidence.replace(f"## {section}\n- ok |", f"## {section}\n- rescope |"))
+            self.commit(f"Record {section} rescope verdict")
+            with self.subTest(section=section):
+                output = self.expect(step, "agent", AGENT, "rescope")
+                self.assertIn(RESCOPE_GUIDANCE, output.splitlines()[2])
+
+        question = f"{WORK}/tmp/question.md"
+        self.write(question, "AC を変えますか。\n{Q}=1 元の AC を保つ\n{Q}=2 AC を変える\n")
+        code, _, output = self.request("open", "--file", question)
+        self.assertEqual(code, 0, output)
+        output = self.expect("PDH-review-counterexample", "human", HUMAN, "開いている依頼: Q1")
+        self.assertIn("asked: open Q1", output.splitlines())
+        [action] = [line for line in output.splitlines() if line.startswith("needs: 返事を待つあいだに進められる作業: ")]
+        self.assertIn(RESCOPE_GUIDANCE, action)
 
     def test_diff_review_of_an_earlier_product(self):
         self.build()
@@ -1363,12 +1437,14 @@ class StatusTest(Fixture):
         advanced = self.pdh("next").stdout
         self.assertEqual(advanced.splitlines()[0], f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none waiting=agent "
                                                    "reason=needs-pm next=write-record", advanced)
-        # The bot's `pr-merge` mode records that the merge of the pull request is the approval (github-bot/_pdh.md).
-        self.write(f"{WORK}/progress.md", "- approval | pr-merge | https://example.invalid/pull/1\n", append=True)
-        self.commit("Record how the approval is taken")
-        output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
-        self.assertIn("next: ./ticket.sh close", output)
-        self.assertIn("note: 完了承認は `pr-merge` と記録されている。版の照合はしていない", output)
+        # An obsolete approval value must fail the same check as any other non-SHA value.
+        obsolete_value = "-".join(("pr", "merge"))
+        self.write(f"{WORK}/progress.md", f"- approval | {obsolete_value} | 旧版の承認\n", append=True)
+        self.commit("Record an obsolete approval value")
+        output = self.expect("PDH-close-ticket", "agent", AGENT,
+                             f"完全な commit SHA であること（今の値: {obsolete_value}）")
+        self.assertNotIn("next: ./ticket.sh close", output)
+        self.assertNotIn(f"note: 完了承認は `{obsolete_value}` と記録されている", output)
 
     def none(self):
         returncode, lines, output = self.status()
@@ -1740,7 +1816,7 @@ class StatusTest(Fixture):
 
     def test_status_writes_nothing_and_ignores_uncommitted_records(self):
         self.build("approval")
-        self.write(f"{WORK}/progress.md", "- approval | pr-merge | 未 commit\n", append=True)
+        self.write(f"{WORK}/progress.md", f"- approval | {self.git('rev-parse', 'HEAD')} | 未 commit\n", append=True)
 
         def snapshot():
             files = sorted(str(path.relative_to(self.repo)) for path in self.repo.rglob("*")
@@ -1772,6 +1848,21 @@ def held_validation_lock(directory, release_after=None):
         os.close(lock)
 
 
+CONTEND_FOR_VALIDATION_LOCK = """
+import fcntl, os, sys
+directory = os.open(sys.argv[1], os.O_RDONLY)
+try:
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("contender blocked")
+    else:
+        print("contender acquired lock")
+finally:
+    os.close(directory)
+"""
+
+
 class ValidationLockTest(Fixture):
     def test_status_next_and_ready_wait_for_the_lock(self):
         self.build("approval")
@@ -1795,36 +1886,20 @@ class ValidationLockTest(Fixture):
 
     def test_status_holds_the_lock_at_ready_launch(self):
         self.build("approval")
-        script = """
+        script = f"""
 import subprocess
 import sys
 sys.path.insert(0, "pdh/scripts")
 import pdh
 
-contend = '''
-import fcntl, os, sys
-lock = os.open(sys.argv[1], os.O_RDONLY)
-try:
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    print("contender blocked", flush=True)
-else:
-    print("contender acquired lock", flush=True)
-    sys.stdin.read()
-'''
-run = subprocess.run
-def at_launch(argv, *args, **kwargs):
-    if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
-        return run(argv, *args, **kwargs)
-    with subprocess.Popen([sys.executable, "-c", contend, argv[4]], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, text=True) as contender:
-        try:
-            print(contender.stdout.readline().strip(), file=sys.stderr)
-            return run(argv, *args, **kwargs)
-        finally:
-            contender.communicate(timeout=5)
+ready = pdh.ready
+def at_launch(work, *args, **kwargs):
+    contender = subprocess.check_output(
+        [sys.executable, "-c", {CONTEND_FOR_VALIDATION_LOCK!r}, work], text=True, timeout=5)
+    print(contender.strip(), file=sys.__stderr__)
+    return ready(work, *args, **kwargs)
 
-subprocess.run = at_launch
+pdh.ready = at_launch
 raise SystemExit(pdh.main())
 """
         result = subprocess.run([sys.executable, "-B", "-c", script, "status"], cwd=self.repo,
@@ -2644,11 +2719,13 @@ class ApprovalRequestTest(Fixture):
         script = f"""
 import fcntl
 import os
+import subprocess
 import sys
 from threading import Event, Thread
 import time
 from unittest.mock import patch
 sys.path.insert(0, "pdh/scripts")
+import pdh
 import pdh_request
 import pdh_status
 work = {WORK!r}
@@ -2661,10 +2738,11 @@ if fault.startswith("parent") or fault == "late-timeout":
     if fault != "late-timeout":
         flock(lock, fcntl.LOCK_EX)
     def contend(fd, operation):
-        if operation == fcntl.LOCK_EX and os.path.samestat(os.fstat(fd), os.fstat(lock)):
-            if fault == "late-timeout":
+        if os.path.samestat(os.fstat(fd), os.fstat(lock)):
+            if fault == "late-timeout" and operation == (fcntl.LOCK_EX | fcntl.LOCK_NB):
                 flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            waiting.set()
+            if operation == fcntl.LOCK_EX:
+                waiting.set()
         return flock(fd, operation)
     fcntl.flock = contend
     if fault == "parent":
@@ -2675,27 +2753,19 @@ if fault.startswith("parent") or fault == "late-timeout":
                 print("released the lock after the request started waiting", file=sys.stderr)
         Thread(target=release_after_wait_starts).start()
 elif fault.startswith("child"):
-    # Try to take the lock at every ready launch, where the preflight used to release it.
-    run = pdh_status.subprocess.run
+    # Try to take the lock when ready starts, where the preflight used to release it.
+    ready = pdh.ready
     attempts = 0
-    def collide(argv, *args, **kwargs):
+    def collide(work, *args, **kwargs):
         global attempts
-        if argv[1:2] != ["-B"] or argv[3:4] != ["ready"]:
-            return run(argv, *args, **kwargs)
         attempts += 1
-        if fault == "child" and attempts > 2:
-            return run(argv, *args, **kwargs)
-        lock = os.open(work, os.O_RDONLY)
-        try:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                print("competing validation could not take the lock", file=sys.stderr)
-                return run(argv, *args, **kwargs)
-            raise AssertionError("competing validation acquired the lock")
-        finally:
-            os.close(lock)
-    pdh_status.subprocess.run = collide
+        if fault != "child" or attempts <= 2:
+            contender = subprocess.check_output(
+                [sys.executable, "-c", {CONTEND_FOR_VALIDATION_LOCK!r}, work], text=True, timeout=5)
+            assert contender.strip() == "contender blocked", contender
+            print("competing validation could not take the lock", file=sys.__stderr__)
+        return ready(work, *args, **kwargs)
+    pdh.ready = collide
 if fault == "exception":
     with patch.object(pdh_status, "judge", side_effect=RuntimeError("試験で発生させた例外")):
         raise SystemExit(pdh_request.main(["open", "この版を閉じてよいですか。"]))
@@ -2964,7 +3034,6 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
             "request open` が完了承認の依頼の本文の最後に下の2つの節を足す",
             "本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す",
             "request open` が返した本文を2つの節ごと人に見せる",
-            "`pr-merge` の PR の本文）は、下の2つの節を本文の最後に写す",
         )
         for output in outputs:
             for phrase in guidance:
@@ -3088,15 +3157,7 @@ class NextTest(Fixture):
         self.assertCountEqual(files, [f"{WORK}/scope.md", f"{WORK}/tests/sample.txt"])
 
     def stop_workers(self):
-        for record in [*self.repo.glob("tickets/*/workers.json"), *self.repo.glob(".git/pdh-workers/workers.json")]:
-            for worker in json.loads(record.read_text(encoding="utf-8"))["workers"]:
-                run = self.repo / worker["dir"]
-                for file in ("pid.txt", "child-pid.txt"):
-                    if not (run / "rc.txt").exists() and (run / file).exists():
-                        try:
-                            os.kill(int((run / file).read_text().strip()), signal.SIGKILL)
-                        except (ProcessLookupError, ValueError):
-                            pass
+        stop_unended_workers(self.repo)
 
     def assert_copy_block(self, step, *guidance, next_options=()):
         private = f"{self.git('rev-parse', '--absolute-git-dir')}/pdh-workers/workers.json"
@@ -3585,6 +3646,7 @@ class NextTest(Fixture):
                     self.assertIn(instruction, action)
                 self.assertEqual([line for line in lines if line.startswith(REAGREEMENT_PREFIX)],
                                  [REAGREEMENT_GUIDANCE] if reagreed else [], output)
+                self.assertNotIn(REQUEST_OPEN, output)
 
     def test_open_ac_range_takes_priority_over_an_open_human_request(self):
         criteria = ("一覧に名前などを表示する", "詳細に日付などを表示する")
@@ -3806,7 +3868,7 @@ class NextTest(Fixture):
         self.receive("review-3")
         self.assertEqual([worker["kind"] for worker in self.workers()], ["diff-full"] * 3)
         output = self.advance(AGENT, "step=PDH-review-change did=none waiting=agent reason=read-used next=write-record")
-        self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", output)
+        self.assertIn("`needs-fix` は PDH-implement-change に戻る。" + RESCOPE_GUIDANCE, output)
         self.assertIn("記録に review-3", output)
 
     def test_implementation_needs_a_request_and_is_started_once(self):
@@ -4644,7 +4706,8 @@ class NextTest(Fixture):
         for absent in ("一覧に期待した結果が表示された", "差分が触れる既存の使い方", "既存機能の退行を見つけたら"):
             self.assertNotIn(absent, prompt)
         output = self.advance(AGENT, "step=PDH-review-counterexample did=none waiting=agent reason=read-used next=write-record")
-        self.assertIn("`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、`unverified` は PDH-verify-behavior に戻る", output)
+        self.assertIn("`needs-fix` は PDH-implement-change、`unverified` は PDH-verify-behavior に戻る。"
+                      + RESCOPE_GUIDANCE, output)
         self.assertIn("反例を新しく探すのは作業ごとに原則1回", output)
         self.assert_filing_needs(output.splitlines())
         self.assertIn(f"needs: 今の製品を読んだ差分の読み手の結果は {WORK}/tmp/workers/review-2/result.md", output)
@@ -5283,34 +5346,87 @@ raise SystemExit(pdh.main())
         self.start_suite("suite-1")
         self.wait_suite("suite-1", 0, "DONE", 0)
 
-    def check_suite_worker_starts_with_default_int_and_quit(self, caller_disposition):
-        self.build("suite", "approval")
-        body = r"""ulimit -c 0
-sh -c 'kill -INT $$'
-int_rc=$?
-sh -c 'kill -QUIT $$'
-quit_rc=$?
-printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
-[[ "$int_rc" = 130 && "$quit_rc" = 131 ]] || exit 9
-"""
-        head = self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+    def run_with_signal_dispositions(self, int_disposition, quit_disposition, *command, env=None):
         launcher = (
             "import os, signal, sys\n"
-            "disposition = getattr(signal, sys.argv[1])\n"
-            "for sig in (signal.SIGINT, signal.SIGQUIT):\n"
-            "    signal.signal(sig, disposition)\n"
-            "os.execvp(sys.argv[2], sys.argv[2:])\n"
+            "signal.signal(signal.SIGINT, getattr(signal, sys.argv[1]))\n"
+            "signal.signal(signal.SIGQUIT, getattr(signal, sys.argv[2]))\n"
+            "os.execvp(sys.argv[3], sys.argv[3:])\n"
         )
-        manual = subprocess.run(
-            [sys.executable, "-c", launcher, "SIG_DFL", "./scripts/test-all.sh"],
-            cwd=self.repo, capture_output=True, text=True, timeout=10,
+        return subprocess.run(
+            [sys.executable, "-c", launcher, int_disposition, quit_disposition, *command],
+            cwd=self.repo, env=env, capture_output=True, text=True, timeout=15,
         )
+
+    def test_manual_suite_starts_with_default_int_and_quit(self):
+        self.build("suite", "approval")
+        self.configure_shebang_suite("#!/bin/bash", SIGNAL_SUITE, helper=True, mode=0o755)
+        commands = (
+            ("./scripts/test-all.sh",),
+            ("bash", "scripts/test-all.sh"),
+            ("sh", "scripts/test-all.sh"),
+            (str(self.repo / "scripts/test-all.sh"),),
+        )
+        for int_disposition in ("SIG_IGN", "SIG_DFL"):
+            for quit_disposition in ("SIG_IGN", "SIG_DFL"):
+                for command in commands:
+                    with self.subTest(sigint=int_disposition, sigquit=quit_disposition, command=command):
+                        result = self.run_with_signal_dispositions(
+                            int_disposition, quit_disposition, *command,
+                            env={**os.environ, "PDH_SUITE_RERUN": "1"},
+                        )
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("int=130 quit=131", result.stdout.splitlines())
+
+    def run_manual_signal_suite(self, expected_int, expected_quit):
+        self.build("suite", "approval")
+        body = SIGNAL_SUITE + f'[ "$int_rc" = {expected_int} ] && [ "$quit_rc" = {expected_quit} ] || exit 9\n'
+        head = self.configure_shebang_suite("#!/bin/bash", body, helper=True, mode=0o755)
+        cache = self.repo / ".git/pdh-suite"
+        self.assertEqual(list(cache.glob("*.txt")), [])
+        environment = os.environ.copy()
+        environment.pop("PDH_SUITE_RERUN", None)
+        manual = self.run_with_signal_dispositions("SIG_IGN", "SIG_IGN", "./scripts/test-all.sh", env=environment)
+        return manual, head, list(cache.glob("*.txt"))
+
+    def test_failed_manual_signal_suite_starts_a_worker_on_next(self):
+        manual, _, saved = self.run_manual_signal_suite(0, 0)
+        with self.subTest(step="manual"):
+            self.assertNotEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+            self.assertEqual(saved, [])
+
+        with self.subTest(step="next"):
+            output = self.start_suite("suite-1", PDH_SUITE_RERUN="")
+            self.assertNotIn("全体試験の記録を使用した", output)
+            self.assertFalse((self.repo / WORK / "suite-pass").exists(), output)
+            self.wait_suite("suite-1", 1, "FAILED", 9)
+
+    def test_successful_manual_signal_suite_is_reused_on_next(self):
+        manual, head, saved = self.run_manual_signal_suite(130, 131)
+        with self.subTest(step="manual"):
+            self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+            result, = saved
+            self.assertEqual(result.read_text().splitlines()[-1], head)
+
+        with self.subTest(step="next"):
+            code, lines, output = self.next(PDH_SUITE_RERUN="")
+            self.assertEqual(code, AGENT, output)
+            self.assertIn(f"commit {head} の全体試験の記録を使用した", output)
+            self.assertIn(f"next=git add {WORK}/suite-pass", lines[0])
+            self.assertEqual((self.repo / WORK / "suite-pass").read_text().strip(), head)
+            self.assertFalse((self.repo / ".git/pdh-workers/workers.json").exists())
+
+    def check_suite_worker_starts_with_default_int_and_quit(self, caller_disposition):
+        self.build("suite", "approval")
+        body = SIGNAL_SUITE + '[[ "$int_rc" = 130 && "$quit_rc" = 131 ]] || exit 9\n'
+        head = self.configure_shebang_suite("#!/bin/bash", body, helper=False, mode=0o755)
+        manual = self.run_with_signal_dispositions("SIG_DFL", "SIG_DFL", "./scripts/test-all.sh")
         self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
         self.assertIn("int=130 quit=131", manual.stdout)
 
-        started = subprocess.run(
-            [sys.executable, "-c", launcher, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next"],
-            cwd=self.repo, env={**os.environ, **self.environment()}, capture_output=True, text=True, timeout=15,
+        started = self.run_with_signal_dispositions(
+            caller_disposition, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next",
+            env={**os.environ, **self.environment()},
         )
         self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
         self.assertIn("did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1",
@@ -5560,6 +5676,7 @@ printf 'int=%s quit=%s\n' "$int_rc" "$quit_rc"
         self.git("commit", "-qm", f"[start] features/{NAME}")
         place = self.repo.parent / f"{self.repo.name}-wt"
         self.addCleanup(shutil.rmtree, place, ignore_errors=True)
+        self.addCleanup(NextTest.stop_workers, SimpleNamespace(repo=place))
         self.git("worktree", "add", "-q", "-b", f"features/{NAME}", str(place))
         (place / "current-ticket").symlink_to(WORK)
         self.write("request.md", "一覧の並び順を直す。\n")

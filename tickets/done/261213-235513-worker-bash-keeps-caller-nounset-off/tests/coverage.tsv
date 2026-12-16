@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	偽の CLI の bash の $- と未定義の変数を、macOS と Linux で直す前の版とこの版で比べる	manual	worker-bash-nounset
+C2	偽の CLI の環境を4つの SHELLOPTS の環境で両版比べる	manual	worker-env-diff
+C3	spawn-worker の試験の nounset の1件を、この版と spawn-worker.sh を戻した版で回す	manual	regression-scenario
+C4	GitHub issue 213 のチケットの試験を macOS と Linux でこの版で回す	manual	issue213-compat
+C5	初回合意の版からの変更パスと spawn-worker.sh の差分を照合する	manual	diff-scope

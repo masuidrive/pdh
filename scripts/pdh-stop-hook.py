@@ -36,7 +36,6 @@ WORKTREE_TIMEOUT = 5  # seconds
 STALE = 24 * 60 * 60  # seconds before a counter left by a killed session is removed
 AGENT_TURN, HUMAN_TURN, WORKER_WAIT, SEVERAL_TICKETS = 0, 10, 11, 13  # `pdh.py status` exit codes
 WORKER_MARK = "PDH_WORKER"  # set by `pdh.py worker` in the environment of the CLI it starts
-SWITCH = "PDH_STOP_HOOK"  # `off` in the environment of a run that asks its questions elsewhere: the coding-bot
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)", re.M | re.S)
 SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
 OPENED = re.compile(r"<request(?=[\s>])([^>]*)>((?:(?!<request[\s>]).)*?)</request\s*>", re.S)
@@ -430,9 +429,7 @@ def decide(event):
     # 1. Subagents answer to the agent that started them, not to the ticket. So does a worker
     #    that `pdh.py worker` started: it runs the same CLI in the same product, and holding it
     #    would have it wait for its own end.
-    #    A run that switched the hook off is left alone as well.
-    if event.get("agent_id") or event.get("hook_event_name") == "SubagentStop" or os.environ.get(WORKER_MARK) \
-            or os.environ.get(SWITCH) == "off":
+    if event.get("agent_id") or event.get("hook_event_name") == "SubagentStop" or os.environ.get(WORKER_MARK):
         return None
     # Claude Code resumes the agent when its background subagent finishes. Keep the stop records intact.
     background_tasks = event.get("background_tasks")

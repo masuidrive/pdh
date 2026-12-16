@@ -56,7 +56,7 @@ PDH の skill は `pdh`、`pdh-update`、`pdh-file-issue` の3つである。イ
 
 製品が同じ形の名前で足した skill や agent も対象になるので、製品独自のものには `pdh-` で始まらない名前を付ける。未コミットの変更か Git の管理外のファイルがあるものは削除せず、導入を止めてパスを表示する。stage 版が配った `scripts/fast-checks.sh`、`scripts/docs-policy.py`、`scripts/gen-agents-md.sh`、`scripts/spawn-worker.sh` などの道具と、製品の `scripts/checks/*.check` は製品のものとして残す。
 
-配布元の開発用テストや GitHub coding-bot の原本も `pdh/` に含まれる。インストーラーは `.github/` を書き換えないので、bot を使うプロジェクトは [bot のガイド](github-bot/INSTALL.md) の手順で `pdh/github-bot/` から配置・更新する。bot も `pdh/skills/pdh/SKILL.md` と `pdh/USAGE.md` に従って進め、完了条件の合意と完了の承認で止まって Issue で人に聞く。
+配布元の開発用テストも `pdh/` に含まれる。
 
 ## 完了承認の報告を設定する
 
@@ -119,7 +119,6 @@ hook が調べる製品の checkout と、その repo で `git worktree list --p
 - 調べるチケットが無い。
 - subagent の中か、`pdh.py worker` が起こした worker の中である（環境変数 `PDH_WORKER` がある）。
 - Claude Code が hook の入力の `background_tasks` 配列に、`type` が `subagent` で `status` が `running` の項目を渡した。subagent が終わると、Claude Code は終わりの知らせで agent を続けさせる。
-- 環境変数 `PDH_STOP_HOOK` が `off` である。人への質問を `<request>` で書かない coding-bot が、engine を起こすときに渡す。
 - hook か `status` が失敗した、または 20 秒で終わらなかった。
 
 「同じ発言への返答」は、入力の `stop_hook_active` が真であるか、前に止めてから10分以内であることで判定する。
@@ -148,7 +147,7 @@ Claude Code で手で `/compact` を打ったあとと、自動で要約され�
 
 製品の submodule の中で動いたときは、入れ子の submodule でも親の作業ツリーをたどり、製品のルートにある hook を使う。
 
-環境変数 `PDH_WORKER` が空でない worker や読み手の会話と、checkout に `pdh/scripts/pdh-compact-hook.sh` が無い場合は、何も出さずに終わる。GitHub の coding-bot で Claude Code を使う run でも、要約のあとに同じ文が出る。coding-bot が渡す `PDH_STOP_HOOK=off` は Stop hook を止める設定である。
+環境変数 `PDH_WORKER` が空でない worker や読み手の会話と、checkout に `pdh/scripts/pdh-compact-hook.sh` が無い場合は、何も出さずに終わる。
 
 Codex CLI にこの hook は登録しない。新しい項目は利用者が信頼するまで実行されず、信頼の記録には `~/.codex/config.toml` への書き込みが必要になるため。
 
@@ -210,7 +209,7 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 
 ## 既知の移行手順
 
-新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。GitHub coding-bot を導入済みのプロジェクトでも、`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の bot は stage 版の skill を前提にしていて、更新後の PDH では動かない。PDH の更新と同じ作業で bot も更新する。[stage 版の bot から更新する手順](github-bot/INSTALL.md#旧方式stage-版の-bot-から更新する)
+新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の GitHub coding-bot を導入した製品は、更新前に[製品から GitHub coding-bot を外す](#製品から-github-coding-bot-を外す)の手順に従う。
 
 PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が次の検査で報告する。最終的なcloseは対象の版への人の承認を得てから実行する。
 
@@ -218,8 +217,31 @@ worktree で作業中のチケットは、更新を取り込んだあと、そ�
 
 更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 
+## 製品から GitHub coding-bot を外す
+
+PDH の配布物から GitHub coding-bot を外した。インストーラーは製品の `.github/` を書き換えないため、製品側の `.github/coding-bot/` と bot の workflow は更新後も残る。この版の `pdh.py status` は完了承認として完全な commit SHA を求め、旧 bot が書く `pr-merge` は承認の記録として通さない。旧 bot を使っている製品は、PDH を更新する前に bot を外すか、外部の bot へ移行する。
+
+以前の `PDH_STOP_HOOK=off` はこの版から効かないため、人の番で Stop hook に止められずに run を終えるには `pdh.py request open` で依頼を記録してから終えるか、`claude -p` に `--settings '{"disableAllHooks":true}'` を付ける。
+
+旧 bot を外すときは、次のファイルを削除できる。
+
+- `.github/workflows/` の `coding-bot.yml`、`coding-bot-ci-autofix.yml`、`coding-bot-finalize.yml`
+- `.github/coding-bot/` の実行用ファイル `run-action.sh`、`engines/`、`run-in-container.sh`、`enter-branch-worktree.sh`、`trigger-source.sh`、`pr-instruction-scope.py`、`ci-autofix-*.sh`、`pdh-hooks.sh`
+- 同じディレクトリのプロンプト `_issue.md`、`_pr.md`、`_instruction.md`、`_pdh.md`、`_ci-autofix.md`、`system*.md`
+
+次の項目は製品の workflow や skill から使われていることがある。削除する前に製品のルートで `rg '\.github/coding-bot/'` を実行して参照を探す。`.github/` などの隠しディレクトリも調べるには `--hidden` を付ける。変数と secret は名前で探す。製品が使い続けるものは製品側の置き場所へ移し、呼び出し元も直す。
+
+- Codex ログインの更新に使う `coding-bot-codex-auth.yml`、`coding-bot-codex-siwc-login.yml`、`codex-*`、`siwc-*`
+- Issue 本文を検査する `issue-body-check.sh` と `coding-bot-issue-body.yml`
+- 開発コンテナ用の `smoke-local.sh`、`devcontainer-prebuild.yml`、`update-tools.sh`、`.devcontainer/`
+- 通知スクリプトの `notify-devbot.sh` と製品が追加したもの
+- 製品の skill が参照する `_github-issue.md`
+- リポジトリの変数と secret のうち、名前が `CODING_BOT_` で始まるもの
+
+`.github/ISSUE_TEMPLATE/` や `ci.yml` のコメントに旧 bot の文書名が書かれていれば、その参照も直す。削除後は製品の軽量チェックと workflow の構文検査（例として `actionlint`）を実行し、削除したファイルへの参照が残っていないことを確かめる。
+
 ## プロジェクト固有のチェックが旧配置を前提にしているとき
 
 インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
 
-> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update,pdh-file-issue}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある6つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。GitHub coding-bot の入口（`.github/coding-bot/` と workflow）と製品独自のルールは維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。
+> 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update,pdh-file-issue}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある6つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。製品独自のルールは維持してください。GitHub coding-bot を使い続ける製品では、その入口（`.github/coding-bot/` と workflow）も維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。

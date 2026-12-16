@@ -1,0 +1,1 @@
+- `pdh.py status` と `pdh.py next` の出力で、反例の読み手か差分の読み手の判定が `rescope` のときの進め方を言う文（今の main で「`rescope` は PDH-agree-scope」と書いている文）は、どれも、元の AC を保つ案と変える案を選んでもらう依頼を `python3 pdh/scripts/pdh.py request open --file <質問のファイル>` で開いて返された `<request>` を会話に出すよう言い、その依頼をすでに開いたか返事を `pdh.py request close` で残してあるなら開かないよう言い、変更を選ぶ返事なら PDH-agree-scope に戻るよう言う

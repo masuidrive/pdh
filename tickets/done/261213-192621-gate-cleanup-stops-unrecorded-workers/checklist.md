@@ -1,0 +1,10 @@
+## 利用場面の試験計画
+
+- [x] AC1: このチケットの worktree で、本物の `claude`・`codex` を PATH から外した shell から `bash tickets/261213-192621-gate-cleanup-stops-unrecorded-workers/tests/test-ticket-local.sh [--linux] [版]` を回す（試験は commit した版を git archive で写し、gate の写しの `spawn-worker.sh` に exec の直前の待ち合わせを入れ、`WorkerTest.test_spawn_goes_on_with_a_given_conversation` を `codex-run` の worker を起こした直後で落とす写しを `env -i` で5回回し、3秒待って見張りの記録を見る）。照合する事実は、見張りの記録の行の数（初回合意の前の main 517c450f で macOS・Linux とも1行以上、候補版で macOS・Linux とも0行）と、どの回も差し込んだ fail だけで落ちたこと（`AssertionError: injected failure after worker start` と FAILED、failures=1）。差し込んだ fail 以外で落ちる回があれば失敗
+  basis: evidence.md の AC1 の行（coverage の spawn-test-watchdog）。候補版 a886afbb は macOS・Linux とも見張り0行・終了値0、517c450f は macOS・Linux とも見張り5行・終了値1。20回すべて差し込んだ fail だけで落ちた
+- [x] AC2: 同じチケットの試験が、写した gate で `NextTest`・`WorkerTest` を `setUp` を通さずに作り（`repo` と `started = []` を置く）、記録の無いディレクトリ（`WorkerTest` は product の隣の `codex-run`、`NextTest` は `tickets/done/x/tmp/workers/implement-1`）の `pid.txt` に、`start_new_session=True` で起こした `bash -c 'sleep 60 & …; wait'` の PID を書いて `stop_workers()` を呼ぶ（macOS）。照合する事実は、3秒のうちの `os.killpg(pid, 0)` の結果（517c450f で2つとも process group が残り、候補版で2つとも無くなる）と、子の `sleep` が同じ process group にいたこと。`stop_workers()` が例外を出せば失敗
+  basis: evidence.md の AC2 の行（unrecorded-group）。候補版 a886afbb で NextTest・WorkerTest とも、親に壊れた pid.txt を置いた場面を含め process group が止まり、517c450f で残った。どれも例外なし
+- [x] AC3: このチケットの worktree で、本物の CLI を PATH から外して、GitHub issue 208 と 213 のチケットの試験を macOS と `--linux` で、210・211 のチケットの試験を macOS で、候補版を引数に回す。照合する事実は、6回とも終了値0で終わること（208 は全件 OK で見張り0行、213 は12組すべて見張り0行、210 は見張り0行・0行、211 は no exception で live group left running: False）。どれかが0以外で終われば失敗
+  basis: evidence.md の AC3 の行（cleanup-compatibility）。208（macOS・Linux）、213（macOS・Linux）、210・211（macOS）の6回とも終了値0
+- [x] AC4: `git diff --stat 809b4324（初回合意）..候補版 -- . ':!tickets'` で、変わったのが `tests/gate/test_pdh_worker.py` と `tests/gate/test_pdh_status.py` だけであることと、`git diff` の足した行に `def test_` が無いことを見る。ほかのファイルが出るか、`def test_` を足していれば失敗
+  basis: evidence.md の AC4 の行（diff-scope）。tickets の外は2ファイルだけ（+28 −38）、def test_ の追加0行

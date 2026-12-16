@@ -9,11 +9,8 @@ The answer is written by the agent. The record does not prove that a human gave 
 """
 import argparse
 from datetime import datetime, timezone
-import fcntl
-import os
 from pathlib import Path
 import re
-import signal
 import sys
 
 import pdh
@@ -179,25 +176,10 @@ def opening_turn(located, context):
     return pdh_status.judge(located, [], context, ready_check=ready_for_open)
 
 
-def ready_for_open(work, agreed):
+def ready_for_open(work, agreed, checked_head):
     """Wait for the directory lock, then lend the same open descriptor to ready."""
-    def timed_out(_signal, _frame):
-        raise TimeoutError(f"チケットのディレクトリの lock が {TURN_LOCK_WAIT} 秒以内に空かなかった"
-                           f"（{work} で test か ready が実行中）")
-
-    lock_fd = os.open(pdh.ROOT / work, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        # request runs in the CLI's main thread. The alarm only bounds the lock wait.
-        previous_handler = signal.signal(signal.SIGALRM, timed_out)
-        try:
-            signal.setitimer(signal.ITIMER_REAL, TURN_LOCK_WAIT)
-            fcntl.flock(lock_fd, fcntl.LOCK_EX)
-        finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-            signal.signal(signal.SIGALRM, previous_handler)
-        return pdh_status.run_ready(work, agreed, lock_fd=lock_fd)
-    finally:
-        os.close(lock_fd)
+    with pdh.validation_lock(work, wait=TURN_LOCK_WAIT) as (lock_fd, waited):
+        return pdh_status.run_ready(work, agreed, None if waited else checked_head, lock_fd=lock_fd)
 
 
 def write_opening(args, located, body):

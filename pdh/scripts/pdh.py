@@ -61,8 +61,8 @@ RECORDS = ("scope.md", "evidence.md", "checklist.md", "suite-pass", "progress.md
            "workers.json", "requests.md")
 
 
-# These caches live in the command's Python process. Each ready or coverage
-# subprocess reads its own objects.
+# Status and readiness share immutable Git results within the command's process.
+# Coverage subprocesses have their own caches.
 OBJECT_READS = {}
 ANCESTRY = {}
 
@@ -177,12 +177,11 @@ def read_scope(path):
 
 
 INSTALL_LOCK = ".pdh-install.lock"
-# Set by `status` when it asks ready for this ticket's step: the checks that look at every closed ticket are left to `close`.
-SKIP_PRODUCT_WIDE = "PDH_STATUS_READY"
-READY_LOCK_FD = "_PDH_READY_LOCK_FD"  # private handoff from run_ready to its child
 VALIDATION_LOCK_WAIT = 60
 VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another worktree
 PRODUCT_WIDE = ("closed-with-acceptance.sh",)
+CHECKLIST_CHECK = "verify-checklist.sh"
+COVERAGE_CHECK = "verify-coverage.sh"
 
 
 def installed_paths(paths, head):
@@ -454,15 +453,27 @@ class BaseComparison:
             base = f'"$(git merge-tree --write-tree --no-messages {revision} {self.shared} | sed -n \'1p\')"'
         return f"git diff {base}..{self.head}"
 
-    def check_conflicts(self):
-        if self.tip is None or self.tip == self.head:
+    def check_merge(self, work):
+        if self.tip is None or self.tip in (self.head, self.shared):
             return
         with temporary_objects() as env:
-            _, conflicts = merge_tree(self.tip, self.head, env=env)
-        if conflicts:
-            files = ", ".join(repr(path) for path in conflicts)
-            raise GateError(f"ベースのブランチとぶつかるファイルは {files}。worktree で "
-                            f"`git merge {shlex.quote(self.branch)}` を実行し、ぶつかりを直して commit する。"
+            tree, conflicts = merge_tree(self.tip, self.head, env=env)
+            if conflicts:
+                paths = conflicts
+                reason = "ベースのブランチとぶつかるファイル"
+                action = "ぶつかりを直して commit する"
+            elif tree is not None:
+                changed = {path for path in changed_paths(self.head, tree, env=env)
+                           if not path.startswith("tickets/")}
+                paths = sorted(changed - exclusions(work, self.head)) if changed else []
+                reason = "ベースのブランチを合わせた版で HEAD と異なるファイル"
+                action = "commit する"
+            else:
+                return
+        if paths:
+            files = ", ".join(repr(path) for path in paths)
+            raise GateError(f"{reason}は {files}。worktree で "
+                            f"`git merge {shlex.quote(self.branch)}` を実行し、{action}。"
                             "`pdh.py status` に従って証拠と全体試験を取り直す")
 
 
@@ -683,23 +694,31 @@ def coverage_required(work, agreed, head):
     return bool(agreed_check or git("log", "-1", "--format=%H", head, "--", *locations))
 
 
-def run_ticket_checks(work, agreed, head, command):
+def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False, checked_head=None):
     environment = {**os.environ, "PDH_PHASE": command}
+    output = {"capture_output": command == "test"}
+    if quiet_ready:
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        output = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     checks_dir = Path(CHECKS)
     files = git("ls-tree", "-r", "--name-only", "-z", head, "--", str(checks_dir))
     coverage = command != "test" and coverage_required(work, agreed, head)
-    if coverage and os.fsencode(checks_dir / "verify-coverage.sh") not in files.split(b"\0"):
+    if coverage and os.fsencode(checks_dir / COVERAGE_CHECK) not in files.split(b"\0"):
         raise GateError("the agreed coverage check is missing")
     for name in sorted(path for path in files.split(b"\0") if path):
         path = Path(os.fsdecode(name))
         if path.parent != checks_dir or path.suffix != ".sh":
             continue
-        if command == "ready" and os.environ.get(SKIP_PRODUCT_WIDE) and path.name in PRODUCT_WIDE:
+        if quiet_ready and path.name in PRODUCT_WIDE:
             continue
         if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
             raise GateError(f"{path}: expected a regular check script")
+        # Reuse inspect's checks only for the same HEAD after acquiring the lock.
+        if quiet_ready and checked_head == head and (
+                path.name == CHECKLIST_CHECK or (coverage and path.name == COVERAGE_CHECK)):
+            continue
         result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False, env=environment,
-                                capture_output=command == "test", text=True)
+                                text=True, **output)
         if result.returncode != 0:
             diagnosis = " ".join((result.stdout or "").split() + (result.stderr or "").split())
             raise GateError(f"{path}: check failed (exit {result.returncode})" + (f": {diagnosis}" if diagnosis else ""))
@@ -803,7 +822,7 @@ def unread_product(work, allowed, comparison):
     """Why the diff-review line has no reader of the present product behind it, or None.
 
     Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
-    started another way (the bot may use a subagent) leaves no record to compare with, whoever read the AC.
+    started another way leaves no record to compare with, whoever read the AC.
     A record that cannot be read is said to be that; it is not passed over.
     """
     try:
@@ -1136,6 +1155,10 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
                 shell_options.extend(("-O" if state == "-s" else "+O", option))
 
         def run_body():
+            def restore_interrupt_signals():
+                signal.signal(signal.SIGINT, signal.SIG_DFL)
+                signal.signal(signal.SIGQUIT, signal.SIG_DFL)
+
             if shell:
                 launcher = [shell, *shell_options, "--"]
             else:
@@ -1150,7 +1173,9 @@ def suite_entry(arguments, shell="bash", flags="", settings=""):
                     if probe.returncode == 0:
                         launcher.append(option)
                 launcher.append("--")
-            status = subprocess.call([*launcher, *arguments], env=environment)
+            status = subprocess.call(
+                [*launcher, *arguments], env=environment, preexec_fn=restore_interrupt_signals,
+            )
             return status if status >= 0 else 128 - status
 
         if suite_dirty():
@@ -1197,22 +1222,26 @@ def display(path):
 
 
 @contextmanager
-def validation_lock(work, deadline=None, *, lock_fd=None):
-    """Hold the ticket lock, including across a ready subprocess that inherits it."""
+def validation_lock(work, deadline=None, *, lock_fd=None, wait=None):
+    """Hold the ticket lock and yield its descriptor and whether acquisition had to wait."""
+    if wait is None:
+        wait = VALIDATION_LOCK_WAIT
     if deadline is None:
-        deadline = time.monotonic() + VALIDATION_LOCK_WAIT
+        deadline = time.monotonic() + wait
     directory = ROOT / repo_path(work)
     if directory.resolve() != directory or not directory.is_dir():
         raise GateError(f"{work}: expected a repository directory without symlinks")
-    # Reassert on the same open file description when inherited. It already owns the lock.
+    # The caller's descriptor already owns the lock.
     lock = lock_fd if lock_fd is not None else os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
+    waited = False
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            waited = True
             timeout = ValidationLockTimeout(
-                f"チケットのディレクトリの lock が {VALIDATION_LOCK_WAIT} 秒以内に空かなかった"
+                f"チケットのディレクトリの lock が {wait} 秒以内に空かなかった"
                 f"（{work} で test か ready が実行中）")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -1229,14 +1258,14 @@ def validation_lock(work, deadline=None, *, lock_fd=None):
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
                 signal.signal(signal.SIGALRM, previous_handler)
-        yield lock
+        yield lock, waited
     finally:
         if lock_fd is None:
             os.close(lock)
 
 
 @contextmanager
-def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
+def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, quiet_ready=False, checked_head=None):
     with validation_lock(work, deadline, lock_fd=lock_fd):
         directory = ROOT / work
         head = None
@@ -1252,7 +1281,7 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
             if changes := comparison.installation_changes(agreed):
                 reason, action = changes
                 raise GateError(f"{reason}。{action}")
-            comparison.check_conflicts()
+            comparison.check_merge(work)
         for name in RECORDS:
             path = directory / name
             if path.is_symlink() or (path.exists() and not path.is_file()):
@@ -1260,12 +1289,13 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None):
         head, allowed, agreement = check_tree(work, agreed, head=head)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
-        coverage = run_ticket_checks(work, agreed, head, command)
+        coverage = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready, checked_head=checked_head)
         yield directory, head, allowed, agreement, coverage
 
 
-def ready(work, agreed, *, lock_fd=None, deadline=None):
-    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline) as (
+def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False, checked_head=None):
+    with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline,
+                           quiet_ready=quiet, checked_head=checked_head) as (
             directory, head, allowed, agreement, coverage):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
@@ -1280,7 +1310,8 @@ def ready(work, agreed, *, lock_fd=None, deadline=None):
             raise GateError(f"{work}/evidence.md: {unread}")
         if check_tree(work, agreed)[0] != head:
             raise GateError("HEAD changed during readiness validation")
-        print(f"Evidence and full suite recorded for {head} under agreement {agreement}.")
+        if not quiet:
+            print(f"Evidence and full suite recorded for {head} under agreement {agreement}.")
 
 
 def main():
@@ -1319,14 +1350,10 @@ def main():
     parser.add_argument("agreed")
     args = parser.parse_args()
     try:
-        inherited = os.environ.pop(READY_LOCK_FD, None)
-        lock_fd = int(inherited) if inherited is not None else None
-        if lock_fd is not None:
-            os.set_inheritable(lock_fd, False)
-        ready(args.work, args.agreed, lock_fd=lock_fd, deadline=deadline)
+        ready(args.work, args.agreed, deadline=deadline)
     except (GateError, OSError, ValueError, RuntimeError) as error:
         stale = relabel_hint(args.work)
-        if stale:  # before the reason: `status` reads the last line
+        if stale:
             print(f"pdh: {stale}", file=sys.stderr)
         print(f"pdh: {error}", file=sys.stderr)
         return 1

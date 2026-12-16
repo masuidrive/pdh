@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
+runner="$PWD/tools/run-shared-gate.py"
 test_root=$(mktemp -d)
 trap 'rm -rf -- "$test_root"' EXIT
 cp -R integration/. "$test_root/"
@@ -14,4 +15,4 @@ printf '*/tmp/\ndone/*/tmp/\n' > "$test_root/tickets/.gitignore"
 cd "$test_root"
 export GIT_AUTHOR_NAME='PDH test' GIT_COMMITTER_NAME='PDH test'
 export GIT_AUTHOR_EMAIL='pdh@example.invalid' GIT_COMMITTER_EMAIL='pdh@example.invalid'
-python3 -B -m unittest discover -s tests/gate -p 'test_pdh*.py'
+python3 -B "$runner"

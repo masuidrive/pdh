@@ -1,0 +1,4 @@
+ac	scenario	kind	test
+C1	macOS で implement-1 と review-1 の起動直後に各10回失敗させ、初回合意版と候補版の見張りを照合する	manual	worktree-worker-watchdog
+C2	issue 208 の macOS と Linux の試験、および issue 211 の macOS の試験を回す	manual	cleanup-compatibility
+C3	初回合意版からの変更パスと追加された試験定義を照合する	manual	diff-scope

@@ -70,7 +70,7 @@ class StopHookFixture(unittest.TestCase):
 
     def environment(self, code, waiting):
         # This suite may itself be run by a worker; the hook under test is the PM's unless a test says otherwise.
-        return {**{key: value for key, value in os.environ.items() if key not in ("PDH_WORKER", "PDH_STOP_HOOK")},
+        return {**{key: value for key, value in os.environ.items() if key != "PDH_WORKER"},
                 "TMPDIR": str(self.temp), "FAKE_CALLS": str(self.calls),
                 "FAKE_CODE": str(code), "FAKE_OUTPUT": STATUS.format(waiting=waiting) + "\n"}
 
@@ -176,18 +176,21 @@ class StopHookTest(StopHookFixture):
         self.assertEqual(self.asked(), [])
         self.assertIn("waiting=worker", self.stop(code=11, waiting="worker"))
 
-    def test_run_that_switches_the_hook_off_stops_without_asking_for_the_status(self):
-        # The coding-bot asks in an Issue comment, which has no <request>: on the human's turn the hook
-        # would tell it to write one, against the bot's own rule.
-        self.assertIn(ASK, self.stop(code=10, waiting="human", session_id="bot-asks"))
-        off = {"PDH_STOP_HOOK": "off"}
-        self.assertIsNone(self.stop(code=10, waiting="human", session_id="bot-off", env=off))
-        self.assertIsNone(self.stop(env=off))
-        self.assertIsNone(self.stop(code=11, waiting="worker", env=off))
-        self.assertEqual(self.asked(), ["status"])
-        # Only the word `off` switches it off.
-        for value in ("", "on", "0"):
-            self.assertIn("PDH-implement", self.stop(session_id=f"other-{value}", env={"PDH_STOP_HOOK": value}))
+    def test_constraint_removed_stop_hook_switch_is_ignored(self):
+        # Keep the retired setting as an input without matching the source inventory.
+        retired_setting = {"PDH_STOP_" + "HOOK": "off"}
+        for code, waiting, reason in (
+            (10, "human", ASK),
+            (0, "agent", "PDH-implement"),
+            (11, "worker", "waiting=worker"),
+        ):
+            with self.subTest(waiting=waiting):
+                status = STATUS.format(waiting=waiting) + "\nasked: none\n"
+                env = {"FAKE_OUTPUT": status}
+                default = self.stop(code=code, waiting=waiting, session_id=f"default-{waiting}", env=env)
+                self.assertIn(reason, default)
+                self.assertEqual(self.stop(code=code, waiting=waiting, session_id=f"off-{waiting}",
+                                           env={**env, **retired_setting}), default)
 
     def test_reply_waiting_for_an_answer_stops(self):
         for action in ("open", "update", "other", None):

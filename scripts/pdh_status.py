@@ -5,7 +5,7 @@ A record says that it exists and which commit it names. It does not say that a s
 """
 import argparse
 import ast
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stderr
 from datetime import datetime, timezone
 from functools import partial
 import os
@@ -14,6 +14,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import traceback
 
 import pdh
 from pdh_worker import TEST_GUIDANCE
@@ -27,6 +28,16 @@ SEVERAL_TICKETS = 13
 WORKER = "python3 pdh/scripts/pdh.py worker"
 NEXT = "python3 pdh/scripts/pdh.py next"
 REQUEST = "python3 pdh/scripts/pdh.py request"
+RESCOPE_GUIDANCE = (
+    "`rescope` は、元の AC を保つ案と変える案を選んでもらう依頼を "
+    f"{REQUEST} open --file <質問のファイル> で開き、返された `<request>` を会話に出す"
+    f"（その依頼をすでに開いたか、返事を {REQUEST} close で残してあるなら、開かない）。"
+    "変更を選ぶ返事なら PDH-agree-scope に戻る"
+)
+DIFF_REVIEW_GUIDANCE = "`needs-fix` は PDH-implement-change に戻る。" + RESCOPE_GUIDANCE
+COUNTEREXAMPLE_GUIDANCE = (
+    "`needs-fix` は PDH-implement-change、`unverified` は PDH-verify-behavior に戻る。" + RESCOPE_GUIDANCE
+)
 FAILED = 2
 # The line that names the worktree where `elsewhere` ran the command: the Stop hook reads the ticket's records there.
 MOVED = "moved-worktree"
@@ -37,9 +48,6 @@ COPIED_FILES = "copied-files"
 INSTALLATION_CHANGED = "installation-changed"
 AGENT_BLOCKERS = (OPEN_AC_RANGE, INSTALLATION_CHANGED, COPIED_FILES)
 BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
-# The bot's `pr-merge` mode records this in place of a revision: the merge of the pull request is the approval
-# (github-bot/_pdh.md), so there is no revision to compare.
-APPROVAL_BY_MERGE = "pr-merge"
 # How a product with one engine only gets its implementer: the PM does not implement instead.
 SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと、'
                "PM と同じ engine で実装の worker を起こせる")
@@ -280,6 +288,16 @@ def requests(work):
         return []
 
 
+def reagreement_request_needs(key, agreed):
+    """Guide the PM when no human request is open."""
+    if key == "ac-records" and agreed:
+        return [f"変更を選んでもらう依頼を {REQUEST} open --file <質問のファイル> で開き、返された `<request>` を会話に出す。"
+                "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える。"
+                f"変更を選ぶ人の返事をすでに {REQUEST} close で残してあるなら、依頼は開かず、"
+                "その質問番号と本人が選んだ内容を `re-agreement` の行の `人の明示回答` の欄に書く"]
+    return []
+
+
 # What the agent does with an answer, by what the records were waiting for.
 REFLECT = {
     "human-agreement": (f"合意なら `{INITIAL}` を progress.md に記録して commit する。"
@@ -329,6 +347,8 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key=None):
     elif was_human:
         needs = needs + [f"{REQUEST} open --file <質問のファイル> で番号を取り、返された `<request>` を会話に出す。"
                          "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える"]
+    else:
+        needs += reagreement_request_needs(key, context.get("agreed"))
     if answered:
         notes.append("依頼の返事を書くのは agent なので、requests.md の記録は人が答えた証明にはならない")
     return waiting, missing, action, needs, told
@@ -552,8 +572,6 @@ def approval_needs(work, context):
             "`pdh.py request open` が完了承認の依頼の本文の最後に下の2つの節を足す。",
             "PM が書く本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す。",
             "`pdh.py request open` が返した本文を2つの節ごと人に見せる。",
-            "`pdh.py request open` を使わずに完了承認の依頼を見せるとき（GitHub の bot の `pr-merge` の PR の本文）は、"
-            "下の2つの節を本文の最後に写す。",
             *approval_sections(context)]
 
 
@@ -880,18 +898,22 @@ def check_coverage_with_deferred(work, agreed, head):
     return None
 
 
-def run_ready(work, agreed, *, lock_fd=None, deadline=None):
+def run_ready(work, agreed, checked_head, *, lock_fd=None, deadline=None):
     # The product-wide checks of closed tickets say nothing about this step. Close still runs them.
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", pdh.SKIP_PRODUCT_WIDE: "1"}
-    lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext(lock_fd)
-    with lock as inherited:
-        env[pdh.READY_LOCK_FD] = str(inherited)
-        result = subprocess.run([sys.executable, "-B", pdh.__file__, "ready", work, agreed], cwd=pdh.ROOT,
-                                check=False, capture_output=True, text=True, env=env, pass_fds=(inherited,))
-    if result.returncode == 0:
-        return None
-    output = [line for line in result.stderr.splitlines() if line.strip()]
-    return one_line(output[-1]).removeprefix("pdh: ") if output else f"ready が exit {result.returncode} で止まった"
+    lock = pdh.validation_lock(work, deadline) if lock_fd is None else nullcontext((lock_fd, False))
+    with lock as (held, waited), open(os.devnull, "w") as diagnostics, redirect_stderr(diagnostics):
+        try:
+            pdh.ready(work, agreed, lock_fd=held, deadline=deadline, quiet=True,
+                      checked_head=None if waited else checked_head)
+        except (pdh.GateError, OSError, ValueError, RuntimeError) as error:
+            output = f"pdh: {error}"
+        except Exception as error:
+            output = "".join(traceback.format_exception(error))
+        else:
+            return None
+    # Keep the reason the CLI used to take from the child's stderr.
+    lines = [line for line in output.splitlines() if line.strip()]
+    return one_line(lines[-1]).removeprefix("pdh: ") if lines else "ready が exit 1 で止まった"
 
 
 def recorded(work, kinds, *, state="DONE"):
@@ -910,7 +932,7 @@ def recorded(work, kinds, *, state="DONE"):
 
 def reader_note(work, label, notes, covers=None):
     """Say when a reader's line has no record of a reader behind it. Nobody is held for it:
-    a reader may have been started another way (the bot uses a subagent), and that leaves no record."""
+    a reader may have been started another way, and that leaves no record."""
     try:
         readers = recorded(work, READERS[label])
         if covers:
@@ -1226,9 +1248,9 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                     "今の版で AC を確かめ、evidence.md に "
                     "`- 条件の原文 | 観察した完全な commit SHA | 観察` を書いて commit する。"
                     "違反は PDH-implement-change に戻す", "evidence") from None
-    checks = [] if deferred else ["verify-checklist.sh"]
+    checks = [] if deferred else [pdh.CHECKLIST_CHECK]
     if coverage:
-        checks.append("verify-coverage.sh")
+        checks.append(pdh.COVERAGE_CHECK)
     for name in checks:
         stopped = (check_coverage_with_deferred(work, agreed, head) if deferred
                    else run_check(name, work, agreed))
@@ -1241,15 +1263,14 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         section_record("diff-review", "PDH-review-change",
                        f"{NEXT} で、会話を引き継がない読み手に差分を読ませる。結果を読み、evidence.md の "
                        f"`## diff-review` に `- {pdh.SECTIONS['diff-review']}` を1行書いて commit する。"
-                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope に戻る", "diff-review")
+                       f"{DIFF_REVIEW_GUIDANCE}", "diff-review")
 
     # PDH-review-counterexample
     try:
         section_record("counterexample", "PDH-review-counterexample",
                        f"{NEXT} で、会話を引き継がない読み手に反例を選ばせる。選ばれた反例を試し、evidence.md の "
                        f"`## counterexample` に `- {pdh.SECTIONS['counterexample']}` を1行書いて commit する。"
-                       "`needs-fix` は PDH-implement-change、`rescope` は PDH-agree-scope、"
-                       "`unverified` は PDH-verify-behavior に戻る", "counterexample")
+                       f"{COUNTEREXAMPLE_GUIDANCE}", "counterexample")
     except Unmet:
         # Keep the counterexample as the current step. Only next needs the prospective diff turn.
         if parallel_readers and review_required:
@@ -1279,7 +1300,7 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         except pdh.GateError as error:
             stopped = one_line(error)
     else:
-        stopped = ready_check(work, agreed)
+        stopped = ready_check(work, agreed, head)
     if stopped:
         raise Unmet(step, "agent", f"ready が通る記録（{stopped}）",
                     "上の理由を担当するステップに戻って直す", "ready")
@@ -1299,19 +1320,16 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     if not approvals:
         raise Unmet(step, "human", "完了の承認の記録（対象の版と人間の返事）", asking, "approval")
     approved = approvals[-1][1]
-    if approved == APPROVAL_BY_MERGE:
-        notes.append(f"完了承認は `{APPROVAL_BY_MERGE}` と記録されている。版の照合はしていない")
-    elif not pdh.SHA.fullmatch(approved):
+    if not pdh.SHA.fullmatch(approved):
         # Without a revision there is nothing to compare the present one with, so this is not yet a record of an approval.
         raise Unmet(step, "agent", f"`{APPROVAL}` の行の2つ目の欄が完全な commit SHA であること（今の値: {one_line(approved)}）",
                     f"{work}/progress.md の approval の行に、人が承認した版の完全な commit SHA を書いて commit する。"
                     "承認の返事をまだ受けていなければ、" + asking, "approval-shape")
-    else:
-        try:
-            pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
-        except pdh.GateError as error:
-            raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
-                        asking, "approval") from None
+    try:
+        pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests)  # an approval before a re-agreement is not one of it
+    except pdh.GateError as error:
+        raise Unmet(step, "human", f"今の版への完了の承認（記録は別の版への承認: {one_line(error)}）",
+                    asking, "approval") from None
     notes.append("完了承認の人の返事を書くのは agent なので、この記録は人が承認した証明にはならない")
     raise Unmet(step, "agent", "なし（調べた記録に欠けは無い。チケットはまだ閉じられていない）", "./ticket.sh close",
                 "close", "./ticket.sh close")

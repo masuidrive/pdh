@@ -1,0 +1,257 @@
+{
+  "rows": [
+    {
+      "test": "c5-side-by-side",
+      "mode": "manual",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "初回合意の版 3ed96fd3 の clone と候補版 0e352b5c の clone の PDH_SUITE_RERUN=1 bash scripts/test-all.sh を同時に起こした（12/11 の4回目）。gate の部分は直す前 1041.8 秒、直したあと 161.1 秒（15.5%、4分の1以下）。全体は直す前 1042.9 秒（PDH_SUITE_RERUN=1 が内側に伝わって gate の 21 件が落ちて止まる）、直したあと 310.4 秒で通った。load average は起こしたとき 13.3/10.2/7.2、直す前の終わり 8.2/8.1/8.3、直したあとの終わり 8.4/12.0/9.4",
+      "mapping": [
+        [
+          "C5",
+          "直す前と直したあとを同時に回して時間を比べる",
+          "manual",
+          "c5-side-by-side"
+        ]
+      ]
+    },
+    {
+      "test": "c6-repeat-and-docker",
+      "mode": "manual",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "候補版 0e352b5c の PDH_SUITE_RERUN=1 bash scripts/test-all.sh を、この macOS（os.cpu_count 16）で続けて3回回し、3回とも終了コード 0（231 秒、238 秒、248 秒）で shared gate: 8 processes, 321 tests, 0 skipped。Docker の pdh144-ubuntu-py:local（ubuntu 24.04、Python 3.12.3、git 2.43.0、os.cpu_count 16、利用者 ubuntu、作業ツリーはコンテナの中に写す、jq を足し --init）で1回回し、終了コード 0（120 秒）で shared gate: 8 processes, 321 tests, 1 skipped。4回とも test-all: unexpected の行は無く、gate の process が signal で止まった行も無い",
+      "mapping": [
+        [
+          "C6",
+          "macOS で3回続けて通り Docker で1回通る",
+          "manual",
+          "c6-repeat-and-docker"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac1_existing_git_overrides_keep_git_and_environment",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac1_existing_git_overrides_keep_git_and_environment",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac1_existing_git_overrides_keep_git_and_environment\" />",
+      "mapping": [
+        [
+          "C1",
+          "起こした環境に3つの変数のどれかか init.templateDir の設定があると PATH の git と3つの変数を変えない",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac1_existing_git_overrides_keep_git_and_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac1_fallbacks_keep_git_and_environment",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac1_fallbacks_keep_git_and_environment",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac1_fallbacks_keep_git_and_environment\" />",
+      "mapping": [
+        [
+          "C1",
+          "条件の外の5つの形で PATH の git と3つの変数を変えない",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac1_fallbacks_keep_git_and_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac1_real_git_init_preserves_user_template",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac1_real_git_init_preserves_user_template",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac1_real_git_init_preserves_user_template\" />",
+      "mapping": [
+        [
+          "C1",
+          "利用者の init.templateDir の雛形が全体試験の中の git init でも /usr/bin/git と同じに入る",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac1_real_git_init_preserves_user_template"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac1_real_git_matches_shim",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac1_real_git_matches_shim",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac1_real_git_matches_shim\" />",
+      "mapping": [
+        [
+          "C1",
+          "条件の内で全体試験の中の git が本体のリンクになり /usr/bin/git と同じ出力になる",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac1_real_git_matches_shim"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac2_cli_calls_fail_suite_and_replay_log",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac2_cli_calls_fail_suite_and_replay_log",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac2_cli_calls_fail_suite_and_replay_log\" />",
+      "mapping": [
+        [
+          "C2",
+          "偽の CLI が直接と背景で呼ばれると全体試験が失敗し記録を出す",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac2_cli_calls_fail_suite_and_replay_log"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac2_test_owned_cli_can_shadow_guards",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac2_test_owned_cli_can_shadow_guards",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac2_test_owned_cli_can_shadow_guards\" />",
+      "mapping": [
+        [
+          "C2",
+          "試験が自分の claude と codex を先に置くとそれが呼ばれる",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac2_test_owned_cli_can_shadow_guards"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac3_real_gate_matches_old_discovery",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac3_real_gate_matches_old_discovery",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac3_real_gate_matches_old_discovery\" />",
+      "mapping": [
+        [
+          "C3",
+          "分けた process が回した名前が直す前の discover の一覧と同じ",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac3_real_gate_matches_old_discovery"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac4_failure_modes_stop_before_next_stage",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac4_failure_modes_stop_before_next_stage",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac4_failure_modes_stop_before_next_stage\" />",
+      "mapping": [
+        [
+          "C4",
+          "fail と error と import と SIGKILL で全体試験が次の段に進まない",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac4_failure_modes_stop_before_next_stage"
+        ]
+      ]
+    },
+    {
+      "test": "test_gate_split.GateSplitTest::test_ac4_success_counts_skips",
+      "mode": "auto",
+      "sha": "0e352b5c80e6f2eb12bce0522da81f7f210472da",
+      "observation": "JUnit pass: test_gate_split.GateSplitTest::test_ac4_success_counts_skips",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/junit.py",
+        "{junit}",
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "sources": [
+        "tickets/261211-002254-gate-runs-split-with-real-git/tests/test_gate_split.py"
+      ],
+      "junit": "<testcase classname=\"test_gate_split.GateSplitTest\" name=\"test_ac4_success_counts_skips\" />",
+      "mapping": [
+        [
+          "C4",
+          "全部通ると process と試験と skip の数の1行を出す",
+          "auto",
+          "test_gate_split.GateSplitTest::test_ac4_success_counts_skips"
+        ]
+      ]
+    }
+  ]
+}

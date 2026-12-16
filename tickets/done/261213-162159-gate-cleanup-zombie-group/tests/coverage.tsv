@@ -1,0 +1,4 @@
+ac	scenario	kind	test
+C1	zombie だけの group の worker と生きている group の worker を置いて2つの stop_workers を呼び、例外なく2つ目も止まる（直す前は PermissionError で2つ目が残る）	manual	zombie-cleanup
+C2	issue 208 のチケットの試験を macOS と Linux で回し、全試験が通り見張り0行	manual	issue208-probe
+C3	初回合意からの差分で tickets/ の外は2つの試験ファイルだけで、def test_ を足さない	manual	diff-scope

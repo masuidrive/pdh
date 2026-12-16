@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	反例と差分の読み手の rescope の行を commit した番で、status の next: が request open・保つ案と変える案・すでに開いたか close で残してあるなら開かない・変更を選ぶ返事なら PDH-agree-scope に戻る、を言い、step と waiting は今と同じ	auto	test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request
+C1	反例の rescope の番で人宛ての依頼を開いたあと、status は waiting=human と asked: open Q1 を返し、返事を待つあいだの作業に同じ文を出す	auto	test_pdh_status.StatusTest::test_rescope_guidance_before_and_during_an_open_request
+C1	next が反例の読み手の結果を受け取った read-used の番で、needs: に同じ文を出す	auto	test_pdh_status.NextTest::test_counterexample_is_looked_for_once
+C1	next が差分全体の読み手の結果を受け取った read-used の番で、needs: に同じ文を出す	auto	test_pdh_status.NextTest::test_reader_that_failed_or_returned_nothing_is_not_counted
+C1	直す前の scripts では、上の番で古い文だけが出て試験が落ちる	manual	before-fix-missing
+C1	直したあとの scripts と checks に古い文が残っていない	manual	no-old-sentence
