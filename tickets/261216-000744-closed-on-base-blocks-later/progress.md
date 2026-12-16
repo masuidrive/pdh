@@ -1,2 +1,3 @@
 - request | Q1 | open | human | PDH（GitHub issue 188「AC か合意の行がある done のチケットを base で close --no-merge すると、後のすべてのチケットの全体試験と close が止まり、案内の reopen は使えない」）: 直し方の向きを決めてください
 - 問いの番号: 記録の Q1（直し方の向き）は会話の Q1010。会話に出す形は `tickets/261216-000744-closed-on-base-blocks-later/tmp/q1-direction.md`（`request show Q1` の本文と同じ）
+- request | Q1 | closed | Q1=1（会話の Q1010）を依頼者から受け取った（監督が伝えた依頼者本人の答えで、監督が選んだものではない。監督が背景と3案の得るもの・失うものを示して聞き、依頼者が選んだ）。後のチケットを止めない。next と close の出力で、そのチケットが全体試験の記録なしで閉じられたことと、今のチケットでは直さず起票することを知らせ続け、reopen は案内しない。この向きで AC を書き、ac-check と ac-read を通してから AC への合意を別に聞く
