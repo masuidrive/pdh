@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "accepted の処置の欄の値が雛形の … のままの行を、status と ready が受け入れた制約として数えないようにする（GitHub issue 230）"
 created_at: "2026-12-16T08:16:57Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T08:44:26Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
