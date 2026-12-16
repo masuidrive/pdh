@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "完了承認の依頼を開いたあとに候補版が変わったら、その依頼の返事を承認として扱わず、取り下げて開き直す番を返す（GitHub issue 204）"
 created_at: "2026-12-16T02:56:41Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T03:03:03Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
