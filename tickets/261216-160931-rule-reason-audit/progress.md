@@ -14,3 +14,4 @@
 - 時刻の記録は workers.json に任せ、progress.md に写さない（ac-read の指摘 8）。PM が決まりで選んだことの (3) を改める: 対象に `scripts/pdh_worker.py` 51〜69 行と `scripts/report-prompt.txt` を足した（ac-read の指摘 9）。
 - request | Q1 | open | human | 件名: pdh（決まりの監査）: 決まり・検査・手順を Brief の文に結びつける表と候補の報告を、worker 1人・3時間以内のやり方で作ってよいか、もっと小さいやり方にするかを決めてください（会話の Q1240）
 - request | Q2 | open | human | 件名: pdh（決まりの監査）: 決まり・検査・手順を Brief の文に結びつける表と候補の報告を、worker 1人・3時間以内のやり方で作ってよいか、もっと小さいやり方にするかを決めてください（会話の Q1240）
+- request | Q1 | cancelled | 案3 の行数を誤って約 300 行と書いた（正しくは約 370 行）。直した本文を Q2 で開き直した
