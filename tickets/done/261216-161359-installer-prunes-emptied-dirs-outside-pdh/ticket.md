@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "PDH の更新で pdh/ の外のファイルを消すとき、中が空になったディレクトリも消す（GitHub issue 223）"
 created_at: "2026-12-16T16:13:59Z"
 started_at: 2026-12-16T16:21:14Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T16:49:26Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

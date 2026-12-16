@@ -443,10 +443,13 @@ class Plan:
             shutil.rmtree(stage)
             # Prune only after the update can no longer roll back.
             vendor = self.target / "pdh"
-            parents = {(self.target / name).parent for name, (before, after) in self.changes.items()
-                       if after is None and isinstance(before, File) and name.startswith("pdh/")}
-            for directory in parents:
-                while directory != vendor:
+            parents = {
+                ((self.target / name).parent, vendor if name.startswith("pdh/") else self.target)
+                for name, (before, after) in self.changes.items()
+                if after is None and isinstance(before, File)
+            }
+            for directory, boundary in parents:
+                while directory != boundary:
                     try:
                         directory.rmdir()
                     except OSError:

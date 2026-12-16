@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	stage 版の scripts/checks/bin・.claude/agents・.codex/agents の中身（リンクを含む）を消す更新で空の親が消え、scripts/checks・.claude・.codex・ルートは残り、出力と更新後の --check が今と同じ	auto	tests.test_install_minimal.InstallerTest::test_stage_retirement_prunes_empty_directories_outside_pdh
+C1	旧配置から更新して scripts/pdh-checks/ の下の4つを消すと scripts/pdh-checks が消え scripts は残る	auto	tests.test_install_minimal.InstallerTest::test_previous_shared_installation_removes_only_proven_old_distribution_paths
+C1	issue の場面・旧配置・agents を使い捨ての配布元と製品で直す前の版と比べる	manual	issue-scene-update
+C1	pdh/ の外の親の rmdir が失敗しても更新は 0 で終わり、ファイルは消えディレクトリは残る	auto	tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed
+C2	pdh/ の内外で、製品のファイル・retain・追わないファイル・無視するファイル・空のサブディレクトリが残るディレクトリ、もとから空のディレクトリ、ディレクトリごと消した .claude/skills/pdh-pm の親が残り、更新の前の --check は何も消さない	auto	tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content
+C3	書き込みの失敗で戻すと pdh/ の内外の消す予定のファイルが戻り、ディレクトリも残る	auto	tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory

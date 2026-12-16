@@ -1,0 +1,158 @@
+{
+  "rows": [
+    {
+      "test": "issue-scene-update",
+      "mode": "manual",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "使い捨ての配布元と製品（InstallerTest の setUp と同じ作り）で、直す前の main（3303bfd4、install.py は 4dbd6e8d）とこの版（1cffee6f）の install.py を同じ3つの場面で比べた。(1) stage 版の scripts/checks/bin/pdh-stage-skill-sections.sh を置いて commit して更新: 出力はどちらも delete の1行、直す前は scripts/checks/bin が空で残り、この版は無く scripts/checks は product.sh を持って残る。--check はどちらも PDH already up to date。(2) FORMER_RELEASE を入れて更新: 出力はどちらも scripts/pdh-checks/ の下の4つの delete、直す前は scripts/pdh-checks が空で残り、この版は無く、製品の作業ツリーに空のディレクトリが無い。(3) .claude/agents/pdh-implementer.md、.codex/agents/pdh-implementer.toml、scripts/pdh-lock.sh を置いて更新: 出力はどちらも3つの delete、直す前は .claude/agents と .codex/agents が空で残り、この版は無く .claude（settings.json と skills）、.codex（hooks.json）、scripts は残る",
+      "mapping": [
+        [
+          "C1",
+          "issue の場面・旧配置・agents を使い捨ての配布元と製品で直す前の版と比べる",
+          "manual",
+          "issue-scene-update"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory",
+      "mode": "auto",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory",
+      "runner": [
+        "python3",
+        "tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh",
+        "tests.test_install_minimal.InstallerTest.test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+        "tests.test_install_minimal.InstallerTest.test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+        "tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content",
+        "tests.test_install_minimal.InstallerTest.test_apply_failure_restores_removed_assets_and_real_skill_directory"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_apply_failure_restores_removed_assets_and_real_skill_directory\" />",
+      "mapping": [
+        [
+          "C3",
+          "書き込みの失敗で戻すと pdh/ の内外の消す予定のファイルが戻り、ディレクトリも残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_apply_failure_restores_removed_assets_and_real_skill_directory"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+      "mode": "auto",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+      "runner": [
+        "python3",
+        "tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh",
+        "tests.test_install_minimal.InstallerTest.test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+        "tests.test_install_minimal.InstallerTest.test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+        "tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content",
+        "tests.test_install_minimal.InstallerTest.test_apply_failure_restores_removed_assets_and_real_skill_directory"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed\" />",
+      "mapping": [
+        [
+          "C1",
+          "pdh/ の外の親の rmdir が失敗しても更新は 0 で終わり、ファイルは消えディレクトリは残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+      "mode": "auto",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+      "runner": [
+        "python3",
+        "tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh",
+        "tests.test_install_minimal.InstallerTest.test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+        "tests.test_install_minimal.InstallerTest.test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+        "tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content",
+        "tests.test_install_minimal.InstallerTest.test_apply_failure_restores_removed_assets_and_real_skill_directory"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_previous_shared_installation_removes_only_proven_old_distribution_paths\" />",
+      "mapping": [
+        [
+          "C1",
+          "旧配置から更新して scripts/pdh-checks/ の下の4つを消すと scripts/pdh-checks が消え scripts は残る",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_previous_shared_installation_removes_only_proven_old_distribution_paths"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content",
+      "mode": "auto",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content",
+      "runner": [
+        "python3",
+        "tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh",
+        "tests.test_install_minimal.InstallerTest.test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+        "tests.test_install_minimal.InstallerTest.test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+        "tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content",
+        "tests.test_install_minimal.InstallerTest.test_apply_failure_restores_removed_assets_and_real_skill_directory"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_snapshot_retirement_preserves_custom_content\" />",
+      "mapping": [
+        [
+          "C2",
+          "pdh/ の内外で、製品のファイル・retain・追わないファイル・無視するファイル・空のサブディレクトリが残るディレクトリ、もとから空のディレクトリ、ディレクトリごと消した .claude/skills/pdh-pm の親が残り、更新の前の --check は何も消さない",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_snapshot_retirement_preserves_custom_content"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_stage_retirement_prunes_empty_directories_outside_pdh",
+      "mode": "auto",
+      "sha": "1cffee6f4161abc09c1c97b17640ad92114723d8",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_stage_retirement_prunes_empty_directories_outside_pdh",
+      "runner": [
+        "python3",
+        "tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/tests/junit.py",
+        "{junit}",
+        "tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh",
+        "tests.test_install_minimal.InstallerTest.test_previous_shared_installation_removes_only_proven_old_distribution_paths",
+        "tests.test_install_minimal.InstallerTest.test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed",
+        "tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content",
+        "tests.test_install_minimal.InstallerTest.test_apply_failure_restores_removed_assets_and_real_skill_directory"
+      ],
+      "sources": [
+        "tests/test_install_minimal.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_stage_retirement_prunes_empty_directories_outside_pdh\" />",
+      "mapping": [
+        [
+          "C1",
+          "stage 版の scripts/checks/bin・.claude/agents・.codex/agents の中身（リンクを含む）を消す更新で空の親が消え、scripts/checks・.claude・.codex・ルートは残り、出力と更新後の --check が今と同じ",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_stage_retirement_prunes_empty_directories_outside_pdh"
+        ]
+      ]
+    }
+  ]
+}

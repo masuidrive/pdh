@@ -8,3 +8,8 @@
 - 会話の問いの番号の対応: 会話の Q1200 は記録の Q1（初回合意の依頼。12/16 に開いた）。
 - request | Q1 | closed | Q1=1（会話の Q1200=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進め、合意のあとに docs/known-limits.md に、直す前の版で残った pdh/ の外の空のディレクトリは直した版でも消えないことを1行書く。その1行も受け入れる。監督の確認: 直す形は「install.py が自分で消したファイルの親で、空になったものだけ」のとおり。.claude/agents などが消えるのは PDH のファイルを消して空になったときだけで、git は空のディレクトリを追わないので製品の commit の中身は変わらない。旧配置と agents の場面は同じ原因なので範囲に入れてよい）
 - first-agreement | 74305dfa25424feaa6b0282bbb62a0fdf29655a3 | Q1=1（会話の Q1200=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進め、合意のあとに docs/known-limits.md に、直す前の版で残った pdh/ の外の空のディレクトリは直した版でも消えないことを1行書く。その1行も受け入れる）
+- 実装試験: `install.py` を直す前に、stage 版の空の親、旧配置の `scripts/pdh-checks`、snapshot 更新の `scripts/checks/bin` が残り、`pdh/` 外への `rmdir` の故障差し込みに届かない4件の失敗を確認した。修正後は復元と `pdh/` 内の既存試験を含む関連7件が成功し、known-limits の追記の6欄と配置、`tools/check-links.py` も確かめた。全体試験は `pdh.py next` に委ねた。
+- request | Q2 | open | human | Q2. PDH（GitHub issue 223「stage 版の配置から更新すると、製品の pdh/ の外に、消したファイルの空のディレクトリが残る」）: 候補版 e8b0b0be でチケットを閉じてよいか決めてください（会話の Q1201）
+- 会話の問いの番号の対応: 会話の Q1201 は記録の Q2（完了承認の依頼。12/16 に候補版 e8b0b0be で開いた）。
+- request | Q2 | closed | Q2=1（会話の Q1201=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 e8b0b0be で閉じる。known-limits の1行も受け入れる）。監督の確認: merge-base からの差分は install.py・tests/test_install_minimal.py・docs/known-limits.md の3つ。main と merge-tree でぶつかりなし。first-agreement から scope.md と product-brief.md は変わっていない。suite-pass の版 8147e626 と候補版は tickets の外で差が無い。監督の手元の clone で tests.test_install_minimal が63件 OK）
+- approval | e8b0b0befd5fed4383c7845e3701ec836fd60364 | Q2=1（会話の Q1201=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 e8b0b0be で閉じる。known-limits の1行も受け入れる）

@@ -1480,7 +1480,11 @@ worktree_copy_files:
         before = self.run_git(self.project, "status", "--porcelain")
         check = self.install("--check").stdout
         self.assertIn("delete\tscripts/pdh_coverage.py\n", check)
-        self.assertIn("delete\tscripts/pdh-checks/ticket-name.sh\n", check)
+        self.assertEqual(
+            [line for line in check.splitlines() if line.startswith("delete\tscripts/pdh-checks/")],
+            [f"delete\tscripts/pdh-checks/{name}" for name in
+             ("check-headers.sh", "ticket-name.sh", "verify-checklist.sh", "verify-coverage.sh")],
+        )
         self.assertIn("delete\ttickets/PDH.md\n", check)
         self.assertIn(f"delete\t{known_stage}\n", check)
         self.assertIn("delete\t.pdh-lock\n", check)
@@ -1489,6 +1493,8 @@ worktree_copy_files:
         self.assertEqual(self.run_git(self.project, "status", "--porcelain"), before)
         self.assertFalse((self.project / "pdh").exists())
         self.assertEqual(self.install().stdout, check)
+        self.assertFalse((self.project / "scripts/pdh-checks").exists())
+        self.assertTrue((self.project / "scripts").is_dir())
         self.assertFalse((self.project / ".pdh-lock").exists())
         self.assertFalse((self.project / known_stage).exists())
         self.assertIn("printf project", (self.project / custom).read_text())
@@ -1544,6 +1550,32 @@ worktree_copy_files:
         self.commit(self.project, "update snapshot")
         self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
 
+    def test_stage_retirement_prunes_empty_directories_outside_pdh(self):
+        self.install()
+        names = (
+            ".claude/agents/pdh-implementer.md",
+            ".codex/agents/pdh-implementer.toml",
+            "scripts/checks/bin/pdh-stage-skill-sections.sh",
+        )
+        for name in names:
+            self.write(self.project / name, "old stage asset\n")
+        link = self.project / names[1]
+        link.unlink()
+        link.symlink_to("former-agent.toml")
+        self.commit(self.project, "add stage assets")
+
+        expected = "".join(f"delete\t{name}\n" for name in names)
+        self.assertEqual(self.install("--check").stdout, expected)
+        for name in names:
+            self.assertTrue(os.path.lexists(self.project / name), name)
+        self.assertEqual(self.install().stdout, expected)
+        for name in names:
+            self.assertFalse(os.path.lexists((self.project / name).parent), name)
+        for name in (".", "scripts/checks", ".claude", ".codex"):
+            self.assertTrue((self.project / name).is_dir(), name)
+        self.commit(self.project, "retire stage assets")
+        self.assertEqual(self.install("--check").stdout, "PDH already up to date\n")
+
     def test_snapshot_retirement_preserves_custom_content(self):
         obsolete = [f"tools/{case}/old.sh" for case in ("kept", "retained", "untracked", "ignored", "empty-child")]
         for path in obsolete:
@@ -1553,35 +1585,54 @@ worktree_copy_files:
         self.commit(self.release, "ship old and current tools")
         self.install()
         outside = self.project / "scripts/checks/bin/pdh-stage-skill-sections.sh"
-        self.write(outside, "old stage check\n")
-        self.commit(self.project, "initial snapshot and former stage check")
+        other_stage_files = [
+            self.project / name for name in (
+                "scripts/checks/required-pdh-files.check", ".claude/agents/pdh-implementer.md",
+                ".codex/agents/pdh-implementer.toml", "docs/pdh-glossary.md",
+            )
+        ]
+        skill = self.project / ".claude/skills/pdh-pm"
+        for path in (outside, *other_stage_files, skill / "SKILL.md"):
+            self.write(path, "old stage asset\n")
+        self.commit(self.project, "initial snapshot and former stage assets")
         preserved = {
             "pdh/tools/kept/current.sh": "current tool\n",
             "pdh/tools/retained/editable.sh": "local project adaptation\n",
             "pdh/tools/untracked/notes.md": "untracked project notes\n",
             "pdh/tools/ignored/local-generated.txt": "ignored project output\n",
+            ".claude/agents/notes.md": "untracked project notes\n",
+            ".codex/agents/local-generated.txt": "ignored project output\n",
         }
         for path, contents in preserved.items():
             if path != "pdh/tools/kept/current.sh":
                 self.write(self.project / path, contents)
-        empty = [self.project / name for name in ("pdh/already-empty", "pdh/tools/empty-child/empty")]
+        preserved["scripts/checks/product.sh"] = "local check\n"
+        empty = [self.project / name for name in
+                 ("pdh/already-empty", "pdh/tools/empty-child/empty", "docs/empty", "already-empty")]
         for directory in empty:
             directory.mkdir()
         self.run_git(self.release, "rm", *obsolete, "tools/retained/editable.sh")
         self.run_git(self.release, "commit", "-m", "drop obsolete tool files")
 
         result = self.install("--check").stdout
-        deleted = [self.project / "pdh" / path for path in obsolete] + [outside]
+        deleted = [self.project / "pdh" / path for path in obsolete] + other_stage_files
         for path in deleted:
             self.assertIn(f"delete\t{path.relative_to(self.project)}\n", result)
             self.assertTrue(path.is_file())
         self.assertIn("retain\tpdh/tools/retained/editable.sh\n", result)
+        self.assertIn(f"delete\t{outside.relative_to(self.project)}\n", result)
+        self.assertIn(f"delete\t{skill.relative_to(self.project)}\n", result)
+        self.assertTrue(outside.is_file())
+        self.assertTrue((skill / "SKILL.md").is_file())
         for directory in empty:
             self.assertTrue(directory.is_dir())
         self.assertEqual(self.install().stdout, result)
         for path in deleted:
             self.assertFalse(path.exists())
             self.assertTrue(path.parent.is_dir())
+        self.assertFalse(outside.parent.exists())
+        self.assertFalse(skill.exists())
+        self.assertTrue(skill.parent.is_dir())
         for directory in empty:
             self.assertTrue(directory.is_dir())
         for path, contents in preserved.items():
@@ -1591,23 +1642,24 @@ worktree_copy_files:
     def test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed(self):
         from install import Plan, main, read_file
 
-        former = "pdh/obsolete/tools/old.sh"
-        path = self.project / former
-        self.write(path, "old tool\n")
-        plan = Plan(self.project)
-        plan.add(former, None, read_file(self.project, former))
-        with (
-            patch("install.sys.argv", ["install.py", "--target", str(self.project)]),
-            patch("install.build_plan", return_value=plan),
-            patch("install.sys.stdout"),
-            patch("install.sys.stderr") as stderr,
-            patch.object(Path, "rmdir", autospec=True, side_effect=PermissionError("injected rmdir failure")) as rmdir,
-        ):
-            self.assertEqual(main(), 0)
-        rmdir.assert_called_once_with(path.parent)
-        stderr.write.assert_not_called()
-        self.assertFalse(path.exists())
-        self.assertTrue(path.parent.is_dir())
+        for former in ("pdh/obsolete/tools/old.sh", "scripts/checks/bin/pdh-stage-skill-sections.sh"):
+            with self.subTest(path=former):
+                path = self.project / former
+                self.write(path, "old tool\n")
+                plan = Plan(self.project)
+                plan.add(former, None, read_file(self.project, former))
+                with (
+                    patch("install.sys.argv", ["install.py", "--target", str(self.project)]),
+                    patch("install.build_plan", return_value=plan),
+                    patch("install.sys.stdout"),
+                    patch("install.sys.stderr") as stderr,
+                    patch.object(Path, "rmdir", autospec=True, side_effect=PermissionError("injected rmdir failure")) as rmdir,
+                ):
+                    self.assertEqual(main(), 0)
+                rmdir.assert_called_once_with(path.parent)
+                stderr.write.assert_not_called()
+                self.assertFalse(path.exists())
+                self.assertTrue(path.parent.is_dir())
 
     def test_rejects_nested_git_data_and_uninitialized_gitlink_before_writing(self):
         metadata = self.project / "pdh/.git"
@@ -1629,12 +1681,13 @@ worktree_copy_files:
     def test_apply_failure_restores_removed_assets_and_real_skill_directory(self):
         from install import File, Plan, read_file
 
-        former = "pdh/obsolete/tools/old.sh"
+        former = ("pdh/obsolete/tools/old.sh", "scripts/checks/bin/pdh-stage-skill-sections.sh")
         skill = ".agents/skills/pdh"
-        self.write(self.project / former, "removed only on success\n")
         self.write(self.project / skill / "SKILL.md", "skill backup\n")
         plan = Plan(self.project)
-        plan.add(former, None, read_file(self.project, former))
+        for name in former:
+            self.write(self.project / name, "removed only on success\n")
+            plan.add(name, None, read_file(self.project, name))
         plan.add(skill, File(b"../../pdh/skills/pdh", 0, True), read_file(self.project, skill, directory_ok=True))
         plan.add("simulate-write-failure", File(b"new"), None)
         import install
@@ -1648,8 +1701,9 @@ worktree_copy_files:
         with patch("install._put", side_effect=fail_last):
             with self.assertRaisesRegex(OSError, "injected write failure"):
                 plan.apply()
-        self.assertEqual((self.project / former).read_text(), "removed only on success\n")
-        self.assertTrue((self.project / former).parent.is_dir())
+        for name in former:
+            self.assertEqual((self.project / name).read_text(), "removed only on success\n")
+            self.assertTrue((self.project / name).parent.is_dir())
         self.assertFalse((self.project / skill).is_symlink())
         self.assertEqual((self.project / skill / "SKILL.md").read_text(), "skill backup\n")
         self.assertFalse(list(self.project.glob(".pdh-install-backup-*")))

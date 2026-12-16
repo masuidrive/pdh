@@ -47,3 +47,47 @@
 ## Q1 closed | human | 2026-12-16T16:20:52Z@4a167909a65b0a4534e5a8f4d1681a3bf0705bf1 | Q1. PDH（GitHub issue 223「stage 版の配置から更新すると、製品の pdh/ の外に、消したファイルの空のディレクトリが残る」）: 完了条件（AC）3件で進めてよいか決めてください（会話の Q1200）
     Q1=1（会話の Q1200=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 3件で進め、合意のあとに docs/known-limits.md に、直す前の版で残った pdh/ の外の空のディレクトリは直した版でも消えないことを1行書く。その1行も受け入れる。監督の確認: 直す形は「install.py が自分で消したファイルの親で、空になったものだけ」のとおり。.claude/agents などが消えるのは PDH のファイルを消して空になったときだけで、git は空のディレクトリを追わないので製品の commit の中身は変わらない。旧配置と agents の場面は同じ原因なので範囲に入れてよい）
 
+## Q2 open | human | 2026-12-16T16:45:37Z#approval | Q2. PDH（GitHub issue 223「stage 版の配置から更新すると、製品の pdh/ の外に、消したファイルの空のディレクトリが残る」）: 候補版 e8b0b0be でチケットを閉じてよいか決めてください（会話の Q1201）
+    Q2. PDH（GitHub issue 223「stage 版の配置から更新すると、製品の pdh/ の外に、消したファイルの空のディレクトリが残る」）: 候補版 e8b0b0be でチケットを閉じてよいか決めてください（会話の Q1201）
+    
+    ## このチケットで達成したこと
+    自分の製品の PDH を新しい版に入れ替える人が、stage 版か旧配置から `python3 <配布元>/install.py --target <製品>` で更新したときの変化です。PDH が消した `pdh/` の外のファイルだけが入っていたディレクトリは、空のまま残らずに消えます。対象は `scripts/checks/bin`、`scripts/pdh-checks`、`.claude/agents`、`.codex/agents` で、空になった親も製品のルートの手前まで消えます。製品のファイル、Git が無視するファイルや追わないファイルが残るディレクトリは消しません。もとから空のディレクトリと製品のルートも消しません。更新の出力の行と `--check` は変わりません。
+    変更は `install.py` の `Plan.apply` の刈り込みの数行です。今まで `pdh/` の下の名前にだけ当てていた刈り込みを `pdh/` の外にも当て、止める所を製品のルートの手前にしました。
+    
+    ## AC ごとの確かめ（evidence.md。試験は 1cffee6f と 8147e626 で回し、この2つの版の `install.py` と試験は候補版と同じ）
+    1. AC1（空になった親を消す。出力と `--check` は今と同じ。消せなければ残して成功）: 試験 `test_stage_retirement_prunes_empty_directories_outside_pdh`（stage 版の3つの親。`.codex/agents` の中身はリンク）、`test_previous_shared_installation_removes_only_proven_old_distribution_paths`（旧配置の `scripts/pdh-checks`）、`test_install_succeeds_when_a_retired_assets_directory_cannot_be_removed`（`pdh/` の外での `rmdir` の失敗）が pass しました。手でも直す前の main（3303bfd4）と比べました。出力の行は同じで、直す前に残った4つのディレクトリがこの版では無いことを見ました。
+    2. AC2（ほかのものが残るディレクトリ、もとから空のディレクトリ、ルート、ディレクトリごと消したものの親、`pdh/` の下、`--check`）: `test_snapshot_retirement_preserves_custom_content` を広げて pass しました。
+    3. AC3（書き込みの失敗で戻すときは今と同じ）: `test_apply_failure_restores_removed_assets_and_real_skill_directory` に `pdh/` の外のファイルを足して pass しました。
+    - 実装の worker と差分の読み手がそれぞれ、直す前の `install.py` で新しい期待の4つの試験が落ちることを確かめました。戻す道の試験は、AC3 が「今と同じ」を求めているので、直す前でも通ります。
+    - 反例の読み手は、`pdh/` の外で2段さかのぼって消す場面（`scripts/checks` と `docs` が丸ごと空になる製品）と、mock でない権限の失敗・書き込みの失敗を `install.py --target` で試しました。判定は ok です。差分の読み手は指摘なしです。
+    - 全体試験（`scripts/test-all.sh`）は 8147e626 で通りました。
+    
+    ## 利用者が確かめる方法
+    配布元で `python3 -m unittest tests.test_install_minimal.InstallerTest.test_stage_retirement_prunes_empty_directories_outside_pdh tests.test_install_minimal.InstallerTest.test_snapshot_retirement_preserves_custom_content` を実行すると、使い捨ての配布元と製品で更新を試して、`OK` と表示されます（PATH に `claude` か `codex` があると起動しない試験があるので、外して回してください）。
+    
+    ## 承認の前に知っておいてほしいこと
+    - 起票した issue はありません。
+    - 確かめたのは macOS だけです。Linux では回していません。
+    - 直す前の版でもう更新を済ませた製品に残った空のディレクトリは消えません（下の known-limits の行。初回合意で受け入れを決めたものです）。
+    - main とのぶつかりは、`pdh.py ready` の検査では見つかっていません。
+    
+    ## 依頼と返し方
+    - Q2=1（推奨）候補版 e8b0b0befd5fed4383c7845e3701ec836fd60364 で閉じる。下の known-limits の1行も受け入れる。stage 版か旧配置から更新する製品で、PDH が消したファイルの空のディレクトリが作業ツリーに残らなくなります。Brief の「製品の開発手順と通常の試験を保ったまま PDH を入れ替えられる」に沿い、製品のものには触れません。
+    - Q2=2 差し戻す（理由を添えてください。理由に応じて実装か合意に戻ります）。
+    
+    `Q2=1` のように番号で返してください。1 なら `approval` の行を記録し、監督から番を渡されたら `./ticket.sh close` を実行します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 直す前の版で stage 版か旧配置から今の配置へ更新した製品の、`pdh/` の外に残った空のディレクトリ（`scripts/checks/bin`、`scripts/pdh-checks`、`.claude/agents`、`.codex/agents`）は、直した版へ更新しても消えない（GitHub issue 223） / 作業ツリーに空のディレクトリが残り、git も `install.py --check` も知らせない / 中が空のことを確かめてから `rmdir` で消す（`rmdir` は中身のあるディレクトリを消さない） / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら見直す / `install.py` の `Plan.apply` / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e8b0b0befd5fed4383c7845e3701ec836fd60364`。初回合意の版 `74305dfa25424feaa6b0282bbb62a0fdf29655a3`。
+    - 全体試験を通した版（`suite-pass`）`8147e62655b4c5c219ea09bada23a0a2ea80e300`。その版から候補版までに変わったファイルは `tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/evidence.md`、`tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/suite-pass`、`tickets/261216-161359-installer-prunes-emptied-dirs-outside-pdh/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T16:49:14Z@242c379068b95d68c124264faadf258c118ffd49 | Q2. PDH（GitHub issue 223「stage 版の配置から更新すると、製品の pdh/ の外に、消したファイルの空のディレクトリが残る」）: 候補版 e8b0b0be でチケットを閉じてよいか決めてください（会話の Q1201）
+    Q2=1（会話の Q1201=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 e8b0b0be で閉じる。known-limits の1行も受け入れる）。監督の確認: merge-base からの差分は install.py・tests/test_install_minimal.py・docs/known-limits.md の3つ。main と merge-tree でぶつかりなし。first-agreement から scope.md と product-brief.md は変わっていない。suite-pass の版 8147e626 と候補版は tickets の外で差が無い。監督の手元の clone で tests.test_install_minimal が63件 OK）
+

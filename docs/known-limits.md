@@ -8,6 +8,8 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 - 直す前の版で、配布物からディレクトリごとファイルが消える更新をした製品の `pdh/` に残った空のディレクトリは、直した版へ更新しても消えない（GitHub issue 219） / `pdh/github-bot` などが作業ツリーに残り、git も `install.py --check` も知らせない / `find pdh -depth -type d -empty -delete` で消す / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら、更新のときに `pdh/` の下の空のディレクトリを消す形を検討する / `install.py` の `Plan.apply` / 見張り: 試験なし
 
+- 直す前の版で stage 版か旧配置から今の配置へ更新した製品の、`pdh/` の外に残った空のディレクトリ（`scripts/checks/bin`、`scripts/pdh-checks`、`.claude/agents`、`.codex/agents`）は、直した版へ更新しても消えない（GitHub issue 223） / 作業ツリーに空のディレクトリが残り、git も `install.py --check` も知らせない / 中が空のことを確かめてから `rmdir` で消す（`rmdir` は中身のあるディレクトリを消さない） / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら見直す / `install.py` の `Plan.apply` / 見張り: 試験なし
+
 - ベースブランチで全体試験の記録（`suite-pass`）なしに検収対象のチケットを閉じると、その記録は直さずに残る（GitHub issue 188） / 後のチケットごとに `pdh.py next` と `./ticket.sh close` で知らせが出るが、そのチケットの作業は止まらない / 作業中のチケットはチケットの worktree で `ready` を通して閉じる。すでに全体試験なしで閉じたチケットは別のチケットに起票する / 同じ記録の知らせが繰り返し出て新しい知らせを見落とした事例が1件出たら、知らせを出す条件を見直す / `checks/closed-with-acceptance.sh`、`scripts/pdh.py`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_ticket.py` の `test_ticket_worktree_restore_and_normal_close`
 
 - PDH には Stop hook を止める環境変数が無い（旧 `PDH_STOP_HOOK` を削除。12/15、GitHub issue 216） / 人のいない run で Stop hook を無効にするには Claude Code の `disableAllHooks` を使うため、製品のほかの hook と要約のあとの hook も止まる（要約のあとの hook は実測なし） / `pdh.py request open` で人への依頼を記録してから run を終える / ほかの hook を動かしながら Stop hook だけを無効にする必要が出たら見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_constraint_removed_stop_hook_switch_is_ignored`
