@@ -1,1 +1,4 @@
-
+- `tests/gate/test_pdh_status.py` の `NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them` と `NextTest.test_suite_worker_starts_with_default_int_and_quit` は、INT・QUIT を決めた親から起こす `pdh.py next` を、同じ suite のほかの `next` の呼び出し（`self.pdh`）と同じく時間切れなしで待つ。負荷だけでは落ちる場面を作れていない（12/17、計 274 回で 0 回）ので、git の起動を遅らせて確かめる。手元の macOS で、チケットの試験が PATH の先頭に「0.4 秒待ってから本物の git を exec する」git を置き、2つの試験をそれぞれ3回、直す前（1f351b41 の `tests/gate/test_pdh_status.py`）と直したあとで回す。直す前は6回とも `pdh.py next` を待つ所で `TimeoutExpired`（15 秒）になって落ち、直したあとは6回とも通る。直す前で落ちない回があれば、遅らせ方が効いていないので失敗とする
+- 手で起こす全体試験（`./scripts/test-all.sh`）を待つ 15 秒の時間切れは変わらない（`test_manual_suite_starts_with_default_int_and_quit`、`run_manual_signal_suite` と、上の2つの試験の手で起こす回）。上の2つの試験が確かめる中身（`next` の終了値と1行目、worker の終了値と stdout が手で起こした回と同じこと、`worker wait` の DONE、`suite-pass` の版）は変わらない
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `tests/gate/test_pdh_status.py` だけ。製品のコード（`scripts/`、`checks/`）と、この repo に入れた写しの `pdh/` は変わらない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
