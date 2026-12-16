@@ -1,0 +1,435 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "7ff73d7965c201f64ae359e62f9f14c03e713d79 で git diff --name-only main...HEAD の tickets/ の外は USAGE.md scripts/pdh.py scripts/pdh_coverage.py scripts/pdh_status.py tests/gate/test_pdh_status.py の5つで、AC 7 の範囲に収まる。pdh/ の下は変わっていない",
+      "mapping": [
+        [
+          "C7",
+          "main との共通の祖先からの差分で tickets/ の外に変わるファイルが AC 7 の範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "a96297357673eccf98d5916240b166c559e34eff",
+      "observation": "next が起こした全体試験の worker suite-2 が 0abba5b6e4fa967eb1467d4aaca208fdaed4fa8e（main を3回目に取り込んだ版）で bash scripts/test-all.sh を実行し exit 0。出力の最後は test-all: all checks passed",
+      "mapping": [
+        [
+          "C8",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_capture_and_version",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_capture_and_version",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_capture_and_version\" />",
+      "mapping": [
+        [
+          "C4",
+          "後回しの無い coverage の collect・observe・bind・verify は今のまま",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_capture_and_version"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_matrix_change_deletion_and_opt_in",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_matrix_change_deletion_and_opt_in",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_matrix_change_deletion_and_opt_in\" />",
+      "mapping": [
+        [
+          "C4",
+          "対応表の変更と削除の扱いは今のまま",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_matrix_change_deletion_and_opt_in"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_coverage.CoverageTest::test_unmapped_and_duplicate_results",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_coverage.CoverageTest::test_unmapped_and_duplicate_results",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_coverage.CoverageTest\" name=\"test_unmapped_and_duplicate_results\" />",
+      "mapping": [
+        [
+          "C4",
+          "対応の不足・重複・未対応の結果の扱いは今のまま",
+          "auto",
+          "test_pdh_coverage.CoverageTest::test_unmapped_and_duplicate_results"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_deferred_evidence_is_requested_after_reviews_and_suite\" />",
+      "mapping": [
+        [
+          "C1",
+          "読み手と全体試験の前の後回しのあいだ、bind は C2 の対応が無くても終了値 0 で C2 の案内を出し、そのあとの流れは今のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_bind_keeps_current_deferred_result",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_bind_keeps_current_deferred_result",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_bind_keeps_current_deferred_result\" />",
+      "mapping": [
+        [
+          "C1",
+          "後回しのままでも結び付けられる C2 の結果は mapping 付きで残し、案内も出す",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_bind_keeps_current_deferred_result"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results\" />",
+      "mapping": [
+        [
+          "C1",
+          "後回しだけの試験の最後の実行が落ちた（invalid）・kind 違いでも bind は終了値 0 で結果を除く",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_bind_omits_result_with_changed_external_source\" />",
+      "mapping": [
+        [
+          "C1",
+          "後回しだけの auto 試験の source がチケットの外で変わると、bind は終了値 0 でその結果を除く",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source"
+        ],
+        [
+          "C2",
+          "その結果を除いて commit すると status・next は後回しの証拠の番を返す",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results\" />",
+      "mapping": [
+        [
+          "C3",
+          "後回しでない不足では bind は終了値 1、今と同じ理由で、後回しの不足は挙げず、ほかの結果は書く",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_only_allows_omitting_the_deferred_mapping\" />",
+      "mapping": [
+        [
+          "C1",
+          "後回しの C2 の対応が無いとき・先に書いたとき・製品が変わって古いとき、bind は終了値 0 で C2 の案内を出し C1 の結果だけを書く",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping"
+        ],
+        [
+          "C2",
+          "bind のあと commit すると status・next は PDH-check-readiness の後回しの番、古い結果を手で戻すと PDH-verify-behavior",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_deferred_coverage_still_requires_ordinary_mappings_and_results\" />",
+      "mapping": [
+        [
+          "C3",
+          "後回しがあっても C1 の対応が無いか C1 の試験の結果が無ければ status・next は PDH-verify-behavior",
+          "auto",
+          "test_pdh_status.StatusTest::test_deferred_coverage_still_requires_ordinary_mappings_and_results"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "mode": "auto",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+      "runner": [
+        "bash",
+        "tickets/261216-110504-coverage-bind-deferred/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_deferred_coverage_only_allows_omitting_the_deferred_mapping",
+        "test_pdh_status.StatusTest.test_deferred_coverage_still_requires_ordinary_mappings_and_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_keeps_current_deferred_result",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_result_with_changed_external_source",
+        "test_pdh_status.StatusTest.test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results",
+        "test_pdh_status.StatusTest.test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks",
+        "test_pdh_status.NextTest.test_constraint_deferred_evidence_is_requested_after_reviews_and_suite",
+        "test_pdh_coverage"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_coverage.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks\" />",
+      "mapping": [
+        [
+          "C4",
+          "後回しが無いとき bind は何も出さず status・next は完了承認の番・ready は通り、deferred の証拠で ready は止まる",
+          "auto",
+          "test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "7ff73d7965c201f64ae359e62f9f14c03e713d79（main を3回目に取り込んだ版）で pdh/scripts/test-ticket-local.sh（claude・codex を PATH から外し OPENAI_API_KEY を外す）が終了値 0。出力は after: 8 tests, 0 expected coverage failures と before: 8 tests, 15 expected coverage failures。閉じる版の scripts では足した・書き換えた8つの試験がすべて通り、直す前の版 13844d79 の scripts では AC 1・2 の場面（unmapped・pending・stale の bind と status・next、keeps_current の案内、invalid・kind 違い、チケットの外の source が変わった場面、ordering の後回しのあいだの bind）と AC 3 の status の場面（mapping）の15の判定だけが期待した理由で落ち、AC 3 の bind の場面と AC 4 の場面は通った",
+      "mapping": [
+        [
+          "C6",
+          "足した・書き換えた gate の試験はこの版で通り、直す前の版 13844d79 で AC 1・2 と AC 3 の status の場面だけが落ちる",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    },
+    {
+      "test": "usage-text",
+      "mode": "manual",
+      "sha": "7ff73d7965c201f64ae359e62f9f14c03e713d79",
+      "observation": "7ff73d7965c201f64ae359e62f9f14c03e713d79 の USAGE.md 104 行（後回しの説明の次の段落）に3点がある: 後回しにした AC の対応は全体試験の前に tests/coverage.tsv に書いておいてよい／後回しの間も bind は今の版に結び付けられる結果を記録し、後回しの AC だけに対応する試験で結び付けられない結果は除いて、ほかに不足が無ければ終了値 0 で終わる／後回しにしていない AC の対応と結果はこの間も必要",
+      "mapping": [
+        [
+          "C5",
+          "USAGE.md の後回しの説明に3点がある",
+          "manual",
+          "usage-text"
+        ]
+      ]
+    }
+  ]
+}

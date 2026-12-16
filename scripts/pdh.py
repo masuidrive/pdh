@@ -168,13 +168,17 @@ def lines(path, *, headings=False):
         yield number, line
 
 
-def read_scope(path):
+def read_ordered_scope(path):
     criteria = [line[2:].strip() for _, line in lines(path)]
     if not criteria:
         raise GateError(f"{path.relative_to(ROOT)}: expected at least one criterion")
     if len(set(criteria)) != len(criteria) or any(" | " in item for item in criteria):
         raise GateError(f"{path.relative_to(ROOT)}: duplicate criterion or reserved ' | ' separator")
-    return set(criteria)
+    return criteria
+
+
+def read_scope(path):
+    return set(read_ordered_scope(path))
 
 
 INSTALL_LOCK = ".pdh-install.lock"
@@ -945,6 +949,31 @@ def check_observation(observation, context, *, allow_deferred=False):
     if unwritten:
         raise GateError(f"{context}: 観察の欄が雛形のまま")
     return None
+
+
+def evidence_entries(path):
+    """Locate the records in evidence.md. Whether they pass is left to the gate's own checks."""
+    criteria, sections, section = {}, {}, None
+    if not path.is_file():
+        return criteria, sections
+    for number, line in lines(path, headings=True):
+        context = f"{path.relative_to(ROOT)}:{number}"
+        if line.startswith("#"):
+            section = next((name for name in SECTIONS if line == f"## {name}"), None)
+            if section:
+                sections.setdefault(section, [])
+        elif section:
+            sections[section].append((line[2:].strip(), context))
+        else:
+            fields = [field.strip() for field in line[2:].split(" | ", 2)]
+            criteria.setdefault(fields[0], (fields, context))
+    return criteria, sections
+
+
+def check_ac_observation(criterion, fields):
+    if not fields or len(fields) != 3 or not all(fields):
+        raise GateError(f"evidence.md に `{criterion}` の行が無い")
+    return check_observation(fields[2], f"evidence.md の `{criterion}` の行", allow_deferred=True)
 
 
 def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=False, review=False, comparison=None):

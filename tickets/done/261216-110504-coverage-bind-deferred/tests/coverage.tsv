@@ -1,0 +1,18 @@
+ac	scenario	kind	test
+C1	後回しの C2 の対応が無いとき・先に書いたとき・製品が変わって古いとき、bind は終了値 0 で C2 の案内を出し C1 の結果だけを書く	auto	test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping
+C1	後回しのままでも結び付けられる C2 の結果は mapping 付きで残し、案内も出す	auto	test_pdh_status.StatusTest::test_deferred_coverage_bind_keeps_current_deferred_result
+C1	後回しだけの試験の最後の実行が落ちた（invalid）・kind 違いでも bind は終了値 0 で結果を除く	auto	test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_invalid_and_wrong_kind_results
+C2	bind のあと commit すると status・next は PDH-check-readiness の後回しの番、古い結果を手で戻すと PDH-verify-behavior	auto	test_pdh_status.StatusTest::test_deferred_coverage_only_allows_omitting_the_deferred_mapping
+C3	後回しがあっても C1 の対応が無いか C1 の試験の結果が無ければ status・next は PDH-verify-behavior	auto	test_pdh_status.StatusTest::test_deferred_coverage_still_requires_ordinary_mappings_and_results
+C3	後回しでない不足では bind は終了値 1、今と同じ理由で、後回しの不足は挙げず、ほかの結果は書く	auto	test_pdh_status.StatusTest::test_deferred_coverage_bind_reports_ordinary_gaps_and_saves_other_results
+C4	後回しが無いとき bind は何も出さず status・next は完了承認の番・ready は通り、deferred の証拠で ready は止まる	auto	test_pdh_status.StatusTest::test_ready_rejects_deferred_evidence_with_current_sha_and_passing_checks
+C1	読み手と全体試験の前の後回しのあいだ、bind は C2 の対応が無くても終了値 0 で C2 の案内を出し、そのあとの流れは今のまま	auto	test_pdh_status.NextTest::test_constraint_deferred_evidence_is_requested_after_reviews_and_suite
+C4	後回しの無い coverage の collect・observe・bind・verify は今のまま	auto	test_pdh_coverage.CoverageTest::test_capture_and_version
+C4	対応の不足・重複・未対応の結果の扱いは今のまま	auto	test_pdh_coverage.CoverageTest::test_unmapped_and_duplicate_results
+C4	対応表の変更と削除の扱いは今のまま	auto	test_pdh_coverage.CoverageTest::test_matrix_change_deletion_and_opt_in
+C5	USAGE.md の後回しの説明に3点がある	manual	usage-text
+C6	足した・書き換えた gate の試験はこの版で通り、直す前の版 13844d79 で AC 1・2 と AC 3 の status の場面だけが落ちる	manual	ticket-test-before-after
+C7	main との共通の祖先からの差分で tickets/ の外に変わるファイルが AC 7 の範囲に収まる	manual	diff-scope
+C1	後回しだけの auto 試験の source がチケットの外で変わると、bind は終了値 0 でその結果を除く	auto	test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source
+C2	その結果を除いて commit すると status・next は後回しの証拠の番を返す	auto	test_pdh_status.StatusTest::test_deferred_coverage_bind_omits_result_with_changed_external_source
+C8	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run
