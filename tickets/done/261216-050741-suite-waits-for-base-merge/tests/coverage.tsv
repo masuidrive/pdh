@@ -1,0 +1,12 @@
+ac	scenario	kind	test
+C1	ベースが進んで ready が止まる状態の全体試験だけの番で、next は worker を起こさず waiting=agent と ready と同じ merge の案内を返す	auto	test_pdh_status.NextTest::test_suite_waits_for_base_merge_then_runs_once
+C1	同じ木の成功の記録があっても suite-pass を書かずに merge を案内する	auto	test_pdh_status.NextTest::test_suite_waits_for_base_merge_even_with_a_cached_pass
+C1	読み手と同時の番では読み手だけを起こし、全体試験を起こさず merge を案内する	auto	test_pdh_status.NextTest::test_reader_starts_while_suite_waits_for_base_merge
+C1	ベースとぶつかるときも読み手だけを起こし、ぶつかるファイルと merge を案内する	auto	test_pdh_status.NextTest::test_reader_starts_while_suite_waits_for_conflicting_base
+C2	ベースで進んだのが tickets/ の下と docs/known-limits.md だけなら全体試験を起こす	auto	test_pdh_status.NextTest::test_suite_starts_when_advanced_base_only_changes_excluded_paths
+C2	手元のベースのブランチが無いときは全体試験を起こす	auto	test_pdh_status.NextTest::test_suite_starts_without_a_local_base
+C3	merge して記録を取り直すと、全体試験を1回だけ起こし、ready が通り完了承認の番に着く（HEAD がベースの先端を含むときに全体試験を起こす場面も含む）	auto	test_pdh_status.NextTest::test_suite_waits_for_base_merge_then_runs_once
+C3	ぶつからない取り込みのあと diff-review の行は前の版のまま通る（既存）	auto	test_pdh_status.NextTest::test_base_merge_keeps_the_review_but_conflict_resolution_goes_to_the_fix_reader
+C4	足した gate の試験はこの版で通り、直す前の版で AC 1 の場面が落ちる（claude・codex・OPENAI_API_KEY を外して）	manual	ticket-test-before-after
+C5	main との共通の祖先からの差分で tickets/ の外に変わるファイルが AC 5 の範囲に収まる	manual	diff-scope
+C6	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

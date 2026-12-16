@@ -102,7 +102,7 @@ python3 pdh/scripts/pdh.py next [--ticket-dir <DIR>] [--request <依頼ファイ
 | `counterexample` の行 | 今の版を覆う行がなく、`DONE` の反例読み手がいなければ起こす。資料は Brief・AC・既知の制約・差分とテストコード。読み手を起こさず結果を返す回は、反例と今の製品を読んだ差分の読み手の結果の場所を返す。反例を試した結果・差分の指摘・全体試験の結果がそろってから、直すことと AC を変える問いをまとめる | `started-worker` / `none`、`read-used` |
 | `diff-review` の行 | 反例の行が今の版を覆うと仮定して差分レビューの番なら、必要な読み手を起こす。初回は初回合意の比べる木からの差分全体。以後、製品が変わっていれば前に読ませた版の比べる木からの修正の差分を読み、前の指摘も1件ずつ確かめる。製品が変わっていなければ結果の場所と指摘の扱いを返す | `started-worker` / `none`、`read-used` |
 | （最後に受け取った実装の worker の結果が `stop:` で始まるとき） | 止めた理由を返す。理由を解消し、依頼を出し直す（`--request`）か、AC を変えるなら人に聞く | `none`、`implement-stopped` |
-| `suite-pass` | 今の版を覆わなければ、読み手を起こす回か全体試験の番に、成功記録を使うか `scripts/test-all.sh` を起こす。終わったら `next` で受け取る。その回も今の版に必要な読み手と全体試験を起こす。記録やチケットの試験など照合から除くファイルだけが変わった場合も、成功時は起動時の完全な SHA を書く | 起動は `started-worker`、受け取りのみの成功は `ran-test`、失敗は `reason=test-failed`、照合対象が変わったときは `reason=head-changed` |
+| `suite-pass` | 今の版を覆わなければ、読み手を起こす回か全体試験の番に、成功記録を使うか `scripts/test-all.sh` を起こす。ベースとの照合で `ready` が止まる状態なら、どちらも行わず `needs:` で `git merge <ベース>` を案内する。全体試験が終わったら `next` で受け取る。その回も今の版に必要な読み手と全体試験を起こす。記録やチケットの試験など照合から除くファイルだけが変わった場合も、成功時は起動時の完全な SHA を書く | 起動は `started-worker`、受け取りのみの成功は `ran-test`、失敗は `reason=test-failed`、照合対象が変わったときは `reason=head-changed` |
 | `ready` が通る記録 | 止まる | `none`、`needs-pm` |
 | 完了の承認 | 止まる | `none`、`needs-human` |
 | なし | 止まる。`./ticket.sh close` を返す | `none`、`nothing-missing` |

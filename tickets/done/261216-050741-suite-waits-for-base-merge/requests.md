@@ -70,3 +70,61 @@
 ## Q1 closed | human | 2026-12-16T05:14:37Z@f9de309f40da123c0fcf48579b8d25b55d672415 | pdh（GitHub issue 225）: ベースのブランチが進んでいるときに、全体試験を起こす前に merge を求める AC で進めてよいか決めてください（会話の Q1080）
     Q1=1（会話の Q1080=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 で進め、合意のあとに known-limits へ行 A を書く。監督の理由: issue は「全体試験を起こす前にベースのずれが分かり、merge してから1回だけ全体試験を回せる」ことを求めていて、1 がそのまま当たる。ready と同じ条件と文面で、変えるのは1か所。読み手の結果は取り込んだあとも使えるので、読み手まで止める 2 は待ちを延ばすだけ。行 A（起こしたあとのベースの進み）は issue の求めの外。#186 とのぶつかりの見立ても依頼に書いたとおりでよい）
 
+## Q2 open | human | 2026-12-16T05:51:10Z#approval | pdh（GitHub issue 225）: ベースのブランチが進んでいるときに全体試験の前に merge を求める直しを、候補版 e7ad3aeabb2da8759eb02528156fbeccc052c7b6 で閉じてよいか決めてください（会話の Q1081）
+    pdh（GitHub issue 225）: ベースのブランチが進んでいるときに全体試験の前に merge を求める直しを、候補版 e7ad3aeabb2da8759eb02528156fbeccc052c7b6 で閉じてよいか決めてください（会話の Q1081）
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH で製品を作らせる人と PM の agent。チケットの worktree で `pdh.py next` を呼ぶ場面。
+    - 手元のベースのブランチ（close のベース）が先へ進み、`pdh.py ready` がベースとの照合で止まる状態（ぶつかるファイルか、合わせた版で HEAD と異なるファイルがある）なら、`next` は全体試験を起こさず、成功の記録を使い回して `suite-pass` を書くこともしない。`needs:` の行に `ready` と一字一句同じ文面（ファイル名と、worktree で `git merge <ベース>` を実行して commit すること）を出す。
+      - 全体試験だけの番: worker を起こさず `step=PDH-check-readiness did=none waiting=agent` を返す。
+      - 読み手と全体試験を同じ回に起こす番: 読み手だけを起こし、1行目は読み手の `did=started-worker waiting=worker` のまま。
+    - 案内どおり merge して記録を取り直すと、取り込んだ版で全体試験を1回だけ起こし、通れば `ready` が通って完了承認の番に着く。
+    - `ready` が止まらない場合（進んだのが `tickets/` の下か照合から除く文書だけ、HEAD がベースの先端を含む、手元のベースが無い）は、今と同じく全体試験を起こす。
+    - 変えたコードは `scripts/pdh_next.py` の `suite_turn` の6行（`check_merge` を呼び、その誤りだけは文面を縮めずに返す）。`scripts/pdh.py` は変えていない。
+    
+    ## AC ごとの確かめ（evidence.md。版はどれも main を取り込んだ fc8f47b0、全体試験は eb07eb45）
+    
+    1. AC 1: gate の `test_suite_waits_for_base_merge_then_runs_once`・`test_suite_waits_for_base_merge_even_with_a_cached_pass`・`test_reader_starts_while_suite_waits_for_base_merge`・`test_reader_starts_while_suite_waits_for_conflicting_base` が通過。`ready` の最後の行と `next` の `needs:` の行が一致すること（ファイル名に空白が2つ続く場合も）、worker と `suite-pass` が無いことを見ている。
+    2. AC 2: `test_suite_starts_when_advanced_base_only_changes_excluded_paths`・`test_suite_starts_without_a_local_base` が通過し、全体試験を起こした。HEAD がベースの先端を含む場合は AC 3 の試験の取り込んだあとで起こした。
+    3. AC 3: `test_suite_waits_for_base_merge_then_runs_once` が通過。取り込んだ版で全体試験の worker は1つ、実行も1回、`ready` は終了値0、`status` は `step=PDH-close-ticket`。
+    4. AC 4: チケットの試験 `tests/test-ticket-local.sh` を、`claude`・`codex` を PATH から外し `OPENAI_API_KEY` を外して回し、終了値0。この版の scripts で6件通り、main との共通の祖先 be2a1be1 の scripts で AC 1 の4件が落ちた。
+    5. AC 5: `git diff --name-only main...HEAD` の `tickets/` の外は `docs/known-limits.md`・`scripts/README.md`・`scripts/pdh_next.py`・`tests/gate/test_pdh_status.py` の4つ。`pdh/` は無い。
+    6. AC 6: `next` が起こした全体試験 suite-3（eb07eb45）が終了値0、`test-all: all checks passed`。
+    
+    ## 読み手
+    
+    - 反例の読み手 review-1: ベースで足したファイル名に空白が2つ続くと、`needs:` が空白を1つに縮めて `ready` の文面と違う反例を選んだ。直して（implement-2）、`counterexample` の行は ok。
+    - 差分の読み手 review-2（差分全体）・review-3（修正の差分）: 指摘なし。注記として、止めた番の1行目に `reason=test-failed` が付く（全体試験は回っていない）。直す前から同じで、GitHub issue 220 の範囲のため、このチケットでは扱っていない。
+    
+    ## 利用者が確かめる方法
+    
+    - チケットの worktree で `bash tickets/261216-050741-suite-waits-for-base-merge/tests/test-ticket-local.sh` を実行する（`claude`・`codex` を PATH から外す処理は試験の中にある）。最後に `after: 6 tests, 0 expected failures` と `before: 6 tests, 4 expected failures` が出れば成功。
+    
+    ## 懸念と引き継ぎ
+    
+    - 作業中に main に GitHub issue 186 の直しと `pdh/` の入れ替えが入り、全体試験 suite-2 を通したあとで `ready` が止まった。下の行 A の場面そのもので、ぶつからずに取り込み、証拠と全体試験を取り直した（suite-3）。合意の依頼に書いたぶつかりの見立てどおり、文字のぶつかりは無かった。
+    - 最初の全体試験 suite-1 は `test_pdh.GateTest.test_suite_probe_discards_terminal_output` の1件だけで落ちた。読み手2人と同時に動いた回で、GitHub issue 224（負荷が高いと1回だけ落ちる）と同じ形。suite-2・suite-3 は通った。
+    - この repo の `pdh/` の写しは変えていない（配布元の版を別の commit で入れ替える運用）。
+    
+    ## 依頼と返し方
+    
+    - Q2=1 候補版 e7ad3aeabb2da8759eb02528156fbeccc052c7b6 で閉じてよい（下の known-limits の行も受け入れる）
+    - Q2=2 閉じない（理由と、戻すステップを添える）
+    
+    `Q2=1` のように返してください。返事を受けたら承認を記録し、close は監督の指示を待ってから行います。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 全体試験を起こしたあとに手元のベースのブランチが進むと、全体試験が通って `suite-pass` を書いたあとの `ready` がベースとの照合で止まる。`next` はベースを全体試験を起こす前にだけ照合する（12/16、GitHub issue 225 の直しのあとも残る） / 取り込んだ版で AC ごとの証拠・`counterexample` の行・全体試験を取り直し、全体試験1回分の待ちが増える / 無し / 全体試験の途中か後にベースが進んで全体試験を取り直した例が報告されたら、全体試験を受け取る `next` でもベースを照合する形を検討する / `scripts/pdh_next.py` の `suite_turn`、`scripts/pdh.py` の `BaseComparison.check_merge` / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e7ad3aeabb2da8759eb02528156fbeccc052c7b6`。初回合意の版 `b9a519cc0dde89f21ac2b977e45390ce86c166aa`。
+    - 全体試験を通した版（`suite-pass`）`eb07eb459f83c6c182da107d9cdfaec8cc8a31f6`。その版から候補版までに変わったファイルは `tickets/261216-050741-suite-waits-for-base-merge/coverage-results.json`、`tickets/261216-050741-suite-waits-for-base-merge/evidence.md`、`tickets/261216-050741-suite-waits-for-base-merge/progress.md`、`tickets/261216-050741-suite-waits-for-base-merge/suite-pass`、`tickets/261216-050741-suite-waits-for-base-merge/ticket.md`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T05:52:45Z@9a19dcf07051d8f8cfc7aa5238aa7253b1ce86c1 | pdh（GitHub issue 225）: ベースのブランチが進んでいるときに全体試験の前に merge を求める直しを、候補版 e7ad3aeabb2da8759eb02528156fbeccc052c7b6 で閉じてよいか決めてください（会話の Q1081）
+    Q2=1（会話の Q1081=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 e7ad3aeabb2da8759eb02528156fbeccc052c7b6 で閉じる。known-limits の行 A も受け入れる。監督の理由: AC 1〜6 とも候補版で確かめられ、読み手の指摘も残っていない。行 A は合意（Q1080=1）で決めたもの。監督の確認: main との分かれ目からの差分は4ファイル、merge-tree は衝突なし、suite-pass の版 eb07eb45 と候補版の tickets の外の差は無し、AC の文は初回合意から変わっていない、監督の clone でチケットの試験が rc=0）
+

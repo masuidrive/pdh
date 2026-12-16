@@ -1,0 +1,15 @@
+## 利用場面の試験計画
+- [x] AC 1 全体試験だけの番: 使い捨ての repo（`tests/gate/test_pdh_status.py` の `NextTest`）で、ベースを main にしてチケットの枝で証拠・反例・差分レビューの行をそろえ（`suite-pass` 無し）、main に別のファイルの commit を足した状態を引き継いで `pdh.py next` を呼ぶ。1行目が `step=PDH-check-readiness waiting=agent` で `did=started-worker` が無く、`needs:` に `ready` と同じ文面（ファイル名と `git merge main`）があり、`.git/pdh-workers/workers.json` に suite の worker が無く `suite-pass` も書かれないことを照合する。同じ木の成功の記録がある場合も `suite-pass` を書かない。全体試験を起こすか `suite-pass` を書いたら失敗
+  basis: `test_suite_waits_for_base_merge_then_runs_once`・`test_suite_waits_for_base_merge_even_with_a_cached_pass` が通過（2423f0a8 で collect）。`step=PDH-check-readiness did=none waiting=agent`、worker の記録は空、`suite-pass` 無し、`needs:` は `ready` の最後の行と同じ（空白2つのファイル名も）。
+- [x] AC 1 読み手と同時の番: 同じ状態で `diff-review` の行だけが無いとき `pdh.py next` を呼ぶ。1行目が読み手の `did=started-worker waiting=worker`、差分の読み手は記録にあり、suite の worker は無く、`needs:` に `git merge main` の文面があることを照合する。全体試験を起こしたら失敗。ぶつかる変更（同じファイルの同じ行）でも、ぶつかるファイル名と `git merge main` を返すことを照合する
+  basis: `test_reader_starts_while_suite_waits_for_base_merge`・`test_reader_starts_while_suite_waits_for_conflicting_base` が通過。差分の読み手だけが記録にあり、全体試験の worker は無く、`needs:` は `ready` と同じ行（ぶつかるときは `ぶつかりを直して commit する`）。
+- [x] AC 2: ベースで進んだのが `tickets/` の下か `docs/known-limits.md` だけでぶつからないとき、手元のベースのブランチが無いとき（`.ticket-config.yaml` の `default_branch` が無いブランチを指す）、HEAD がベースの先端を含むときに、`pdh.py next` が今と同じく全体試験を起こすことを照合する。起こさなければ失敗
+  basis: `test_suite_starts_when_advanced_base_only_changes_excluded_paths`・`test_suite_starts_without_a_local_base` が通過し、`did=started-worker` で suite-1 を起こした。HEAD がベースの先端を含む場合は `test_suite_waits_for_base_merge_then_runs_once` の取り込んだあとで起こした。
+- [x] AC 3: AC 1 の全体試験だけの番のあと、`git merge main` を実行して commit し、`pdh.py status` に従って AC ごとの証拠・`counterexample` の行を取り込んだ版で書き直し、`pdh.py next` を呼ぶ。全体試験を1回だけ起こし、受け取って `suite-pass` を commit すると `pdh.py ready` が終了値0で、`status` が `step=PDH-close-ticket` を返すことを照合する。suite の worker が2つ以上になるか、`ready` が止まれば失敗
+  basis: `test_suite_waits_for_base_merge_then_runs_once` が通過。取り込んだ版で全体試験の worker は1つ、数える試験の実行記録も1行、`ready` は終了値0、`status` は `step=PDH-close-ticket`。
+- [x] AC 4: 足した試験をチケットの試験（`tests/test-ticket-local.sh`）で、閉じる版の `scripts/` と、main との共通の祖先の `scripts/` のそれぞれで、`claude`・`codex` を PATH から外し `OPENAI_API_KEY` を外して回す。閉じる版ですべて通り、共通の祖先の版で AC 1 の2つの番が落ちることを照合する。共通の祖先の版で通れば失敗
+  basis: `tests/test-ticket-local.sh` が終了値0（after: 6 tests, 0 expected failures / before: 6 tests, 4 expected failures。共通の祖先 4f9ca243 の scripts）。
+- [x] AC 5: `git diff --name-only main...HEAD` から `tickets/` の下を除いた一覧が、`scripts/pdh_next.py`・`scripts/README.md`・`docs/known-limits.md`・`tests/gate/` の下に収まり、`pdh/` が無いことを照合する
+  basis: `git diff --name-only main...HEAD` の tickets/ の外は `docs/known-limits.md`・`scripts/README.md`・`scripts/pdh_next.py`・`tests/gate/test_pdh_status.py`。`pdh/` は無い。
+- [x] AC 6: 閉じる版で `bash scripts/test-all.sh` を `claude`・`codex` を PATH から外して回し、終了値0と `test-all: all checks passed` を照合する（`next` が全体試験の worker で回す）
+  basis: `next` の全体試験 suite-2（8dc05ea6）が終了値0、`test-all: all checks passed`。

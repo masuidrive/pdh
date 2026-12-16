@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "ベースのブランチが進んで ready が merge を求める状態なら、next は全体試験を起こさずに先に merge を求める（GitHub issue 225）"
 created_at: "2026-12-16T05:07:41Z"
 started_at: 2026-12-16T05:14:47Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T05:53:05Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -15,5 +15,12 @@ GitHub issue 225（本文は監督が書いたもので、依頼者の言葉で�
 今の main（544ac1ff）の scripts でも起きる。使い捨ての repo で、ベースに別のファイルの commit を足してから `next` を呼ぶと、全体試験だけの番でも、読み手と同時に起こす番でも全体試験を起こし、通ったあとの `next` が `ready` の理由で止まった。`next` が全体試験を起こす前の検査（`ticket_validation("test")`）は、`ready` だけが行うベースとの照合（`BaseComparison.check_merge`）を行わないため。
 
 依頼者の言葉は「バグチケは全部進めて」（監督が渡した）。製品の範囲を広げず、ついでの直しを入れない（監督の指示）。`next` の1行目の reason（GitHub issue 220）はこのチケットでは扱わない（監督の指示）。
+
+## 結果
+
+- `scripts/pdh_next.py` の `suite_turn` で、全体試験を起こす前の検査の中（成功の記録を使う前）に `BaseComparison.check_merge` を呼ぶ。`ready` がベースとの照合で止まる状態なら、`next` は全体試験を起こさず `suite-pass` も書かず、`ready` と一字一句同じ文面を `needs:` に出す。読み手と同時に起こす番では読み手だけを起こす（合意の Q1=1）。
+- 反例の読み手が、ファイル名に空白が続くと `needs:` が空白を縮めて `ready` と違う反例を見つけ、直した（`check_merge` の誤りだけ `one_line` に通さない）。
+- `tests/gate/test_pdh_status.py` に6つの試験、チケットの試験（直す前の scripts で AC 1 の4つが落ちる）、`scripts/README.md` の1行、`docs/known-limits.md` に合意で受け入れた行 A（全体試験を起こしたあとにベースが進む場面）。
+- 作業中に main に GitHub issue 186 の直しが入り、全体試験を通したあとで `ready` が止まった（行 A の場面）。ぶつからずに取り込み、取り込んだ版で証拠と全体試験を取り直した。
 
 [完了条件](scope.md)
