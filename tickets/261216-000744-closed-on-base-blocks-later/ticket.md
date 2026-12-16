@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "AC か合意の行がある done のチケットを base で close --no-merge しても、後のチケットの全体試験と close を、直せない案内で止めない（GitHub issue 188）"
 created_at: "2026-12-16T00:07:44Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T00:57:28Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
