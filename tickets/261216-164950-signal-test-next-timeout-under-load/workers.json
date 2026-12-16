@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "b700d003dafa8faf111d1c87fd7ae42ff48a9415",
+      "request": "next:ac-read",
+      "request_sha256": "80135875f3b0e6fa39b6a2e7fffaaa17f71a92fca67730ee6ad11a14150470ab",
+      "started_at": "2026-12-16T16:54:44Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261216-164950-signal-test-next-timeout-under-load/tmp/workers/ac-read-1",
+      "pdh_release": "09355335096a83ef14f1099141a9877a8e5fade4",
+      "tree": "tickets/261216-164950-signal-test-next-timeout-under-load/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261216-164950-signal-test-next-timeout-under-load",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
