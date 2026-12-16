@@ -1,0 +1,196 @@
+{
+  "rows": [
+    {
+      "test": "diff-stat",
+      "mode": "manual",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "commit 7f43e9e98dc804a72f9332f8f47e41441188d554 で git diff --stat main...HEAD -- . ':!tickets' は docs/known-limits.md（1行の追加）、scripts/pdh-stop-hook.py（168行の追加、3行の削除）、tests/test_stop_hook.py（125行の追加）の3ファイルだけ。pdh/ は無い",
+      "mapping": [
+        [
+          "C8",
+          "main との共通の祖先からの差分で、tickets/ の外は scripts/pdh-stop-hook.py・tests/test_stop_hook.py・docs/known-limits.md だけが変わる",
+          "manual",
+          "diff-stat"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "commit 7f43e9e98dc804a72f9332f8f47e41441188d554（main を 7f43e9e9 で取り込んだ版）の作業ツリーで bash scripts/test-all.sh を PATH から claude・codex を外し OPENAI_API_KEY を外して回し、終了値 0（最後の行 test-all: all checks passed、shared gate 359件、unittest 153件、所要 346 秒）",
+      "mapping": [
+        [
+          "C9",
+          "閉じる版の scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_after_heredoc_matches_shell",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_after_heredoc_matches_shell",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_command_after_heredoc_matches_shell\" />",
+      "mapping": [
+        [
+          "C5",
+          "here-document と実改行を含むテンプレート文字列のあとの呼び出しを数える",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_after_heredoc_matches_shell"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_cd_matches_shell",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_cd_matches_shell",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_command_cd_matches_shell\" />",
+      "mapping": [
+        [
+          "C3",
+          "絶対パスの cd は shell と同じ場所に効き、別の呼び出しの場所を変えない",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_cd_matches_shell"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_heredoc_matches_shell",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_heredoc_matches_shell",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_command_heredoc_matches_shell\" />",
+      "mapping": [
+        [
+          "C2",
+          "here-document の本文に書いた status・書き込み・close は shell と同じ判断になる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_heredoc_matches_shell"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_template_substitution_matches_shell",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_template_substitution_matches_shell",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_command_template_substitution_matches_shell\" />",
+      "mapping": [
+        [
+          "C1",
+          "テンプレート文字列の置換式内にある workdir・cd・here-document の呼び出しは shell と同じ判断になり、地の文の呼び出しらしい文字は従来の読み方に残る",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_template_substitution_matches_shell"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_codex_exec_command_workdir_matches_shell\" />",
+      "mapping": [
+        [
+          "C1",
+          "引用符付きのキーと入れ子の追加オプションがあっても cmd と workdir は shell と同じ判断になる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell"
+        ],
+        [
+          "C4",
+          "製品外と worktree の workdir はキーの引用符にかかわらず shell と同じ判断になる",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_constraint_codex_exec_command_variable_keeps_heredoc_text",
+      "mode": "auto",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_constraint_codex_exec_command_variable_keeps_heredoc_text",
+      "runner": [
+        "python3",
+        "tickets/261216-085359-stop-hook-exec-command-in-exec/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_constraint_codex_exec_command_variable_keeps_heredoc_text\" />",
+      "mapping": [
+        [
+          "C6",
+          "cmd を変数で渡した呼び出しの here-document の本文は従来どおりチケットの指定に数える",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_constraint_codex_exec_command_variable_keeps_heredoc_text"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local",
+      "mode": "manual",
+      "sha": "7f43e9e98dc804a72f9332f8f47e41441188d554",
+      "observation": "commit 7f43e9e98dc804a72f9332f8f47e41441188d554 でチケットの試験 tests/test-ticket-local.sh（claude・codex を PATH から外し OPENAI_API_KEY を外す。外れていなければ止まる）を回し、終了値 0。HEAD の写しでは足した5試験と見張りの試験の全場面が通った。hook だけを直す前の版 36fcac03 のものに差し替えた写しでは、AC 2〜5 の19個の subTest（here-document 3、cd 10、workdir 5、issue 229 の1）と、反例の ${…} の中の呼び出しの3個の subTest の計22個がすべて exec と shell の判断の食い違いで失敗し、ほかの失敗は無く、見張りの試験は両方の版で通った",
+      "mapping": [
+        [
+          "C7",
+          "閉じる版では全場面が通り、36fcac03 の hook では AC 2〜5 と置換式内の反例を合わせた22場面で shell と異なる判断になる",
+          "manual",
+          "ticket-local"
+        ]
+      ]
+    }
+  ]
+}

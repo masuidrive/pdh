@@ -1,0 +1,11 @@
+ac	scenario	kind	test
+C1	引用符付きのキーと入れ子の追加オプションがあっても cmd と workdir は shell と同じ判断になる	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell
+C1	テンプレート文字列の置換式内にある workdir・cd・here-document の呼び出しは shell と同じ判断になり、地の文の呼び出しらしい文字は従来の読み方に残る	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_template_substitution_matches_shell
+C2	here-document の本文に書いた status・書き込み・close は shell と同じ判断になる	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_heredoc_matches_shell
+C3	絶対パスの cd は shell と同じ場所に効き、別の呼び出しの場所を変えない	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_cd_matches_shell
+C4	製品外と worktree の workdir はキーの引用符にかかわらず shell と同じ判断になる	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_workdir_matches_shell
+C5	here-document と実改行を含むテンプレート文字列のあとの呼び出しを数える	auto	tests.test_stop_hook.CheckoutScopeTest::test_codex_exec_command_after_heredoc_matches_shell
+C6	cmd を変数で渡した呼び出しの here-document の本文は従来どおりチケットの指定に数える	auto	tests.test_stop_hook.CheckoutScopeTest::test_constraint_codex_exec_command_variable_keeps_heredoc_text
+C7	閉じる版では全場面が通り、36fcac03 の hook では AC 2〜5 と置換式内の反例を合わせた22場面で shell と異なる判断になる	manual	ticket-local
+C8	main との共通の祖先からの差分で、tickets/ の外は scripts/pdh-stop-hook.py・tests/test_stop_hook.py・docs/known-limits.md だけが変わる	manual	diff-stat
+C9	閉じる版の scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

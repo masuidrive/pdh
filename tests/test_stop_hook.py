@@ -1009,6 +1009,131 @@ class CheckoutScopeTest(StopHookFixture):
             entry = self.codex_exec_patch(patch, "template", newline="\n")
             self.assertEqual(self.recorded_stop(start, entry, session="exec-cd-outside"), shell_reason)
 
+    @staticmethod
+    def codex_exec_program(source):
+        return {"type": "response_item", "payload": {
+            "type": "custom_tool_call", "name": "exec", "input": source}}
+
+    @staticmethod
+    def codex_shell_command(**arguments):
+        return {"type": "response_item", "payload": {
+            "type": "function_call", "name": "exec_command", "arguments": json.dumps(arguments)}}
+
+    def codex_exec_command(self, cmd, workdir=None, *, quoting="double", quoted_keys=False):
+        quote = self.JS_QUOTES[quoting]
+        body = cmd.replace("\\", "\\\\").replace(quote, "\\" + quote)
+        if quoting != "template":
+            body = body.replace("\n", r"\n")
+        key = json.dumps if quoted_keys else str
+        fields = ["max_output_tokens: 4000", f"{key('cmd')}: {quote}{body}{quote}", "yield_time_ms: 1000"]
+        if workdir is not None:
+            fields.append(f"{key('workdir')}: {json.dumps(workdir)}")
+        return "text(await tools.exec_command({" + ", ".join(fields) + "}))"
+
+    def assert_exec_matches_shell(self, case, source, *commands, started=True, expected="pass"):
+        history = (self.claude(f"./ticket.sh start {self.A}"),) if started else ()
+        shell = [self.codex_shell_command(**command) for command in commands]
+        shell_reason = self.recorded_stop(*history, *shell, session=f"shell-{case}")
+        if expected == "ticket":
+            self.assert_held_for_x(shell_reason)
+        elif expected == "ambiguous":
+            self.assertIn("決められません", shell_reason or "")
+        else:
+            self.assertIsNone(shell_reason)
+        self.assertEqual(self.recorded_stop(*history, self.codex_exec_program(source), session=f"exec-{case}"),
+                         shell_reason, "exec and shell stop decisions differ")
+
+    def test_codex_exec_command_heredoc_matches_shell(self):
+        bodies = {"status": f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}",
+                  "write": f'echo "x" >> tickets/{self.X}/progress.md',
+                  "close": "./ticket.sh close"}
+        for case, body in bodies.items():
+            with self.subTest(case=case):
+                cmd = f"cat >> notes.md <<'EOF'\n{body}\nEOF"
+                self.assert_exec_matches_shell(case, self.codex_exec_command(cmd), {"cmd": cmd},
+                                               started=case != "close",
+                                               expected="ambiguous" if case == "close" else "pass")
+
+    def test_codex_exec_command_cd_matches_shell(self):
+        status = f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        write = f"echo x >> tickets/{self.X}/progress.md"
+        for quoting in self.JS_QUOTES:
+            for name, command in (("status", status), ("write", write)):
+                case = f"outside-{quoting}-{name}"
+                with self.subTest(case=case):
+                    cmd = f"cd {self.outside} && {command}"
+                    self.assert_exec_matches_shell(case, self.codex_exec_command(cmd, quoting=quoting), {"cmd": cmd})
+
+        with self.subTest(case="outside-escaped-newline"):
+            cmd = f"git status\ncd {self.outside} && {write}"
+            self.assert_exec_matches_shell("outside-escaped-newline", self.codex_exec_command(cmd), {"cmd": cmd})
+
+        for case, prefix in (("worktree", ""), ("worktree-after-semicolon", "git status; ")):
+            with self.subTest(case=case):
+                cmd = f"{prefix}cd {self.places[self.X]} && {self.STATUS_CMD}"
+                self.assert_exec_matches_shell(case, self.codex_exec_command(cmd), {"cmd": cmd},
+                                               started=False, expected="ticket")
+
+        with self.subTest(case="separate-calls"):
+            first = f"echo a\ncd {self.outside}\nls"
+            source = self.codex_exec_command(first, quoting="template") + "; " + self.codex_exec_command(write)
+            self.assert_exec_matches_shell("separate-calls", source, {"cmd": first}, {"cmd": write},
+                                           expected="ticket")
+
+    def test_codex_exec_command_workdir_matches_shell(self):
+        for name, cmd in (("status", f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"),
+                          ("write", f"echo x >> tickets/{self.X}/progress.md")):
+            for quoted in (False, True):
+                case = f"outside-{name}-{'quoted' if quoted else 'bare'}"
+                with self.subTest(case=case):
+                    args = {"cmd": cmd, "workdir": str(self.outside)}
+                    source = self.codex_exec_command(**args, quoted_keys=quoted)
+                    if quoted:
+                        # Commas and braces within another option do not delimit cmd/workdir.
+                        source = source.replace("4000,", '4000, env: choose({a: ["}", ","]}, /[,}]/),')
+                    self.assert_exec_matches_shell(case, source, args)
+
+        with self.subTest(case="worktree"):
+            args = {"cmd": self.STATUS_CMD, "workdir": str(self.places[self.X])}
+            self.assert_exec_matches_shell("worktree", self.codex_exec_command(**args), args,
+                                           started=False, expected="ticket")
+
+    def test_codex_exec_command_after_heredoc_matches_shell(self):
+        first = f"cat <<'EOF' > {self.outside}/msg.txt\nhi\nEOF"
+        second = f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        with self.subTest(case="after-heredoc"):
+            source = self.codex_exec_command(first) + "; text(`a\nb`); " + self.codex_exec_command(second)
+            self.assert_exec_matches_shell("after-heredoc", source, {"cmd": first}, {"cmd": second},
+                                           expected="ticket")
+
+    def test_codex_exec_command_template_substitution_matches_shell(self):
+        status = f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        cases = {
+            "workdir": {"cmd": status, "workdir": str(self.outside)},
+            "cd-nested": {"cmd": f"cd {self.outside} && echo x >> tickets/{self.X}/progress.md"},
+            "heredoc": {"cmd": f"cat >> notes.md <<'EOF'\n{status}\nEOF"},
+        }
+        for case, args in cases.items():
+            with self.subTest(case=case):
+                call = self.codex_exec_command(**args).removeprefix("text(await ").removesuffix(")")
+                template = f"`out: ${{(await {call}).output}}`"
+                if case == "cd-nested":
+                    template = f"`outer: ${{{template}}}`"
+                self.assert_exec_matches_shell(case, f"text({template})", args)
+
+        with self.subTest(case="template-text"):
+            # Raw text can still name a ticket, but its apparent workdir has no effect.
+            call = self.codex_exec_command(**cases["workdir"])
+            entry = self.codex_exec_program(f"text(`example: {call}`)")
+            start = self.claude(f"./ticket.sh start {self.A}")
+            self.assert_held_for_x(self.recorded_stop(start, entry, session="template-text"))
+
+    def test_constraint_codex_exec_command_variable_keeps_heredoc_text(self):
+        cmd = f"cat >> notes.md <<'EOF'\n{self.STATUS_CMD} --ticket-dir tickets/{self.X}\nEOF"
+        source = f"const c = {json.dumps(cmd)}; text(await tools.exec_command({{cmd: c}}))"
+        self.assert_held_for_x(self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"),
+                                                self.codex_exec_program(source)))
+
     def test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution(self):
         for writer in ("echo x >>", "echo x | tee -a"):
             for prefix in ("", f"cd {self.outside} && "):
