@@ -549,14 +549,18 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual((self.fake / "codex.count").read_text().strip(), "2")
 
     def test_record_and_output_follow_the_active_ticket(self):
-        self.write(f"{TICKET}/ticket.md", "# Sample\n")
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: release\n")
+        self.write(f"{TICKET}/ticket.md", "---\nstarted_at: 2026-12-01T00:00:00Z\nclosed_at: null\n---\n# Sample\n")
         self.write("tickets/.gitignore", "*/tmp/\n")
         os.symlink(TICKET, self.repo / "current-ticket")
         self.write(".gitignore", "/current-ticket\n")
         head = self.commit("Start a ticket")
         name = self.start("implement")
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
         self.finish(name)
         self.worker("wait", name, "--seconds", "0")
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
         record = self.record(name, f"{TICKET}/workers.json")
         self.assertEqual((record["dir"], record["commit"], record["exit_code"]),
                          (f"{TICKET}/tmp/workers/implement-1", head, 0))

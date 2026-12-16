@@ -1,0 +1,14 @@
+ac	scenario	kind	test
+C1	2枚のチケットを並行させ、B の読み手の起こした記録と終わりの記録が workers.json だけの commit に入り、A の close が終了値0で終わる（直す前の版では止まる）	manual	ticket-local
+C1	start の前のチケットで next が起こした AC の読み手の記録と DONE の記録が、それぞれ workers.json だけを変え件名にチケットと worker の名前を持つ commit に入り、作業ツリーが空のまま	auto	test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human
+C1	EMPTY・KILLED・LOST の終わりの記録も workers.json だけの commit に入り、作業ツリーが空のまま	auto	test_pdh_status.StatusTest::test_wait_commits_empty_killed_and_lost_records_on_the_base_branch
+C2	PM が stage したファイルと変更したファイルを残したまま、起こした記録と FAILED の記録が workers.json だけの commit に入る（ticket.md の base_branch をベースにする）	auto	test_pdh_status.NextTest::test_failed_reader_commits_keep_the_pm_changes
+C3	index.lock と失敗する pre-commit hook で commit が断られても、next と worker wait は1行目と終了値を変えず、標準出力の note: で commit するファイルを言う	auto	test_pdh_status.NextTest::test_constraint_refused_worker_commit_leaves_record_for_the_pm
+C4	start の前のチケットでも、別のブランチの worktree と detached の作業ツリーで next と worker wait を打つと HEAD は動かず記録は未 commit のまま	auto	test_pdh_status.NextTest::test_pre_start_record_is_not_committed_off_the_base_branch
+C4	start のあとのチケットの worktree で next と worker wait が実装の worker を起こし終わりを受け取っても HEAD は動かない	auto	test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree
+C4	current-ticket のある start 済みのチケットで worker start と wait が HEAD を動かさない	auto	test_pdh_worker.WorkerTest::test_record_and_output_follow_the_active_ticket
+C4	main の ticket.md が started_at: null のままでも、別の worktree がチケットのブランチを持つときは next と worker wait が HEAD を動かさない（resume path で start したチケットの反例）	auto	test_pdh_status.NextTest::test_record_is_not_committed_when_another_worktree_has_the_ticket
+C5	scripts/README.md の worker の記録の節に、start の前のベースのブランチでの commit と、そのほかの場面の扱いが書いてある	manual	readme-section
+C6	docs/known-limits.md に commit が断られたときの制約が1行ある	manual	known-limits-line
+C7	git diff main...HEAD の tickets/ の外が AC 7 の一覧に収まる	manual	diff-stat
+C8	閉じる版の bash scripts/test-all.sh が終了値0で終わる	manual	suite-run

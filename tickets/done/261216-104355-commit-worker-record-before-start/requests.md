@@ -68,3 +68,57 @@
 ## Q1 closed | human | 2026-12-16T10:52:28Z@d9393e05a93b5484bbecb8428f545267747fbdcc | 件名: pdh（GitHub issue 233）: start の前のチケットで worker の記録（workers.json）を PDH が commit し、ほかのチケットの close を止めない AC と直し方で進めてよいか決めてください（会話の Q1160。記録の番号は Q1）
     Q1=1（会話の Q1160=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補1・AC 1〜8 で進める。監督の理由: AGENTS.md の「PDH の記録と検査が成り立つのに要る確かめは PDH のコードで持ち、人に頼らない」により PM に commit を頼む案は外れる。案 2 は start 前の読み手の記録が Git に残らず status の note が出続け、記録を数える仕組みを弱める。案 1 は pdh.py request が start 前にベースのブランチへ commit している前例と同じ形で、記録も今どおり残る。commit が増える点は受け入れる。範囲の外の2件（読み手が走っているうちに start、署名などで commit が入力を待つ）は試していないので今は起票しない。実装の途中で手間なく再現できたら報告に足す（直さない））
 
+## Q2 open | human | 2026-12-16T11:49:55Z#approval | 件名: pdh（GitHub issue 233）: start の前のチケットで worker の記録（workers.json）を PDH が commit する変更を、候補版 55874e5b で閉じてよいか決めてください（会話の Q1161。記録の番号は Q2）
+    件名: pdh（GitHub issue 233）: start の前のチケットで worker の記録（workers.json）を PDH が commit する変更を、候補版 55874e5b で閉じてよいか決めてください（会話の Q1161。記録の番号は Q2）
+    
+    ## このチケットで達成したこと
+    
+    - 対象: `worktree_mode` で複数のチケットを並行して進める人（PM・bot）。
+    - できるようになったこと: チケット B を start する前に、main の作業ツリー（ベースのブランチ）で `pdh.py next` が AC の読み手などの worker を起こしても、`next` が戻ったあとと `worker wait` が終わりを受け取ったあとに、B の `workers.json` は main の作業ツリーに残らない。PDH がそのファイルだけを commit するので、別のチケット A の `./ticket.sh close` は「Main repo has uncommitted changes」で止まらない。12/16 に4回起きた止まりの原因が無くなる。
+    - commit の条件: start の前のチケットで、作業ツリーがそのチケットのベースのブランチにあり、ほかの作業ツリーがそのチケットを持っていないときだけ。start のあとのチケット、ほかのブランチ・detached の作業ツリーでは、今までどおり書くだけで commit しない（全体試験や ready の検査のあいだに HEAD が動かない）。
+    - commit が断られたとき（Git の lock、hook など）: 1行目と終了値は今までどおりで、標準出力の `note:` が commit するファイルを言う。下の known-limits の行のとおり、PM が commit するまではほかのチケットの close が止まりうる。
+    - 変えたのは `scripts/pdh_worker.py`（`commit_ticket_record`・`ticket_has_other_worktree`、`launch` と `wait` からの呼び出し）、`scripts/pdh_next.py`（note の受け渡し）、`scripts/README.md`、`docs/known-limits.md`、試験2ファイル。上流の ticket.sh、SKILL.md、この repo の `pdh/` の写しは変えていない。
+    
+    ## AC ごとの確かめ（evidence.md の行。確かめた版はどれも 55874e5b の製品と同じ）
+    
+    1. 2枚の並行と close: チケットの試験（`install.py` で入れた使い捨ての製品）で、直した版は `next` の直後と `wait` の DONE の直後に `git status --porcelain` が空、B の `workers.json` だけの commit が2つ（件名に `[<B>]` と `ac-read-1`）、A の close は終了値0。直す前の版（main b1ac9c86 の scripts）は `?? workers.json` が残り、close は終了値1。FAILED・EMPTY・KILLED・LOST は gate 試験で見た。
+    2. ほかの stage・変更が残る: gate 試験 `test_failed_reader_commits_keep_the_pm_changes`。
+    3. 断られたとき: gate 試験 `test_constraint_refused_worker_commit_leaves_record_for_the_pm`（`.git/index.lock` と失敗する pre-commit hook）。
+    4. そのほかの場面で commit しない: gate 試験4件（start のあとの worktree、別ブランチ、detached、resume path で start して main の `started_at` が null のまま別の worktree がチケットを持つ場面）。
+    5. README の節: 読んで確かめた。
+    6. known-limits の行: 読んで確かめた（下の節に全文）。
+    7. 変わるファイル: `git diff main...HEAD` の `tickets/` の外は6つで、一覧に収まる。
+    8. 全体試験: main を取り込んだ版 73a6e813 で `bash scripts/test-all.sh` が終了値0（shared gate 367 件）。suite-pass は da7fdd7e。
+    
+    ## 途中で見つけて直したこと
+    
+    - 反例の読み手が見つけた: ticket.sh の resume path（チケットのブランチを先に作ってから start）では main の `ticket.md` の `started_at` が null のまま残り、最初の候補（e8b133fe）は start のあとのチケットの記録を main に commit した。PM が再現し、ほかの作業ツリーがそのチケットを持つときは commit しない形に直した。直した版で同じ手順を回し、HEAD が動かないのを確かめた。
+    
+    ## 確かめていないこと・懸念
+    
+    - start の時刻が main に届かない経路のうち `Could not fast-forward` は試していない（同じ判定で外れる見込み）。
+    - 差分の読み手の軽微な指摘: `pdh.py worker start` も同じ経路を通るので、`current-ticket` が start の前のチケットを指しベースのブランチにいれば commit する。`current-ticket` は start のあとにしかできないのでふつうは起きず、止めるにはコードを足すことになるので処置していない。
+    - 範囲の外の2件（読み手が走っているうちに start、署名などで commit が入力を待つ）は試していない。監督の指示どおり、起票していない。
+    - このチケットで起票した issue は無い。
+    
+    ## 選んでください
+    
+    - Q1161=1 (推奨) 候補版 55874e5b5afe5fc2f9b490b7d855156bfd25f8f7 で閉じてよい。下の known-limits の行の制約を受け入れる。並行して進めるチケットの close が、起票中のチケットの worker の記録で止まらなくなる。
+    - Q1161=2 閉じない（理由を添える）。理由に対応するステップへ戻る。
+    
+    返事の例: `Q1161=1`。1 なら approval の行を記録し、監督の指示を待って `./ticket.sh close` する。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - start の前のチケットの `workers.json` を書いたあと、Git が commit を拒むと記録が main の作業ツリーに残る（12/16、GitHub issue 233） / PM が記録を commit するまでほかのチケットの `close` が止まる / `note:` に出た理由を解消し、案内された `workers.json` を commit する / 並行作業で commit を拒まれて close が止まった報告がもう1件出たら見直す / `scripts/pdh_worker.py` の `commit_ticket_record` / 見張り: `test_constraint_refused_worker_commit_leaves_record_for_the_pm`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `55874e5b5afe5fc2f9b490b7d855156bfd25f8f7`。初回合意の版 `fd5e16d7ab5cb46594dfd675096b077ca718e237`。
+    - 全体試験を通した版（`suite-pass`）`da7fdd7e5a91857ce6b5887d75471630ea2ec4b8`。その版から候補版までに変わったファイルは `tickets/261216-104355-commit-worker-record-before-start/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T11:51:08Z@19c686bc87be67d4dbb48a0815794a496dbba2db | 件名: pdh（GitHub issue 233）: start の前のチケットで worker の記録（workers.json）を PDH が commit する変更を、候補版 55874e5b で閉じてよいか決めてください（会話の Q1161。記録の番号は Q2）
+    Q2=1（会話の Q1161=1。12/16、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 55874e5b で閉じる。known-limits の1行を受け入れる。監督の理由: AC がすべて候補版で確かめられ、反例の読み手が見つけた resume path の件も直っている。known-limits の行は合意した案 1 のとおり。差分の読み手の軽微な指摘（worker start）は、ふつうは起きない場面なので処置しないことを受け入れる）
+

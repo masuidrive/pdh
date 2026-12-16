@@ -1,0 +1,330 @@
+{
+  "rows": [
+    {
+      "test": "diff-stat",
+      "mode": "manual",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "commit 73a6e813 で git diff main...HEAD --name-only の tickets/ の外は docs/known-limits.md・scripts/README.md・scripts/pdh_next.py・scripts/pdh_worker.py・tests/gate/test_pdh_status.py・tests/gate/test_pdh_worker.py の6つで、AC 7 の一覧に収まる。integration/ticket.sh・.ticket-config.yaml・skills/・PRINCIPLES.md・AGENTS.md・product-brief.md・pdh/ は出ない",
+      "mapping": [
+        [
+          "C7",
+          "git diff main...HEAD の tickets/ の外が AC 7 の一覧に収まる",
+          "manual",
+          "diff-stat"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-line",
+      "mode": "manual",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "commit 73a6e813 の docs/known-limits.md の受け入れた制約に、start の前のチケットの workers.json を書いたあと Git が commit を拒むと記録が main の作業ツリーに残り、PM が commit するまでほかのチケットの close が止まる行（12/16、GitHub issue 233、見張り test_constraint_refused_worker_commit_leaves_record_for_the_pm）が1行ある",
+      "mapping": [
+        [
+          "C6",
+          "docs/known-limits.md に commit が断られたときの制約が1行ある",
+          "manual",
+          "known-limits-line"
+        ]
+      ]
+    },
+    {
+      "test": "readme-section",
+      "mode": "manual",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "commit 73a6e813 の scripts/README.md の worker の記録の節（記録と出力の場所の表の下の段落）に「start の前のチケットでは、作業ツリーがそのチケットのベースのブランチにあるとき、next と worker wait は workers.json を書くたびにそのファイルだけを commit します。そのほかの場面では、チケットの workers.json はほかの記録と一緒に commit します。」がある",
+      "mapping": [
+        [
+          "C5",
+          "scripts/README.md の worker の記録の節に、start の前のベースのブランチでの commit と、そのほかの場面の扱いが書いてある",
+          "manual",
+          "readme-section"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "commit 73a6e813（main を取り込んだ版）で PATH から claude・codex を外し OPENAI_API_KEY を外して bash scripts/test-all.sh を回し、終了値0、最後の行 test-all: all checks passed（shared gate 367 件、所要 13分29秒。ほかのチケットの試験と同時に動いた）",
+      "mapping": [
+        [
+          "C8",
+          "閉じる版の bash scripts/test-all.sh が終了値0で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "start の前のチケットで next が起こした AC の読み手の記録と DONE の記録が、それぞれ workers.json だけを変え件名にチケットと worker の名前を持つ commit に入り、作業ツリーが空のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_constraint_refused_worker_commit_leaves_record_for_the_pm\" />",
+      "mapping": [
+        [
+          "C3",
+          "index.lock と失敗する pre-commit hook で commit が断られても、next と worker wait は1行目と終了値を変えず、標準出力の note: で commit するファイルを言う",
+          "auto",
+          "test_pdh_status.NextTest::test_constraint_refused_worker_commit_leaves_record_for_the_pm"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_reader_commits_keep_the_pm_changes",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_reader_commits_keep_the_pm_changes",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_reader_commits_keep_the_pm_changes\" />",
+      "mapping": [
+        [
+          "C2",
+          "PM が stage したファイルと変更したファイルを残したまま、起こした記録と FAILED の記録が workers.json だけの commit に入る（ticket.md の base_branch をベースにする）",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_reader_commits_keep_the_pm_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_from_the_original_checkout_runs_in_the_worktree\" />",
+      "mapping": [
+        [
+          "C4",
+          "start のあとのチケットの worktree で next と worker wait が実装の worker を起こし終わりを受け取っても HEAD は動かない",
+          "auto",
+          "test_pdh_status.NextTest::test_next_from_the_original_checkout_runs_in_the_worktree"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_pre_start_record_is_not_committed_off_the_base_branch",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_pre_start_record_is_not_committed_off_the_base_branch",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_pre_start_record_is_not_committed_off_the_base_branch\" />",
+      "mapping": [
+        [
+          "C4",
+          "start の前のチケットでも、別のブランチの worktree と detached の作業ツリーで next と worker wait を打つと HEAD は動かず記録は未 commit のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_pre_start_record_is_not_committed_off_the_base_branch"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_record_is_not_committed_when_another_worktree_has_the_ticket",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_record_is_not_committed_when_another_worktree_has_the_ticket",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_record_is_not_committed_when_another_worktree_has_the_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "main の ticket.md が started_at: null のままでも、別の worktree がチケットのブランチを持つときは next と worker wait が HEAD を動かさない（resume path で start したチケットの反例）",
+          "auto",
+          "test_pdh_status.NextTest::test_record_is_not_committed_when_another_worktree_has_the_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_wait_commits_empty_killed_and_lost_records_on_the_base_branch\" />",
+      "mapping": [
+        [
+          "C1",
+          "EMPTY・KILLED・LOST の終わりの記録も workers.json だけの commit に入り、作業ツリーが空のまま",
+          "auto",
+          "test_pdh_status.StatusTest::test_wait_commits_empty_killed_and_lost_records_on_the_base_branch"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.WorkerTest::test_record_and_output_follow_the_active_ticket",
+      "mode": "auto",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "JUnit pass: test_pdh_worker.WorkerTest::test_record_and_output_follow_the_active_ticket",
+      "runner": [
+        "bash",
+        "tickets/261216-104355-commit-worker-record-before-start/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_wait_commits_empty_killed_and_lost_records_on_the_base_branch",
+        "test_pdh_status.NextTest.test_failed_reader_commits_keep_the_pm_changes",
+        "test_pdh_status.NextTest.test_constraint_refused_worker_commit_leaves_record_for_the_pm",
+        "test_pdh_status.NextTest.test_pre_start_record_is_not_committed_off_the_base_branch",
+        "test_pdh_status.NextTest.test_record_is_not_committed_when_another_worktree_has_the_ticket",
+        "test_pdh_worker.WorkerTest.test_record_and_output_follow_the_active_ticket",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_next_from_the_original_checkout_runs_in_the_worktree"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.WorkerTest\" name=\"test_record_and_output_follow_the_active_ticket\" />",
+      "mapping": [
+        [
+          "C4",
+          "current-ticket のある start 済みのチケットで worker start と wait が HEAD を動かさない",
+          "auto",
+          "test_pdh_worker.WorkerTest::test_record_and_output_follow_the_active_ticket"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local",
+      "mode": "manual",
+      "sha": "73a6e81339f6480f5453e95c222e51e251fbf2ad",
+      "observation": "commit 73a6e813 の scripts で tests/test-ticket-local.sh（install.py で入れた worktree_mode の使い捨ての製品。A を start して close に要る記録をそろえ、B は start せずベースのブランチの main の作業ツリーで next が AC の読み手を起こす）を回した。next が戻った直後と worker wait が DONE を返した直後の git status --porcelain が空、B の workers.json だけを変え件名が [261125-120001-pdh-reader] で始まり ac-read-1 を含む commit が2つ、A の ./ticket.sh close は終了値0で done に移った。--baseline（main b1ac9c86 の scripts）では両時点で ?? tickets/<B>/workers.json が残り、A の close は Main repo has uncommitted changes で終了値1",
+      "mapping": [
+        [
+          "C1",
+          "2枚のチケットを並行させ、B の読み手の起こした記録と終わりの記録が workers.json だけの commit に入り、A の close が終了値0で終わる（直す前の版では止まる）",
+          "manual",
+          "ticket-local"
+        ]
+      ]
+    }
+  ]
+}

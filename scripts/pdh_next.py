@@ -201,6 +201,8 @@ def start_worker(kind, located, body, request, base=None, more=None, resume=None
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
             detail += "。" + pdh_status.SAME_ENGINE
         return Outcome("agent", "refused", error=word, detail=detail)
+    if started["note"]:
+        located.notes.append(started["note"])
     digest = hashlib.sha256(body).hexdigest()
     wait = pdh_status.wait_command(located, started["name"])
     outcome = Outcome("worker", None, wait, did="started-worker",

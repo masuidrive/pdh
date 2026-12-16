@@ -326,6 +326,51 @@ def write_record(path, record):
     temporary.replace(path)
 
 
+def ticket_has_other_worktree(ticket):
+    """Check for the ticket even if its start was only recorded in its worktree."""
+    import pdh_status
+
+    fields = pdh_status.frontmatter(ROOT / ticket / "ticket.md") or {}
+    named = fields.get("branch", "")
+    if pdh_status.blank(named):
+        named = None
+    name = Path(ticket).name
+    # Match pdh_status.started_tickets, which only considers tickets with a started_at.
+    for path, branch in pdh_status.worktrees():
+        if path.resolve() == ROOT:
+            continue
+        link = path / "current-ticket"
+        if link.is_symlink() and link.resolve() == (path / "tickets" / name).resolve():
+            return True
+        if branch and (branch == named or (not named and re.fullmatch(rf"(?:.*/)?{re.escape(name)}", branch))):
+            return True
+    return False
+
+
+def commit_ticket_record(ticket, path, message):
+    """Commit a pre-start ticket's record while its writer still holds Locked."""
+    if not ticket or path != ROOT / ticket / RECORD:
+        return None
+    import pdh
+    import pdh_status
+
+    if not pdh_status.not_started(ticket):
+        return None
+    branch = git("symbolic-ref", "--quiet", "HEAD", check=False)
+    file = display(path)
+    try:
+        base = pdh.close_base_branch(ticket) if branch else None
+        if base is None or branch != f"refs/heads/{base}":
+            return None
+        if ticket_has_other_worktree(ticket):
+            return None
+        pdh.git("add", "--", file)
+        pdh.git("commit", "--quiet", "--only", "-m", f"[{Path(ticket).name}] {message}", "--", file)
+    except (pdh.GateError, OSError) as error:
+        return f"commit できなかった（{pdh_status.one_line(error)}）。{file} を commit する"
+    return None
+
+
 class Locked:
     """Serialize record updates. The lock file lives where it never dirties the tree.
 
@@ -500,6 +545,7 @@ def launch(role, body, request, *, name=None, pm_engine=None, dry_run=False, tic
             **({"resumed": resume["name"]} if resume else {}),
         })
         write_record(record_path, record)
+        started["note"] = commit_ticket_record(ticket, record_path, f"worker {name} を起こした記録")
     started.update(name=name, dir=display(run), record=display(record_path))
     return started
 
@@ -559,6 +605,8 @@ def start(args):
         return 0
     print(f"STARTED name={started['name']} {started['summary']} dir={started['dir']} record={started['record']}")
     print(f"次に実行する: {ENTRY} wait {started['name']}（RUNNING が返る間は同じコマンドを呼び直す）")
+    if started["note"]:
+        print(f"note: {started['note']}")
     return 0
 
 
@@ -768,6 +816,7 @@ def wait(args):
         progress = text(run / "stdout.txt").splitlines() + progress
     result_file = run / "result.md"
     finished = re.match(r"DONE rc=(-?\d+)", reported)
+    commit_note = None
     if finished:
         code = int(finished[1])
         if result is not None and not result_file.exists():
@@ -800,6 +849,8 @@ def wait(args):
                     if entry.get("name") == args.name and (entry.get("exit_code"), entry.get("state")) != (code, state):
                         entry.update(exit_code=code, state=state, ended_at=ended)
                         write_record(record_path, record)
+                        commit_note = commit_ticket_record(located.work, record_path,
+                                                           f"worker {args.name} の終わりの記録（{state}）")
     elif waited.returncode == EX_TEMPFAIL:
         shown = progress
         if "alive=no" in reported and not (run / "rc.txt").exists() and not supervised(run):
@@ -814,6 +865,8 @@ def wait(args):
                         if entry.get("name") == args.name and entry.get("state") != state:
                             entry.update(state=state)
                             write_record(record_path, record)
+                            commit_note = commit_ticket_record(located.work, record_path,
+                                                               f"worker {args.name} の終わりの記録（{state}）")
         else:
             state = "RESUMING" if (run / "resume.log").exists() else "RUNNING"
             details.append(f"waited={args.seconds}s")
@@ -844,6 +897,8 @@ def wait(args):
             pdh_status.stopped_work(worker["ticket"], notes)
             for note in notes:
                 print(f"note: {note}")
+    if commit_note:
+        print(f"note: {commit_note}")
     for note in retired:
         print(f"note: {note}")
     for line in reported and waited.stdout.splitlines()[1:]:

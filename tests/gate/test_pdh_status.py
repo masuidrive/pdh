@@ -1631,6 +1631,25 @@ class StatusTest(Fixture):
         process.wait()
         return process.pid
 
+    def test_wait_commits_empty_killed_and_lost_records_on_the_base_branch(self):
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: release\n")
+        self.file_for_brief_agreement()
+        path = f"{WORK}/workers.json"
+        for state, code, files in (("EMPTY", 4, {"rc_txt": 0}),
+                                   ("KILLED", 3, {"rc_txt": 143}),
+                                   ("LOST", 5, {"pid_txt": self.gone()})):
+            with self.subTest(state=state):
+                self.worker("implement-1", **files)
+                previous = self.commit("Record worker launch")
+                result = self.pdh("worker", "wait", "implement-1", "--ticket-dir", WORK, "--seconds", "0")
+                self.assertEqual((result.returncode, result.stdout.split()[0]), (code, state), result.stdout + result.stderr)
+                self.assertEqual(self.git("status", "--porcelain"), "")
+                self.assertEqual(self.git("rev-parse", "HEAD^"), previous)
+                self.assertEqual(self.git("diff", "--name-only", previous, "HEAD"), path)
+                workers = json.loads(self.git("show", f"HEAD:{path}"))["workers"]
+                self.assertEqual(workers[0]["state"], state)
+
     def test_running_worker_is_waited_for_and_an_unreceived_one_goes_to_the_agent(self):
         self.build("product")
         self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
@@ -4311,9 +4330,120 @@ class NextTest(Fixture):
             self.assert_open_ac_turn(criteria, reagreed=True)
         self.assertEqual(self.workers(), [worker])
 
+    def assert_worker_commit(self, state, parent):
+        self.assertEqual(self.git("rev-parse", "HEAD^"), parent)
+        self.assertEqual(self.git("diff", "--name-only", "HEAD^", "HEAD"), f"{WORK}/workers.json")
+        subject = self.git("log", "-1", "--format=%B")
+        self.assertRegex(subject, rf"^\[{NAME}\] worker ac-read-1 [^\n]+$")
+        workers = json.loads(self.git("show", f"HEAD:{WORK}/workers.json"))["workers"]
+        self.assertEqual(workers[0]["state"], state)
+
+    def test_failed_reader_commits_keep_the_pm_changes(self):
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: main\n")
+        self.file_for_brief_agreement()
+        ticket = (self.repo / WORK / "ticket.md").read_text(encoding="utf-8")
+        self.write(f"{WORK}/ticket.md", ticket.replace("---\n", '---\nbase_branch: "release"\n', 1))
+        head = self.commit("Set the ticket base independently of the default")
+        self.write("staged.txt", "PM's staged change\n")
+        self.git("add", "staged.txt")
+        self.write("app.txt", "PM's unstaged change\n")
+        status = self.git("status", "--porcelain=v1")
+
+        wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
+        self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}", mode="fail")
+        self.assert_worker_commit("RUNNING", head)
+        self.assertEqual(self.git("status", "--porcelain=v1"), status)
+        launch = self.git("rev-parse", "HEAD")
+        self.ended("ac-read-1")
+        waited = self.pdh("worker", "wait", "ac-read-1", "--seconds", "0", env=self.environment())
+        self.assertEqual((waited.returncode, waited.stdout.split()[0]), (1, "FAILED"), waited.stdout + waited.stderr)
+        self.assert_worker_commit("FAILED", launch)
+        self.assertEqual(self.git("status", "--porcelain=v1"), status)
+        self.assertEqual(self.git("show", ":staged.txt"), "PM's staged change")
+        self.assertEqual((self.repo / "app.txt").read_text(encoding="utf-8"), "PM's unstaged change\n")
+
+    def test_constraint_refused_worker_commit_leaves_record_for_the_pm(self):
+        """制約: Git が commit を拒んだ記録は、PM が commit するまで作業ツリーに残る。"""
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: release\n")
+        head = self.file_for_brief_agreement()
+        lock = self.repo / ".git/index.lock"
+        lock.touch()
+        wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
+        try:
+            code, lines, output = self.next()
+            first = f"pdh-next: ticket={NAME} step=PDH-agree-scope did=started-worker waiting=worker next={wait}"
+            self.assertEqual((code, lines[0]), (WORKER, first), output)
+            self.assertEqual(self.git("status", "--porcelain"), f"?? {WORK}/workers.json")
+        finally:
+            lock.unlink()
+        next_note, = [line for line in lines if line.startswith("note: commit できなかった")]
+        self.assertIn("index.lock", next_note)
+        self.assertTrue(next_note.endswith(f"{WORK}/workers.json を commit する"), output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        run = self.ended("ac-read-1")
+        self.git("config", "core.hooksPath", ".git/hooks")
+        hook = self.repo / ".git/hooks/pre-commit"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\nprintf '%s\\n' 'refused by hook' 'second line' >&2\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        waited = self.pdh("worker", "wait", "ac-read-1", "--seconds", "0", env=self.environment())
+        lines = waited.stdout.splitlines()
+        first = f"DONE name=ac-read-1 rc=0 engine=claude result={run.relative_to(self.repo)}/result.md"
+        self.assertEqual((waited.returncode, lines[0]), (0, first), waited.stdout + waited.stderr)
+        self.assertIn(f"note: commit できなかった（refused by hook second line）。{WORK}/workers.json を commit する", lines)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        self.assertEqual(self.git("status", "--porcelain"), f"A  {WORK}/workers.json")
+        self.assertEqual(self.workers()[0]["state"], "DONE")
+
+    def test_pre_start_record_is_not_committed_off_the_base_branch(self):
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: release\n")
+        head = self.file_for_brief_agreement()
+        for branch, options in (("other-ticket", ("-b", "other-ticket")), ("detached", ("--detach",))):
+            with self.subTest(branch=branch):
+                place = self.repo / "tmp" / branch
+                self.git("worktree", "add", "-q", *options, str(place), head)
+                self.addCleanup(stop_unended_workers, place)
+                started = self.pdh("next", "--ticket-dir", WORK, cwd=place, env=self.environment())
+                self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
+                self.assertIn("did=started-worker", started.stdout.splitlines()[0])
+                self.assertEqual(self.git("-C", str(place), "rev-parse", "HEAD"), head)
+                waited = self.pdh("worker", "wait", "ac-read-1", "--ticket-dir", WORK,
+                                  "--seconds", "15", cwd=place, env=self.environment())
+                self.assertEqual((waited.returncode, waited.stdout.split()[0]), (0, "DONE"), waited.stdout + waited.stderr)
+                self.assertEqual(self.git("-C", str(place), "rev-parse", "HEAD"), head)
+                self.assertEqual(self.git("-C", str(place), "status", "--porcelain"), f"?? {WORK}/workers.json")
+
+    def test_record_is_not_committed_when_another_worktree_has_the_ticket(self):
+        self.git("branch", "-m", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\nworktree_mode: true\n")
+        head = self.file_for_brief_agreement()
+        # A resumed start can leave the base ticket's started_at blank.
+        place = self.fake / "resumed"
+        self.git("worktree", "add", "-q", "-b", f"features/{NAME}", str(place), head)
+        self.assertIn("started_at: null", (self.repo / WORK / "ticket.md").read_text(encoding="utf-8"))
+
+        started = self.pdh("next", "--ticket-dir", WORK, env=self.environment())
+        self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
+        self.assertIn("did=started-worker", started.stdout.splitlines()[0])
+        with self.subTest(command="next"):
+            self.assertEqual(self.git("rev-parse", "HEAD"), head)
+            self.assertEqual(self.workers()[0]["state"], "RUNNING")
+        waited = self.pdh("worker", "wait", "ac-read-1", "--ticket-dir", WORK,
+                          "--seconds", "15", env=self.environment())
+        self.assertEqual((waited.returncode, waited.stdout.split()[0]), (0, "DONE"), waited.stdout + waited.stderr)
+        with self.subTest(command="worker wait"):
+            self.assertEqual(self.git("rev-parse", "HEAD"), head)
+            self.assertEqual(self.git("status", "--porcelain"), f"?? {WORK}/workers.json")
+            self.assertEqual(self.workers()[0]["state"], "DONE")
+
     def test_agreement_gets_one_reader_and_then_waits_for_the_human(self):
         self.ticket()
         self.assertFalse((self.repo / "current-ticket").is_symlink())
+        self.git("branch", "-m", "release")
+        self.write(".ticket-config.yaml", "default_branch: release\n")
         self.write(f"{WORK}/tests/sample.txt", "A ticket test\n")
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
         self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
@@ -4327,6 +4457,9 @@ class NextTest(Fixture):
         wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
         inspection = {"FAKE_TICKET": WORK, "FAKE_RECORD_MARK": "一覧の画面と保存の処理"}
         output = self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}", **inspection)
+        self.assert_worker_commit("RUNNING", head)
+        launch = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.git("status", "--porcelain"), "")
         worker, = self.workers()
         self.assertEqual({key: worker[key] for key in ("name", "role", "engine", "kind", "ticket", "commit", "source")},
                          {"name": "ac-read-1", "role": "ac-read", "engine": "claude", "kind": "ac-read", "ticket": WORK,
@@ -4337,6 +4470,8 @@ class NextTest(Fixture):
         self.assert_reader_checkout("ac-read-1")
         output = self.advance(AGENT, f"step=PDH-agree-scope did=none waiting=agent reason=result-unreceived next={wait}")
         prompt = self.receive("ac-read-1")
+        self.assert_worker_commit("DONE", launch)
+        self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertEqual(hashlib.sha256(prompt.split("\n\n", 1)[1].encode()).hexdigest(), worker["request_sha256"])
         self.assertIn("# Brief", prompt)
         self.assertIn(f"- {CRITERION}", prompt)
@@ -6425,10 +6560,12 @@ raise SystemExit(pdh.main())
         self.addCleanup(NextTest.stop_workers, SimpleNamespace(repo=place))
         self.git("worktree", "add", "-q", "-b", f"features/{NAME}", str(place))
         (place / "current-ticket").symlink_to(WORK)
+        head = self.git("-C", str(place), "rev-parse", "HEAD")
         self.write("request.md", "一覧の並び順を直す。\n")
         output = self.advance(WORKER, "step=PDH-implement-change did=started-worker waiting=worker "
                                       "next=python3 pdh/scripts/pdh.py worker wait implement-1", "--request", "request.md")
         self.assertIn(f"worktree {place} で next を実行した", output)
+        self.assertEqual(self.git("-C", str(place), "rev-parse", "HEAD"), head)
         record = json.loads((place / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
         with self.subTest(entry="next"):
             self.assertEqual(record[0]["request"], "request.md")
@@ -6442,6 +6579,7 @@ raise SystemExit(pdh.main())
         waited = self.pdh("worker", "wait", "implement-1", "--seconds", "0", env=self.environment())
         self.assertEqual((waited.returncode, waited.stdout.split()[0]), (0, "DONE"), waited.stdout + waited.stderr)
         self.assertIn(f"worktree {place} で worker を実行した", waited.stdout)
+        self.assertEqual(self.git("-C", str(place), "rev-parse", "HEAD"), head)
         record = json.loads((place / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
         self.assertEqual((record[0]["exit_code"], record[0]["state"]), (0, "DONE"))
         # So does a start: the worker runs in the ticket's worktree and is recorded there.
