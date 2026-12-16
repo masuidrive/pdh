@@ -56,3 +56,6 @@
     
     返事を受けたら初回合意を記録し、`./ticket.sh start` で実装に進みます。
 
+## Q1 closed | human | 2026-12-16T09:07:12Z@3cec18fba7a3e61542718f5d6a5f12766427d2bd | Q1. PDH（配布元。チケット 261216-085359-stop-hook-exec-command-in-exec「Stop hook は、Codex の exec の中の `tools.exec_command` のコマンドを shell の道具と同じに読む」、GitHub issue 218。関係: issue 229）: 完了条件（AC）に合意し、issue 229 をこのチケットで一緒に直すかを選んでください（会話の Q1140）
+    Q1=1（会話の Q1140=1。この AC 9件で進める。issue 229 の AC 5 を含め、cmd・workdir を変数・式・${…} を含むテンプレート文字列で渡した tools.exec_command を今までどおり読む制約を known-limits に1行書くことも受け入れる）。これは監督の Claude が依頼者に代わって選んだもので、依頼者の答えではない。監督の理由: 依頼者の指示は「バグチケは全部進めて」で、issue 229 も起票済みのバグ。同じ関数の同じ読み方の直しで直る見込みが具体的に示されていて、製品の範囲は広がらない。実装で issue 229 が直らなければ、案のとおり止めて聞き直す。JavaScript の x<<name の件は再現していないので起票しない（実装の途中で手間なく再現できたら報告に足す。直さない）
+
