@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C2	全体試験の本体中に request close と worker wait を行い、tickets/ を含めると変更パスを挙げて失敗し、除くと成功する	manual	ticket-test-suite-skips-tickets
+C1	INSTALL.md の全体試験の段落に (1)〜(3) があり、今の文が残る	manual	install-md-paragraph
+C3	known-limits の「受け入れた制約」に合意した行が6欄の形で1行ある	manual	known-limits-line
+C4	main との共通の祖先からの差分で tickets/ の外は INSTALL.md と docs/known-limits.md だけ	manual	diff-files
+C5	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

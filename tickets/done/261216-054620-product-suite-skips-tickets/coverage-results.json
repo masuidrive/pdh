@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460",
+      "observation": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460 で `git diff main...HEAD --stat -- . ':(exclude)tickets'` は `INSTALL.md`（7行足す）と `docs/known-limits.md`（1行足す）だけ。`git diff main...HEAD --name-only -- pdh scripts install.py skills` は0件（coverage の diff-files）",
+      "mapping": [
+        [
+          "C4",
+          "main との共通の祖先からの差分で tickets/ の外は INSTALL.md と docs/known-limits.md だけ",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "install-md-paragraph",
+      "mode": "manual",
+      "sha": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460",
+      "observation": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460 で INSTALL.md 28〜35 行を開いた。28 行の今の文（製品の `scripts/test-all.sh` に比較を書く必要はありません）は残り、30 行に (1)（worker を起こすときと `worker wait` の `workers.json`、`pdh.py request` の `requests.md`・`progress.md` の commit、PM の `evidence.md`・`progress.md` の commit）、32 行に (2)（作業ツリーの変更と試験中の commit の両方で `tickets/` を外す）、34・35 行に (3) AC 1 と同じ文字の2つのコマンド（`git diff` は `--no-relative` 付きで、理由の1文が添えてある）。35 行の例をそのまま使い捨ての repo の `sub/` から `-c diff.relative=true` と `false` で流し、どちらも `tickets/` の外の commit（`README.md`）だけを出した。2つの例は ticket test の台本にも同じ文字で写して動いた（coverage の install-md-paragraph）",
+      "mapping": [
+        [
+          "C1",
+          "INSTALL.md の全体試験の段落に (1)〜(3) があり、今の文が残る",
+          "manual",
+          "install-md-paragraph"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-line",
+      "mode": "manual",
+      "sha": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460",
+      "observation": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460 で `docs/known-limits.md` の「受け入れた制約」の GitHub issue 226 の行を開いた。94 行（読み手と全体試験が同時に動く行）の次にあり、` / ` で区切って6欄。バッククォートを除くと合意の依頼（`requests.md` の Q1）に載せた行と一致した（python で比べた）。見張りは「試験なし」（coverage の known-limits-line）",
+      "mapping": [
+        [
+          "C3",
+          "known-limits の「受け入れた制約」に合意した行が6欄の形で1行ある",
+          "manual",
+          "known-limits-line"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "46b1f47ce1cf091b1664418859609266ed3b0f02",
+      "observation": "next が起こした全体試験 suite-2 が 6e9bc3a7（INSTALL.md とチケットの試験はこの版と同じ。あとの変更はチケットの記録だけ）で scripts/test-all.sh を回し exit 0、出力の最後は test-all: all checks passed。suite-pass に記録した。前の版 d2c273f5 の suite-1 も通っていた",
+      "mapping": [
+        [
+          "C5",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-suite-skips-tickets",
+      "mode": "manual",
+      "sha": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460",
+      "observation": "b94293e23d3e6dbbbce9a028f9ec98c7fa3fa460 で claude・codex を PATH から外し OPENAI_API_KEY を外して `./pdh/scripts/test-ticket-local.sh` を回し終了値0。`install.py` で入れた2つの使い捨ての製品で、本体の途中に `request close Q1` と `worker wait review-1`（偽の claude、`rc.txt` を待ってから。1行目 DONE）を打った。`tickets/` を含めて比べる台本は終了値1で、出力に `tickets/<名前>/workers.json`・`requests.md`・`progress.md` が出た。AC 1 の例のコマンド（`--no-relative` 付き）で比べる台本は終了値0。どちらの回も close の commit が始めの HEAD の子孫にあり、`workers.json` は wait の前は変わらず、wait のあとで変わった（coverage の ticket-test-suite-skips-tickets）",
+      "mapping": [
+        [
+          "C2",
+          "全体試験の本体中に request close と worker wait を行い、tickets/ を含めると変更パスを挙げて失敗し、除くと成功する",
+          "manual",
+          "ticket-test-suite-skips-tickets"
+        ]
+      ]
+    }
+  ]
+}

@@ -27,6 +27,13 @@ if [ "${_PDH_SUITE_BODY:-}" = "$0" ]; then unset _PDH_SUITE_BODY; else exec pyth
 
 この1行を付けて全体試験を起こすと、試験の前と後の作業ツリーを PDH が比べるので、製品の `scripts/test-all.sh` に比較を書く必要はありません。起動時に `tickets/` の外に commit していない変更が無ければ、本体が終わった時点で `tickets/` の外が変わっていると、変わったパスを表示し、成功を記録せずに失敗で終わります。引数を渡した回も、以前の全体試験の成功記録は使えます。引数を渡して本体を回した場合は、成功を記録しません。試験が作るファイルは `.gitignore` に入れます。
 
+全体試験のあいだも、PDH は同じ作業ツリーの `tickets/<名前>/` を書き換えます。worker を起こすときと、`worker wait` が終了した worker の状態を受け取るときに `workers.json` を書き換えます。`pdh.py request` は `requests.md` と `progress.md` を commit し、PM は読み手の結果を `evidence.md` と `progress.md` に書いて commit します。
+
+製品の `scripts/test-all.sh` でも試験の前後を比べる場合は、作業ツリーの変更と試験中の commit の両方で `tickets/` を比較から外します。次の例は、リポジトリ内のどのディレクトリで実行しても、リポジトリ全体から `tickets/` を除きます。
+
+- 作業ツリーの変更は `git status --porcelain --untracked-files=all -- ':/' ':(top,exclude)tickets'`
+- 試験中の commit は `git diff --no-relative --name-only <始めの HEAD> HEAD -- ':/' ':(top,exclude)tickets'`。Git の `diff.relative` の設定によらないように `--no-relative` を付けます。
+
 ## 導入後の配置
 
 配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、`ticket.sh`、`current_ticket`、`.claude/`、`.agents/`、`.codex/`、`scripts/test-all.sh` を除き、残りを同じ相対パス・内容・実行権限で製品の `pdh/` に配置する。導入先の Git がこれらを通常のファイルとして管理する。製品を clone した人は、同じコミットの製品と PDH をそのまま使える。
