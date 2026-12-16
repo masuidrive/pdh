@@ -644,7 +644,18 @@ def find(name, located):
 
 
 def absolute(path):
-    return Path(path) if os.path.isabs(path) else ROOT / path
+    path = Path(path)
+    if path.is_absolute():
+        return path
+    here = ROOT / path
+    if here.exists():
+        return here
+    # ticket.sh start brings the record into the ticket worktree, while ignored output stays where it ran.
+    import pdh_status
+    for checkout, _ in pdh_status.worktrees():
+        if (checkout / path).exists():
+            return checkout / path
+    return here
 
 
 def run_directory(worker):

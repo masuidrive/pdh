@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import shutil
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from test_pdh import COUNT_SUITE, SUITE_HEADER
+from test_pdh_worker import CLAUDE, stop_unended_workers
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,6 +83,79 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "./ticket.sh", "start", TICKET, *options)
         worktree = next(path.parent for path in Path(temporary).rglob(".post-start"))
         return base, worktree, agreed
+
+    def test_ac_reader_output_survives_ticket_start(self):
+        name = "ac-read-1"
+        wait = ("worker", "wait", name, "--seconds", "15")
+        for first_wait in ("ticket worktree", "base checkout", "before start"):
+            with self.subTest(first_wait=first_wait), tempfile.TemporaryDirectory() as temporary:
+                base = self.make_base(Path(temporary).resolve())
+                self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
+                self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
+                self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 画面 | 表示できる\n")
+                self.commit(base, "Check the AC")
+                fake = base.parent / "fake"
+                release = fake / "release-reader"
+                hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done\n'
+                self.write(fake, "claude", CLAUDE.replace("\n", "\n" + hold, 1))
+                (fake / "claude").chmod(0o755)
+                env = {**os.environ, "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(fake),
+                       "FAKE_MODE": "ok", "FAKE_TICKET": "", "PDH_WORKER": "", "PDH_NEXT_EARLY_SECONDS": "0"}
+
+                def pdh(cwd, code, *args):
+                    result = subprocess.run([sys.executable, "pdh/scripts/pdh.py", *args], cwd=cwd,
+                                            env=env, text=True, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    return result.stdout.splitlines()
+
+                def check_result(cwd, path):
+                    self.assertEqual((cwd / path).read_text(encoding="utf-8").strip(), "claude の結果")
+
+                try:
+                    launch = pdh(base, 11, "next", "--ticket-dir", str(WORK), "--pm-engine", "claude")
+                    self.assertIn("did=started-worker", launch[0])
+                    base_wait = (*wait, "--ticket-dir", str(WORK))
+                    run = WORK / "tmp/workers" / name
+                    self.assertFalse((base / run / "rc.txt").exists())
+                    if first_wait == "before start":
+                        release.touch()
+                        self.assertTrue(pdh(base, 0, *base_wait)[0].startswith(f"DONE name={name} "))
+                    started = self.run_command(base, "./ticket.sh", "start", TICKET, env=env)
+                    worktree = next(path.parent for path in base.parent.rglob(".post-start"))
+                    self.assertFalse((worktree / run).exists())
+                    if first_wait != "before start":
+                        status, = [line for line in started.splitlines() if line.startswith("pdh-status:")]
+                        self.assertTrue(status.endswith(f"waiting=worker next=python3 pdh/scripts/pdh.py worker wait {name}"),
+                                        started)
+                        self.assertNotIn("は出力のディレクトリが無く", started)
+                        release.touch()
+                        waits = [(worktree, wait), (base, base_wait)]
+                        if first_wait == "base checkout":
+                            waits.reverse()
+                    else:
+                        waits = [(worktree, wait)]
+                    for cwd, args in waits:
+                        first = pdh(cwd, 0, *args)[0]
+                        self.assertTrue(first.startswith(f"DONE name={name} "), first)
+                        check_result(cwd, first.split(" result=", 1)[1])
+                        reader, = json.loads((worktree / WORK / "workers.json").read_text(encoding="utf-8"))["workers"]
+                        self.assertEqual((reader["name"], reader["state"], reader["exit_code"]), (name, "DONE", 0))
+                        self.assertTrue(reader["ended_at"])
+                    for command in ("status", "next"):
+                        first, *lines = pdh(worktree, 0, command)
+                        if command == "next":
+                            self.assertIn("next=write-record", first)
+                            self.assertNotIn("did=started-worker", first)
+                        results = [line.split("結果は ", 1)[1].split("。", 1)[0]
+                                   for line in lines if "結果は " in line and "result.md" in line]
+                        self.assertTrue(results, "\n".join(lines))
+                        for result in set(results):
+                            check_result(worktree, result)
+                    self.assertNotIn(str(run / ".tree"), self.run_command(base, "git", "worktree", "list", "--porcelain"))
+                finally:
+                    stop_unended_workers(base)
+                    for marker in base.parent.rglob(".post-start"):
+                        stop_unended_workers(marker.parent)
 
     def test_status_identifies_the_same_paths_that_ticket_start_copies(self):
         forms = (

@@ -6,6 +6,8 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 受け入れた制約
 
+- worktree の外へ書けない sandbox の中で PM が動くと、start の前に起こした読み手を start のあとにチケットの worktree で受け取るとき、`worker wait` は元の checkout の出力のディレクトリに書けない（GitHub issue 241） / Claude の読み手の `result.md` を書けずに止まり、読み手の checkout を消せずに note が出る見込み（試していない） / 読み手の終わりを start の前に受け取る / この形で止まった報告が出たら、書く場所を見直す / `scripts/pdh_worker.py` の `wait`・`retire_tree` / 見張り: 試験なし
+
 - 直す前の版で、配布物からディレクトリごとファイルが消える更新をした製品の `pdh/` に残った空のディレクトリは、直した版へ更新しても消えない（GitHub issue 219） / `pdh/github-bot` などが作業ツリーに残り、git も `install.py --check` も知らせない / `find pdh -depth -type d -empty -delete` で消す / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら、更新のときに `pdh/` の下の空のディレクトリを消す形を検討する / `install.py` の `Plan.apply` / 見張り: 試験なし
 
 - 直す前の版で stage 版か旧配置から今の配置へ更新した製品の、`pdh/` の外に残った空のディレクトリ（`scripts/checks/bin`、`scripts/pdh-checks`、`.claude/agents`、`.codex/agents`）は、直した版へ更新しても消えない（GitHub issue 223） / 作業ツリーに空のディレクトリが残り、git も `install.py --check` も知らせない / 中が空のことを確かめてから `rmdir` で消す（`rmdir` は中身のあるディレクトリを消さない） / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら見直す / `install.py` の `Plan.apply` / 見張り: 試験なし
