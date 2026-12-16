@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "accepted の処置の欄で impact: の前に前置きの文があると、status と ready は impact: が欄の先頭に無いことと直し方を言う（GitHub issue 221）"
 created_at: "2026-12-16T04:28:55Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T04:35:13Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
