@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "完了承認の依頼を開いた commit に製品の変更を amend でまとめたら、その依頼を古いものとして扱い、返事を承認として反映しない（GitHub issue 231）"
 created_at: "2026-12-16T10:30:15Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T10:42:01Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
