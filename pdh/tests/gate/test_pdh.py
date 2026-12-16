@@ -35,12 +35,17 @@ RUN_ON_SUITE_TTY = """
 import errno
 import os
 import sys
+import termios
 
 stdout = os.dup(1)
 pid, master = os.forkpty()
 if pid == 0:
     os.dup2(stdout, 1)
     os.close(stdout)
+    # Preserve stderr bytes by disabling the PTY's newline conversion.
+    attributes = termios.tcgetattr(2)
+    attributes[1] &= ~termios.OPOST
+    termios.tcsetattr(2, termios.TCSANOW, attributes)
     os.execvp(sys.argv[1], sys.argv[1:])
 os.close(stdout)
 try:
