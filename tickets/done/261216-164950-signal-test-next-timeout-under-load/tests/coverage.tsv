@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	git を 0.4 秒遅らせ、直す前は対象2試験の各3回とも next を待つ所で 15 秒の時間切れになり、直したあとは6回とも通る（macOS）	manual	ticket-test-slow-git
+C2	手で起こす全体試験の 15 秒と、2つの試験の assert は変わらない	manual	diff-keeps-manual-and-asserts
+C3	main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_status.py だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる（対象の2つの試験と部品を使うほかの試験を含む）	manual	suite-run

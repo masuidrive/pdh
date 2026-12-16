@@ -6609,7 +6609,7 @@ raise SystemExit(pdh.main())
         self.start_suite("suite-1")
         self.wait_suite("suite-1", 0, "DONE", 0)
 
-    def run_with_signal_dispositions(self, int_disposition, quit_disposition, *command, env=None):
+    def run_with_signal_dispositions(self, int_disposition, quit_disposition, *command, env=None, timeout=15):
         launcher = (
             "import os, signal, sys\n"
             "signal.signal(signal.SIGINT, getattr(signal, sys.argv[1]))\n"
@@ -6618,7 +6618,7 @@ raise SystemExit(pdh.main())
         )
         return subprocess.run(
             [sys.executable, "-c", launcher, int_disposition, quit_disposition, *command],
-            cwd=self.repo, env=env, capture_output=True, text=True, timeout=15,
+            cwd=self.repo, env=env, capture_output=True, text=True, timeout=timeout,
         )
 
     def test_manual_suite_starts_with_default_int_and_quit(self):
@@ -6689,7 +6689,7 @@ raise SystemExit(pdh.main())
 
         started = self.run_with_signal_dispositions(
             caller_disposition, caller_disposition, sys.executable, "pdh/scripts/pdh.py", "next",
-            env={**os.environ, **self.environment()},
+            env={**os.environ, **self.environment()}, timeout=None,
         )
         self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
         self.assertIn("did=started-worker waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1",

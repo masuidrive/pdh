@@ -1,0 +1,11 @@
+## 利用場面の試験計画
+- [x] AC 1: 手元の macOS のチケットの worktree で、閉じる版の commit から `./pdh/scripts/test-ticket-local.sh` で `./current_ticket/tests/test-ticket-local.sh` を起こす。チケットの試験は、`tools/test-shared-gate.sh` と同じ並べ方の写しを、1f351b41 の `tests/gate/test_pdh_status.py` 入りと閉じる版のもの入りの2つ、チケットの tmp/ の新しいディレクトリに作る。試験を起こすプロセスの PATH の先頭に「0.4 秒待ってから本物の git を exec する」git を置き、`NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them` と `NextTest.test_suite_worker_starts_with_default_int_and_quit` を写しごとに各3回回す。照合する事実は unittest の結果と、落ちた回の traceback に `TimeoutExpired` と `pdh.py next` を待つ行（`check_suite_worker_starts_with_default_int_and_quit` の `started = self.run_with_signal_dispositions(`）があること。直す前で通る回か、別の所で落ちる回があれば、遅らせ方が効いていないので失敗。直したあとで1回でも落ちれば失敗
+  basis: 14e9153d で `./pdh/scripts/test-ticket-local.sh` が終了値0。1f351b41 は6回とも next を待つ所で 15 秒の TimeoutExpired、この版は6回とも通過（evidence.md の AC 1 の行、tmp/signal-next.aYLSRP/results.log）
+- [x] AC 2: 閉じる版で `git diff main...HEAD -- tests/gate/test_pdh_status.py` を読み、手で起こす全体試験を `run_with_signal_dispositions` で待つ3か所（`test_manual_suite_starts_with_default_int_and_quit`、`run_manual_signal_suite`、2つの試験の手で起こす回）が 15 秒のままで、2つの試験の assert の行が変わっていないことを確かめる。手で起こす回の時間切れが変わるか、assert が消える・弱まると失敗
+  basis: 差分は3行。手で起こす3か所は timeout を渡さず 15 秒のまま、next の呼び出しだけ timeout=None。差分に assert の行は無い（evidence.md の AC 2 の行）
+- [x] AC 3: 閉じる版で `git diff --stat main...HEAD -- . ':!tickets'` を読み、`tests/gate/test_pdh_status.py` だけが並ぶことを確かめる。`scripts/`・`checks/`・`pdh/` が並べば失敗
+  basis: `git diff --stat main...HEAD -- . ':!tickets'` は `tests/gate/test_pdh_status.py | 6 +++---` だけ
+- [x] AC 4: 閉じる版で `next` が起こす全体試験（`bash scripts/test-all.sh`、`claude`・`codex` を PATH から外す）が終了値0で終わる。対象の2つの試験か、`run_with_signal_dispositions` を使うほかの試験（`test_manual_suite_starts_with_default_int_and_quit`、`test_failed_manual_signal_suite_starts_a_worker_on_next`、`test_successful_manual_signal_suite_is_reused_on_next`）が落ちれば失敗
+  basis: suite-1（01a1976e、main を取り込んだ版）の `bash scripts/test-all.sh` が終了値0、`test-all: all checks passed`、共有の gate 384 tests・0 skipped
+- [x] 仮定: 遅らせた git の下でも、試験の中の `ended`（worker の rc.txt を 30 秒まで待つ）と2回目の `self.next()` は落ちない。合意の前の写しで、直したつもりの形が 0.4 秒遅れで2つとも通った（各1回、1回 約 63 秒）ことで測った。チケットの試験の直したあとの6回で確かめる
+  basis: チケットの試験の直したあとの6回で、`ended` と2回目の `self.next()` を含めて試験全体が通った（1回 63〜69 秒）

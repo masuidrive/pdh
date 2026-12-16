@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "INT・QUIT を無視する親から全体試験の worker を起こす試験が、pdh.py next を 15 秒の時間切れで待つので、負荷が高く git の起動が遅いときに落ちる（GitHub issue 240）"
 created_at: "2026-12-16T16:49:50Z"
 started_at: 2026-12-16T17:04:29Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-16T18:15:14Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -30,5 +30,13 @@ GitHub issue 240（本文は監督が書いたもので、依頼者の言葉で�
 - 仕組みの再現: PATH の先頭に「待ってから本物の git を exec する」git を置くと、1回 0.15 秒遅らせたときは `next` が 10.6 秒で通り、0.25 秒遅らせたときは 15.006 秒で `TimeoutExpired` になって試験が落ちた（issue と同じ所）。
 
 監督の決定（12/17、監督の Claude が依頼者に代わって選んだ。依頼者の答えではない）: 測った内訳を前提に AC を作る。直すのは試験の側だけにし、この試験の `next` の待ちを、ほかの `next` の呼び出しと同じく時間切れなしにする。手で起こす全体試験の 15 秒は残す。
+
+## 結果
+
+- 合意（Q1=1、会話の Q1210=1。監督の Claude が依頼者に代わって選んだ）どおり、`tests/gate/test_pdh_status.py` の `run_with_signal_dispositions` に既定 15 秒の `timeout` の引数を足し、2つの試験が INT・QUIT を決めた親から `pdh.py next` を起こす呼び出しにだけ `timeout=None` を渡した。`tickets/` の外で変わったのはこの3行だけで、手で起こす全体試験の 15 秒、試験の assert、製品のコード、`pdh/` の写しは変えていない。
+- git の起動を1回 0.4 秒遅らせると、直す前の試験（1f351b41）は2つの試験の各3回とも `next` を待つ所で 15 秒の `TimeoutExpired` になり、直したあとは6回とも通る（チケットの試験 `tests/test-ticket-local.sh`、macOS。main を取り込む前と後の2回とも同じ）。直したあとの `next` は約 27 秒かかって通る。
+- 負荷だけでは、もとの落ち方を再現できていない（計 274 回で 0 回）。直したことで負荷の中で落ちなくなったかは、git を遅らせる仕掛けで代わりに確かめた。
+- 全体試験は main を取り込んだ版（01a1976e）で通った（共有の gate 384 tests・0 skipped）。
+- 範囲外として監督に報告したもの: 固定の時間切れで `pdh` を待つほかの試験（`test_next_waits_to_start_suite_with_or_without_readers` の 12 秒など。同じ遅らせ方で落ちる）。負荷で揺れる `test_failed_reader_commits_keep_the_pm_changes`。どちらも監督が別に起票する。
 
 [完了条件](scope.md)

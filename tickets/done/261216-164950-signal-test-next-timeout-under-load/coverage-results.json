@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-keeps-manual-and-asserts",
+      "mode": "manual",
+      "sha": "69434385039f8b0b4c9a567d00a38449ef9b8822",
+      "observation": "69434385039f8b0b4c9a567d00a38449ef9b8822 で git diff main...HEAD -- tests/gate/test_pdh_status.py を読んだ。手で起こす全体試験の3か所は timeout を渡さず 15 秒のまま、next を起こす所だけ timeout=None。差分に assert の行は無い",
+      "mapping": [
+        [
+          "C2",
+          "手で起こす全体試験の 15 秒と、2つの試験の assert は変わらない",
+          "manual",
+          "diff-keeps-manual-and-asserts"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "69434385039f8b0b4c9a567d00a38449ef9b8822",
+      "observation": "69434385039f8b0b4c9a567d00a38449ef9b8822 で git diff --stat main...HEAD -- . ':!tickets' に並ぶのは tests/gate/test_pdh_status.py だけ。scripts/・checks/・pdh/ は並ばない",
+      "mapping": [
+        [
+          "C3",
+          "main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_status.py だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "01a1976eaa1ab3154151f1bf4a590614fd08acd6",
+      "observation": "next が起こした全体試験 suite-1（commit 01a1976eaa1ab3154151f1bf4a590614fd08acd6、手元の macOS、claude・codex を PATH から外した `bash scripts/test-all.sh`）が終了値0で終わり、出力に test-all: all checks passed。共有の gate は 8 processes・384 tests・0 skipped で、対象の2つの試験と run_with_signal_dispositions を使うほかの3つの試験を含む。suite-pass に 01a1976eaa1ab3154151f1bf4a590614fd08acd6 を書いた",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる（対象の2つの試験と部品を使うほかの試験を含む）",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-slow-git",
+      "mode": "manual",
+      "sha": "69434385039f8b0b4c9a567d00a38449ef9b8822",
+      "observation": "69434385039f8b0b4c9a567d00a38449ef9b8822（main を取り込んだ版）で ./pdh/scripts/test-ticket-local.sh を回し終了値0。git を 0.4 秒遅らせ、1f351b41 の試験は2つの試験の各3回とも pdh.py next を待つ所で 15 秒の TimeoutExpired、この版の試験は6回とも通った（1回 64〜69 秒）",
+      "mapping": [
+        [
+          "C1",
+          "git を 0.4 秒遅らせ、直す前は対象2試験の各3回とも next を待つ所で 15 秒の時間切れになり、直したあとは6回とも通る（macOS）",
+          "manual",
+          "ticket-test-slow-git"
+        ]
+      ]
+    }
+  ]
+}

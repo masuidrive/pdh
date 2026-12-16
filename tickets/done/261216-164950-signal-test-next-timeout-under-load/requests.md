@@ -49,3 +49,60 @@
 ## Q1 closed | human | 2026-12-16T17:04:16Z@51093ea052c9dd66f6c20296445aed24eccfae61 | Q1. pdh（GitHub issue 240）: 負荷が高いとき、INT・QUIT を無視する親から全体試験の worker を起こす試験が、15 秒の時間切れで落ちる件の AC で進めてよいか決めてください。
     Q1=1（会話の Q1210=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜4 で進め、next の待ちは時間切れなしにする。理由（監督）: self.next() を通るほかの next と同じ待ち方にそろい、新しい上限の値を決めずに済む。next が止まると試験が終わらないのは self.next() で今もある動き。AC は試験のファイルだけを変え、確かめる中身と手で起こす全体試験の 15 秒は変えない。固定の時間切れで pdh を待つほかの試験（5936・5939 行の 12 秒など）は監督が別の issue に起票し、このチケットに入れない）
 
+## Q2 open | human | 2026-12-16T18:04:48Z#approval | Q2. pdh（GitHub issue 240）: 負荷が高いとき、INT・QUIT を無視する親から全体試験の worker を起こす試験が 15 秒の時間切れで落ちる件を直しました。候補版 e3d72df0 を閉じてよいか決めてください。
+    Q2. pdh（GitHub issue 240）: 負荷が高いとき、INT・QUIT を無視する親から全体試験の worker を起こす試験が 15 秒の時間切れで落ちる件を直しました。候補版 e3d72df0 を閉じてよいか決めてください。
+    
+    ## このチケットで達成したこと
+    
+    - 対象の利用者: PDH の配布元で `bash scripts/test-all.sh` を回す PM（agent）。並行して全体試験を回し、機械の負荷が高いときに当たる。
+    - できるようになったこと: `tests/gate/test_pdh_status.py` の2つの試験（`NextTest.test_suite_worker_starts_with_default_int_and_quit_when_caller_ignores_them` と `NextTest.test_suite_worker_starts_with_default_int_and_quit`）は、git の起動が遅く `pdh.py next` が 15 秒を超えても、時間切れでは落ちなくなった。PDH の変更が無いのに落ちて、PM が調べ直したり全体試験を取り直したり（約4〜5分）することが、この試験では起きなくなる。
+    - 変えたもの: 試験の部品 `run_with_signal_dispositions` に既定 15 秒の `timeout` の引数を足し、2つの試験が INT・QUIT を決めた親から `pdh.py next` を起こす呼び出しにだけ `timeout=None` を渡した（3行）。`self.next()` を通るほかの `next` の呼び出しと同じ待ち方になる。手で起こす全体試験を待つ 15 秒、試験の assert、製品のコード、`pdh/` の写しは変えていない。
+    - 結果を左右した条件: 負荷だけでは、もとの落ち方を再現できていない（12/17、計 274 回で 0 回。重い負荷でも `next` は最大 9.9 秒）。そこで、git の起動を1回ずつ遅らせる仕掛けで代わりに確かめた。
+    
+    ### 利用者が確かめる方法
+    - 開始場所: このチケットの worktree（閉じたあとは main）。準備: `claude`・`codex` を PATH から外す。
+    - 操作: `./pdh/scripts/test-ticket-local.sh`（約9分）。
+    - 成功の見え方: 終了値0。出力に、`before` の6行がどれも `result=next-timeout`、`after` の6行がどれも `result=pass` と出る。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. 遅い git でも、2つの試験が `next` を待つ所の時間切れで落ちない: main を取り込んだ版 69434385 で PM がチケットの試験を回した。git を 0.4 秒遅らせると、直す前（1f351b41）は6回とも `next` を待つ所で 15 秒の `TimeoutExpired`（1回 27〜35 秒）、直したあとは6回とも通った（1回 64〜69 秒）。取り込む前の 14e9153d でも同じ結果。
+    2. 手で起こす全体試験の 15 秒と、試験が確かめる中身は変わらない: 69434385 で差分を読んだ。手で起こす3か所は 15 秒のまま。差分に assert の行は無い。
+    3. `tickets/` の外で変わるのは `tests/gate/test_pdh_status.py` だけ: 69434385 で `git diff --stat main...HEAD -- . ':!tickets'` を見た。
+    4. macOS で `bash scripts/test-all.sh` が終了値0: `next` が起こした全体試験 suite-1（01a1976e、main を取り込んだ版）が終了値0。共有の gate は 384 tests・0 skipped。
+    
+    読み手:
+    - 反例の読み手 review-1 が選んだ場面（直したあとの回で `next` が本当に 15 秒を超えたか）を、PM が main を取り込んだ版 f17faf01 で試した。`next` は 26.6 秒と 26.5 秒かかり、試験は通った。判定は ok。
+    - 差分の読み手 review-2 は指摘なし。判定は ok。
+    
+    ## 承認の前に知っておいてほしいこと
+    
+    - 負荷だけでの再現はできていない。12/16 に落ちたときの出力は残っておらず、落ちたのが「遅かった」のか「止まった」のかは記録からは分からない。負荷の中で測った `next` に止まりは無く、時間は git の起動の積み上げだった。もし止まりだったなら、直したあとは落ちる代わりに、試験が終わらずに待つ。これは `self.next()` を通るほかの呼び出しで今もある振る舞い。再調査の条件: 全体試験がこの試験で止まって終わらないことが起きたら見直す。
+    - 範囲外として監督に報告したもの（このチケットでは直していない。起票は監督が決める）:
+      - 固定の時間切れで `pdh` を待つほかの試験。`test_next_waits_to_start_suite_with_or_without_readers`（12 秒）は、同じ遅らせ方で落ちる。2313 行（12 秒）などは試していない。監督が別の issue に起票し、このチケットのあとに同じ PM に渡す見込み。
+      - 負荷で揺れる `test_failed_reader_commits_keep_the_pm_changes`。監督が別の issue に起票し、別の PM に渡す。
+    - このチケットで起票した issue は無い。
+    
+    ## 依頼と返し方
+    
+    候補版は e3d72df0f96b2766f2a1e68db3b0398ed7837329（このチケットの worktree の HEAD）。
+    
+    - `Q2=1`: 候補版 e3d72df0 で閉じてよい。
+    - `Q2=2`: 閉じない（直してほしい点を書いてください。理由に合わせて実装か合意に戻ります）。
+    
+    返事を受けたら承認として記録します。close は、監督が番を渡してから打ちます。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `e3d72df0f96b2766f2a1e68db3b0398ed7837329`。初回合意の版 `1f329e82f728eef69d9c47f0d4dcf55c3fd4f097`。
+    - 全体試験を通した版（`suite-pass`）`01a1976eaa1ab3154151f1bf4a590614fd08acd6`。その版から候補版までに変わったファイルは `tickets/261216-164950-signal-test-next-timeout-under-load/checklist.md`、`tickets/261216-164950-signal-test-next-timeout-under-load/coverage-results.json`、`tickets/261216-164950-signal-test-next-timeout-under-load/evidence.md`、`tickets/261216-164950-signal-test-next-timeout-under-load/suite-pass`、`tickets/261216-164950-signal-test-next-timeout-under-load/tests/coverage.tsv`、`tickets/261216-164950-signal-test-next-timeout-under-load/ticket.md`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-16T18:15:00Z@c67e6222db3ef3797cdc185b111f4df006a6a3de | Q2. pdh（GitHub issue 240）: 負荷が高いとき、INT・QUIT を無視する親から全体試験の worker を起こす試験が 15 秒の時間切れで落ちる件を直しました。候補版 e3d72df0 を閉じてよいか決めてください。
+    Q2=1（会話の Q1211=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 e3d72df0f96b2766f2a1e68db3b0398ed7837329 で閉じてよい。監督の確認: merge-base からの差分は tests/gate/test_pdh_status.py の3行、main と merge-tree でぶつかりなし、first-agreement から scope.md と product-brief.md は変わっていない、suite-pass の版 01a1976e と候補版は tickets の外で差が無い、監督の clone で tests/test-ticket-local.sh が rc=0）
+
