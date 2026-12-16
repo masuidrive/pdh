@@ -688,12 +688,19 @@ def supervised(run):
     processes of another session, and spawn-worker.sh reads that refusal as `alive=no`.
     """
     try:
-        os.kill(int((run / "pid.txt").read_text(encoding="utf-8").strip()), 0)
+        pid = int((run / "pid.txt").read_text(encoding="utf-8").strip())
+        os.kill(pid, 0)
     except PermissionError:
         return True
     except (OSError, ValueError):
         return False
-    return True
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_bytes()
+    except OSError:
+        return True
+    # comm can contain spaces and closing parentheses. The state follows the last ") ".
+    state = stat.rpartition(b") ")[2].partition(b" ")[0]
+    return state != b"Z"
 
 
 def records(ticket=None):

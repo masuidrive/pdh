@@ -86,7 +86,15 @@ if [ "${1:-}" = "--wait" ]; then
   # ⚠ «まだ走っている» は失敗ではない。呼び出し側が呼び直すための合図である。
   pid="$(cat "$out/pid.txt" 2>/dev/null || echo unknown)"
   alive=no
-  [ "$pid" != unknown ] && kill -0 "$pid" 2>/dev/null && alive=yes
+  if [ "$pid" != unknown ] && kill -0 "$pid" 2>/dev/null; then
+    alive=yes
+    # kill -0 also succeeds for zombies. comm can contain spaces and closing parentheses.
+    if { proc_stat=$(< "/proc/$pid/stat"); } 2>/dev/null; then
+      case "${proc_stat##*) }" in
+        'Z '*) alive=no ;;
+      esac
+    fi
+  fi
   echo "RUNNING pid=$pid alive=$alive waited=${secs}s$(resume_status) — もう一度 --wait を呼ぶ"
   exit 75
 fi
