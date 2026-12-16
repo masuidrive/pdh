@@ -1,0 +1,936 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "ticket test を before で回した（31bc23c2 の scripts/ に、この版の tests/gate を置いた gate の一時ディレクトリ）。test_approval_survives_two_base_merges_after_refreshing_records が取り込み1回目と2回目で失敗し、missing は 今の版への完了の承認（記録は別の版への承認: … 'other-1.txt'）と 'other-1.txt', 'other-2.txt'。候補版の scripts では RecordedApprovalBaseMergeTest の8件が通った",
+      "mapping": [
+        [
+          "C7",
+          "直す前の版 31bc23c2 の scripts では2つ目の AC の場面の試験が落ちる",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "brief-line",
+      "mode": "manual",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "git diff 31bc23c2 HEAD -- product-brief.md は10行目の1行の置き換えだけで、違うのは 承認していない版で閉じられる。 が 承認していない変更を含む版で閉じられる（ベースのブランチから取り込んだ変更は数えない）。 に替わった所だけ",
+      "mapping": [
+        [
+          "C1",
+          "Brief の許せない失敗の1文だけが替わった",
+          "manual",
+          "brief-line"
+        ]
+      ]
+    },
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "git diff --name-only main...HEAD の tickets/ の外は docs/known-limits.md・scripts/README.md・scripts/pdh.py・scripts/pdh_status.py・tests/gate/test_pdh_status.py・tests/gate/test_pdh_ticket.py（tests/gate/ の下）。git diff 31bc23c2 HEAD で skills/・PRINCIPLES.md・AGENTS.md・pdh/ は差なし、product-brief.md は1行だけ",
+      "mapping": [
+        [
+          "C9",
+          "git diff main...HEAD の範囲",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-line",
+      "mode": "manual",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "docs/known-limits.md の 92 行: 完了の承認のあとにベースを取り込むとき、手元のベースのブランチか .ticket-config.yaml が無い、手元のベースのブランチが古いまま origin を取り込む、Git 2.38 未満を使う、のどれかに当たれば承認を取り込んだ版に引き継がない。見張りは test_constraint_approval_without_ticket_config と test_constraint_approval_without_a_current_local_base。Brief を依頼者に見せない行は無い",
+      "mapping": [
+        [
+          "C5",
+          "known-limits に1行",
+          "manual",
+          "known-limits-line"
+        ]
+      ]
+    },
+    {
+      "test": "readme-text",
+      "mode": "manual",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "scripts/README.md の表の approval の行は 承認した版の比べる木から今の版までに承認の判定で数えるファイルの差が無く、product-brief.md の中身が承認した版と同じ。取り込みの段落は AC ごとの証拠、counterexample、coverage、suite-pass は取り込み後の版で取り直します のあとに、差やぶつかりが無く Brief が同じなら記録済みの approval を引き継ぐ文",
+      "mapping": [
+        [
+          "C8",
+          "README の表と取り込みの段落",
+          "manual",
+          "readme-text"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "3311d1669a0c48fd4aca96b6db14c8a773d62bca",
+      "observation": "pdh.py next が起こした全体試験 suite-2（commit 8281a6d1、bash scripts/test-all.sh）が終了値0、stdout の最後の行は test-all: all checks passed",
+      "mapping": [
+        [
+          "C10",
+          "閉じる版で全体試験が通る",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_brief_change_from_base",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_brief_change_from_base",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_approval_does_not_cover_a_brief_change_from_base\" />",
+      "mapping": [
+        [
+          "C4",
+          "ベースで product-brief.md が変わって取り込むと人の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_brief_change_from_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_product_edit_amended_into_the_merge",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_product_edit_amended_into_the_merge",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_approval_does_not_cover_a_product_edit_amended_into_the_merge\" />",
+      "mapping": [
+        [
+          "C4",
+          "merge commit に製品の変更を amend でまとめると人の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_a_product_edit_amended_into_the_merge"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_resolving_a_base_conflict_to_the_ticket_side",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_resolving_a_base_conflict_to_the_ticket_side",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_approval_does_not_cover_resolving_a_base_conflict_to_the_ticket_side\" />",
+      "mapping": [
+        [
+          "C4",
+          "modify/delete のぶつかりをこのチケットの側に直すと人の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_does_not_cover_resolving_a_base_conflict_to_the_ticket_side"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_survives_two_base_merges_after_refreshing_records",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_survives_two_base_merges_after_refreshing_records",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_approval_survives_two_base_merges_after_refreshing_records\" />",
+      "mapping": [
+        [
+          "C2",
+          "取り込み2回で証拠と suite-pass を取り直すと status は close の番、next は reason=nothing-missing、approval の行はそのまま。取り込みのあとに known-limits を変えても同じ",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_survives_two_base_merges_after_refreshing_records"
+        ],
+        [
+          "C3",
+          "取り込み直後は PDH-verify-behavior、AC の証拠だけ取り直すと PDH-review-counterexample、suite-pass が古いと PDH-check-readiness",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_survives_two_base_merges_after_refreshing_records"
+        ],
+        [
+          "C7",
+          "足した試験が候補版で通る",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_approval_survives_two_base_merges_after_refreshing_records"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_a_current_local_base",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_a_current_local_base",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_constraint_approval_without_a_current_local_base\" />",
+      "mapping": [
+        [
+          "C5",
+          "手元のベースが古い・無いと人の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_a_current_local_base"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_ticket_config",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_ticket_config",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_constraint_approval_without_ticket_config\" />",
+      "mapping": [
+        [
+          "C5",
+          "設定が無いと人の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_constraint_approval_without_ticket_config"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_rebase_requires_new_approval_when_the_agreement_stays_on_main",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_rebase_requires_new_approval_when_the_agreement_stays_on_main",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_rebase_requires_new_approval_when_the_agreement_stays_on_main\" />",
+      "mapping": [
+        [
+          "C4",
+          "合意を main に置き、承認のあと main の上に rebase すると人の番（承認した版が祖先でない）",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_rebase_requires_new_approval_when_the_agreement_stays_on_main"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RecordedApprovalBaseMergeTest::test_ticket_only_base_merge_requires_fresh_observations_and_coverage",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RecordedApprovalBaseMergeTest::test_ticket_only_base_merge_requires_fresh_observations_and_coverage",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RecordedApprovalBaseMergeTest\" name=\"test_ticket_only_base_merge_requires_fresh_observations_and_coverage\" />",
+      "mapping": [
+        [
+          "C3",
+          "ベースで tickets/ の下だけが変わって取り込み、suite-pass だけ取り直すと PDH-verify-behavior（証拠）、証拠だけだと coverage、coverage まで取ると PDH-review-counterexample（取り込んだベースの版）、反例まで取ると close の番",
+          "auto",
+          "test_pdh_status.RecordedApprovalBaseMergeTest::test_ticket_only_base_merge_requires_fresh_observations_and_coverage"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_request_allows_ticket_records_amended_into_the_opening_commit\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_allows_ticket_records_amended_into_the_opening_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_request_counts_other_tickets_and_worktree_changes\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_counts_other_tickets_and_worktree_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_approval_request_falls_back_to_close_when_open_commit_was_refused\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_approval_request_falls_back_to_close_when_open_commit_was_refused"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_agreement_answer_requires_a_new_request",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_agreement_answer_requires_a_new_request",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_agreement_answer_requires_a_new_request\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_agreement_answer_requires_a_new_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_agreement_request_counts_scope_amended_into_the_opening_commit\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_agreement_request_counts_scope_amended_into_the_opening_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_counts_product_amended_into_the_opening_commit\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_counts_product_amended_into_the_opening_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_counts_prose_amended_into_the_opening_commit\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_counts_prose_amended_into_the_opening_commit"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_with_a_commit_subject_prefix\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_with_a_commit_subject_prefix"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_open_agreement_can_be_cancelled",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_open_agreement_can_be_cancelled",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_open_agreement_can_be_cancelled\" />",
+      "mapping": [
+        [
+          "C6",
+          "依頼の判定の既存の試験が変えずに通る",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_open_agreement_can_be_cancelled"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_approval_of_an_earlier_product_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C4",
+          "取り込まずに承認のあと製品を変えると人の番（今のまま）",
+          "auto",
+          "test_pdh_status.StatusTest::test_approval_of_an_earlier_product_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval\" />",
+      "mapping": [
+        [
+          "C4",
+          "ほかのチケットのファイルを枝で commit すると承認が古くなる（今のまま）",
+          "auto",
+          "test_pdh_status.StatusTest::test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_ticket.TicketIntegrationTest::test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records",
+      "mode": "auto",
+      "sha": "17a1416efdfd3537ef9d430fd7124247af4a87ce",
+      "observation": "JUnit pass: test_pdh_ticket.TicketIntegrationTest::test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records",
+      "runner": [
+        "bash",
+        "tickets/261216-135207-approval-survives-base-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RecordedApprovalBaseMergeTest",
+        "test_pdh_status.RequestTest.test_stale_agreement_answer_requires_a_new_request",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_scope_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes",
+        "test_pdh_status.RequestTest.test_stale_open_agreement_can_be_cancelled",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_prose_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_counts_product_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_approval_request_allows_ticket_records_amended_into_the_opening_commit",
+        "test_pdh_status.RequestTest.test_stale_approval_request_with_a_commit_subject_prefix",
+        "test_pdh_status.RequestTest.test_approval_request_counts_other_tickets_and_worktree_changes",
+        "test_pdh_status.RequestTest.test_approval_request_falls_back_to_close_when_open_commit_was_refused",
+        "test_pdh_status.StatusTest.test_approval_of_an_earlier_product_waits_for_the_human",
+        "test_pdh_status.StatusTest.test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval",
+        "test_pdh_ticket.TicketIntegrationTest.test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_ticket.TicketIntegrationTest\" name=\"test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records\" />",
+      "mapping": [
+        [
+          "C2",
+          "実際の ticket.sh の close: 取り込んで記録を取り直すと close の番、新しい approval なしで ready が通り close が試験した版を squash する",
+          "auto",
+          "test_pdh_ticket.TicketIntegrationTest::test_close_squashes_the_tested_files_after_merging_the_advanced_base_and_refreshing_records"
+        ]
+      ]
+    }
+  ]
+}

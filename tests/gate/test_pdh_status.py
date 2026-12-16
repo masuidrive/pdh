@@ -419,6 +419,189 @@ class Fixture(unittest.TestCase):
         self.assertNotIn("バグでなければ known-limits に書く", reading)
 
 
+class RecordedApprovalBaseMergeTest(Fixture):
+    def start_ticket(self, *, config=True, coverage=False):
+        self.git("branch", "-M", "main")
+        if config:
+            self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
+            self.commit("Use main as the close target")
+        if coverage:
+            self.install_coverage_check()
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"], cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "feature")
+        self.build()
+        self.approval_line, = [line for line in self.git("show", f"HEAD:{WORK}/progress.md").splitlines()
+                               if line.startswith("- approval | ")]
+        self.approved = self.approval_line.split(" | ")[1]
+
+    def advance_main(self, path="other.txt", contents="from another ticket\n"):
+        self.git("checkout", "-q", "main")
+        if contents is None:
+            self.git("rm", "--", path)
+        else:
+            self.write(path, contents)
+        self.commit("Close another ticket on main")
+        self.git("checkout", "-q", "feature")
+
+    def refresh_evidence(self):
+        self.evidence((), self.git("rev-parse", "HEAD"))
+        self.commit("Observe the merged product")
+
+    def refresh_suite(self):
+        self.write(f"{WORK}/suite-pass", self.git("rev-parse", "HEAD") + "\n")
+        self.commit("Record the suite after merging")
+
+    def expect_next_close_turn(self, code, turn):
+        result = self.pdh("next")
+        output = result.stdout + result.stderr
+        prefix = f"pdh-next: ticket={NAME} step=PDH-close-ticket did=none "
+        self.assertEqual(result.stdout.splitlines()[0], prefix + turn, output)
+        self.assertEqual(result.returncode, code, output)
+
+    def expect_new_approval(self, reason):
+        output = self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
+        self.assertIn(f"missing: 今の版への完了の承認（記録は別の版への承認: {reason}）", output)
+        self.expect_next_close_turn(HUMAN, "waiting=human reason=needs-human next=ask-human")
+
+    def test_ticket_only_base_merge_requires_fresh_observations_and_coverage(self):
+        self.start_ticket(coverage=True)
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+        self.commit("Map the observation")
+        self.coverage("observe", "list", "取り込み前に一覧に結果が表示された")
+        self.coverage("bind")
+        self.commit("Record coverage before merging")
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+
+        self.advance_main("tickets/261202-000000-other/ticket.md")
+        self.git("merge", "--no-edit", "main")
+        merged = self.git("rev-parse", "HEAD")
+        self.refresh_suite()
+
+        def expect_verify(missing):
+            self.expect("PDH-verify-behavior", "agent", AGENT, missing)
+            result = self.pdh("next")
+            self.assertIn("step=PDH-verify-behavior", result.stdout.splitlines()[0], result.stdout + result.stderr)
+            self.assertIn(missing, result.stdout)
+
+        expect_verify("今の版で観察した AC ごとの証拠")
+        evidence = self.repo / WORK / "evidence.md"
+        first, rest = evidence.read_text(encoding="utf-8").split("\n", 1)
+        self.write(f"{WORK}/evidence.md", first.replace(self.candidate, merged) + "\n" + rest)
+        self.commit("Refresh only the AC observations")
+        expect_verify("verify-coverage.sh が通る記録（coverage:")
+
+        self.coverage("observe", "list", "取り込み後に一覧に結果が表示された")
+        self.coverage("bind")
+        self.commit("Record coverage after merging")
+        self.expect("PDH-review-counterexample", "agent", AGENT, "取り込んだベースの版")
+        self.refresh_evidence()
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        self.expect_next_close_turn(AGENT, "waiting=agent reason=nothing-missing next=./ticket.sh close")
+
+    def test_rebase_requires_new_approval_when_the_agreement_stays_on_main(self):
+        self.start_ticket()
+        self.git("branch", "-f", "main", self.agreed)
+        self.advance_main()
+        self.git("rebase", "main")
+        self.refresh_evidence()
+        self.refresh_suite()
+        head = self.git("rev-parse", "HEAD")
+        self.expect_new_approval(f"{self.approved} is not an ancestor of {head}")
+
+    def test_approval_survives_two_base_merges_after_refreshing_records(self):
+        self.start_ticket()
+        for number in (1, 2):
+            with self.subTest(merge=number):
+                self.advance_main(f"other-{number}.txt")
+                self.git("merge", "--no-edit", "main")
+                if number == 1:
+                    self.expect("PDH-verify-behavior", "agent", AGENT, "今の版で観察した AC ごとの証拠")
+                    result = self.pdh("next")
+                    self.assertIn("step=PDH-verify-behavior", result.stdout.splitlines()[0], result.stdout + result.stderr)
+
+                    merged = self.git("rev-parse", "HEAD")
+                    previous = self.git("show", f"HEAD:{WORK}/evidence.md")
+                    _, heading, reviews = previous.partition("\n## counterexample\n")
+                    self.evidence(("counterexample", "review"), merged)
+                    self.write(f"{WORK}/evidence.md", heading + reviews + "\n", append=True)
+                    self.commit("Refresh only the AC observations")
+                    self.expect("PDH-review-counterexample", "agent", AGENT, "今の版を覆い")
+                else:
+                    self.write("docs/known-limits.md", "- 取り込み後に追記した制約\n", append=True)
+                    self.commit("Note a known limit after merging")
+                self.refresh_evidence()
+                if number == 1:
+                    self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
+                self.refresh_suite()
+
+                code, lines, output = self.status()
+                self.assertEqual(lines[0], f"pdh-status: ticket={NAME} step=PDH-close-ticket waiting=agent next=./ticket.sh close", output)
+                self.assertEqual(code, AGENT, output)
+                self.expect_next_close_turn(AGENT, "waiting=agent reason=nothing-missing next=./ticket.sh close")
+                progress = self.repo / WORK / "progress.md"
+                approvals = [line for line in progress.read_text(encoding="utf-8").splitlines()
+                             if line.startswith("- approval | ")]
+                self.assertEqual(approvals, [self.approval_line])
+
+    def test_approval_does_not_cover_resolving_a_base_conflict_to_the_ticket_side(self):
+        self.start_ticket()
+        self.advance_main("app.txt", None)
+        merge = subprocess.run(["git", "merge", "--no-edit", "main"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(merge.returncode, 1, merge.stdout + merge.stderr)
+        self.assertEqual(self.git("diff", "--name-only", "--diff-filter=U"), "app.txt")
+        self.git("checkout", "--ours", "--", "app.txt")
+        self.commit("Keep the ticket's file after the modify/delete conflict")
+        self.refresh_evidence()
+        self.refresh_suite()
+        self.expect_new_approval(f"validated files differ since {self.approved}: 'app.txt'")
+
+    def test_approval_does_not_cover_a_product_edit_amended_into_the_merge(self):
+        self.start_ticket()
+        self.advance_main()
+        self.git("merge", "--no-edit", "main")
+        self.write("app.txt", "edited in the merge commit\n")
+        self.git("add", "app.txt")
+        self.git("commit", "--amend", "--no-edit", "-q")
+        self.refresh_evidence()
+        self.refresh_suite()
+        self.expect_new_approval(f"validated files differ since {self.approved}: 'app.txt'")
+
+    def test_approval_does_not_cover_a_brief_change_from_base(self):
+        self.start_ticket()
+        self.advance_main("product-brief.md", "# Brief\n\nNew base policy\n")
+        self.git("merge", "--no-edit", "main")
+        self.refresh_evidence()
+        self.refresh_suite()
+        self.expect_new_approval("product-brief.md の内容が承認した版と異なる")
+
+    def test_constraint_approval_without_ticket_config(self):
+        """制約: 設定が無いときは、ベースの変更を承認の照合から除かない。"""
+        self.start_ticket(config=False)
+        self.advance_main()
+        self.git("merge", "--no-edit", "main")
+        self.refresh_evidence()
+        self.refresh_suite()
+        self.expect_new_approval(f"validated files differ since {self.approved}: 'other.txt'")
+
+    def test_constraint_approval_without_a_current_local_base(self):
+        """制約: 手元のベースが無いか古いままなら、origin の変更で承認を取り直す。"""
+        self.start_ticket()
+        self.advance_main()
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        self.git("branch", "-f", "main", "main^")
+        self.git("merge", "--no-edit", "origin/main")
+        self.refresh_evidence()
+        self.refresh_suite()
+        reason = f"validated files differ since {self.approved}: 'other.txt'"
+        with self.subTest(local_base="stale"):
+            self.expect_new_approval(reason)
+        self.git("branch", "-m", "main", "parked-main")
+        with self.subTest(local_base="missing"):
+            self.expect_new_approval(reason)
+
+
 class StatusTest(Fixture):
     def refresh_close_records(self, revision, *, extra=""):
         self.evidence((), revision, extra=extra)
