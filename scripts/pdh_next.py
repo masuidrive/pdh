@@ -640,10 +640,11 @@ def main(argv, *, deadline):
         print(f"pdh-next: ticket={name} step={step} did=none waiting=none error=internal")
         print(f"detail: {pdh_status.one_line(error)}")
         return pdh_status.FAILED
-    reason = f" reason={outcome.reason}" if outcome.reason else ""
-    # An open request to the human is the human's turn for `next` as it is for `status`; what can go on is still said.
-    waiting = "human" if asking and outcome.waiting == "agent" else outcome.waiting
-    print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason} "
+    waiting_for_request = bool(asking) and outcome.waiting == "agent"
+    waiting = "human" if waiting_for_request else outcome.waiting
+    reason = "open-request" if waiting_for_request else outcome.reason
+    reason_field = f" reason={reason}" if reason else ""
+    print(f"pdh-next: ticket={name} step={step} did={outcome.did} waiting={waiting}{reason_field} "
           f"next={outcome.command or ('ask-human' if outcome.waiting == 'human' else 'write-record')}")
     for line in goal_sections(located.work).splitlines():
         print(f"goal: {line}")
@@ -668,8 +669,9 @@ def main(argv, *, deadline):
         if reflected and outcome.waiting == "human":
             extra = reflected[3]
         elif asking:
+            work_reason = f"（reason={outcome.reason}）" if waiting_for_request and outcome.reason else ""
             extra = ["開いている依頼: " + "、".join(f"{entry['id']} {entry['subject']}" for entry in asking)
-                     + "（人の返事を待っている）。返事を待つあいだに進められる作業: 上の needs: のとおり"]
+                     + f"（人の返事を待っている）。返事を待つあいだに進められる作業{work_reason}: 上の needs: のとおり"]
         else:
             extra = pdh_status.reagreement_request_needs(unmet.key, context.get("agreed"))
         for line in extra:

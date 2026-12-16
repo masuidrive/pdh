@@ -1,0 +1,366 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "git diff --name-only main...HEAD（共通の祖先 dc74188bb5197186ec946c21e37244fe40290db5 から 097989309585b0bc5ea3c095c869f1b7b0405464）で tickets/ の外は scripts/README.md・scripts/pdh_next.py・tests/gate/test_pdh_status.py の3つ。skills/・PRINCIPLES.md・AGENTS.md・product-brief.md・pdh/ は無い",
+      "mapping": [
+        [
+          "C5",
+          "main との共通の祖先からの差分で tickets/ 外の変更が AC の範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "readme-open-request",
+      "mode": "manual",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "scripts/README.md 160 行の status と next の段落を読んだ。「開いている人間宛ての依頼によって agent の番から人の番（10）に替わる回は、1行目に reason=open-request を出します。この回の1行目の reason= の値は、従来の test-failed や needs-request などから open-request に変わります。agent の番の理由がある場合は、needs: の「返事を待つあいだに進められる作業（reason=<理由>）」の行に出ます。」がある",
+      "mapping": [
+        [
+          "C4",
+          "README の依頼の段落に1行目の reason の変更と needs の表示を明記している",
+          "manual",
+          "readme-open-request"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "8526f36e621c1f3b7289b7f1ba034c57eda288d9",
+      "observation": "next が起こした全体試験 suite-5（commit 8526f36e621c1f3b7289b7f1ba034c57eda288d9、4回目の main の取り込みのあと、scripts/test-all.sh）が終了値0で終わり、出力の最後が test-all: all checks passed。suite-pass に 8526f36e621c1f3b7289b7f1ba034c57eda288d9 を書いた。前の suite-1・suite-2 は負荷の高いとき（load average 約 118）にこのチケットの差分が触れない試験だけで落ち、その試験は単独で通った。suite-3・suite-4 は取り込みの前の版で通った（progress.md）",
+      "mapping": [
+        [
+          "C6",
+          "閉じる版で scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_failed_suite_receipt_keeps_its_reason_when_readers_start\" />",
+      "mapping": [
+        [
+          "C3",
+          "人宛ての依頼を開いていても、全体試験の失敗を受け取って読み手を起動すると worker の番のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_ac_range_takes_priority_over_an_open_human_request\" />",
+      "mapping": [
+        [
+          "C3",
+          "開いた AC が人宛ての依頼より優先される",
+          "auto",
+          "test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_request_after_failed_suite_at_counterexample",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_request_after_failed_suite_at_counterexample",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_request_after_failed_suite_at_counterexample\" />",
+      "mapping": [
+        [
+          "C1",
+          "PDH-review-counterexample で読み手を再起動せずに全体試験の失敗を受け取り、1行目で人の番の理由を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_after_failed_suite_at_counterexample"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_request_after_failed_suite_at_readiness\" />",
+      "mapping": [
+        [
+          "C1",
+          "PDH-check-readiness で全体試験が失敗し、1行目で人の番の理由を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness"
+        ],
+        [
+          "C2",
+          "全体試験の失敗を受け取ったとき、did と作業の案内を保ち、開いている依頼の行に test-failed を添える",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_request_after_passing_suite_has_no_agent_reason\" />",
+      "mapping": [
+        [
+          "C1",
+          "全体試験の成功を受け取って suite-pass を書くときも人の番の理由を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason"
+        ],
+        [
+          "C2",
+          "理由のない結果では、開いている依頼の行に理由を添えない",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_open_request_leaves_an_unreceived_reader_as_the_agents_turn\" />",
+      "mapping": [
+        [
+          "C3",
+          "受け取っていない読み手の結果があると、人宛ての依頼が開いていても agent の番のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_open_request_leaves_an_unreceived_reader_as_the_agents_turn"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_suite_runs_and_then_the_approval_is_the_humans\" />",
+      "mapping": [
+        [
+          "C3",
+          "browser-agent 宛ての依頼だけが開いていると、全体試験の失敗は agent の番のまま",
+          "auto",
+          "test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed\" />",
+      "mapping": [
+        [
+          "C1",
+          "実装の依頼ファイルを求める回に人の番の理由を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed"
+        ],
+        [
+          "C3",
+          "人宛ての依頼を閉じたあと、status と next は agent の番に戻る",
+          "auto",
+          "test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "mode": "auto",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+      "runner": [
+        "bash",
+        "tickets/261216-061930-open-request-reason/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_readiness",
+        "test_pdh_status.NextTest.test_open_request_after_failed_suite_at_counterexample",
+        "test_pdh_status.NextTest.test_open_request_after_passing_suite_has_no_agent_reason",
+        "test_pdh_status.RequestTest.test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed",
+        "test_pdh_status.NextTest.test_suite_runs_and_then_the_approval_is_the_humans",
+        "test_pdh_status.NextTest.test_open_request_leaves_an_unreceived_reader_as_the_agents_turn",
+        "test_pdh_status.NextTest.test_failed_suite_receipt_keeps_its_reason_when_readers_start",
+        "test_pdh_status.RequestTest.test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval",
+        "test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_an_open_human_request"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval\" />",
+      "mapping": [
+        [
+          "C3",
+          "古い完了承認の依頼が開いていても、その依頼を取り下げる案内と現在の番を返す",
+          "auto",
+          "test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "097989309585b0bc5ea3c095c869f1b7b0405464",
+      "observation": "チケットの試験 tests/test-ticket-local.sh（使い捨ての repo で issue の場面: PDH-review-counterexample の番で反例・差分の読み手を受け取り、人宛ての依頼 Q1 を開き、落ちた全体試験を受け取る next）を claude・codex を PATH から外して回した。main を取り込んだこの版の scripts で終了値0（1行目 waiting=human reason=open-request、needs: に（reason=test-failed））。直す前の scripts（共通の祖先だった 8f2fd4fe）を渡すと終了値1で、1行目が did=ran-test waiting=human reason=test-failed next=write-record だった",
+      "mapping": [
+        [
+          "C2",
+          "issue の CLI 操作を使い捨ての repo で通し、1行目と needs の理由を修正前後で照合する",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    }
+  ]
+}

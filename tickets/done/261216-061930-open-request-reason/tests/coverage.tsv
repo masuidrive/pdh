@@ -1,0 +1,17 @@
+ac	scenario	kind	test
+C1	PDH-check-readiness で全体試験が失敗し、1行目で人の番の理由を返す	auto	test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness
+C1	PDH-review-counterexample で読み手を再起動せずに全体試験の失敗を受け取り、1行目で人の番の理由を返す	auto	test_pdh_status.NextTest::test_open_request_after_failed_suite_at_counterexample
+C1	全体試験の成功を受け取って suite-pass を書くときも人の番の理由を返す	auto	test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason
+C1	実装の依頼ファイルを求める回に人の番の理由を返す	auto	test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed
+C2	全体試験の失敗を受け取ったとき、did と作業の案内を保ち、開いている依頼の行に test-failed を添える	auto	test_pdh_status.NextTest::test_open_request_after_failed_suite_at_readiness
+C2	理由のない結果では、開いている依頼の行に理由を添えない	auto	test_pdh_status.NextTest::test_open_request_after_passing_suite_has_no_agent_reason
+C2	issue の CLI 操作を使い捨ての repo で通し、1行目と needs の理由を修正前後で照合する	manual	ticket-test-before-after
+C3	browser-agent 宛ての依頼だけが開いていると、全体試験の失敗は agent の番のまま	auto	test_pdh_status.NextTest::test_suite_runs_and_then_the_approval_is_the_humans
+C3	受け取っていない読み手の結果があると、人宛ての依頼が開いていても agent の番のまま	auto	test_pdh_status.NextTest::test_open_request_leaves_an_unreceived_reader_as_the_agents_turn
+C3	人宛ての依頼を開いていても、全体試験の失敗を受け取って読み手を起動すると worker の番のまま	auto	test_pdh_status.NextTest::test_failed_suite_receipt_keeps_its_reason_when_readers_start
+C3	人宛ての依頼を閉じたあと、status と next は agent の番に戻る	auto	test_pdh_status.RequestTest::test_open_request_to_the_human_is_the_humans_turn_until_it_is_closed
+C3	古い完了承認の依頼が開いていても、その依頼を取り下げる案内と現在の番を返す	auto	test_pdh_status.RequestTest::test_stale_approval_request_leaves_the_current_turn_and_requires_a_new_approval
+C3	開いた AC が人宛ての依頼より優先される	auto	test_pdh_status.NextTest::test_open_ac_range_takes_priority_over_an_open_human_request
+C4	README の依頼の段落に1行目の reason の変更と needs の表示を明記している	manual	readme-open-request
+C5	main との共通の祖先からの差分で tickets/ 外の変更が AC の範囲に収まる	manual	diff-scope
+C6	閉じる版で scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

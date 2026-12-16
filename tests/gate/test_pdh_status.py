@@ -2440,17 +2440,22 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         advanced = self.pdh("next")
         first = advanced.stdout.splitlines()[0]
         self.assertEqual((advanced.returncode, first), (HUMAN, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none "
-                         "waiting=human reason=needs-request next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>"),
+                         "waiting=human reason=open-request next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>"),
                          advanced.stdout)
         advanced = advanced.stdout
         self.assertIn("needs: 開いている依頼: Q1 並び順の既定を決めてください。", advanced)
-        self.assertIn("返事を待つあいだに進められる作業", advanced)
+        self.assertIn("返事を待つあいだに進められる作業（reason=needs-request）: 上の needs: のとおり", advanced)
         for shown in (output, advanced):
             self.assertNotRegex(shown, r"(?m)^note: 人の返事のほかに欠けている記録: *$")
         self.request("close", "Q1", "Q1=1 新しい順")
         # Back to what the other records say; the file with the questions is not a change of the product.
         output = self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
         self.assertIn("note: 依頼の返事を書くのは agent なので、", output)
+        advanced = self.pdh("next")
+        self.assertEqual((advanced.returncode, advanced.stdout.splitlines()[0]),
+                         (AGENT, f"pdh-next: ticket={NAME} step=PDH-implement-change did=none "
+                          "waiting=agent reason=needs-request next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>"),
+                         advanced.stdout)
 
     def test_open_human_request_keeps_the_agents_missing_records_and_needs_visible(self):
         self.check_open_human_request_needs("review", "PDH-review-change")
@@ -5448,6 +5453,58 @@ raise SystemExit(pdh.main())
         self.assertEqual([(worker["name"], worker["state"]) for worker in self.workers(".git/pdh-workers/workers.json")],
                          [("suite-1", "DONE")])
 
+    def assert_open_request_after_failed_suite(self, step, tested):
+        output = self.advance(HUMAN, f"step={step} did=ran-test waiting=human reason=open-request next=write-record")
+        lines = output.splitlines()
+        self.assertTrue(any(line.startswith(f"did: commit {tested} の全体試験が exit 1 で止まった。出力は ")
+                            for line in lines), output)
+        self.assertIn("needs: 出力を確認し、python3 pdh/scripts/pdh.py next をもう一度実行する", lines)
+        self.assertIn("needs: 開いている依頼: Q1 進めてよいですか。（人の返事を待っている）。"
+                      "返事を待つあいだに進められる作業（reason=test-failed）: 上の needs: のとおり", lines)
+
+    def test_open_request_after_failed_suite_at_readiness(self):
+        self.build("suite", "approval")
+        tested = self.git("rev-parse", "HEAD")
+        self.start_suite("suite-1", PDH_FIXTURE_SUITE="1")
+        self.asked()
+        self.wait_suite("suite-1", 1, "FAILED", 1)
+        self.assert_open_request_after_failed_suite("PDH-check-readiness", tested)
+
+    def test_open_request_after_failed_suite_at_counterexample(self):
+        self.build("review", "counterexample", "suite", "approval")
+        tested = self.git("rev-parse", "HEAD")
+        step = "PDH-review-counterexample"
+        wait = "python3 pdh/scripts/pdh.py worker wait "
+        self.advance(WORKER, f"step={step} did=started-worker waiting=worker next={wait}review-1",
+                     PDH_FIXTURE_SUITE="1")
+        self.receive("review-1")
+        self.receive("review-2")
+        self.asked()
+        self.wait_suite("suite-1", 1, "FAILED", 1)
+        self.assert_open_request_after_failed_suite(step, tested)
+        self.assertEqual([worker["name"] for worker in self.workers()], ["review-1", "review-2"])
+
+    def test_open_request_leaves_an_unreceived_reader_as_the_agents_turn(self):
+        self.build("review", "counterexample", "approval")
+        step = "PDH-review-counterexample"
+        wait = "python3 pdh/scripts/pdh.py worker wait review-1"
+        self.advance(WORKER, f"step={step} did=started-worker waiting=worker next={wait}")
+        self.asked()
+        self.ended("review-1")
+        self.ended("review-2")
+        self.advance(AGENT, f"step={step} did=none waiting=agent reason=result-unreceived next={wait}")
+
+    def test_open_request_after_passing_suite_has_no_agent_reason(self):
+        self.build("suite", "approval")
+        self.start_suite("suite-1")
+        self.asked()
+        self.wait_suite("suite-1", 0, "DONE", 0)
+        commit = f'git add {WORK}/suite-pass && git commit -m "Record suite-pass"'
+        output = self.advance(HUMAN, "step=PDH-check-readiness did=ran-test waiting=human reason=open-request "
+                              f"next={commit}")
+        self.assertIn("needs: 開いている依頼: Q1 進めてよいですか。（人の返事を待っている）。"
+                      "返事を待つあいだに進められる作業: 上の needs: のとおり", output.splitlines())
+
     def test_failed_suite_receipt_keeps_its_reason_when_readers_start(self):
         self.build("suite", "approval")
         tested = self.git("rev-parse", "HEAD")
@@ -5455,6 +5512,7 @@ raise SystemExit(pdh.main())
         self.wait_suite("suite-1", 1, "FAILED", 3)
         self.evidence(("review", "counterexample"), self.candidate)
         self.commit("Return the reader records for correction")
+        self.asked()
 
         wait = "python3 pdh/scripts/pdh.py worker wait "
         output = self.advance(WORKER, "step=PDH-review-counterexample did=started-worker waiting=worker "
@@ -5984,6 +6042,9 @@ raise SystemExit(pdh.main())
 
     def test_suite_runs_and_then_the_approval_is_the_humans(self):
         self.build("suite", "approval")
+        code, lines, output = self.request("open", "一覧を確認してください。", "--to", "browser-agent")
+        self.assertEqual(code, 0, output)
+        self.assertIn("state=open to=browser-agent", lines[0])
         head = self.git("rev-parse", "HEAD")
         self.start_suite("suite-1", PDH_FIXTURE_SUITE="3")
         self.wait_suite("suite-1", 1, "FAILED", 3)
