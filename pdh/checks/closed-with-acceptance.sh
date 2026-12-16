@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# Keep in sync with CLOSED_TICKET_NOTICE in pdh.py.
+readonly CLOSED_TICKET_NOTICE=42
+
 # Tickets from before the gate checked every close are left as they were. The judge files mark
 # the versions that had the removed acceptance by API; this check itself marks the later ones.
 has_gate() {
@@ -45,8 +48,8 @@ for ticket in "${tickets[@]}"; do
     [[ ${ticket##*/} != *-CANCELED-* ]] || continue
     uses_gate "$ticket" || continue
     if ! git cat-file -e "HEAD:$ticket/suite-pass" 2>/dev/null; then
-        echo "$ticket: suite-pass がありません。./ticket.sh reopen ${ticket##*/} で戻し、チケットの worktree で全体試験を通してから close してください。" >&2
-        status=1
+        echo "$ticket: 全体試験の記録（suite-pass）なしで閉じられました。今のチケットでは直さず、別のチケットを起票してください。" >&2
+        status=$CLOSED_TICKET_NOTICE
     fi
 done
 exit "$status"

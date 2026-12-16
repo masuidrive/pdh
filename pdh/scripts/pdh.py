@@ -179,7 +179,9 @@ def read_scope(path):
 INSTALL_LOCK = ".pdh-install.lock"
 VALIDATION_LOCK_WAIT = 60
 VALIDATION_DEADLINE = "_PDH_VALIDATION_DEADLINE"  # private handoff to another worktree
-PRODUCT_WIDE = ("closed-with-acceptance.sh",)
+CLOSED_TICKET_CHECK = "closed-with-acceptance.sh"
+CLOSED_TICKET_NOTICE = 42  # Keep in sync with closed-with-acceptance.sh.
+PRODUCT_WIDE = (CLOSED_TICKET_CHECK,)
 CHECKLIST_CHECK = "verify-checklist.sh"
 COVERAGE_CHECK = "verify-coverage.sh"
 
@@ -702,6 +704,7 @@ def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False, checked
         output = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     checks_dir = Path(CHECKS)
     files = git("ls-tree", "-r", "--name-only", "-z", head, "--", str(checks_dir))
+    notices = []
     coverage = command != "test" and coverage_required(work, agreed, head)
     if coverage and os.fsencode(checks_dir / COVERAGE_CHECK) not in files.split(b"\0"):
         raise GateError("the agreed coverage check is missing")
@@ -719,10 +722,12 @@ def run_ticket_checks(work, agreed, head, command, *, quiet_ready=False, checked
             continue
         result = subprocess.run(["bash", str(path), work, agreed], cwd=ROOT, check=False, env=environment,
                                 text=True, **output)
-        if result.returncode != 0:
+        if path.name == CLOSED_TICKET_CHECK and result.returncode == CLOSED_TICKET_NOTICE:
+            notices.extend((result.stderr or "").splitlines())
+        elif result.returncode != 0:
             diagnosis = " ".join((result.stdout or "").split() + (result.stderr or "").split())
             raise GateError(f"{path}: check failed (exit {result.returncode})" + (f": {diagnosis}" if diagnosis else ""))
-    return coverage
+    return coverage, notices
 
 
 def check_tree(work, agreed, *, head=None, check_dirty=True):
@@ -1289,14 +1294,15 @@ def ticket_validation(command, work, agreed, *, lock_fd=None, deadline=None, qui
         head, allowed, agreement = check_tree(work, agreed, head=head)
         check_ac_confirmations(work, agreed, agreement)
         check_first_agreement(work, agreed, head)
-        coverage = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready, checked_head=checked_head)
-        yield directory, head, allowed, agreement, coverage
+        coverage, notices = run_ticket_checks(work, agreed, head, command, quiet_ready=quiet_ready,
+                                              checked_head=checked_head)
+        yield directory, head, allowed, agreement, coverage, notices
 
 
 def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False, checked_head=None):
     with ticket_validation("ready", work, agreed, lock_fd=lock_fd, deadline=deadline,
                            quiet_ready=quiet, checked_head=checked_head) as (
-            directory, head, allowed, agreement, coverage):
+            directory, head, allowed, agreement, coverage, _):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
         allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}

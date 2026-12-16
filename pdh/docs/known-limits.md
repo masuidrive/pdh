@@ -6,6 +6,8 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 受け入れた制約
 
+- ベースブランチで全体試験の記録（`suite-pass`）なしに検収対象のチケットを閉じると、その記録は直さずに残る（GitHub issue 188） / 後のチケットごとに `pdh.py next` と `./ticket.sh close` で知らせが出るが、そのチケットの作業は止まらない / 作業中のチケットはチケットの worktree で `ready` を通して閉じる。すでに全体試験なしで閉じたチケットは別のチケットに起票する / 同じ記録の知らせが繰り返し出て新しい知らせを見落とした事例が1件出たら、知らせを出す条件を見直す / `checks/closed-with-acceptance.sh`、`scripts/pdh.py`、`scripts/pdh_next.py` / 見張り: `tests/gate/test_pdh_ticket.py` の `test_ticket_worktree_restore_and_normal_close`
+
 - PDH には Stop hook を止める環境変数が無い（旧 `PDH_STOP_HOOK` を削除。12/15、GitHub issue 216） / 人のいない run で Stop hook を無効にするには Claude Code の `disableAllHooks` を使うため、製品のほかの hook と要約のあとの hook も止まる（要約のあとの hook は実測なし） / `pdh.py request open` で人への依頼を記録してから run を終える / ほかの hook を動かしながら Stop hook だけを無効にする必要が出たら見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_constraint_removed_stop_hook_switch_is_ignored`
 
 - `./ticket.sh start --copy-file <path>` で渡した名前は設定や記録に残らない（12/10、GitHub issue 196） / PDH はそのファイルを見分けず、`ready` は従来どおり `uncommitted paths must be committed before validation` を出す / 写すファイルは `worktree_copy_files` に書く / `--copy-file` で写したファイルが commit された例が1件出たら見直す / `./ticket.sh start`、`scripts/pdh.py` / 見張り: `tests/gate/test_pdh_ticket.py` の `test_constraint_copy_file_argument_is_not_in_the_configured_list`
