@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "合意のあとにベースのブランチを取り込んで入った Brief の変更を、合意した版との違いに数えない（GitHub issue 186）"
 created_at: "2026-12-16T04:31:01Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T04:38:45Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
