@@ -408,18 +408,17 @@ def stale_request(work, entry, context):
     number = entry["id"]
     # A refused open commit may leave the heading to be committed by close or another operation.
     subject = f"[{Path(work).name}] 依頼 {number} を開く:"
-    history = pdh.git("log", "--format=%H%x00%P%x00%s", f"-G^## {number} open [|]",
+    history = pdh.git("log", "--format=%P%x00%s", f"-G^## {number} open [|]",
                       head, "--", f"{work}/requests.md").decode(errors="replace")
     for line in history.split("\n"):
-        revision, _, rest = line.partition("\0")
-        parents, _, message = rest.partition("\0")
+        parents, _, message = line.partition("\0")
         if subject in message:
+            # Opening only commits the request records. Compare from its parent to include amended changes.
+            parent = parents.partition(" ")[0]
+            base = parent or pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
             if reason == "human-agreement":
-                # Opening only commits the request records. Count input edits folded into that commit, too.
-                parent = parents.partition(" ")[0]
-                base = parent or pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
                 return agreement_inputs_changed(work, base, head)
-            return bool(request_changes(work, revision, head, "approval", include_untracked=True))
+            return bool(request_changes(work, base, head, "approval", include_untracked=True))
     return False
 
 
