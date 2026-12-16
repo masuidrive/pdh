@@ -4589,6 +4589,106 @@ class NextTest(Fixture):
         self.assertIn("+resolved content", prompt)
         self.assertNotIn("other.txt", prompt)
 
+    def prepare_suite_with_local_base(self, *omit):
+        self.git("branch", "-M", "main")
+        self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")
+        self.commit("Use main as the close target")
+        probe = subprocess.run(["git", "merge-tree", "--write-tree", "HEAD", "HEAD"],
+                               cwd=self.repo, capture_output=True)
+        if probe.returncode:
+            self.skipTest("requires git merge-tree --write-tree")
+        self.git("checkout", "-qb", "feature")
+        self.configure_counting_suite()
+        (self.repo / "scripts/test-all.sh").chmod(0o755)
+        self.commit("Make the counting suite executable")
+        self.build("suite", "approval", *omit)
+
+    def advance_suite_base(self, *paths):
+        self.git("checkout", "-q", "main")
+        for path in paths:
+            self.write(path, "change from main\n")
+        self.commit("Squash a separate ticket")
+        self.git("checkout", "-q", "feature")
+
+    def assert_suite_needs_base_merge(self, path, *, reader=False, conflict=False):
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+        message = ready.stderr.splitlines()[-1].removeprefix("pdh: ")
+        self.assertIn(repr(path), message)
+        action = "ぶつかりを直して commit する" if conflict else "commit する"
+        self.assertIn(f"worktree で `git merge main` を実行し、{action}", message)
+
+        code, lines, output = self.next(PDH_SUITE_RERUN="")
+        self.assertIn("needs: " + message, lines, output)
+        if reader:
+            self.assertEqual(code, WORKER, output)
+            self.assertIn("step=PDH-review-change did=started-worker waiting=worker", lines[0], output)
+            self.assertEqual([worker["kind"] for worker in self.workers()], ["diff-full"], output)
+            self.receive("review-1")
+        else:
+            self.assertEqual(code, AGENT, output)
+            self.assertIn("step=PDH-check-readiness did=none waiting=agent", lines[0], output)
+            self.assertEqual(self.workers(), [], output)
+        self.assertEqual(self.workers(".git/pdh-workers/workers.json"), [], output)
+        self.assertFalse((self.repo / WORK / "suite-pass").exists(), output)
+
+    def test_suite_waits_for_base_merge_then_runs_once(self):
+        self.prepare_suite_with_local_base()
+        self.advance_suite_base("two  spaces.txt")
+        self.assert_suite_needs_base_merge("two  spaces.txt")
+
+        self.git("merge", "--no-edit", "main")
+        merged = self.git("rev-parse", "HEAD")
+        self.assertIn("step=PDH-verify-behavior", self.status()[1][0])
+        self.evidence((), merged)
+        evidence = self.repo / WORK / "evidence.md"
+        self.write(f"{WORK}/evidence.md", evidence.read_text().replace(
+            f"- ok | {merged} | 合意から", f"- ok | {self.candidate} | 合意から"))
+        head = self.commit("Refresh observations and counterexample after merge")
+        self.start_suite("suite-1")
+        self.receive_passing_suite("suite-1")
+        self.assertEqual((self.repo / WORK / "suite-pass").read_text(), head + "\n")
+        self.commit("Record the suite after bringing in main")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+        code, lines, output = self.status()
+        self.assertEqual(code, HUMAN, output)
+        self.assertIn("step=PDH-close-ticket", lines[0], output)
+        self.assertEqual([worker["commit"] for worker in self.workers(".git/pdh-workers/workers.json")], [head])
+        self.assertEqual((self.repo / ".git/suite-runs").read_text().splitlines(), ["run"])
+
+    def test_suite_waits_for_base_merge_even_with_a_cached_pass(self):
+        self.prepare_suite_with_local_base()
+        subprocess.run(["./scripts/test-all.sh"], cwd=self.repo, timeout=10, check=True,
+                       env={**os.environ, "PDH_SUITE_RERUN": ""})
+        result, = (self.repo / ".git/pdh-suite").glob("*.txt")
+        self.assertEqual(result.read_text().splitlines()[-1], self.git("rev-parse", "HEAD"))
+        self.advance_suite_base("other.txt")
+        self.assert_suite_needs_base_merge("other.txt")
+
+    def test_reader_starts_while_suite_waits_for_base_merge(self):
+        self.prepare_suite_with_local_base("review")
+        self.advance_suite_base("two  spaces.txt")
+        self.assert_suite_needs_base_merge("two  spaces.txt", reader=True)
+
+    def test_reader_starts_while_suite_waits_for_conflicting_base(self):
+        self.prepare_suite_with_local_base("review")
+        self.advance_suite_base("app.txt")
+        self.assert_suite_needs_base_merge("app.txt", reader=True, conflict=True)
+
+    def test_suite_starts_when_advanced_base_only_changes_excluded_paths(self):
+        self.prepare_suite_with_local_base()
+        self.advance_suite_base("tickets/another-ticket/scope.md", "docs/known-limits.md")
+        self.start_suite("suite-1")
+        self.receive_passing_suite("suite-1")
+
+    def test_suite_starts_without_a_local_base(self):
+        self.prepare_suite_with_local_base()
+        self.advance_suite_base("other.txt")
+        self.git("branch", "-m", "main", "parked-main")
+        self.start_suite("suite-1")
+        self.receive_passing_suite("suite-1")
+
     def assert_diff_review_request(self, prompt, *, fix=False):
         for text in ("AC に照らして次の5つだけ",
                      "1. AC どおりに動かない所（実装の抜け、誤った条件や分岐）",

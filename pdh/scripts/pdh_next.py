@@ -329,6 +329,12 @@ def suite_turn(located, unmet, context, *, start=False):
                                        deadline=context["lock_deadline"]) as (_, checked, _, _, _, notices):
                 if checked != head or head != context["head"]:
                     raise pdh.GateError("全体試験の前の検査中に HEAD が変わった")
+                comparison = pdh.BaseComparison(work, head)
+                try:
+                    comparison.check_merge(work)
+                except pdh.GateError as error:
+                    # Match ready's message, including whitespace in filenames.
+                    return Outcome("agent", "test-failed", needs=str(error))
                 _, described = pdh.suite_environment()
                 result = pdh.suite_result(head, described)
                 commit = pdh.passed_result(result)
