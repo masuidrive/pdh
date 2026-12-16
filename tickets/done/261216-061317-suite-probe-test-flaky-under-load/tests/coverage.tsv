@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	改行が擬似端末の待ち行列の境目に当たる1回の write を、直す前の部品は 10 回とも CR CR LF で読み、直したあとの部品は 10 回とも書いたとおり読む（macOS）	manual	ticket-test-before-after
+C2	負荷の中で test_suite_probe_discards_terminal_output を直す前と直したあとで各 60 回回し、直したあとは全部通り CR が無い	manual	load-60
+C3	main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh.py だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる（ほかの端末の試験を含む）	manual	suite-run

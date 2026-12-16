@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "837c8154d39688bb221aabf682130251c54ce861",
+      "observation": "a157521917f4f2f2465c194a69d8eedf5ff12d96 で git diff --stat main...HEAD -- . ':!tickets' に並ぶのは tests/gate/test_pdh.py（5 行の追加）だけ。scripts/・checks/・pdh/ は無く SUITE_PROBE_TIMEOUT = 10 は変わらない",
+      "mapping": [
+        [
+          "C3",
+          "main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh.py だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "load-60",
+      "mode": "manual",
+      "sha": "a157521917f4f2f2465c194a69d8eedf5ff12d96",
+      "observation": "負荷の 60 回ずつは dea9476e で回した（16 コアに busy loop 32 本、load 78〜172。この版の部品 60/60 通過・skip 0・CR 0、c81307fb の部品 9/60 落ち・CR CR LF 13 回）。a157521917f4f2f2465c194a69d8eedf5ff12d96 と dea9476e の間で integration/ scripts/ checks/ skills/ tests/gate/ tools/ の git diff は空",
+      "mapping": [
+        [
+          "C2",
+          "負荷の中で test_suite_probe_discards_terminal_output を直す前と直したあとで各 60 回回し、直したあとは全部通り CR が無い",
+          "manual",
+          "load-60"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "a57d104d1ee577c6bd12903d444078dd0b8fde2c",
+      "observation": "main を取り込んだ版で next が起こした全体試験 suite-2（commit d91ab6c2cedc983621f437fc4cb6fff066a1cd61、手元の macOS、scripts/test-all.sh）が終了値0で終わり、出力の最後が test-all: all checks passed。共有の gate は 8 processes・344 tests・0 skipped で、部品を使う端末の試験（test_suite_probe_discards_terminal_output ほか）を含む。取り込む前の版 121091e1 の suite-1 も通っていた。suite-pass に d91ab6c2cedc983621f437fc4cb6fff066a1cd61 を書いた",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる（ほかの端末の試験を含む）",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "a157521917f4f2f2465c194a69d8eedf5ff12d96",
+      "observation": "main を取り込んだ版 a157521917f4f2f2465c194a69d8eedf5ff12d96 で ./pdh/scripts/test-ticket-local.sh が終了値0。c81307fb の RUN_ON_SUITE_TTY は 2400 バイトの1回の write（改行が 1024 バイト目に当たる）を 10/10 回 CR CR LF で読み、この版の部品は 10/10 回書いたとおり読んだ",
+      "mapping": [
+        [
+          "C1",
+          "改行が擬似端末の待ち行列の境目に当たる1回の write を、直す前の部品は 10 回とも CR CR LF で読み、直したあとの部品は 10 回とも書いたとおり読む（macOS）",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    }
+  ]
+}
