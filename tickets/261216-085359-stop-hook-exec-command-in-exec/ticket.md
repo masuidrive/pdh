@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "Stop hook は、Codex の exec の中の tools.exec_command に文字列で渡したコマンドを、shell の道具に渡したコマンドと同じく here-document・cd・workdir を読んで判断する（GitHub issue 218）"
 created_at: "2026-12-16T08:53:59Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-16T09:07:21Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
