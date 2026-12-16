@@ -1,0 +1,3 @@
+- 製品の `scripts/test-all.sh` に PDH の1行（`pdh.suite_entry(` を呼ぶ行）があり、入れてある PDH が全体試験の後に作業ツリーを比べない版（5d09514 より前の版。5d09514 の親の版で試す）のとき、今の版の `install.py --target <製品> --check` の出力と、適用（`--check` なし）の出力のそれぞれに、`note<TAB>scripts/test-all.sh: ` で始まる次の note が1行出る。その note は、この版から全体試験の本体が終わったときに `tickets/` の外が変わっていると、PDH が変わったパスを表示し、成功を記録せずに失敗で終わることと、試験が作るファイルを `.gitignore` に入れることを伝える
+- 1つ目の条件の適用と commit のあとに、今の版の `install.py --target <製品> --check` を実行すると、出力は `PDH already up to date` の1行だけで、1つ目の条件の note は出ない
+- 入れてある PDH がすでに全体試験の後に作業ツリーを比べる版（今の版を含む）のときと、製品の `scripts/test-all.sh` に PDH の1行が無いときは、`install.py` の `--check` と適用の出力に1つ目の条件の note が出ず、ほかの行は直す前の版の `install.py` の出力と同じになる

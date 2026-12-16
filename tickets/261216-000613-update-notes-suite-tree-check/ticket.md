@@ -1,0 +1,27 @@
+---
+priority: 2
+base_branch: default  # Override base branch for start/close (default: use default_branch from config)
+description: "全体試験の後に作業ツリーを比べない版の PDH から更新するとき、導入・更新の出力の note で、全体試験が失敗で終わるようになることと、試験が作るファイルを .gitignore に入れることを知らせる（GitHub issue 197）"
+created_at: "2026-12-16T00:06:13Z"
+started_at: null  # Do not modify manually
+closed_at: null   # Do not modify manually
+canceled_at: null # Do not modify manually
+---
+
+# 全体試験の後の作業ツリーの比較が入る更新を、導入・更新の note で知らせる（GitHub issue 197）
+
+依頼者の依頼は「バグチケは全部進めて」（監督から受け取った）。このチケットは GitHub issue 197 のバグを直す。
+
+## 起きること
+
+GitHub issue 193 の直し（5d09514）から、`scripts/test-all.sh` に PDH の1行（`pdh.suite_entry(` を呼ぶ行）がある製品の全体試験は、本体が終わったときに `tickets/` の外が変わっていると、変わったパスを表示し、成功を記録せずに失敗で終わる。試験の中で gitignore されていないファイルを作る製品は、5d09514 より前の版から PDH を更新すると、更新のあとの最初の全体試験が、試験は通っても失敗で終わる。導入・更新（`install.py`、`pdh-update`）の出力は、この動きの変化も、試験が作るファイルを `.gitignore` に入れることも知らせない。
+
+12/16 に、5d09514 の親の版を入れた使い捨ての製品（試験が gitignore していない `generated.txt` を作る）で再現した。今の版の `install.py --check` と適用の出力には、`.codex/hooks.json` の note のほかに note が出ない。更新の前の全体試験は終了コード 0、更新のあとは `suite-tree-changed: 試験のあいだに tickets/ の外が変わった（'generated.txt'）` を出して終了コード 1 だった。
+
+## 直し方
+
+更新の前に入れてある PDH が全体試験の後に作業ツリーを比べない版で、製品の `scripts/test-all.sh` に PDH の1行があるとき、`install.py` が `note` の1行で知らせる。`pdh-update` は `note` の行をそのまま報告に写すので、`pdh-update` の手順は変えない。
+
+依頼に付いた決まり（監督から受け取った）: 製品の範囲を広げない。ついでの直しを入れない。見つけたほかのバグはこのチケットで直さず報告に書く。`pdh/`（この repo に入れた写し）はこのチケットで直さない。
+
+[完了条件](scope.md)
