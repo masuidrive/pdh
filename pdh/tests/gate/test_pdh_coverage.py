@@ -7,6 +7,7 @@ import sys
 import unittest
 
 import test_pdh as fixture
+import test_pdh_status as status_fixture
 
 
 class CoverageTest(unittest.TestCase):
@@ -276,3 +277,78 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         self.write(self.matrix, self.header)
         self.commit("Leave criterion unmapped")
         self.assertIn("missing scenarios for C1", self.verify(ok=False))
+
+
+class ExternalSourceCoverageTest(status_fixture.Fixture):
+    runner = f"{status_fixture.WORK}/tests/runner.py"
+    results = f"{status_fixture.WORK}/coverage-results.json"
+    other_ticket_source = "tickets/261201-000001-other/tests/helper.py"
+
+    def setUp(self):
+        super().setUp()
+        self.install_coverage_check()
+        self.build("suite", "approval")
+        self.write(f"{status_fixture.WORK}/tests/coverage.tsv",
+                   "ac\tscenario\tkind\ttest\nC1\t一覧\tauto\tlist\nC1\t再読込\tmanual\trefresh\n")
+        self.write(self.runner, """from pathlib import Path
+import sys
+
+assert Path(sys.argv[1]).read_text()
+Path(sys.argv[2]).write_text('<testsuite><testcase name="list"/></testsuite>')
+""")
+        self.commit("Map automatic and manual coverage")
+
+    def collect_source(self, source):
+        self.coverage("collect", "--source", self.runner, "--source", source, "--",
+                      sys.executable, self.runner, source, "{junit}")
+
+    def change_source_after_binding(self, source):
+        self.write(source, "Initial test input\n", append=True)
+        self.commit("Add an input for the automatic test")
+        self.collect_source(source)
+        self.coverage("observe", "refresh", "再読込しても結果が表示された")
+        self.coverage("bind")
+        self.commit("Record both coverage results")
+
+        self.write(source, "Updated test input\n", append=True)
+        return self.commit("Change only the automatic test input")
+
+    def bound_rows(self):
+        return json.loads((self.repo / self.results).read_text())["rows"]
+
+    def test_bind_rejects_changed_external_auto_sources(self):
+        for source in (self.other_ticket_source, f"{status_fixture.WORK}/demo/helper.py",
+                       "docs/known-limits.md"):
+            with self.subTest(source=source):
+                self.change_source_after_binding(source)
+                auto, manual = self.bound_rows()
+                self.assertEqual([auto["test"], manual["test"]], ["list", "refresh"])
+                reason = f"list: {source} differs from the observed revision"
+                self.assertEqual(self.coverage("verify", self.agreed, ok=False), f"coverage: {reason}\n")
+                self.assertIn(reason, self.coverage("bind", ok=False))
+                self.assertEqual(self.bound_rows(), [manual])
+
+    def test_recollecting_changed_external_source_restores_readiness(self):
+        work = status_fixture.WORK
+        source = self.other_ticket_source
+        revised = self.change_source_after_binding(source)
+        self.assertIn(f"{source} differs from the observed revision",
+                      self.coverage("verify", self.agreed, ok=False))
+
+        self.collect_source(source)
+        self.coverage("bind")
+        results_revision = self.commit("Record recollected coverage")
+        auto, _ = self.bound_rows()
+        self.assertEqual((auto["test"], auto["sha"]), ("list", revised))
+
+        self.evidence((), revised)
+        self.write(f"{work}/suite-pass", results_revision + "\n")
+        self.commit("Supply the remaining readiness records")
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, status_fixture.HUMAN, output)
+                self.assertIn("step=PDH-close-ticket ", result.stdout.splitlines()[0], output)
+        ready = self.pdh("ready", work, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
