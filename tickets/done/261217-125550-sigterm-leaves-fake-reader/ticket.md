@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "shared gate の試験を SIGTERM で途中で止めると、試験が起こした偽の読み手が手元に残る（GitHub issue 259）"
 created_at: "2026-12-17T12:55:50Z"
 started_at: 2026-12-17T13:03:22Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T13:38:23Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

@@ -60,3 +60,68 @@
 ## Q1 closed | human | 2026-12-17T13:03:21Z@5ab081f1da5f817e7fb0cbeaf5ba7fcd1dcdb931 | pdh（GitHub issue 259）: SIGTERM で止めると偽の読み手が残る件を下の AC で直してよいか（会話の Q1450）
     Q1=1（会話の Q1450=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 を版 47808b2e のとおり合意。決まり: 依頼者の「バグチケは全部進めて」。issue 259 の場面は Linux でも起き再現できているので、AC 3 を外すと再現した場面を確かめないことになり、案 2 を選ぶ理由が無い。scripts/test-all.sh の一番上だけへ送る場面は、確かめないまま閉じるなら承認の依頼の未確認の条件に書く）
 
+## Q2 open | human | 2026-12-17T13:36:20Z#approval@9db794bb23c0e8f44b39bdc49a88bcea1045149f | pdh（GitHub issue 259）: SIGTERM で止めても偽の読み手が残らない直しを候補版 9db794bb で閉じてよいか（会話の Q1451）
+    pdh（GitHub issue 259）: shared gate の試験を SIGTERM で途中で止めても偽の読み手が残らない直しを、候補版 9db794bb で閉じてよいかを決めてください（会話の問いの番号は Q1451）。
+    
+    ## このチケットで達成したこと
+    
+    配布元で PDH を直す人や agent が、shared gate の試験を SIGTERM で途中で止めても（CI がジョブを止める、agent の shell の時間切れ）、試験が起こした偽の読み手（試験用の偽の `claude`）と `spawn-worker.sh` が残らなくなった。macOS と Linux（Docker の Ubuntu 24.04）で確かめた。
+    
+    - 試験を1つずつ回すときは、プロセスグループへ送っても、unittest のプロセスだけへ送っても、後始末の最中に送っても残らない。
+    - `bash scripts/test-all.sh` 全体を止めたときも残らない。
+    - 止めたときの終了値は 0 以外のまま。Ctrl-C で止めたときと最後まで回したときの動き（GitHub issue 255）は変わらない。
+    
+    直し方: 試験の途中の SIGTERM を Ctrl-C と同じ後始末の道に通し、後始末の最中の SIGTERM は後始末が終わるまで保留する。shared gate の親は SIGTERM を受けても shard の後始末が終わるのを待ち、shell は試験の木をそれまで消さない。変えたのは試験の仕組みだけで、次の 5 つ。
+    
+    - `tests/gate/test_pdh_cleanup.py`
+    - `tests/gate/test_pdh_status.py`
+    - `tools/run-shared-gate.py`
+    - `tools/test-shared-gate.sh`
+    - `tools/test-all.sh`
+    
+    ## AC ごとの確かめ（版は 36cd6c8c。全体試験だけ e901b31a。そのあとの変更は tickets/ の下の記録だけ）
+    
+    1. 試験を1つずつ止める: チケットの試験 `tests/test-ticket-local.sh` が 5 行とも ok。止め方は、読み手が見えた直後に group へ（2 つの試験）、後始末の最中に group へ、unittest だけへ（2 つの試験）。直す前の木では 5 行とも NG（5・4・5・15・4 個が残る）。
+    2. 全体を止める: 1.09 秒動いた読み手の所で group に SIGTERM を送ると、`scripts/test-all.sh` は -15 ですぐ終わり、10 秒後に残り 0。直す前の main be7f56d8 では 10 個残った。
+    3. Linux: `tests/test-linux.sh`（Docker の Ubuntu 24.04、Python 3.12）が ok で、コンテナの中で残り 0。直す前の木では 10 個残った。
+    4. Ctrl-C の振る舞い: #255 のチケットの試験に repo のルートを渡すと 5 行とも ok。#255 の全体を Ctrl-C で止める試験も、0.19 秒で -2 で終わり、残り 0。
+    5. tickets/ の外の差分は上の 5 つだけ。
+    6. 全体試験は e901b31a で `bash scripts/test-all.sh` が終了値 0（shared gate 408 件）。
+    
+    反例の読み手と差分の読み手の判定は、どちらも ok（evidence.md）。
+    
+    ## 利用者が確かめる方法
+    
+    配布元の worktree で、claude と codex を PATH から外して回す。
+    
+    - AC 1: `bash tickets/261217-125550-sigterm-leaves-fake-reader/tests/test-ticket-local.sh`（約 2 分）。5 行とも `C1 ok` で終了値 0 なら満たす。
+    - AC 3: `bash tickets/261217-125550-sigterm-leaves-fake-reader/tests/test-linux.sh`（Docker が要る）。`C3 ok linux` なら満たす。
+    - AC 2: `SEND=SIGTERM python3 -I tickets/261217-125550-sigterm-leaves-fake-reader/tests/interrupt_shared_gate.py "$PWD" <新しいディレクトリ>`。最後の行が「Processes naming the test root after 10s: 0」で終了値 0 なら満たす（全体試験の途中まで回るので数分かかる）。
+    
+    ## 未確認・懸念・引き継ぎ
+    
+    - `scripts/test-all.sh` の一番上のプロセスだけへ SIGTERM を送る場面は確かめていない。下の試験は止まらずに最後まで回り、自分で後始末する見込み。
+    - 反例の読み手が、コードを読んで狭い窓を見つけた。2つ目の読み手を起こす `spawn-worker.sh` の launcher が、supervisor を出してから pid.txt を書くまでの間に SIGTERM が届くと、後始末が読み手を見つけない。読み手が 28 回、PM が 6 回試して、一度も当たらなかった。launcher は `scripts/` にあり、このチケットでは変えられない。Ctrl-C でも同じ形。当たったという報告が出たら別の issue で扱う。
+    - 差分の読み手の軽い指摘 2 件は直していない。
+      - `run-shared-gate.py` の、shard を起こす前に SIGTERM が届いたときの分岐。AC の場面では働かないが、失敗を成功に見せない。
+      - チケットの試験の、待ちが 120 秒で切れる場合。
+    - 全体を止めたあと、10 秒の余裕のうち約 8 秒が残る（読み手が測った 1 回では、残りのプロセスは 1.70 秒で 0 になった）。
+    - SIGKILL、Linux で全体を止める場面、issue 258 は範囲の外。
+    - Docker の image `pdh259-ac3:local`・`pdh259-ubuntu-py-lsof:local` と、終わったコンテナ（名前が `pdh259-` で始まる）を手元に残してある。
+    
+    候補版 9db794bb23c0e8f44b39bdc49a88bcea1045149f で閉じてよいなら Q2=1、直すことがあれば Q2=2 と内容を返してください。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `9db794bb23c0e8f44b39bdc49a88bcea1045149f`。初回合意の版 `47808b2e8e47a65bd1fd58cdd23f7b9c5d8d3af4`。
+    - 全体試験を通した版（`suite-pass`）`e901b31ab41a54f16e0eca3942f0d357c95f350b`。その版から候補版までに変わったファイルは `tickets/261217-125550-sigterm-leaves-fake-reader/checklist.md`、`tickets/261217-125550-sigterm-leaves-fake-reader/coverage-results.json`、`tickets/261217-125550-sigterm-leaves-fake-reader/evidence.md`、`tickets/261217-125550-sigterm-leaves-fake-reader/suite-pass`、`tickets/261217-125550-sigterm-leaves-fake-reader/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T13:38:11Z@9653f65d1d47680856eeb56cb6fcf386381f08d6 | pdh（GitHub issue 259）: SIGTERM で止めても偽の読み手が残らない直しを候補版 9db794bb で閉じてよいか（会話の Q1451）
+    Q2=1（会話の Q1451=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」。候補版 9db794bb23c0e8f44b39bdc49a88bcea1045149f で閉じてよい。launcher が pid.txt を書く前の窓は、当たった報告が出たら起票する）
+

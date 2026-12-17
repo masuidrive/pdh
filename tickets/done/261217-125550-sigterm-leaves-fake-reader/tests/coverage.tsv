@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	3 つの場面で SIGTERM を送り、試験を1つずつ回したときに残るプロセスが 0	manual	ticket-test
+C2	scripts/test-all.sh を SIGTERM で止め、残るプロセスが 0	manual	test-all-sigterm
+C3	Linux のコンテナで SIGTERM を送り、残るプロセスが 0	manual	linux-test
+C4	#255 の Ctrl-C の試験 2 つが通る	manual	sigint-kept
+C5	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C6	全体試験が終了値 0	manual	suite-run

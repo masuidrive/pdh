@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "36cd6c8cbc45b515c6e049942876a1e352dfcd22",
+      "observation": "候補版 36cd6c8c で git diff --name-only main...HEAD の tickets/ の外は tests/gate/test_pdh_cleanup.py・tests/gate/test_pdh_status.py・tools/run-shared-gate.py・tools/test-shared-gate.sh・tools/test-all.sh の 5 つ。scripts/・checks/・skills/・pdh/・docs/known-limits.md は差分なし",
+      "mapping": [
+        [
+          "C5",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "linux-test",
+      "mode": "manual",
+      "sha": "36cd6c8cbc45b515c6e049942876a1e352dfcd22",
+      "observation": "候補版 36cd6c8c で tests/test-linux.sh（Docker の Ubuntu 24.04、Python 3.12）が C3 ok: 前の試験で読み手が見えた直後に group へ SIGTERM を送り、コンテナの中で数えて 10 秒後に残り 0（PID 1 の shell は数えない）。直す前の版（0ca91746 の木）では NG（10 個が残る）",
+      "mapping": [
+        [
+          "C3",
+          "Linux のコンテナで SIGTERM を送り、残るプロセスが 0",
+          "manual",
+          "linux-test"
+        ]
+      ]
+    },
+    {
+      "test": "sigint-kept",
+      "mode": "manual",
+      "sha": "36cd6c8cbc45b515c6e049942876a1e352dfcd22",
+      "observation": "候補版 36cd6c8c で bash tickets/done/261217-105916-ctrl-c-leaves-fake-reader/tests/test-ticket-local.sh \"$PWD\" が 5 行とも ok（Ctrl-C の interrupt 2 回・cleanup 1 回、最後まで回す 2 回）で終了値 0。tickets/done/261217-105916-ctrl-c-leaves-fake-reader/tests/interrupt_shared_gate.py は 1.12 秒動いた読み手で SIGINT を送り、scripts/test-all.sh は 0.19 秒後に -2 で終わり、10 秒後に残り 0、終了値 0",
+      "mapping": [
+        [
+          "C4",
+          "#255 の Ctrl-C の試験 2 つが通る",
+          "manual",
+          "sigint-kept"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "87d525b207e9b57a1f8ad14848af2ec2fd740c18",
+      "observation": "next が起こした全体試験 suite-1 が e901b31a で終了値 0（shared gate 408 件、test-all: all checks passed）",
+      "mapping": [
+        [
+          "C6",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test-all-sigterm",
+      "mode": "manual",
+      "sha": "36cd6c8cbc45b515c6e049942876a1e352dfcd22",
+      "observation": "候補版 36cd6c8c で SEND=SIGTERM の tests/interrupt_shared_gate.py が PDH_SUITE_RERUN=1 bash scripts/test-all.sh を新しい group で起こし、shared gate の偽の読み手が 1.09 秒動いた所で group に SIGTERM を送った。scripts/test-all.sh は -15 ですぐ終わり、10 秒後に試験の木のパスを含むプロセスは 0。直す前の main be7f56d8 では同じ止め方で 10 個が残った（progress.md の ac-check）",
+      "mapping": [
+        [
+          "C2",
+          "scripts/test-all.sh を SIGTERM で止め、残るプロセスが 0",
+          "manual",
+          "test-all-sigterm"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "36cd6c8cbc45b515c6e049942876a1e352dfcd22",
+      "observation": "候補版 36cd6c8c で tests/test-ticket-local.sh を claude・codex を PATH から外して回し 5 行とも C1 ok: a（2 つの試験、読み手が見えた直後に group へ SIGTERM）、b（前の試験、後始末が1つ目の読み手を止めた瞬間に group へ）、c（2 つの試験、unittest のプロセスだけへ）で、どれも 60 秒以内に 0 以外で終わり、10 秒後に写した木のパスを command line か cwd に含むプロセスは 0。直す前の版（start 直後の 0ca91746 の木）では 5 行とも NG（5・4・5・15・4 個が残る）",
+      "mapping": [
+        [
+          "C1",
+          "3 つの場面で SIGTERM を送り、試験を1つずつ回したときに残るプロセスが 0",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

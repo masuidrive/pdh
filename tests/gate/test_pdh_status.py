@@ -24,7 +24,7 @@ from test_pdh import (ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PLACEHOLD
                       ACCEPTED_PREAMBLE_FIX, ACCEPTED_PREAMBLE_REASON, ACCEPTED_PREAMBLES, ACCEPTED_TODO_PREAMBLE,
                       ACCEPTED_WRITTEN_MARKERS, COUNT_SUITE, PRINT_SHELL, REVIEW_SHAPE_ERRORS, SUITE_HEADER,
                       install_alternate_bash)
-from test_pdh_cleanup import defer_sigint
+from test_pdh_cleanup import defer_cleanup_signals, handle_sigterm
 from test_pdh_worker import CLAUDE, CODEX, SESSION, stop_unended_workers
 
 SIGNAL_SUITE = r"""ulimit -c 0
@@ -176,15 +176,16 @@ class SkillTest(unittest.TestCase):
 
 
 class Fixture(unittest.TestCase):
-    doCleanups = defer_sigint(unittest.TestCase.doCleanups)
+    doCleanups = defer_cleanup_signals(unittest.TestCase.doCleanups)
 
     def run(self, result=None):
-        try:
-            return super().run(result)
-        except KeyboardInterrupt:
-            # unittest bypasses addCleanup callbacks when a test is interrupted.
-            self.doCleanups()
-            raise
+        with handle_sigterm():
+            try:
+                return super().run(result)
+            except KeyboardInterrupt:
+                # unittest bypasses addCleanup callbacks when a test is interrupted.
+                self.doCleanups()
+                raise
 
     def setUp(self):
         temporary_root = ROOT / "tmp"

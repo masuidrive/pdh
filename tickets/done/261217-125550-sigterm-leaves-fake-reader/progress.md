@@ -8,3 +8,7 @@
 - request | Q1 | open | human | pdh（GitHub issue 259）: SIGTERM で止めると偽の読み手が残る件を下の AC で直してよいか（会話の Q1450）
 - request | Q1 | closed | Q1=1（会話の Q1450=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 を版 47808b2e のとおり合意。決まり: 依頼者の「バグチケは全部進めて」。issue 259 の場面は Linux でも起き再現できているので、AC 3 を外すと再現した場面を確かめないことになり、案 2 を選ぶ理由が無い。scripts/test-all.sh の一番上だけへ送る場面は、確かめないまま閉じるなら承認の依頼の未確認の条件に書く）
 - first-agreement | 47808b2e8e47a65bd1fd58cdd23f7b9c5d8d3af4 | Q1=1（会話の Q1450=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 を版 47808b2e のとおり合意。決まり: 依頼者の「バグチケは全部進めて」。issue 259 の場面は Linux でも起き再現できているので、AC 3 を外すと再現した場面を確かめないことになり、案 2 を選ぶ理由が無い。scripts/test-all.sh の一番上だけへ送る場面は、確かめないまま閉じるなら承認の依頼の未確認の条件に書く）
+- 12/17、チケットの試験を書いた: tests/test-ticket-local.sh（AC 1 の a・b・c の 5 回。tests/interrupt_one_test.py を呼ぶ）、tests/test-linux.sh と tests/Dockerfile（AC 3）、tests/interrupt_shared_gate.py（AC 2。SEND で信号を選ぶ）。直す前の版（start の直後の木）で回し、AC 1 は 5 行とも NG（5・4・5・15・4 個が残る）、AC 3 は NG（コンテナの中で 10 個。PID 1 の shell は数えていない）
+- request | Q2 | open | human | pdh（GitHub issue 259）: SIGTERM で止めても偽の読み手が残らない直しを候補版 9db794bb で閉じてよいか（会話の Q1451）
+- request | Q2 | closed | Q2=1（会話の Q1451=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」。候補版 9db794bb23c0e8f44b39bdc49a88bcea1045149f で閉じてよい。launcher が pid.txt を書く前の窓は、当たった報告が出たら起票する）
+- approval | 9db794bb23c0e8f44b39bdc49a88bcea1045149f | Q2=1（会話の Q1451=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」。候補版 9db794bb23c0e8f44b39bdc49a88bcea1045149f で閉じてよい。launcher が pid.txt を書く前の窓は、当たった報告が出たら起票する）

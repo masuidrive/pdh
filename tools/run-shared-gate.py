@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
@@ -39,7 +40,7 @@ class GateResult(unittest.TextTestResult):
 def run_tests(report, names):
     # Load the helper from the runner's source tree, even for a minimal staged gate.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / TEST_DIR))
-    from test_pdh_cleanup import defer_sigint
+    from test_pdh_cleanup import Terminated, defer_cleanup_signals, handle_sigterm
     sys.path[0] = str(Path(TEST_DIR).resolve())
     suite = unittest.defaultTestLoader.loadTestsFromNames(names)
     result = None
@@ -49,13 +50,15 @@ def run_tests(report, names):
         result = GateResult(*args, **kwargs)
         return result
 
-    with patch.object(unittest.TestCase, "doCleanups", defer_sigint(unittest.TestCase.doCleanups)):
+    with handle_sigterm(), patch.object(
+        unittest.TestCase, "doCleanups", defer_cleanup_signals(unittest.TestCase.doCleanups)
+    ):
         try:
             unittest.TextTestRunner(verbosity=2, resultclass=make_result).run(suite)
-        except KeyboardInterrupt:
+        except KeyboardInterrupt as interrupt:
             if result is not None and result.current_test is not None:
                 result.current_test.doCleanups()
-            return 130
+            return 143 if isinstance(interrupt, Terminated) else 130
     if not result.wasSuccessful():
         return 1
     Path(report).write_text(json.dumps([result.names, len(result.skipped)]))
@@ -89,6 +92,15 @@ def run_shard(index, names):
 
 
 def run_gate():
+    terminating = False
+
+    def remember_term(signum, frame):
+        nonlocal terminating
+        terminating = True
+
+    # The shards receive the same group signal. Keep waiting for them so the
+    # shell can leave the staged test tree in place until their cleanup ends.
+    signal.signal(signal.SIGTERM, remember_term)
     loader = unittest.TestLoader()
     names = list(test_names(loader.discover(TEST_DIR, pattern=PATTERN)))
     if loader.errors:
@@ -100,9 +112,16 @@ def run_gate():
         print("shared gate: no tests discovered", file=sys.stderr)
         return 1
     processes = min(os.cpu_count() or 1, 8)
+
+    def run_if_active(index, names):
+        if not terminating:
+            return run_shard(index, names)
+
     with ThreadPoolExecutor(max_workers=processes) as pool:
-        results = list(pool.map(run_shard, range(1, processes + 1),
+        results = list(pool.map(run_if_active, range(1, processes + 1),
                                 (names[offset::processes] for offset in range(processes))))
+    if terminating:
+        return 143
     if None in results:
         return 1
     ran = sum(count for count, _ in results)
