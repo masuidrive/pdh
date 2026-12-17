@@ -52,3 +52,6 @@
     
     返事を受けたら初回合意を記録し、`./ticket.sh start` で実装に進みます。
 
+## Q1 closed | human | 2026-12-17T01:54:03Z@a37d03b772b9d5629a1dfb440dd50a4dea3043f3 | Q1. PDH（配布元）: GitHub issue 239「ベースのブランチで製品のファイルを書き換えた会話を Stop hook が止める」の AC に合意してください
+    依頼者の答え（12/17、依頼者「239推奨」を監督が伝えた。会話の Q1190）: (1) A: .pdh-config.json を main で変えてよいものに入れる。(2) B: main への commit も止める。対象は push していない main の commit のうち tickets/ の外に触るもの。./ticket.sh close の squash と PDH の記録の commit は除く。(2) で AC が変わるので初回合意は記録せず、B が仕組みで成り立つかを確かめて AC を直し、新しい番号で合意を聞き直す
+
