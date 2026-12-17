@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "01eab45151520737196c238fe103185682bf03ce",
+      "request": "next:ac-read",
+      "request_sha256": "d2384bf288cefeef652c9785bf426fe28c5d87cd5dd2156143b9c3981457c05e",
+      "started_at": "2026-12-17T09:45:35Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261217-094353-report-asks-api-break-separately/tmp/workers/ac-read-1",
+      "pdh_release": "ae061214b737ad7ba3ec9e4a575ad17b55f4b066",
+      "tree": "tickets/261217-094353-report-asks-api-break-separately/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261217-094353-report-asks-api-break-separately",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
