@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	report-prompt.txt の DB の行の次に API の非互換の変更の行がありほかの6行は変わらない	manual	ticket-test
+C2	prompts.report の無い製品の承認の needs にその行が1行で出る（初回合意の版では落ちる）	manual	ticket-test
+C3	INSTALL.md の写しはリンクになっているので変えない	manual	diff-scope
+C4	prompts.report のある製品の出力と DB の行と既存の試験は変わらない	manual	ticket-test
+C5	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C6	全体試験が終了値 0	manual	suite-run

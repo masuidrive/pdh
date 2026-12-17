@@ -1307,6 +1307,21 @@ sys.exit(1)
             self.assertNotIn("報告を書く前に読む記録", result.stdout)
             self.assertNotIn(default[0], result.stdout)
 
+    def test_approval_default_prompt_asks_separately_about_breaking_api_changes(self):
+        self.build("approval")
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                self.assertEqual(result.returncode, HUMAN, result.stdout + result.stderr)
+                lines = result.stdout.splitlines()
+                self.assertIn("step=PDH-close-ticket", lines[0])
+                api_needs = [line for line in lines
+                             if line.startswith("needs: ") and "「API の非互換の変更」の欄" in line]
+                self.assertEqual(len(api_needs), 1, result.stdout)
+                for text in ("外部に公開している API", "互換の無い変更", "移行の手順と期間",
+                             "戻し方と戻せなくなる点", "別の質問番号", "progress.md"):
+                    self.assertIn(text, api_needs[0])
+
     def test_approval_reads_the_prompt_from_the_product_on_each_run(self):
         self.git("branch", "-M", "main")
         self.write(".ticket-config.yaml", "default_branch: main\n" + PRE_CLOSE_COMMAND + "\n")

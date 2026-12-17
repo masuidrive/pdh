@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "78bfcc0f211fff41499a4e89b9a5251820f36e1e",
+      "observation": "チケットの試験のコメントを直したあとの版で、git diff --name-only main...HEAD の tickets/ の外は scripts/report-prompt.txt と tests/gate/test_pdh_status.py の2件。INSTALL.md は GitHub issue 251 の直し（main の 7fbac3a5）で写しが scripts/report-prompt.txt へのリンクになっており差分なし。skills/pdh/SKILL.md・product-brief.md・checks/・pdh/ も差分なし",
+      "mapping": [
+        [
+          "C3",
+          "INSTALL.md の写しはリンクになっているので変えない",
+          "manual",
+          "diff-scope"
+        ],
+        [
+          "C5",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "18f202b1b9a2f4dfec494bff42e979b454fc2760",
+      "observation": "next が起こした全体試験 suite-1 が 2164573d で bash scripts/test-all.sh を手元の macOS で回し終了値0（最後の行 test-all: all checks passed）。suite-pass に 2164573d を記録した。以後の commit は tickets/ の下のチケットの試験のコメントと記録だけ",
+      "mapping": [
+        [
+          "C6",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "17551dca5518086f0c2677f923a6375984cefd74",
+      "observation": "チケットの試験のコメントを直したあと、PM が claude・codex を PATH から外して ./pdh/scripts/test-ticket-local.sh を起こした（2回目、終了値0）。scripts/report-prompt.txt の5行目（DB の変更の行の次）に AC 1 の (1)〜(5) の語句がそろい、ほかの6行は初回合意の版 7baad436 と同じ。足した試験 test_approval_default_prompt_asks_separately_about_breaking_api_changes は、初回合意の版の report-prompt.txt を入れた gate の写しで status と next の2つの subTest が落ち、候補版の写しで通った。候補版の写しで test_pdh_status の -k approval の54件と test_each_missing_record_comes_with_the_form_of_the_line_to_write が通った。既存の試験の関数426件は ast で main との共通の祖先 913d0010 と同じ",
+      "mapping": [
+        [
+          "C1",
+          "report-prompt.txt の DB の行の次に API の非互換の変更の行がありほかの6行は変わらない",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "prompts.report の無い製品の承認の needs にその行が1行で出る（初回合意の版では落ちる）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "prompts.report のある製品の出力と DB の行と既存の試験は変わらない",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}
