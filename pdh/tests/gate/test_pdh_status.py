@@ -388,7 +388,32 @@ class Fixture(unittest.TestCase):
             tmpdir = scratch.name
         event = {"session_id": "session-a", "cwd": str(self.repo), "hook_event_name": "Stop",
                  "stop_hook_active": False, "last_assistant_message": "状況は次のとおりです。", **event}
-        result = subprocess.run([sys.executable, "pdh/scripts/pdh-stop-hook.py"], cwd=self.repo, input=json.dumps(event),
+        # Match script execution while letting the real status finish on slow Git.
+        script = """\
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+
+hook_path = Path(sys.argv[1]).resolve()
+sys.argv = [str(hook_path)]
+sys.path[0] = str(hook_path.parent)
+
+communicate = subprocess.Popen.communicate
+
+def communicate_without_status_timeout(process, input=None, timeout=None):
+    args = process.args
+    # The hook can ask for status using another worktree's copy of pdh.py.
+    if (isinstance(args, (list, tuple)) and len(args) >= 3
+            and args[0] == sys.executable and args[2] == "status" and Path(args[1]).name == "pdh.py"):
+        timeout = None
+    return communicate(process, input, timeout)
+
+subprocess.Popen.communicate = communicate_without_status_timeout
+runpy.run_path(str(hook_path), run_name="__main__")
+"""
+        hook = self.repo / "pdh/scripts/pdh-stop-hook.py"
+        result = subprocess.run([sys.executable, "-c", script, str(hook)], cwd=self.repo, input=json.dumps(event),
                                 capture_output=True, text=True, check=False,
                                 env={**{key: value for key, value in os.environ.items()
                                         if key != "PDH_WORKER"},

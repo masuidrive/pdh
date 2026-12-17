@@ -288,7 +288,7 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "c6aaa9271a8304cf4adfbfddd92f13130561c3ac97905b614ef3e5d640a3eba9"
+      "sha256": "5265455f196abeec9d5c3ebb9978d4273f5cd645b712291007e8fb95017c5f8d"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
@@ -431,7 +431,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "bc7c44692c90c19be2a72e13d7dbfedb33d18f67",
+  "release": "6c056a607422c8ef452ce6318d404a98c22e61ee",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
