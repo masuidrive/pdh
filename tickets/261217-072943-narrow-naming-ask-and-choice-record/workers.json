@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "41851b05fc7da8446cf42536c51fcf8806d13849",
+      "request": "next:ac-read",
+      "request_sha256": "088731a0fde32ead9d11e224af84c04265928a623994a83700b99e22d88afac2",
+      "started_at": "2026-12-17T07:33:34Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261217-072943-narrow-naming-ask-and-choice-record/tmp/workers/ac-read-1",
+      "pdh_release": "586b1d389f46d519e4c7d98ceacf07b39d332541",
+      "tree": "tickets/261217-072943-narrow-naming-ask-and-choice-record/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261217-072943-narrow-naming-ask-and-choice-record",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
