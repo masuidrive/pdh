@@ -7,13 +7,9 @@ cd "$(dirname "$0")/../.."
 # Keep in sync with CLOSED_TICKET_NOTICE in pdh.py.
 readonly CLOSED_TICKET_NOTICE=42
 
-# Tickets from before the gate checked every close are left as they were. The judge files mark
-# the versions that had the removed acceptance by API; this check itself marks the later ones.
+# Use this check's presence to tell whether the gate existed when the ticket was created or agreed on.
 has_gate() {
-    git cat-file -e "$1:pdh/checks/closed-with-acceptance.sh" 2>/dev/null ||
-        git cat-file -e "$1:pdh/scripts/pdh_judge_api.py" 2>/dev/null ||
-        git cat-file -e "$1:pdh/scripts/pdh_judge_codex.py" 2>/dev/null ||
-        git cat-file -e "$1:scripts/pdh_judge_codex.py" 2>/dev/null
+    git cat-file -e "$1:pdh/checks/closed-with-acceptance.sh" 2>/dev/null
 }
 
 # The record is required when the scope carries the former heading, or when the ticket was

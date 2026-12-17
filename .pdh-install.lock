@@ -83,7 +83,7 @@
     "pdh/checks/closed-with-acceptance.sh": {
       "executable": true,
       "kind": "file",
-      "sha256": "10ca82c71c76ae3723f81ddb291486614e7507623b3e5a39dd690ad693814b15"
+      "sha256": "c351d525bcd91231b8019fb51219b46e5d745800a15f7d69ad521b4f78f8b72c"
     },
     "pdh/checks/ticket-name.sh": {
       "executable": true,
@@ -243,7 +243,7 @@
     "pdh/skills/pdh-file-issue/SKILL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "a50d17b03895c88960252b4f7a74d56c1a2d55e13e842e28343bed048e428834"
+      "sha256": "37d5a5cb2a8b2ec36a216df85213e2f593d2c182ae27dda7a4c94390322affab"
     },
     "pdh/skills/pdh-update/SKILL.md": {
       "executable": false,
@@ -263,7 +263,7 @@
     "pdh/skills/pdh/references/implementation.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "7ad0f1a4dbd9c6f12e06428dcd7fd426f623a3575421f73f7f28f9e8b44c7b03"
+      "sha256": "51860d68e190e109618da675b0db30c75b1979211c7bc245dc15c6c3cd54440b"
     },
     "pdh/skills/pdh/references/methods.md": {
       "executable": false,
@@ -431,7 +431,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "baf3c342c4afc057ea5214bc38575ac094ff76df",
+  "release": "fd9375a2dcb22c29d46fc54353fe99975d4c838b",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
