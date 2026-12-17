@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "test": "check-links",
+      "mode": "manual",
+      "sha": "6fbfab859fe824db4ee0039f003633975286187a",
+      "observation": "候補版 6fbfab85 で tools/check-links.py が終了値0。implementation.md から pdh-file-issue/SKILL.md へのリンクが届く",
+      "mapping": [
+        [
+          "C2",
+          "implementation.md から pdh-file-issue へのリンクを check-links で確かめる",
+          "manual",
+          "check-links"
+        ]
+      ]
+    },
+    {
+      "test": "gate-compare",
+      "mode": "manual",
+      "sha": "6fbfab859fe824db4ee0039f003633975286187a",
+      "observation": "分かれ目 1abc43f6 と候補版 6fbfab85 の検査の写しを pdh/checks に置いて回し、どちらも終了値0、116 件の一覧が同じ",
+      "mapping": [
+        [
+          "C8",
+          "分かれ目と候補版の検査の写しを pdh/checks に置いて閉じたチケットすべてに回し、一覧を比べる",
+          "manual",
+          "gate-compare"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "6fbfab859fe824db4ee0039f003633975286187a",
+      "observation": "候補版 6fbfab85 の木で test-ticket-local.sh が C1〜C8 ok・終了値0。初回合意の版 37d2099b の木では C1〜C7 NG・終了値1",
+      "mapping": [
+        [
+          "C1",
+          "候補 11 の文が変わらず choice の行があることをチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "候補 12 の implementation.md の文とリンクをチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "候補 12 の pdh-file-issue の理由の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "見張りの処理と README の3つの文が分かれ目から変わらず choice の行があることを照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C5",
+          "README の注意書きが変わらず choice の行があることを照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C6",
+          "check-headers.sh が分かれ目から変わらず choice の行があることを照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C7",
+          "has_gate の judge の 3 行とコメントが無いことをチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    },
+    {
+      "test": "unchanged-files",
+      "mode": "manual",
+      "sha": "6fbfab859fe824db4ee0039f003633975286187a",
+      "observation": "分かれ目 1abc43f6 からの差分で tickets/ の外は checks/closed-with-acceptance.sh skills/pdh-file-issue/SKILL.md skills/pdh/references/implementation.md だけ。scripts/pdh_worker.py・scripts/README.md・checks/check-headers.sh は変わらない",
+      "mapping": [
+        [
+          "C4",
+          "分かれ目からの差分に pdh_worker.py が無い",
+          "manual",
+          "unchanged-files"
+        ],
+        [
+          "C6",
+          "分かれ目からの差分に check-headers.sh が無い",
+          "manual",
+          "unchanged-files"
+        ]
+      ]
+    }
+  ]
+}

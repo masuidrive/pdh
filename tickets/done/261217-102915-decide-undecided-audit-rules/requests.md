@@ -79,3 +79,57 @@
 ## Q1 closed | human | 2026-12-17T16:11:44Z@b5bb9099a01cee6e10b1ca9c23f9e4fd36270746 | Q1. pdh（GitHub issue 254）: 決まりの監査で「決められない」とした候補 11〜17 の扱いと、下の AC で進めてよいかを決めてください（AC を聞いた版 37d2099b）。候補 11〜16 は Q1-a、候補 17 は Q1-b で答えてください。
     Q1-a=1、Q1-b=1（会話の Q1410=1・Q1411=1。12/18、依頼者の答え（監督が中継）。AC の版 37d2099b6572f4e15c5f0dd8f39d824761138eb1 で、候補 11〜16 を推奨どおり、候補 17 の judge の 3 行を消す）
 
+## Q2 open | human | 2026-12-17T16:37:53Z#approval@04348ed59090a07c783e45e5c827b1594af70b55 | Q2. pdh（GitHub issue 254）: 決まりの監査で決められなかった候補 11〜17 を、合意どおりに決めて直しました。候補版 04348ed5 で閉じてよいかを決めてください。
+    Q2. pdh（GitHub issue 254）: 決まりの監査で決められなかった候補 11〜17 を、合意どおりに決めて直しました。候補版 04348ed5 で閉じてよいかを決めてください。
+    
+    ## このチケットで達成したこと
+    
+    対象は PDH を使う人と、PDH の PM・実装の agent、PDH を直す人。依頼者の答え Q1410=1・Q1411=1（12/18、監督が中継）に従った。
+    
+    - 起票の代わりに known-limits に書いた行に試験を足すかで、2 つの手順が食い違わなくなった。`skills/pdh/references/implementation.md` の「試験を選ぶ」の節の段落は、1文目で「製品の known-limits にある、チケットで受け入れた制約（AC に書いて合意した制約と、`PDH-review-counterexample` で AC を満たして残る制約として書き、完了の承認で受け入れる制約）が再現できるなら、…試験を置く」と書き、最後に pdh-file-issue の手順へのリンクと「起票の代わりに known-limits に書いた行には試験を足さない」を書く。`skills/pdh-file-issue/SKILL.md` は「起票より少ない手間で済むように、見張りのために試験は足さない。」になった。
+      - 確かめ方: チケットの worktree で `sed -n 17,24p skills/pdh/references/implementation.md` と `sed -n 35,37p skills/pdh-file-issue/SKILL.md` を読む。
+    - `checks/closed-with-acceptance.sh` の `has_gate` は、閉じたチケットを作った commit か合意した commit に `pdh/checks/closed-with-acceptance.sh` があるかだけで見分ける。消えた API の検収のファイル（`pdh_judge_api.py`・`pdh_judge_codex.py`）を調べる 3 行とそのコメントは無くなった。この repo の閉じたチケット 115 件（取り消しを除く）では、変える前と後で、全体試験の記録を求めるチケットの一覧も終了コードも同じ。
+      - 確かめ方: チケットの worktree で `bash tickets/261217-102915-decide-undecided-audit-rules/tests/test-ticket-local.sh` を回すと C1〜C8 が ok になる（C8 が 2 つの版の検査の写しを `pdh/checks/` に置いて回し、一覧を比べる）。
+    - 変えないと決めた候補 11・13/14・15・16 は文も処理も変えず、理由を `progress.md` の `choice` の行に残した。
+    
+    ## AC ごとの確かめ（evidence.md の行）
+    
+    - C1（候補 11 は変えない）: チケットの試験で ok。28 行の文があり、choice の行がある。確かめた版 db0eb363。
+    - C2（implementation.md の段落）: チケットの試験で ok（1文目の範囲を照合）。`tools/check-links.py` 終了値 0。初回合意の版と、反例の直しの前の版 8d53136c では NG。確かめた版 db0eb363。
+    - C3（pdh-file-issue の理由）: チケットの試験で ok。初回合意の版では NG。確かめた版 db0eb363。
+    - C4（見張りは残す）: チケットの試験で ok。分かれ目 3ac91b1d からの差分に `scripts/pdh_worker.py` と `scripts/README.md` は無い。確かめた版 db0eb363。
+    - C5（README の注意書きは残す）: チケットの試験で ok。`scripts/README.md` は変わらない。確かめた版 db0eb363。
+    - C6（check-headers.sh は変えない）: チケットの試験で ok。差分に `checks/check-headers.sh` は無い。確かめた版 db0eb363。
+    - C7（judge の 3 行を消す）: チケットの試験で ok。初回合意の版では NG。確かめた版 db0eb363。
+    - C8（この repo で結果が変わらない）: チケットの試験で ok。2 つの写しとも終了値 0、115 件の一覧が同じで空でない。確かめた版 db0eb363。
+    
+    変わった製品のファイルは `checks/closed-with-acceptance.sh`・`skills/pdh-file-issue/SKILL.md`・`skills/pdh/references/implementation.md` の 3 つだけ。全体試験は db0eb363 で終了値 0（suite-pass）。db0eb363 から候補版までに変わったのはチケットの記録（evidence.md・workers.json・suite-pass・ticket.md）だけ。
+    
+    ## 承認の前に知ってほしいこと
+    
+    - 候補 17 で消した 3 行により、2026-11-26（c5bf6bb1）〜11-30（10bacfd6）の PDH を入れた製品で、その間に作るか合意して閉じたチケットは、`suite-pass` なしで閉じていても知らせ（終了コード 42、作業は止めない）が出なくなる。Q1411=1 で受け入れた結果。この repo には該当するチケットは無い。差分の読み手 review-2 と反例の読み手 review-1 も同じ点を AC の外として挙げた。
+    - C8 の比べは、この repo に judge の行で結果が変わるチケットが無いので、消した 3 行の違いを通らない。消したことは C7 の照合（`has_gate` の本体が 1 行だけ）で確かめた。
+    - 13・14 は、ログインの情報が無い一時的な環境で確かめたので、本物の CLI の読み手の会話は終わりまで走らせていない（合意の依頼に書いたとおり）。
+    - 反例の読み手 review-1 が、implementation.md の段落の1文目「試験の対象はチケットで受け入れた制約である。」が節の試験全体の対象を言う文として読めることを挙げた（needs-fix）。implement-2 が1文目を条件の形に直し、チケットの試験の C2 も 1 文目を照合する形にした。直しの差分の読み手 review-3 は指摘なし。
+    - この repo に入れた写しの `pdh/` は変えていない。close のあとの `pdh/` の入れ替えで新しくなる。
+    - 起票した issue は無い。known-limits に足した行も無い。
+    
+    ## 依頼と返し方
+    
+    - `Q2=1`: 候補版 04348ed59090a07c783e45e5c827b1594af70b55 で閉じてよい。返事を `approval` の行に記録し、監督の close の指示を受けてからチケットの worktree で `./ticket.sh close` を実行します。
+    - `Q2=2`: 差し戻す。直してほしい AC の番号と点を書いてください。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `04348ed59090a07c783e45e5c827b1594af70b55`。初回合意の版 `37d2099b6572f4e15c5f0dd8f39d824761138eb1`。
+    - 全体試験を通した版（`suite-pass`）`db0eb363653eab6987e02cb539c21e56aa4a2611`。その版から候補版までに変わったファイルは `tickets/261217-102915-decide-undecided-audit-rules/evidence.md`、`tickets/261217-102915-decide-undecided-audit-rules/suite-pass`、`tickets/261217-102915-decide-undecided-audit-rules/ticket.md`、`tickets/261217-102915-decide-undecided-audit-rules/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T23:33:39Z@a3ea2844609f48283d5d9772144bcc647feeadfb | Q2. pdh（GitHub issue 254）: 決まりの監査で決められなかった候補 11〜17 を、合意どおりに決めて直しました。候補版 04348ed5 で閉じてよいかを決めてください。
+    Q2=1（会話の Q1412=1。12/18、依頼者の答え（監督が中継）。候補版 04348ed59090a07c783e45e5c827b1594af70b55 で閉じてよい）
+
