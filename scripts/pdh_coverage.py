@@ -20,17 +20,25 @@ HEADER = ["ac", "scenario", "kind", "test"]
 ERRORS = (OSError, ValueError, pdh.GateError, ET.ParseError, subprocess.CalledProcessError)
 
 
-def committed(git, revision, path):
-    if not git("ls-tree", revision, "--", path).startswith((b"100644 blob ", b"100755 blob ")):
+def committed_file(git, revision, path):
+    entry = git("ls-tree", revision, "--", path)
+    if not entry.startswith((b"100644 blob ", b"100755 blob ")):
         raise ValueError(f"{path}: expected a committed regular file at {revision}")
-    return git("show", f"{revision}:{path}")
+    mode = entry.split(b" ", 1)[0]
+    return mode, git("show", f"{revision}:{path}")
+
+
+def committed(git, revision, path):
+    _, contents = committed_file(git, revision, path)
+    return contents
 
 
 def read_source(git, revision, path):
     if not isinstance(path, str):
         raise ValueError("expected a source filename")
     pdh.repo_path(path)
-    return committed(git, revision, path).decode("utf-8")
+    mode, contents = committed_file(git, revision, path)
+    return mode, contents.decode("utf-8")
 
 
 def check_source_revisions(test, result, head):

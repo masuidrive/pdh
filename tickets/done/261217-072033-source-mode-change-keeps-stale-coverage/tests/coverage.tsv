@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	実行権限だけ変わった照合の外の試験のファイルで bind・verify・status・ready が止まる（直す前は通る）	manual	ticket-test
+C2	collect をやり直すと status と ready が通る	manual	ticket-test
+C3	後回しの AC だけの試験は bind が結果を書かず終了値0	manual	ticket-test
+C4	記録の形と今までの判定と既存の試験は変わらない	manual	ticket-test
+C5	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C6	全体試験が終了値 0	manual	suite-run

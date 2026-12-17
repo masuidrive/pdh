@@ -10,3 +10,6 @@
 - request | Q1 | open | human | Q1. pdh（GitHub issue 250）: auto の試験のファイルの実行権限だけを変えても coverage の `bind`・`status`・`ready` が古い結果で通る件を、下の AC で直してよいかを決めてください（AC を聞いた版 bdb8ce4c）。
 - request | Q1 | closed | Q1=1（会話の Q1330=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A: --source に渡したすべてのファイルの実行権限を比べる。AC 1〜6 で進める。決まり: 依頼者の「バグチケは全部進めて」。C は Brief の許せない失敗に当たり known-limits の条件（1回の損失が小さい）を満たさない。B は runner が中で起こすファイルで同じ失敗が残りコードも増える。A は直す所が1か所で bind・status・ready と製品のパスの扱いがそろう。A の費用は確かめていない結果を数えない側の費用）
 - first-agreement | bdb8ce4cc672ad7f1916603dc2d77cd57f09b727 | Q1=1（会話の Q1330=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A、AC 1〜6 で進める）
+- request | Q2 | open | human | Q2. pdh（GitHub issue 250）: auto の試験のファイルの実行権限だけを変えても coverage の `bind`・`status`・`ready` が古い結果で通る件の直しです。候補版 fa461fa0cf65f829da4e7dd69543e091f1bd63ef で閉じてよいかを決めてください。
+- request | Q2 | closed | Q2=1（会話の Q1331=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 fa461fa0cf65f829da4e7dd69543e091f1bd63ef で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」）
+- approval | fa461fa0cf65f829da4e7dd69543e091f1bd63ef | Q2=1（会話の Q1331=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 fa461fa0cf65f829da4e7dd69543e091f1bd63ef で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」）

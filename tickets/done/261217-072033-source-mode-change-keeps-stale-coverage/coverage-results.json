@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "79e38fdf818c3ae0cd66ce63fc2e5f8c2dc4c295",
+      "observation": "main の #246 を取り込んだあとの git diff --name-only main...HEAD の tickets/ の外は scripts/pdh_coverage.py と tests/gate/test_pdh_coverage.py の2件。product-brief.md・checks/・pdh/ は差分なし",
+      "mapping": [
+        [
+          "C5",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "8fb633234dbdd8984b383d27eb01607b498d8c74",
+      "observation": "next が起こした全体試験 suite-2 が main の #246 を取り込んだ版 30304fbf で bash scripts/test-all.sh を回し終了値0（test-all: all checks passed）",
+      "mapping": [
+        [
+          "C6",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "79e38fdf818c3ae0cd66ce63fc2e5f8c2dc4c295",
+      "observation": "main の #246 を取り込んだあと、PM が claude・codex を PATH から外して ./pdh/scripts/test-ticket-local.sh を起こした（3回目、終了値0）。初回合意の版 bdb8ce4c の scripts の写しでは SourceModeCoverageTest の AC 1 と AC 3 の4つの試験が落ち、再収集の試験は通った。候補版の写しでは test_pdh_coverage.py の22件と test_pdh_status.py の coverage の試験9件が通り、既存の試験の関数は ast で main との共通の祖先 1a1aabb7 と同じ",
+      "mapping": [
+        [
+          "C1",
+          "実行権限だけ変わった照合の外の試験のファイルで bind・verify・status・ready が止まる（直す前は通る）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "collect をやり直すと status と ready が通る",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "後回しの AC だけの試験は bind が結果を書かず終了値0",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "記録の形と今までの判定と既存の試験は変わらない",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

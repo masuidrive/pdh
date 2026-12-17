@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "auto の試験のファイルの実行権限だけを変えても、coverage の bind・status・ready が古い結果で通る（GitHub issue 250）"
 created_at: "2026-12-17T07:20:33Z"
 started_at: 2026-12-17T07:28:31Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T08:15:53Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
