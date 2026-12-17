@@ -9,3 +9,6 @@
 - request | Q1 | open | human | Q1. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件を、下の AC で直してよいかを決めてください（AC を聞いた版 57e0126a）。
 - request | Q1 | closed | Q1=1（会話の Q1370=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A: exec の入力の JavaScript のコードの部分の << を here-document の開きと読まない。AC 1〜5 で進める。決まり: 依頼者の「バグチケは全部進めて」「全部進めて」。B は止めるべき終了を通す失敗で known-limits の条件（1回の損失が小さい）に合わない。C は shell の正しい here-document を読めなくし x << shift も防げない。A は既にある js_tokens を使い直す所が scripts/pdh-stop-hook.py に収まり known-limits の既存の行を変えない）
 - first-agreement | 57e0126a7d5d338fc21399fb41cdf28f8e83afd1 | Q1=1（会話の Q1370=1。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A、AC 1〜5 で進める）
+- request | Q2 | open | human | Q2. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件の直しです。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよいかを決めてください。
+- request | Q2 | closed | Q2=1（会話の Q1371=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」）
+- approval | bcbed8539f332779645207c19caf98a8b15f0fe8 | Q2=1（会話の Q1371=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」）

@@ -50,3 +50,50 @@
 ## Q1 closed | human | 2026-12-17T08:32:01Z@1557adfb2eadaea852bc4e5cb2b31212dd251671 | Q1. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件を、下の AC で直してよいかを決めてください（AC を聞いた版 57e0126a）。
     Q1=1（会話の Q1370=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A: exec の入力の JavaScript のコードの部分の << を here-document の開きと読まない。AC 1〜5 で進める。決まり: 依頼者の「バグチケは全部進めて」「全部進めて」。B は止めるべき終了を通す失敗で known-limits の条件（1回の損失が小さい）に合わない。C は shell の正しい here-document を読めなくし x << shift も防げない。A は既にある js_tokens を使い直す所が scripts/pdh-stop-hook.py に収まり known-limits の既存の行を変えない）
 
+## Q2 open | human | 2026-12-17T09:28:05Z#approval | Q2. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件の直しです。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよいかを決めてください。
+    Q2. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件の直しです。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよいかを決めてください。
+    
+    ## このチケットで達成したこと
+    - Codex の exec で作業させる人が対象です。agent の JavaScript のコードの部分（演算子、行コメント、ブロックコメント、正規表現リテラル、テンプレートの `${…}`）に `<<name` と改行があっても、Stop hook はその後ろの文を、その形が無い入力と同じに数えるようになりました。後ろの文は、変数で `tools.exec_command` に渡す `pdh.py status --ticket-dir`、記録への書き込み、`tools.exec_command` を含まない入力の文字列です。今までは入力の終わりまでを here-document の本文として伏せ、止めるべき終了を通していました。
+    - 直した所は `scripts/pdh-stop-hook.py` の exec の入力を読む所です。
+      - JavaScript の字句を読んで、文字列とテンプレートの文字の部分の外の `<<` を here-document の開きと読まないようにしました。
+      - 反例の読み手が見つけた読み違いも直しました。`"` と `'` の文字列は実際の改行をまたがないとし、制御文の頭の `)` と `of`・`in`・`instanceof`・`else`・`do`・`await` の直後の `/` を正規表現と読みます。
+    - 文字列の中の here-document の読み方と、Claude Code の Bash・Codex の shell の道具・文字列リテラルで渡す `cmd` の読み方は変えていません。`docs/known-limits.md` の issue 218・229 の行もそのままです。
+    - 利用者が確かめる方法: 配布元の worktree で、claude と codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を実行します。初回合意の版 57e0126a の hook では足した試験3つが落ち（9・5・14 の subTest）、候補版の hook では `tests/test_stop_hook.py` の67件が通り、最後に `issue 232 ticket checks passed` と出ます（約3分）。
+    
+    ## 途中で起きたこと
+    - 反例の読み手 review-1 が、`for (…)` の直後の `"` を含む正規表現のあとの `x<<shift` で、hook が後ろの status を数えないことを見つけました。PM が再現して needs-fix にし、implement-2 で直しました。
+    - PM が implement-2 のあとの版で、同じ読み違いが1行に収まる形（`for (const l of ls) /"/.test(l); const y = x<<shift; const s = "q"`）が残ることを見つけ、needs-fix にして implement-3 で直しました。どの形も、直したあとの版で shift の無い入力と同じ判定になることを PM が確かめ、反例の行を ok にしました。修正の差分の読み手 review-3 は指摘なしでした。
+    - 実装の途中で main に #234（480a6514）と pdh/ の入れ替え（5aa77196）が入ったので取り込みました。取り込みで変わった `tickets/` の外のファイルは、#234 の `scripts/pdh_status.py`・`scripts/README.md`・`tests/gate/test_pdh_status.py`、その pdh/ の写し、`.pdh-install.lock` です。このチケットの差分は変わっていません。取り込んだ版で、チケットの試験（5回目）・証拠・反例と差分レビューの行・coverage・全体試験を取り直しました。
+    - 監督が知らせた、全体試験が偽の claude の見張りで落ちる件は、このチケットでは起きませんでした（suite-1・suite-2 とも終了値0）。
+    
+    ## AC ごとの確かめ（evidence.md の行。証拠の版は 746b35a1、全体試験は 7d8e2225。その後に変わったのはチケットの記録だけ）
+    1. コードの部分の `<<name` と改行の後ろの文を数える: `test_codex_exec_ticket_commands_after_js_shift_text`（7つの形と後ろの3つの文）、`test_codex_exec_ticket_status_after_regexp_with_quote`、`test_codex_exec_ticket_status_after_same_line_regexp_and_shift`（反例の形と、制御文・keyword の直後の正規表現、割り算）。直す前の版では3つとも落ちた。
+    2. テンプレートの中の here-document は今と同じ: `test_codex_exec_template_heredoc_resumes_after_standalone_delimiter`。直す前の版でも通る。
+    3. ほかの道具の読み方と既存の試験は変わらない: `tests/test_stop_hook.py` の67件（known-limits の見張りの試験を含む）が通り、既存の試験の関数85件はこのチケットで変えていない。
+    4. `tickets/` の外で変わったのは `scripts/pdh-stop-hook.py` と `tests/test_stop_hook.py` の2つだけ。
+    5. 全体試験: `next` が起こした suite-2 が 7d8e2225 で終了値0。
+    
+    ## 知っておいてほしいこと
+    - 字句の読み方は経験則です。修正の差分の読み手は、足した試験に無い制御文と正規表現の組み合わせ（`if (a) (b) /re/` など）は試していないと書いています。そうした形で誤ったときは、issue 232 と同じ形の誤判定として扱えます。
+    - 読み手 review-1・review-2・review-3 は、自分で作った一時的な試験の写しを消したと書いています（repo の記録されたファイルは変えていない）。
+    - このチケットで起票した issue はありません。
+    
+    返事（例: `Q2=1`）を受けたら承認を記録し、監督の指示を待って close します。
+    1. 候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよい
+    2. 閉じない（直してほしい所を書いてください）
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `bcbed8539f332779645207c19caf98a8b15f0fe8`。初回合意の版 `57e0126a7d5d338fc21399fb41cdf28f8e83afd1`。
+    - 全体試験を通した版（`suite-pass`）`7d8e2225bd59af301e61292f0ceb2ccc1849c1d6`。その版から候補版までに変わったファイルは `tickets/261217-082726-exec-shift-operator-opens-heredoc/checklist.md`、`tickets/261217-082726-exec-shift-operator-opens-heredoc/coverage-results.json`、`tickets/261217-082726-exec-shift-operator-opens-heredoc/evidence.md`、`tickets/261217-082726-exec-shift-operator-opens-heredoc/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T09:30:56Z@a20d12c5dffd364841b9d778436f38908d3fb9ac | Q2. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件の直しです。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよいかを決めてください。
+    Q2=1（会話の Q1371=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 bcbed8539f332779645207c19caf98a8b15f0fe8 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」）
+

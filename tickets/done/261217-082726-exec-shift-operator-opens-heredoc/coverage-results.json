@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "696288cdc81517494ce4e08447db5e5d23d2111c",
+      "observation": "main の取り込みのあとの git diff --name-only main...HEAD の tickets/ の外は scripts/pdh-stop-hook.py と tests/test_stop_hook.py の2件。product-brief.md・checks/・docs/known-limits.md・pdh/ は差分なし",
+      "mapping": [
+        [
+          "C4",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "f8739d8954f27b3e6dd9b37b132f2bf9dfc1c769",
+      "observation": "next が起こした全体試験 suite-2 が 7d8e2225 で bash scripts/test-all.sh を回し終了値0（test-all: all checks passed）",
+      "mapping": [
+        [
+          "C5",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "696288cdc81517494ce4e08447db5e5d23d2111c",
+      "observation": "main の #234 とその pdh/ の入れ替えを取り込んだ 746b35a1 で、PM が claude・codex を PATH から外して ./pdh/scripts/test-ticket-local.sh を起こした（5回目、終了値0）。初回合意の版 57e0126a の hook では足した3つの試験が 9・5・14 の subTest で落ち、テンプレートの here-document の試験は通った。候補版の hook では tests/test_stop_hook.py の67件が通り、既存の試験の関数は ast で main との共通の祖先と同じ",
+      "mapping": [
+        [
+          "C1",
+          "JavaScript のコードの <<name と改行の後ろの文を hook が数える（直す前は通す）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "テンプレートの中の here-document は今と同じに読む",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "ほかの道具の読み方と既存の試験は変わらない",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

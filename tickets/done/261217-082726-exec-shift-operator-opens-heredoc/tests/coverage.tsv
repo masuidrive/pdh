@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	JavaScript のコードの <<name と改行の後ろの文を hook が数える（直す前は通す）	manual	ticket-test
+C2	テンプレートの中の here-document は今と同じに読む	manual	ticket-test
+C3	ほかの道具の読み方と既存の試験は変わらない	manual	ticket-test
+C4	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C5	全体試験が終了値 0	manual	suite-run
