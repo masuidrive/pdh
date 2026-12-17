@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "a5a902f5474cd95e6d991ea39cc588b5b9271e83",
+      "request": "next:ac-read",
+      "request_sha256": "025302971ab8ae7ff48ab4556e39dd8538309aece118c4c17b8d4b8149ecc77c",
+      "started_at": "2026-12-17T08:28:11Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261217-082726-exec-shift-operator-opens-heredoc/tmp/workers/ac-read-1",
+      "pdh_release": "fd998645243f0fcb19dcbd91c9629f5bebaa40ae",
+      "tree": "tickets/261217-082726-exec-shift-operator-opens-heredoc/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261217-082726-exec-shift-operator-opens-heredoc",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
