@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "shared gate で読み手と全体試験を同時に起こす試験が、git の起動が遅いと、偽の読み手が 30 秒で終わるので、next の待つ読み手が review-2 になって落ちる（GitHub issue 246）"
 created_at: "2026-12-17T06:28:07Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T06:52:19Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
