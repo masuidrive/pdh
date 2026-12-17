@@ -1241,6 +1241,107 @@ class CheckoutScopeTest(StopHookFixture):
         self.assert_held_for_x(self.recorded_stop(self.claude(f"./ticket.sh start {self.A}"),
                                                 self.codex_exec_program(source)))
 
+    def test_codex_exec_ticket_commands_after_js_shift_text(self):
+        prefixes = {
+            "tight": "const y = x<<shift\n",
+            "spaced": "const y = x << shift\n",
+            "semicolon": "const y = x<<shift;\n",
+            "line-comment": "// a<<shift\n",
+            "block-comment": "/* a<<shift\n*/\n",
+            "regexp": "const r = /a<<shift/\n",
+            "substitution": "const t = `${x<<shift\n}`\n",
+        }
+        status = json.dumps(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        write = json.dumps(f"echo x >> tickets/{self.X}/progress.md")
+        start = self.claude(f"./ticket.sh start {self.A}")
+        call = "text(await tools.exec_command({cmd: c}))"
+        suffixes = {
+            "status": f"const c = {status}; {call}",
+            "write": f"const c = {write}; {call}",
+            "no-exec-command": f"const c = {status}; text(await tools.other({{cmd: c}}))",
+        }
+        for kind, suffix in suffixes.items():
+            plain = self.recorded_stop(start, self.codex_exec_program(suffix), session=f"{kind}-plain")
+            self.assert_held_for_x(plain)
+            cases = prefixes if kind == "status" else {"tight": prefixes["tight"]}
+            for case, prefix in cases.items():
+                with self.subTest(kind=kind, case=case):
+                    entry = self.codex_exec_program(prefix + suffix)
+                    self.assertEqual(self.recorded_stop(start, entry, session=f"{kind}-{case}"), plain)
+
+    def test_codex_exec_ticket_status_after_regexp_with_quote(self):
+        status = json.dumps(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        tail = f"const c = {status}; text(await tools.exec_command({{cmd: c}}))"
+        start = self.claude(f"./ticket.sh start {self.A}")
+        shift = "const y = x<<shift\n"
+        after_for = 'for (const line of lines) /"/.test(line) && quoted.push(line)\n'
+        after_of = 'for (const m of /"/g.exec(s) || []) n++\n'
+        after_if = "if (ok) /'/.test(s) && n++\n"
+        division = 'const z = (a + b) / 2 / "q".length\n'
+        cases = {
+            "after-for": (after_for, after_for + shift),
+            "inside-regexp": ('for (const line of lines) /"/.test(line) && n++\n',
+                              'for (const line of lines) /"a<<shift/.test(line) && n++\n'),
+            "after-of": (after_of, after_of + shift),
+            "after-if": (after_if, after_if + shift),
+            "division": (division, division + shift),
+        }
+        for case, (plain, with_shift) in cases.items():
+            with self.subTest(case=case):
+                control = self.codex_exec_program(plain + tail)
+                expected = self.recorded_stop(start, control, session=f"{case}-plain")
+                self.assert_held_for_x(expected)
+                entry = self.codex_exec_program(with_shift + tail)
+                self.assertEqual(self.recorded_stop(start, entry, session=case), expected)
+
+    def test_codex_exec_ticket_status_after_same_line_regexp_and_shift(self):
+        status = json.dumps(f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}")
+        tail = f'const s = "q"\nconst c = {status}; text(await tools.exec_command({{cmd: c}}))'
+        start = self.claude(f"./ticket.sh start {self.A}")
+        outside_status = self.codex_exec_command(
+            f"{self.STATUS_CMD} --ticket-dir tickets/{self.Y}", workdir=str(self.outside))
+        prefixes = {
+            "for": 'for (const l of ls) /"/.test(l); ',
+            "if": 'if (ok) /"/.test(s); ',
+            "while": 'while (i--) /"/.test(s); ',
+            "while-nested": 'while (more(i--)) /"/.test(s); ',
+            "with": 'with (obj) /"/.test(s); ',
+            "of": 'for (const m of /"/g.exec(s) || []) n++; ',
+            "of-binding": 'for (const of of /"/g.exec(s) || []) n++; ',
+            "in": 'const found = key in /"/; ',
+            "instanceof": 'const found = obj instanceof /"/.constructor; ',
+            "else": 'if (ok) n++; else /"/.test(s); ',
+            "do": 'do /"/.test(s); while (ok); ',
+            "await": 'const matched = await /"/.test(s); ',
+            "division": 'const z = (a + b) / 2 / "q".length; ',
+            "division-with-call": f"const z = (a + b) / {outside_status} / 2; ",
+        }
+        for case, prefix in prefixes.items():
+            with self.subTest(case=case):
+                control = self.codex_exec_program(prefix + tail)
+                expected = self.recorded_stop(start, control, session=f"{case}-plain")
+                self.assert_held_for_x(expected)
+                entry = self.codex_exec_program(prefix + "const y = x<<shift; " + tail)
+                self.assertEqual(self.recorded_stop(start, entry, session=case), expected)
+
+    def test_codex_exec_template_heredoc_resumes_after_standalone_delimiter(self):
+        status = f"{self.STATUS_CMD} --ticket-dir tickets/{self.X}"
+        start = self.claude(f"./ticket.sh start {self.A}")
+        heredoc = f"const c = `cat >> notes.md <<'EOF'\n{status}\nEOF"
+        call = "`; text(await tools.exec_command({cmd: c}))"
+        trailing_status = f"\nconst s = {json.dumps(status)}; text(await tools.exec_command({{cmd: s}}))"
+        for case, source, held in (
+            ("body-only", heredoc + "\n" + call, False),
+            ("standalone", heredoc + "\n" + call + trailing_status, True),
+            ("closing-backtick", heredoc + call + trailing_status, False),
+        ):
+            with self.subTest(case=case):
+                reason = self.recorded_stop(start, self.codex_exec_program(source), session=case)
+                if held:
+                    self.assert_held_for_x(reason)
+                else:
+                    self.assertIsNone(reason)
+
     def test_redirect_and_tee_recognize_targets_starting_with_pwd_substitution(self):
         for writer in ("echo x >>", "echo x | tee -a"):
             for prefix in ("", f"cd {self.outside} && "):

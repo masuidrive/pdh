@@ -87,13 +87,18 @@ CANDIDATE = re.compile(r"^candidate: (\S+)(?: worktree=(.+))?$", re.M)
 
 
 # Lex only enough JavaScript to find literal calls and skip other property values.
+# Quoted strings can contain CR or LF only in a backslash continuation.
 JS_TOKEN = re.compile(
     r"""(?P<trivia>[\s\ufeff]+|//[^\r\n\u2028\u2029]*|/\*.*?(?:\*/|\Z))"""
-    r"""|"(?:\\(?:\r\n|.)|[^"\\])*"|'(?:\\(?:\r\n|.)|[^'\\])*'|[\w$]+|\+\+|--|.""", re.S
+    r"""|"(?:\\(?:\r\n|.)|[^"\\\r\n])*"|'(?:\\(?:\r\n|.)|[^'\\\r\n])*'|[\w$]+|\+\+|--|.""", re.S
 )
 JS_TEMPLATE_PART = re.compile(r"(?:\\(?:\r\n|.)|[^\\$\x60]|\$(?!\{))*(\x60|\$\{)", re.S)
 JS_REGEXP = re.compile(r"/(?:\\[^\r\n]|\[(?:\\[^\r\n]|[^\]\\\r\n])*\]|[^/\\[\r\n])+/[\w$]*")
-JS_REGEXP_AFTER = set("([{,:;=!?~&|^+-*%<>") | {"return", "throw", "case", "yield", "void", "typeof", "delete"}
+JS_REGEXP_AFTER = set("([{,:;=!?~&|^+-*%<>")
+JS_REGEXP_AFTER_KEYWORD = {
+    "return", "throw", "case", "yield", "void", "typeof", "delete", "in", "instanceof", "else", "do", "await",
+}
+JS_CONTROL_HEAD = {"if", "for", "while", "with"}
 JS_ESCAPE = re.compile(r"\\(\r\n|x[0-9a-fA-F]{2}|u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})|[0-3][0-7]{1,2}|[4-7][0-7]|.)", re.S)
 JS_ESCAPES = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
 JS_CLOSERS = {"(": ")", "[": "]", "{": "}"}
@@ -156,9 +161,11 @@ MOVED = re.compile(r"^moved-worktree: (.+)$", re.M)  # `status` names the worktr
 
 
 
-def js_tokens(source, substitutions, start=0):
-    """Yield (text, start, end) for tokens, treating each template as a single token."""
-    previous = ";"
+def js_tokens(source, substitutions, literal_text, start=0):
+    """Yield (text, start, end) for tokens and record string and template text spans."""
+    previous = control_head = ""
+    parens = []
+    regexp_allowed = True
     while start < len(source):
         match = JS_TOKEN.match(source, start)
         end = match.end()
@@ -167,25 +174,46 @@ def js_tokens(source, substitutions, start=0):
             continue
         token = match[0]
         if token == "\x60":
-            end = js_template_end(source, substitutions, end)
-        elif token == "/" and previous in JS_REGEXP_AFTER:
+            end = js_template_end(source, substitutions, literal_text, end)
+        elif len(token) > 1 and token.startswith(('"', "'")):
+            literal_text.append((start, end))
+        elif token == "/" and regexp_allowed:
             regexp = JS_REGEXP.match(source, start)
             if regexp:
                 end = regexp.end()
+
+        # Parentheses in a condition can themselves contain calls and expressions.
+        closes_control = False
+        if token == "(":
+            parens.append(control_head)
+        elif token == ")" and parens:
+            closes_control = bool(parens.pop())
+
+        # `of` can also be an identifier. Check for a left operand inside a for head.
+        for_of = (
+            token == "of" and not regexp_allowed and previous not in {"const", "let", "var", "++", "--"}
+            and bool(parens) and parens[-1] == "for"
+        )
+        regexp_allowed = closes_control or token in JS_REGEXP_AFTER or (
+            previous != "." and (token in JS_REGEXP_AFTER_KEYWORD or for_of)
+        )
+        if token != "await" or control_head != "for":
+            control_head = token if previous != "." and token in JS_CONTROL_HEAD else ""
         previous = source[start:end]
         yield previous, start, end
         start = end
 
 
-def js_template_end(source, substitutions, start):
+def js_template_end(source, substitutions, literal_text, start):
     # A substitution can contain nested objects, strings, and templates.
     # Keep its tokens separate so the enclosing template still counts as one value.
     while part := JS_TEMPLATE_PART.match(source, start):
+        literal_text.append((start, part.start(1)))
         if part[1] == "\x60":
             return part.end()
         depth = 0
         tokens = []
-        for token, offset, end in js_tokens(source, substitutions, part.end()):
+        for token, offset, end in js_tokens(source, substitutions, literal_text, part.end()):
             if token == "}" and depth == 0:
                 substitutions.append(tokens)
                 start = end
@@ -193,7 +221,8 @@ def js_template_end(source, substitutions, start):
             tokens.append((token, offset, end))
             depth += (token == "{") - (token == "}")
         else:
-            break
+            return len(source)
+    literal_text.append((start, len(source)))
     return len(source)
 
 
@@ -280,18 +309,34 @@ def js_command_calls(tokens):
             yield start, call_end, command_at(arguments["cmd"], arguments.get("workdir"))
 
 
+def mask_js_shifts(source, literal_text):
+    """Keep shell here-document detection in string and template text only."""
+    parts = []
+    end = 0
+    for start, literal_end in literal_text:
+        parts.append(source[end:start].replace("<<", "  "))
+        parts.append(source[start:literal_end])
+        end = literal_end
+    parts.append(source[end:].replace("<<", "  "))
+    return "".join(parts)
+
+
 def exec_commands(source):
     """Separate literal shell calls from the text that the exec heuristic already reads."""
-    if "exec_command" not in source:
+    if "exec_command" not in source and "<<" not in source:
         yield source
         return
     substitutions = []
+    literal_text = []
     try:
-        tokens = list(js_tokens(source, substitutions))
+        tokens = list(js_tokens(source, substitutions, literal_text))
     except RecursionError:
         yield source
         return
     calls = [call for group in (tokens, *substitutions) for call in js_command_calls(group)]
+    if "<<" in source:
+        # Keep offsets and line endings for masking the extracted calls below.
+        source = mask_js_shifts(source, literal_text)
     rest = []
     end = 0
     for start, call_end, command in sorted(calls):
