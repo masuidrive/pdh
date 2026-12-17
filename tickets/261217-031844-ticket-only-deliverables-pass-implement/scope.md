@@ -1,1 +1,8 @@
-
+- 初回合意のあとに、製品のファイル（`tickets/` と `work/` の外）を変えず、チケットのディレクトリに成果物のファイル（チケットの記録の9つ〈`scope.md`・`evidence.md`・`checklist.md`・`suite-pass`・`progress.md`・`decision.json`・`coverage-results.json`・`workers.json`・`requests.md`〉、`ticket.md`、`tests/` の下のどれでもないファイル。例: `audit.tsv`、`report.md`）を commit したチケットでは、`pdh.py status` と `pdh.py next` が `PDH-implement-change` と「製品の差分」を返さず、次に欠けている記録のステップを返す（AC ごとの証拠が無ければ `PDH-verify-behavior`）。`tests/gate` の試験の使い捨ての repo で確かめ、同じ試験が直す前の版では `PDH-implement-change` と「製品の差分」で落ちる
+- 上のチケットは、製品を変えるチケットと同じ記録（AC ごとの証拠、coverage、`counterexample` と `diff-review` の行、`suite-pass`、`approval`）がそろうと、`status` が `PDH-close-ticket` まで進み、`./ticket.sh close` の gate（`pdh.py ready`）が通る。全体試験は、製品を変えるチケットと同じく `next` が起こす。`tests/gate` の試験の使い捨ての repo で確かめる
+- 上のチケットで、差分全体の読み手と反例の読み手に渡す資料の差分に成果物のファイルが入る。差分全体の読み手が読んだ版のあとに成果物のファイルだけを変えて commit すると、`next` は修正の差分の読み手を起こし、`status` は前の読み手の `diff-review` の行を今の版を読んだ記録として数えない（製品のファイルを変えたときと同じ）。`tests/gate` の試験の使い捨ての repo で確かめる
+- 初回合意のあとに、チケットの `tests/` の下と記録の9つと `ticket.md` だけを変えたチケット（製品のファイルも成果物のファイルも変えていない）は、今までどおり `PDH-implement-change` と「製品の差分」を返す。`tests/gate` の試験の使い捨ての repo で確かめる
+- きっかけのチケット（`tickets/261216-160931-rule-reason-audit`、成果物は `audit.tsv` と `report.md`）の枝を新しいディレクトリに clone し（ローカルの `main` を元の repo の `main` と同じ commit に置く）、その clone の `tmp/scripts/` に写した候補版の `scripts/` で `pdh.py status --ticket-dir tickets/261216-160931-rule-reason-audit` を打つと、`PDH-implement-change` を返さない。同じ clone で、直す前の版（初回合意の版）の `scripts/` を写して打つと `PDH-implement-change` と「製品の差分」を返す。元のチケットのファイルと記録は書き換えない
+- `skills/pdh/SKILL.md` の PDH-implement-change の成果物の文と、`scripts/README.md` の `status` の表の「製品の差分」の行に、チケットのディレクトリの成果物のファイルも数えることと、`tests/` の下だけの変更は数えないことが書いてある
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `scripts/` の下・`tests/` の下・`skills/pdh/SKILL.md` だけ（`scripts/README.md` を含む）。`product-brief.md`・`checks/`・この repo に入れた写しの `pdh/` は変わらない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
