@@ -29,4 +29,4 @@ Product Brief と利用者に約束する完了条件を合意した版に残し
 - このリポジトリの指定コミットを、導入先の `pdh/` に通常の Git ファイルとして配置します。導入先を clone すると、同じ版の PDH も揃います。Claude Code・Codex CLIから同じ `pdh` を使えます。進行役（PM）はどちらでもよく、実装の worker は既定で PM と別のエンジンで起こします（[役割ごとの割り当て](scripts/README.md#worker-を起こす)）。
 - `install.py` と `migration.py` は新規導入・更新に使います。製品のルートに置く `.ticket-config.yaml` と `ticket.sh` の原本は `integration/` にあり、両エンジンのスキルは `skills/` を参照します。実行にはGit、Bash、Python 3.11以降が必要です。
 
-旧チケット用のスキル・テンプレート・評価資料は [stage 版の最終コミット](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にあります。進行中の旧チケットは、更新前のプロジェクトの worktree で扱ってください。
+stage 版のチケット用のスキル・テンプレート・評価資料は [stage 版の最終コミット](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にあります。進行中の stage 版のチケットは、更新前のプロジェクトの worktree で扱ってください。

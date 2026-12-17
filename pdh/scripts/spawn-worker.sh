@@ -39,7 +39,7 @@ set +m # Disable inherited job control in both the launcher and supervisor.
 #   PDH_CODEX_RESUME_MAX=4                    再開の上限（0 で無効）
 #   PDH_CODEX_RESUME_DELAY_SECONDS=60         最初の待ち秒数。以後は倍増（60/120/240/480）
 #   値は非負整数。不正値なら再開せず、混雑時だけ supervisor.log に理由を1行残す。
-#   0 で無効にした場合は記録ファイルを追加せず、--wait の表示も従来どおり。
+#   0 で無効にした場合は記録ファイルを追加せず、--wait の表示も再開しないときと同じ。
 #   判定は stderr の最後の見出しより後の、最後の行頭 ERROR: が Selected model is at capacity を含むとき。
 #   --json は stdout の最後の error / turn.failed の message に同じ文言を含むか判定し、exec は thread.started の id を使う。
 #   初回=0、再開/起動し直し=1〜。混雑時だけ resume.log、stdout.<回>.txt / stderr.<回>.txt
