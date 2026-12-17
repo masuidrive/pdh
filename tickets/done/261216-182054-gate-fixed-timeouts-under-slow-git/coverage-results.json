@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "5d0778ef3cd40f8cb675c20f7fa34eb86e6e717b",
+      "observation": "git diff --stat main...HEAD -- . ':!tickets' は tests/gate/test_pdh_status.py（10+/7-）と tests/gate/test_pdh_ticket.py（1+/1-）だけ。hunk は8つの試験と3つの部品の中だけ",
+      "mapping": [
+        [
+          "C3",
+          "main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate の2ファイルの8つの試験と3つの部品だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "diff-timeouts-and-asserts",
+      "mode": "manual",
+      "sha": "5d0778ef3cd40f8cb675c20f7fa34eb86e6e717b",
+      "observation": "git diff main...HEAD -- tests/gate の消えた8行は時間切れ7つと assertLess(elapsed, wait + 4) で、時間切れを外すか wait + 30 に置き換わり、30 秒未満の assert が1つ足された。下限と終了値・1行目・busy の文・worker の記録の assert は残る",
+      "mapping": [
+        [
+          "C2",
+          "pdh を待つだけの5か所の時間切れが外れ、所要の上限は待ち + 30 秒と 30 秒未満になり、ほかの assert は残る",
+          "manual",
+          "diff-timeouts-and-asserts"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "aec53a79f1caf0d2c2fb39036309dfbc5896fd0b",
+      "observation": "next が起こした全体試験 suite-1（8bd27a4e）の bash scripts/test-all.sh が終了値0、test-all: all checks passed、共有の gate 8 processes・384 tests・0 skipped",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる（8つの試験と部品を使うほかの試験を含む）",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-slow-git",
+      "mode": "manual",
+      "sha": "5d0778ef3cd40f8cb675c20f7fa34eb86e6e717b",
+      "observation": "PM が ./pdh/scripts/test-ticket-local.sh を起こした（0.25 秒遅れの sh の git、直す前 7570966e と直したあとの写し）。直す前は6つが TimeoutExpired、2つが assert_lock_timeout の assertLess（5.5 秒に対し 13.5〜14.3 秒）で落ち、直したあとは8つとも pass、skip 無し、終了値0",
+      "mapping": [
+        [
+          "C1",
+          "git を 0.25 秒遅らせ、直す前は8つの試験が6つは TimeoutExpired、2つは所要の上限で落ち、直したあとは8つとも通る（macOS）",
+          "manual",
+          "ticket-test-slow-git"
+        ]
+      ]
+    }
+  ]
+}

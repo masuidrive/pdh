@@ -58,3 +58,50 @@
 ## Q1 closed | human | 2026-12-16T21:24:47Z@202106d21bc413f1f663ea6d8aef5d33cd3179e3 | Q1. pdh（GitHub issue 244）: git の起動が遅いと、pdh を固定の時間切れで待つ shared gate の試験が落ちる件を、この AC で進めてよいか決めてください。
     Q1=1（会話の Q1260=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜4 で進める。理由（監督）: issue 244 の確かめていないことの2点（一覧と遅い git で落ちるか、issue 240 と同じ形で足りるか）に、測った8つと issue 240 と同じ待ち方で答えている。案 2 は issue 240 と待ち方が分かれ新しい上限の数を足す。案 3 は 0.25 秒で落ちる5つを残す。所要で振る舞いを見る試験は製品の既定の待ち 60 秒と区別できる 30 秒の上限を残す。範囲の外の2つ（Stop hook の 20 秒、読み手の順の入れ替わり）は監督が起票し、このチケットでは直さない）
 
+## Q2 open | human | 2026-12-17T01:52:45Z#approval | Q2. pdh（GitHub issue 244）: 候補版 cbb6869234659f0444850f24ce3e0ed1c287cd91 で、このチケットを閉じてよいか決めてください。
+    Q2. pdh（GitHub issue 244）: 候補版 cbb6869234659f0444850f24ce3e0ed1c287cd91 で、このチケットを閉じてよいか決めてください。
+    
+    ## このチケットで達成したこと
+    - 対象: PDH を直す PM が、手元の macOS で shared gate（`bash scripts/test-all.sh` の中の試験）を回す場面。負荷が高く git の起動が遅いとき。
+    - できるようになったこと: git の起動が1回あたり 0.25 秒遅くても、次の8つの試験は、試験の側が pdh を待つ時間切れや所要の上限では落ちない。PDH の変更が無いのに落ちて、調べ直しや全体試験の取り直しをすることが減る。
+      - `test_ticket_worktree_restore_and_normal_close`、`test_next_waits_to_start_suite_with_or_without_readers`、`test_suite_lock_timeout_keeps_started_reader_results`、`test_suite_lock_uses_the_time_left_after_locating_the_ticket`、`test_suite_lock_timeout`、`test_status_holds_the_lock_at_ready_launch`、`test_status_next_and_ready_wait_for_the_lock`、`test_approval_and_ready_lock_timeout`
+    - 直し方: 試験のファイル2つだけを変えた（`tests/gate/test_pdh_status.py` 10行の追加・7行の削除、`tests/gate/test_pdh_ticket.py` 1行）。pdh を待つだけの時間切れ（10 秒、12 秒、「待ち + 15 秒」）は外し、`self.pdh` と同じく時間切れなしで待つ。lock の待ちを短くして busy を見る2つの試験の上限は「待ち + 4 秒」から「待ち + 30 秒」に、`test_suite_lock_uses_the_time_left_after_locating_the_ticket` は 8 秒の時間切れを「所要 30 秒未満」の assert に替えた。どちらも製品の既定の待ち 60 秒と区別できる。製品のコード（`scripts/`・`checks/`）と `pdh/` は変わらない。
+    - 結果を左右した条件: 負荷そのものではなく、PATH の先頭に「0.25 秒待ってから本物の git を exec する」`#!/bin/sh` の git を置いて遅さを作った（bash で書くと `BASH_ENV` を読み、別の試験を仕掛けのせいで落とすため sh にした）。claude・codex を PATH から外して回した。
+    
+    ## 利用者が確かめる方法
+    - チケットの worktree で、claude・codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を起こす（約 15 分）。直す前（7570966e の tests/gate）と候補版の tests/gate を入れた2つの写しで8つを1回ずつ回し、終了値0なら成功。結果はチケットの `tmp/slow-git.*/results.log` に、各試験の `before …` と `after … result=pass` の行で出る。
+    - 全体試験は `bash scripts/test-all.sh` が `test-all: all checks passed` と `shared gate: 8 processes, 384 tests, 0 skipped` を出せば成功。
+    
+    ## AC ごとの確かめ
+    1. 0.25 秒遅い git で8つが落ちない: evidence.md の AC 1 の行（94a8ea91、PM がチケットの試験を回した）。直す前は6つが TimeoutExpired、2つが上限の assertLess（5.5 秒に対し 13.5〜14.3 秒）で落ち、候補版の tests/gate では8つとも pass・skip 無し。実装の worker（fa6f2f16）と差分の読み手（8bd27a4e）の回も同じ結果。tests/gate は 94a8ea91 から候補版まで変わっていない。
+    2. 時間切れを外し、上限は待ち + 30 秒と 30 秒未満、ほかの assert は残る: evidence.md の AC 2 の行（94a8ea91、差分を読んだ）。差分の読み手 review-2（8bd27a4e）も指摘なし。
+    3. tickets/ の外で変わるのは2ファイルの8つの試験と3つの部品だけ: evidence.md の AC 3 の行（94a8ea91）。main はその後チケットの記録だけが進み、製品のファイルは変わっていない。
+    4. `bash scripts/test-all.sh` が終了値0: evidence.md の AC 4 の行。next が起こした suite-1（8bd27a4e）が終了値0、384 tests・0 skipped。8bd27a4e から候補版までに変わったのはチケットの記録だけ。
+    
+    反例の読み手 review-3 は反例を見つけられず、近い候補3つを調べた。PM はそのうち2つ（残る `worker wait suite-1 --seconds 10` と、新しい上限までの余裕）を、候補版の tests/gate の写しと 0.25 秒遅い git で4つの試験を回して確かめ、4つとも通った（計 420 秒）。上限を持つ所の所要は読み手の計測で 13.5〜14.6 秒、上限 30〜31.5 秒の半分ほど。
+    
+    ## 承認の前に知っておいてほしいこと
+    - `test_suite_lock_timeout_keeps_started_reader_results` は「待ち + 15 秒」の時間切れが外れ、所要の上限を持たなくなった。AC 2 が上限を求めるのは2つの試験だけなので、合意どおり。pdh が止まると試験も終わらないのは、`self.pdh` を通るほかの試験と同じ動き。
+    - 確かめたのは 0.25 秒の遅さで、各試験1回ずつ。もっと遅い git や、全体試験のように並べて回すときの余裕は測っていない。
+    - 範囲の外で残る2つ（Stop hook の 20 秒で落ちる `test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn`、読み手の順で落ちる `test_readers_and_suite_start_together_and_block_all_new_work`）は、このチケットでは直していない（監督が起票する）。
+    - 読み手の worker の作業の中で起きたことが2つある。1つめ: 反例の読み手 review-1 はログインの期限切れで起動できず、ログインし直したあと review-3 として起こし直した。2つめ: review-3 は、自分の checkout の中に作った一時ディレクトリを削除のコマンドで消した。そのため、その一時ディレクトリを見張る背景のループが終わらず、worker が終わらなかった。PM がそのループのプロセスを止めて結果を受け取った。PM の worktree の記録やファイルは消えていない。
+    
+    ## 決めてほしいこと
+    候補版 cbb6869234659f0444850f24ce3e0ed1c287cd91 で、このチケットを閉じてよいか。
+    1. 閉じてよい（推奨）。AC 1〜4 を候補版の記録で確かめた。
+    2. 閉じない。直してほしい点を書く。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `cbb6869234659f0444850f24ce3e0ed1c287cd91`。初回合意の版 `202106d21bc413f1f663ea6d8aef5d33cd3179e3`。
+    - 全体試験を通した版（`suite-pass`）`8bd27a4e8e68fca324c1def3d5f95e44de107831`。その版から候補版までに変わったファイルは `tickets/261216-182054-gate-fixed-timeouts-under-slow-git/checklist.md`、`tickets/261216-182054-gate-fixed-timeouts-under-slow-git/coverage-results.json`、`tickets/261216-182054-gate-fixed-timeouts-under-slow-git/evidence.md`、`tickets/261216-182054-gate-fixed-timeouts-under-slow-git/suite-pass`、`tickets/261216-182054-gate-fixed-timeouts-under-slow-git/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T03:10:21Z@a534b82223bc9c2c35f37bc5509a0b40d37d47b0 | Q2. pdh（GitHub issue 244）: 候補版 cbb6869234659f0444850f24ce3e0ed1c287cd91 で、このチケットを閉じてよいか決めてください。
+    Q2=1（会話の Q1261=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 cbb6869234659f0444850f24ce3e0ed1c287cd91 で閉じてよい。監督が確かめたこと: merge-base からの差分は tests/gate の2ファイルだけで AC 2 の形どおり、main と merge-tree でぶつからない、初回合意から scope.md と product-brief.md は変わっていない、suite-pass の版 8bd27a4e と候補版は tickets の外で差が無い、監督の clone でチケットの試験が rc=0（直す前は時間切れ6と上限の assert 2で落ち、直したあとは8つとも通った））
+

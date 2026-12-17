@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	git を 0.25 秒遅らせ、直す前は8つの試験が6つは TimeoutExpired、2つは所要の上限で落ち、直したあとは8つとも通る（macOS）	manual	ticket-test-slow-git
+C2	pdh を待つだけの5か所の時間切れが外れ、所要の上限は待ち + 30 秒と 30 秒未満になり、ほかの assert は残る	manual	diff-timeouts-and-asserts
+C3	main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate の2ファイルの8つの試験と3つの部品だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる（8つの試験と部品を使うほかの試験を含む）	manual	suite-run

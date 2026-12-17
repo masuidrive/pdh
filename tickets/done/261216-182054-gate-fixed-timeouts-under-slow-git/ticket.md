@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "shared gate の試験のいくつかが、pdh を固定の短い時間切れで待つか、所要に固定の上限を置くので、git の起動が遅いと PDH の変更が無くても落ちる（GitHub issue 244）"
 created_at: "2026-12-16T18:20:54Z"
 started_at: 2026-12-16T21:24:57Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T03:10:33Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

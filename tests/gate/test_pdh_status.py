@@ -219,13 +219,13 @@ class Fixture(unittest.TestCase):
         script = ("import sys; sys.path.insert(0, 'pdh/scripts'); import pdh; "
                   f"pdh.VALIDATION_LOCK_WAIT = {wait!r}; raise SystemExit(pdh.main())")
         return subprocess.run([sys.executable, "-B", "-c", script, *args], cwd=self.repo, capture_output=True,
-                              text=True, timeout=wait + 15, env={**os.environ, **(env or {})})
+                              text=True, env={**os.environ, **(env or {})})
 
     def assert_lock_timeout(self, result, elapsed, wait, *, ready=False):
         output = result.stdout + result.stderr
         with self.subTest(check="waited", elapsed=elapsed):
             self.assertGreaterEqual(elapsed, wait, output)
-            self.assertLess(elapsed, wait + 4, output)
+            self.assertLess(elapsed, wait + 30, output)
         message = f"チケットのディレクトリの lock が {wait} 秒以内に空かなかった"
         if ready:
             self.assertEqual(result.returncode, 1, output)
@@ -2310,7 +2310,7 @@ class ValidationLockTest(Fixture):
         self.assertEqual(baseline.returncode, expected_code, baseline.stdout + baseline.stderr)
         started = time.monotonic()
         with held_validation_lock(self.repo / WORK, 3):
-            result = self.pdh(*command, timeout=12)
+            result = self.pdh(*command)
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, baseline.returncode, output)
         if command[0] == "ready":
@@ -2338,7 +2338,7 @@ pdh.ready = at_launch
 raise SystemExit(pdh.main())
 """
         result = subprocess.run([sys.executable, "-B", "-c", script, "status"], cwd=self.repo,
-                                capture_output=True, text=True, timeout=12)
+                                capture_output=True, text=True)
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, HUMAN, output)
         self.assertIn("step=PDH-close-ticket waiting=human next=ask-human", result.stdout)
@@ -5937,10 +5937,10 @@ class NextTest(Fixture):
                     fixture.configure_counting_suite()
                     omit = ("review", "counterexample") if readers else ()
                     fixture.build(*omit, "suite", "approval")
-                expected = baseline.pdh("next", env=baseline.environment(), timeout=12)
+                expected = baseline.pdh("next", env=baseline.environment())
                 started = time.monotonic()
                 with held_validation_lock(held.repo / WORK, 3):
-                    result = held.pdh("next", env=held.environment(), timeout=12)
+                    result = held.pdh("next", env=held.environment())
                 output = result.stdout + result.stderr
                 self.assertEqual(expected.returncode, WORKER, expected.stdout + expected.stderr)
                 self.assertEqual(result.returncode, WORKER, output)
@@ -5984,9 +5984,12 @@ pdh_status.locate = slow_locate
 raise SystemExit(pdh.main())
 """
         with held_validation_lock(self.repo / WORK):
+            started = time.monotonic()
             result = subprocess.run([sys.executable, "-B", "-c", script, "next"], cwd=self.repo,
-                                    capture_output=True, text=True, timeout=8)
+                                    capture_output=True, text=True)
+            elapsed = time.monotonic() - started
         output = result.stdout + result.stderr
+        self.assertLess(elapsed, 30, output)
         self.assertEqual(result.returncode, FAILED, output)
         self.assertTrue(result.stdout.splitlines()[0].endswith(" error=busy"), output)
         self.assertIn("detail: チケットのディレクトリの lock が 60 秒以内に空かなかった", result.stdout)

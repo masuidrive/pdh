@@ -578,7 +578,7 @@ class TicketIntegrationTest(unittest.TestCase):
             environment = {**os.environ, "PDH_WORKER": ""}
             next_command = [sys.executable, "pdh/scripts/pdh.py", "next"]
             started = subprocess.run(next_command, cwd=worktree, env=environment,
-                                     capture_output=True, text=True, timeout=10)
+                                     capture_output=True, text=True)
             self.assertEqual(started.returncode, 11, started.stdout + started.stderr)
             self.assertIn("waiting=worker next=python3 pdh/scripts/pdh.py worker wait suite-1", started.stdout)
             for notice in notices:
