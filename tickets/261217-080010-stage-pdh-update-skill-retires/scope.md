@@ -1,0 +1,6 @@
+- stage 版の配布物を commit し、作業ツリーに変更が無い製品で、`.claude/skills/pdh-update/` が stage 版の skill のディレクトリ、`.agents/skills/pdh-update` がそこを指す link のとき、利用者が `install.py --target <製品> --check` を実行すると、この2つのパスでは止まらない。続けて `install.py --target <製品>` で入れ替えると、2つとも `pdh/skills/pdh-update` を指す link になり、もう一度の `--check` が「PDH already up to date」を返す
+- 同じ製品で `.claude/skills/pdh-update/` に commit していない変更があるときは、`--check` も入れ替えも止まり、そのパスの変更を commit するか消してから実行し直すことを示す1行を出す。製品のファイルは変わらない
+- `.pdh-install.lock` を持つ新しい方式の製品で、`.claude/skills/pdh-update/` が lock の記録と違う中身のディレクトリのときは、直す前と同じ「cannot replace the skill directory with a link while it contains project changes」の行で止まる
+- 直す前の版は main の 1a1aabb7d7fbc5372e18c119c006051e7efb6ac5 とする。AC 1 を確かめるチケットの試験は、この版の `install.py` では落ち、閉じる版では通る。AC 2 と AC 3 の試験は閉じる版で通る。これを、`claude` と `codex` を PATH から外し `OPENAI_API_KEY` を外して確かめる
+- main との分かれ目から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `install.py` と `tests/` の下の試験だけ
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
