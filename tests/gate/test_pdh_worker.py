@@ -1,6 +1,6 @@
 """Exercise the worker entry against stand-ins for the two CLIs. No real CLI is started."""
 
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 import hashlib
 import importlib.util
 import json
@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 # This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
@@ -93,6 +94,43 @@ esac
 """
 
 
+def signal_live_worker_group(group):
+    try:
+        os.killpg(group, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OverflowError):
+        # macOS returns EPERM when only unreaped zombies remain.
+        return False
+    if sys.platform != "linux":
+        return True
+
+    # Linux can report a successful killpg even for a group consisting only of zombies.
+    for process in Path("/proc").iterdir():
+        if not process.name.isdecimal():
+            continue
+        try:
+            stat = (process / "stat").read_bytes()
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            # A process may have been reaped, or hidepid may hide another user's stat.
+            continue
+        # The command in parentheses can contain both spaces and closing parentheses.
+        state, _, process_group, *_ = stat.rsplit(b")", 1)[1].split()
+        if int(process_group) == group and state != b"Z":
+            return True
+    return False
+
+
+def stop_worker_group(group):
+    deadline = time.monotonic() + 2
+    # Stop the supervisor first. An in-flight fork can still join after the first killpg.
+    with suppress(ProcessLookupError, PermissionError, OverflowError):
+        os.kill(group, signal.SIGKILL)
+    while signal_live_worker_group(group):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"worker process group {group} survived SIGKILL for 2 seconds")
+        time.sleep(min(0.01, remaining))
+
+
 def stop_unended_workers(root):
     """Stop every worker started under `root` that has not ended, whether or not a record names it.
 
@@ -108,11 +146,63 @@ def stop_unended_workers(root):
             continue
         if pid <= 0:
             continue
-        # Kill the supervisor first, then its group to catch children whose PIDs are not yet recorded.
-        # macOS can return EPERM for a group containing only unreaped zombies.
-        for kill in (os.kill, os.killpg):
-            with suppress(ProcessLookupError, PermissionError, OverflowError):
-                kill(pid, signal.SIGKILL)
+        stop_worker_group(pid)
+
+
+def count_forked_worker_survivors(root, stop, trials):
+    """Count runs whose children write a marker after the attempted stop."""
+    markers = []
+    with ExitStack() as cleanup:
+        for index in range(trials):
+            run = root / str(index)
+            run.mkdir()
+            marker = run / "survived"
+            markers.append(marker)
+            process = subprocess.Popen(
+                ["bash", "-c", 'while :; do (sleep 0.3; echo x >> "$1") & done', "bash", str(marker)],
+                cwd=run, start_new_session=True, stderr=subprocess.DEVNULL,
+            )
+            cleanup.callback(process.wait, timeout=2)
+            cleanup.callback(stop_worker_group, process.pid)
+            (run / "pid.txt").write_text(str(process.pid), encoding="utf-8")
+            time.sleep(0.05)
+            stop(run)
+        time.sleep(1)
+        return sum(marker.exists() for marker in markers)
+
+
+class StopUnendedWorkersTest(unittest.TestCase):
+    def setUp(self):
+        temporary_root = ROOT / "tmp"
+        temporary_root.mkdir(exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix="pdh-stop-workers-", dir=temporary_root)
+        self.addCleanup(temporary.cleanup)
+        self.run_dir = Path(temporary.name)
+
+    def test_children_forked_while_stopping_do_not_survive(self):
+        self.assertEqual(count_forked_worker_survivors(self.run_dir, stop_unended_workers, 20), 0)
+
+    def test_zombie_only_group_returns_without_waiting(self):
+        process = subprocess.Popen(["bash", "-c", "exit 0"], cwd=self.run_dir, start_new_session=True)
+        self.addCleanup(process.wait, timeout=2)
+        self.addCleanup(stop_worker_group, process.pid)
+        (self.run_dir / "pid.txt").write_text(str(process.pid), encoding="utf-8")
+        # Wait for exit without reaping the leader.
+        os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT)
+        start = time.monotonic()
+        stop_unended_workers(self.run_dir)
+        self.assertLess(time.monotonic() - start, 1)
+
+    def test_group_that_does_not_die_raises_after_the_bound(self):
+        group = 12345
+        (self.run_dir / "pid.txt").write_text(str(group), encoding="utf-8")
+        with mock.patch.object(os, "kill"), mock.patch(f"{__name__}.signal_live_worker_group", return_value=True):
+            start = time.monotonic()
+            with self.assertRaisesRegex(RuntimeError, rf"process group {group}\b"):
+                stop_unended_workers(self.run_dir)
+            elapsed = time.monotonic() - start
+        self.assertGreaterEqual(elapsed, 2)
+        self.assertLess(elapsed, 3)
 
 
 def load_module():

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "shared gate の試験の後始末が worker を止めている最中に fork された子を止めず、試験の一時ディレクトリが消えたあとにその子が PATH の次の claude（test-all の見張り）を呼んで全体試験が落ちることがある（GitHub issue 257）"
 created_at: "2026-12-17T10:40:50Z"
 started_at: 2026-12-17T10:51:05Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T11:33:41Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

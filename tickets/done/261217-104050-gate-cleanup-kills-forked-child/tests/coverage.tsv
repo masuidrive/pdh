@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	fork し続ける leader の run を後始末で止めると、group に zombie でないプロセスが残らない	auto	test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive
+C1	zombie だけが残った group の run を止める後始末は 1 秒未満で戻る	auto	test_pdh_worker.StopUnendedWorkersTest::test_zombie_only_group_returns_without_waiting
+C1	SIGKILL のあとも group に zombie でないプロセスが残り続けると、後始末は 2 秒の上限で group の番号を挙げた例外になる	auto	test_pdh_worker.StopUnendedWorkersTest::test_group_that_does_not_die_raises_after_the_bound
+C2	shared gate の試験で、fork し続ける leader の run 20 個を止めて 1 秒後に子が残った run が 0 個	auto	test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive
+C2	直す前の版 57003bd2 の後始末では 100 個中 1 個以上の run で子が残り、閉じる版では 0 個（macOS）。Linux（Docker の python:3.12-slim）で足した試験が通る	manual	ticket-test-before-after
+C3	main との分かれ目からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_worker.py だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

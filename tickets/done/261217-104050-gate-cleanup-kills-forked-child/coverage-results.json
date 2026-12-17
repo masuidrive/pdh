@@ -1,0 +1,124 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "89c08bc1216222c92e18baa597911a9b551de857",
+      "observation": "89c08bc1216222c92e18baa597911a9b551de857 で git diff --stat main...HEAD -- . ':!tickets' は tests/gate/test_pdh_worker.py だけ。scripts/・checks/・tools/・docs/・pdh/ は並ばない",
+      "mapping": [
+        [
+          "C3",
+          "main との分かれ目からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_worker.py だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "1ee19972624873f2e2db96e180c6d817a3e8e3a8",
+      "observation": "fb7f44ac08caa07b8c3be1c8996dfaf10a3ad075 で next が起こした全体試験 suite-2（bash scripts/test-all.sh）が終了値0。shared gate 8 processes、405 tests、0 skipped、test-all: all checks passed。test-all の見張り（unexpected claude）の行は無い",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive",
+      "mode": "auto",
+      "sha": "89c08bc1216222c92e18baa597911a9b551de857",
+      "observation": "JUnit pass: test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive",
+      "runner": [
+        "bash",
+        "tickets/261217-104050-gate-cleanup-kills-forked-child/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.StopUnendedWorkersTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.StopUnendedWorkersTest\" name=\"test_children_forked_while_stopping_do_not_survive\" />",
+      "mapping": [
+        [
+          "C1",
+          "fork し続ける leader の run を後始末で止めると、group に zombie でないプロセスが残らない",
+          "auto",
+          "test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive"
+        ],
+        [
+          "C2",
+          "shared gate の試験で、fork し続ける leader の run 20 個を止めて 1 秒後に子が残った run が 0 個",
+          "auto",
+          "test_pdh_worker.StopUnendedWorkersTest::test_children_forked_while_stopping_do_not_survive"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.StopUnendedWorkersTest::test_group_that_does_not_die_raises_after_the_bound",
+      "mode": "auto",
+      "sha": "89c08bc1216222c92e18baa597911a9b551de857",
+      "observation": "JUnit pass: test_pdh_worker.StopUnendedWorkersTest::test_group_that_does_not_die_raises_after_the_bound",
+      "runner": [
+        "bash",
+        "tickets/261217-104050-gate-cleanup-kills-forked-child/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.StopUnendedWorkersTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.StopUnendedWorkersTest\" name=\"test_group_that_does_not_die_raises_after_the_bound\" />",
+      "mapping": [
+        [
+          "C1",
+          "SIGKILL のあとも group に zombie でないプロセスが残り続けると、後始末は 2 秒の上限で group の番号を挙げた例外になる",
+          "auto",
+          "test_pdh_worker.StopUnendedWorkersTest::test_group_that_does_not_die_raises_after_the_bound"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_worker.StopUnendedWorkersTest::test_zombie_only_group_returns_without_waiting",
+      "mode": "auto",
+      "sha": "89c08bc1216222c92e18baa597911a9b551de857",
+      "observation": "JUnit pass: test_pdh_worker.StopUnendedWorkersTest::test_zombie_only_group_returns_without_waiting",
+      "runner": [
+        "bash",
+        "tickets/261217-104050-gate-cleanup-kills-forked-child/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_worker.StopUnendedWorkersTest"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_worker.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_worker.StopUnendedWorkersTest\" name=\"test_zombie_only_group_returns_without_waiting\" />",
+      "mapping": [
+        [
+          "C1",
+          "zombie だけが残った group の run を止める後始末は 1 秒未満で戻る",
+          "auto",
+          "test_pdh_worker.StopUnendedWorkersTest::test_zombie_only_group_returns_without_waiting"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "89c08bc1216222c92e18baa597911a9b551de857",
+      "observation": "89c08bc1216222c92e18baa597911a9b551de857 で ./pdh/scripts/test-ticket-local.sh を claude・codex を PATH から外して実行し終了値0。macOS で fork し続ける leader の run を 100 個止め、直す前 57003bd2 の stop_unended_workers では 48/100 の run で子が残り、閉じる版では 0/100。Docker の python:3.12-slim で、root・hidepid なしの回に C1・C2 の試験が ok（2 tests、skip 0）、hidepid=noaccess・uid 1000 の回に StopUnendedWorkersTest の3つが ok（3 tests、skip 0）",
+      "mapping": [
+        [
+          "C2",
+          "直す前の版 57003bd2 の後始末では 100 個中 1 個以上の run で子が残り、閉じる版では 0 個（macOS）。Linux（Docker の python:3.12-slim）で足した試験が通る",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    }
+  ]
+}

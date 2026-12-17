@@ -57,3 +57,62 @@
 ## Q1 closed | human | 2026-12-17T10:50:57Z@37d2099b6572f4e15c5f0dd8f39d824761138eb1 | GitHub issue 257 の AC の合意: shared gate の後始末で、止めている最中に fork された worker の子を残さない
     Q1=1（監督の Q1400=1）。AC 1〜4 を版 309b901b2d2542818d5b2baa65a051473dc63721 のとおり合意。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。決めた決まり: 依頼者の「バグチケは全部進めて」。案 2 は戻りを見張るものを無くし、数秒の短縮と引き換えにする理由が無い。案 3 は範囲を製品のコードへ広げ、製品の場面での再現も済んでいないので別のチケットにする（範囲を広げるのは依頼者の判断が要る）。答えが 1 つに決まるので代わりに選んだ。
 
+## Q2 open | human | 2026-12-17T11:32:22Z#approval | GitHub issue 257 の完了の承認: shared gate の後始末で、止めている最中に fork された worker の子を残さない
+    GitHub issue 257 の完了の承認: shared gate の後始末で、止めている最中に fork された worker の子を残さない
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH を開発する人が、配布元で全体試験（`bash scripts/test-all.sh`）を回す場面。macOS の手元と、Linux（GitHub の CI の ubuntu-latest、Docker の python:3.12-slim）。
+    - 直す前は、shared gate の試験の後始末 `stop_unended_workers` が worker の supervisor とその process group に SIGKILL を1回ずつ送るだけだった。macOS で supervisor が子を fork している最中に止めると、子があとから group に入って残った。残った子は試験の一時ディレクトリが消えたあとに claude を exec し、test-all の見張りに当たって全体試験が終了値1になった（issue 257。12/17 に負荷を掛けた試しで 240 回中 1 回、同じ形の行を再現した）。
+    - 直したあとは、後始末から戻ったとき、止めた run の group に zombie でないプロセスが残らない。2 秒たっても残れば、group の番号を挙げた例外で試験を失敗にする。zombie だけが残った group は、macOS でも Linux でも上限を待たずに戻る。Linux では /proc を読んで確かめ、hidepid で読めないほかの利用者のプロセスは飛ばす（反例の読み手が挙げた場面を直した）。
+    - shared gate に `StopUnendedWorkersTest` の3つの試験を足した（約 4.5 秒）。閉じたあとに同じ形に戻れば、全体試験で落ちる。
+    - 変えたのは `tests/gate/test_pdh_worker.py` だけ。製品のコード、tools/、docs/、写しの pdh/ は変えていない。PDH を使う製品の人には何も変わらない。
+    
+    ## 利用者が確かめる方法
+    
+    - チケットの worktree で、PATH から claude と codex を外し、OPENAI_API_KEY を外して `./pdh/scripts/test-ticket-local.sh` を打つ（macOS と Docker が要る）。`macOS before: N/100`（N は 1 以上）、`macOS after: 0/100`、Docker の2回（root と hidepid=noaccess・uid 1000）がどちらも OK なら成功。
+    - 配布元で `bash scripts/test-all.sh` を打ち、`test-all: all checks passed` が出て終了値0なら成功。
+    
+    ## AC ごとの確かめ
+    
+    1. 後始末から戻ったとき group に zombie でないプロセスが残らない、2 秒で例外、zombie だけの group は待たずに戻る: evidence.md の AC 1 の行。gate-junit.sh で StopUnendedWorkersTest の3つが PASS、Linux（root・hidepid なし、hidepid=noaccess・uid 1000）でも通る。確かめた版 89c08bc1（製品の差分は候補版と同じ）。
+    2. shared gate の 20 個の試験と、チケットの試験の直す前・閉じる版の比べ: evidence.md の AC 2 の行。直す前 57003bd2 で 48/100、閉じる版で 0/100、Docker で C1・C2 が ok。確かめた版 89c08bc1。
+    3. tickets/ の外で変わるのは tests/gate/test_pdh_worker.py だけ: evidence.md の AC 3 の行。確かめた版 89c08bc1。
+    4. 全体試験が終了値0: evidence.md の AC 4 の行。suite-2（fb7f44ac）で終了値0、shared gate 405 tests・0 skipped。
+    
+    ## 反例と差分の読み手
+    
+    - 反例の読み手 review-1 は、Linux の /proc が hidepid=noaccess で root でない利用者のとき後始末が PermissionError で落ちる場面を挙げた。PM が Docker で再現し（FAILED errors=3）、implement-2 で直した。直したあとは通る（ok）。
+    - 差分の読み手 review-2・review-3 は指摘なし。
+    
+    ## 未確認の条件と懸念
+    
+    - 実際の2つの試験（読み手を起こしてすぐ終わる WorkerTest の試験）と全体試験の中では、見張りに当たる発生を再現していない。同じ仕組みの試しで再現した。全体試験を何度も回して頻度が下がったことは示していない。
+    - 負荷が高いと競り合いが起きにくい。読み手の機械（load average 約 41）では、直す前の版でも 400 個中 0 個しか子が残らなかった。そのため shared gate の 20 個の試験が戻りを見逃す見込みは、負荷が高いと上がる。直した版で揺れて落ちることはない。
+    - issue 255（Ctrl-C で後始末そのものが走らない件）は別の件で、このチケットでは直していない。
+    
+    ## このチケットで起票した issue
+    
+    - GitHub issue 258: 製品の2か所（scripts/pdh.py の全体試験の前の検査の時間切れ、scripts/pdh-stop-hook.py の status の時間切れ）で、group に SIGKILL を1回だけ送る件。製品の場面で起きるかは確かめていない。
+    
+    ## 選択肢
+    
+    候補版は 7aa1b1dda2c786a9be9bcb3f138d9fe2ca8b1280。
+    
+    - Q2=1: この版を閉じてよい。
+    - Q2=2: 閉じない（直すことを書いてください）。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `7aa1b1dda2c786a9be9bcb3f138d9fe2ca8b1280`。初回合意の版 `309b901b2d2542818d5b2baa65a051473dc63721`。
+    - 全体試験を通した版（`suite-pass`）`fb7f44ac08caa07b8c3be1c8996dfaf10a3ad075`。その版から候補版までに変わったファイルは `tickets/261217-104050-gate-cleanup-kills-forked-child/checklist.md`、`tickets/261217-104050-gate-cleanup-kills-forked-child/coverage-results.json`、`tickets/261217-104050-gate-cleanup-kills-forked-child/evidence.md`、`tickets/261217-104050-gate-cleanup-kills-forked-child/suite-pass`、`tickets/261217-104050-gate-cleanup-kills-forked-child/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T11:33:31Z@63dfc7e656b6941778f4012bda1befd415221c78 | GitHub issue 257 の完了の承認: shared gate の後始末で、止めている最中に fork された worker の子を残さない
+    Q2=1（監督の Q1401=1）。候補版 7aa1b1dda2c786a9be9bcb3f138d9fe2ca8b1280 で閉じてよい。監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」。監督が確かめたこと: main...C の tickets の外の差分は tests/gate/test_pdh_worker.py だけ、merge-tree clean、C..main に tickets の外の commit 無し、309b901b から C で scope.md と Brief は同じ、suite-2 fb7f44ac から C で tickets の外の差分無し、差分を読んだ、手元の写しでチケットの試験 rc=0（macOS 直す前 26/100、閉じる版 0/100、足した3試験 ok）
+
