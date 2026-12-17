@@ -1,11 +1,26 @@
 ---
 priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
-description: ""
+description: "shared gate で Stop hook が止めることを確かめる試験が、git の起動が遅いと、hook が pdh.py status を 20 秒で打ち切って止めずに通すので落ちる（GitHub issue 245）"
 created_at: "2026-12-17T03:49:08Z"
 started_at: null  # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
+
+# git の起動が遅いと、Stop hook が止めることを確かめる shared gate の試験が落ちる
+
+GitHub issue 245（本文は監督が書いたもので、依頼者の言葉ではない）: shared gate の `test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn` は、Stop hook が止めることを確かめる。hook は `pdh.py status` を 20 秒（`scripts/pdh-stop-hook.py` の `STATUS_TIMEOUT`）で打ち切り、打ち切ったときは何も出さずに通す（docs/known-limits.md に書いてある動き）。git の起動が遅いと `status` が 20 秒を超え、試験が落ちる。issue 244 のチケットで shared gate 全体を git の起動を1回 0.25 秒遅らせて回したときに落ちた。issue は、そのとき `status` に何秒かかったかと、直すのが試験の側か製品の側か（known-limits の見直しの条件「打ち切ったことを見える形で残す」）を確かめていないと書いている。
+
+依頼者の言葉は「バグチケは全部進めて」（監督が渡した）。製品の範囲を広げず、ついでの直しを入れない（監督の指示）。
+
+## 調べたこと（12/17、合意の前）
+
+- 遅い git の作り方は issue 244 と同じ。PATH の先頭に「待ってから本物の git を exec する」`#!/bin/sh` の git を置き、`tools/test-shared-gate.sh` と同じ並べ方の写し（main 595277d5）で、この試験1つを `python3 -m unittest` で回した。
+- 直す前: 遅らせないと通る（13 秒）。1回 0.25 秒遅らせると、issue と同じ「止まる前に、人に聞くことを書いてください」が見つからない assert で落ちる（142 秒）。
+- hook の中の `status` の所要: 写しの hook の打ち切りを 600 秒にして測った。この試験で hook が `status` を打つのは1回（`PDH-close-ticket` の人の番）。所要は、遅らせないと 1.2 秒、0.1 秒で 9.8 秒、0.25 秒で 20.1 秒。この `status` は git を 72 回起こす（`show` 17、`-C <一時の checkout>` 12、`ls-tree` 10、`diff` 9 ほか）。0.25 秒 × 72 回で約 18 秒が足され、20 秒を超える。打ち切りを外した写しでは、0.25 秒でもこの試験は通った（208 秒）。
+- known-limits の見直しの条件: Stop hook の 20 秒の行の条件は「終盤で hook が止めなかった報告が出たら、打ち切ったことを見える形で残す」。今回は、試験が git をわざと遅らせて起きた失敗で、実際の会話で hook が止めなかった報告ではない。条件に当たらないので、製品（hook の打ち切りと、打ち切ったときに通す動き）は変えず、known-limits の行も変えない。
+- 直し方の試し（合意の前、写しの中）: 試験が hook を動かす部品 `Fixture.stop`（`tests/gate/test_pdh_status.py`）を、issue 244 で lock の待ちを変えた形（`python3 -c` で製品のモジュールを読み、定数を変えて `main()` を呼ぶ）にならい、hook のモジュールを読んで `STATUS_TIMEOUT = None`（打ち切りなし）にしてから `main()` を呼ぶ形にした。hook は `pdh_branch` を import するので、`pdh/scripts` を `sys.path` の先頭に足す。こうすると、この試験は遅らせない条件（13 秒）でも 0.25 秒（213 秒）でも通った。
+- 打ち切りの動きそのものは、`tests/test_stop_hook.py` の `test_slow_status_lets_the_agent_stop`（known-limits の行の見張り）と `tests/gate/test_pdh_status.py` の `StatusTimeoutTest` が確かめていて、この直しでは変わらない。
 
 [完了条件](scope.md)
