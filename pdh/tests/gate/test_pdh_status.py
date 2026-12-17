@@ -55,6 +55,12 @@ AGREEMENT_GUIDANCE = (
 )
 REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
 REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
+COMPARISON_BASE_NEED = (
+    "needs: AC で比べる起点は、作業中にベースのブランチを取り込んでも、ほかのチケットが閉じてベースのブランチが進んでも変わらない形で書く。"
+    "変わるファイルは、ベースのブランチとの分かれ目から数える（`git diff <ベースのブランチ>...HEAD`。ベースのブランチが main なら `git diff main...HEAD`）。"
+    "初回合意の版やベースのブランチとの差分（`git diff <版> HEAD`）で数えると、取り込んだ変更や、まだ取り込んでいないベースのブランチの変更まで入る。"
+    "直す前の版は、ベースのブランチの名前ではなく完全SHA で書き、試すときはその版のファイルを組にして使う（1つのファイルだけを差し替えると、取り込んだほかのファイルと合わないことがある）"
+)
 REQUEST_OPEN = "python3 pdh/scripts/pdh.py request open --file <質問のファイル>"
 RESCOPE_GUIDANCE = (
     "`rescope` は、元の AC を保つ案と変える案を選んでもらう依頼を "
@@ -1514,6 +1520,196 @@ sys.exit(1)
         code, lines, opened = self.request("open", "この AC で進めてよいですか。")
         self.assertEqual(code, 0, opened)
         self.assertIn(f"note: 初回合意の前の記録に欠けがある: 合意前の AC の記録（{WORK}/progress.md:1: expected ac-check", opened)
+
+    def test_comparison_base_is_told_where_criteria_records_are_asked(self):
+        self.build("agreement", "ac-check", "ac-reading", "product", "suite", "approval")
+        expected = [
+            "needs: `ac-check`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
+            "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
+            "needs: `- ac-check | AC の原文 | 開いて確かめたもの | 結果` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
+            "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
+            COMPARISON_BASE_NEED,
+            "needs: `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` を1行。読み手の答えが意図と違う AC は書き直す。"
+            "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
+            "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く。"
+            "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く。今の版で正しく動く場面なら、起票も known-limits への記入もしない。"
+            "この3つのどれにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、チケットに起票したならチケットの名前）"
+            "を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
+            "needs: DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 python3 pdh/scripts/pdh.py next --alternatives <依頼の原文のファイル> で"
+            "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す",
+        ]
+        missing_check = f"ac-check の行が無い AC: {CRITERION}"
+        check_need = ("needs: AC の前提を実物で確かめ、progress.md に `ac-check` の行を1行ずつ書いて commit する。"
+                      f"行が無い AC: {CRITERION}")
+        subject = "一覧の並び順を選んでください。"
+        code, _, opened = self.request("open", subject)
+        self.assertEqual(code, 0, opened)
+        status_need = ("needs: 返事を待つあいだに進められる作業: AC ごとの `ac-check` の行を progress.md に書いて commit し、"
+                       "python3 pdh/scripts/pdh.py next で `ac-read` の読み手を起こす")
+        open_need = (f"needs: 開いている依頼: Q1 {subject}（人の返事を待っている）。"
+                     "返事を待つあいだに進められる作業（reason=needs-pm）: 上の needs: のとおり")
+        for command, needs in (("status", [status_need, *expected]), ("next", [check_need, *expected, open_need])):
+            with self.subTest(command=command, record="open request before agreement"):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, HUMAN, output)
+                lines = result.stdout.splitlines()
+                self.assertRegex(lines[0], r"step=PDH-agree-scope .*waiting=human ", output)
+                [missing_line] = [line for line in lines if line.startswith("missing: ")]
+                self.assertIn(missing_check, missing_line, output)
+                actual = [line for line in lines if line.startswith("needs: ")]
+                self.assertIn(COMPARISON_BASE_NEED, actual)
+                self.assertEqual(actual, needs)
+        code, _, cancelled = self.request("cancel", "Q1", "別の機会に聞く")
+        self.assertEqual(code, 0, cancelled)
+
+        malformed = f"{WORK}/progress.md:1: expected ac-check | AC の原文 | 開いて確かめたもの | 結果"
+        for record, missing, next_need in (
+                ("missing", missing_check, check_need),
+                ("malformed", malformed, f"needs: progress.md の行の形を直して commit する（{malformed}）")):
+            if record == "malformed":
+                self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | `tail -c 1 | od -c` | 表示できる\n")
+                self.commit("Quote a command in the check")
+            status = self.expect("PDH-agree-scope", "agent", AGENT, missing)
+            next_result = self.pdh("next")
+            self.assertEqual(next_result.returncode, AGENT, next_result.stdout + next_result.stderr)
+            for command, output, needs in (("status", status, expected),
+                                           ("next", next_result.stdout, [next_need, *expected])):
+                with self.subTest(command=command, record=record):
+                    self.assertIn("step=PDH-agree-scope ", output.splitlines()[0], output)
+                    self.assertIn(missing, output)
+                    actual = [line for line in output.splitlines() if line.startswith("needs: ")]
+                    self.assertIn(COMPARISON_BASE_NEED, actual)
+                    self.assertEqual(actual, needs)
+
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n")
+        agreed = self.record_brief_ac_read()
+        self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 進める\n", append=True)
+        self.commit("Record the agreement")
+        self.write(f"{WORK}/scope.md", "- 一覧で別の条件を満たす\n")
+        self.commit("Revise the scope after agreement")
+
+        missing = "missing: 合意した版の Brief・scope・ac-check（"
+        expected = [
+            REAGREEMENT_GUIDANCE,
+            COMPARISON_BASE_NEED,
+            f"needs: 変更を選んでもらう依頼を {REQUEST_OPEN} で開き、返された `<request>` を会話に出す。"
+            "本文の中の番号は `{Q}` と書く（例: `{Q}=1`）。open が、取った番号に置き換える。"
+            "変更を選ぶ人の返事をすでに python3 pdh/scripts/pdh.py request close で残してあるなら、依頼は開かず、"
+            "その質問番号と本人が選んだ内容を `re-agreement` の行の `人の明示回答` の欄に書く",
+        ]
+        next_need = (
+            "needs: 変えた AC の `ac-check` の行を progress.md に書き直して commit し、人間（依頼者）に変更を選んでもらって、"
+            "`- re-agreement | 最初の合意の完全SHA | 改訂後の完全SHA | 変更を提案する根拠 | 維持案の得失 | 変更案の得失 | 人の明示回答`"
+            " を記録して commit する"
+        )
+        for command, needs in (("status", expected), ("next", [next_need, *expected])):
+            with self.subTest(command=command, record="re-agreement"):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, AGENT, output)
+                lines = result.stdout.splitlines()
+                self.assertRegex(lines[0], r"step=PDH-agree-scope .*waiting=agent ", output)
+                [missing_line] = [line for line in lines if line.startswith("missing: ")]
+                self.assertTrue(missing_line.startswith(missing), output)
+                actual = [line for line in lines if line.startswith("needs: ")]
+                self.assertIn(COMPARISON_BASE_NEED, actual)
+                self.assertEqual(actual, needs)
+
+        subject = "別の条件に変更しますか。"
+        code, _, opened = self.request("open", subject)
+        self.assertEqual(code, 0, opened)
+        with self.subTest(command="next", record="open re-agreement request"):
+            result = self.pdh("next")
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, HUMAN, output)
+            lines = result.stdout.splitlines()
+            self.assertIn("waiting=human reason=open-request ", lines[0], output)
+            [missing_line] = [line for line in lines if line.startswith("missing: ")]
+            self.assertTrue(missing_line.startswith(missing), output)
+            actual = [line for line in lines if line.startswith("needs: ")]
+            self.assertIn(COMPARISON_BASE_NEED, actual)
+            self.assertEqual(actual, [
+                next_need, REAGREEMENT_GUIDANCE, COMPARISON_BASE_NEED,
+                f"needs: 開いている依頼: Q2 {subject}（人の返事を待っている）。"
+                "返事を待つあいだに進められる作業（reason=needs-pm）: 上の needs: のとおり",
+            ], output)
+
+    def test_comparison_base_is_not_told_elsewhere(self):
+        self.build("scope", "agreement", "ac-check", "ac-reading", "checklist", "product", "suite", "approval")
+
+        def check_output(step, waiting, code, missing):
+            status = self.expect(step, waiting, code, missing)
+            result = self.pdh("next")
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, code, output)
+            self.assertRegex(result.stdout.splitlines()[0], rf"step={step} .*waiting={waiting} ", output)
+            self.assertIn(missing, next(line for line in result.stdout.splitlines() if line.startswith("missing: ")))
+            for command, shown in (("status", status), ("next", output)):
+                with self.subTest(command=command, missing=missing):
+                    self.assertNotIn(COMPARISON_BASE_NEED.removeprefix("needs: "), shown)
+
+        step = "PDH-agree-scope"
+        open_criterion = "一覧に名前などを表示する"
+        open_range = "`など` で範囲が開いている AC"
+        check_output(step, "agent", AGENT, "scope.md の AC の行")
+        self.write(f"{WORK}/scope.md", f"- {open_criterion}\n")
+        self.commit("Write an open AC before agreement")
+        check_output(step, "agent", AGENT, open_range)
+
+        self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n")
+        self.commit("Close the AC range and check the AC")
+        fake = self.repo / WORK / "tmp/fake"
+        hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done'
+        finish = "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"読んだ\"}'"
+        self.write(f"{WORK}/tmp/fake/bin/claude", CLAUDE.replace("exec sleep 30", f"{hold}\n    {finish}"))
+        (fake / "bin/claude").chmod(0o755)
+        self.addCleanup(stop_unended_workers, self.repo)
+        env = {"PATH": f"{fake / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(fake),
+               "FAKE_MODE": "sleep", "PDH_NEXT_EARLY_SECONDS": "0", "PDH_WORKER": "",
+               "CLAUDECODE": "1", "CODEX_THREAD_ID": "", "PDH_PM_ENGINE": ""}
+        try:
+            started = self.pdh("next", env=env)
+            self.assertEqual(started.returncode, WORKER, started.stdout + started.stderr)
+            self.assertIn("did=started-worker", started.stdout)
+            check_output(step, "worker", WORKER, "ac-read-1")
+        finally:
+            (fake / "release-reader").touch()
+        waited = self.pdh("worker", "wait", "ac-read-1", "--seconds", "5", env=env)
+        self.assertEqual(waited.returncode, 0, waited.stdout + waited.stderr)
+        agreed = self.record_brief_ac_read()
+        check_output(step, "human", HUMAN, "初回合意の記録が無い")
+
+        self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 進める\n", append=True)
+        self.commit("Record the agreement")
+        check_output("PDH-plan-tests", "agent", AGENT, "checklist.md")
+        self.write(f"{WORK}/scope.md", f"- {open_criterion}\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {open_criterion} | 一覧画面 | 表示できる\n", append=True)
+        revised = self.commit("Revise the scope with an open AC")
+        self.write(f"{WORK}/progress.md",
+                   f"- re-agreement | {agreed} | {revised} | 範囲変更 | 維持 | 改訂 | Q2=1 改訂\n", append=True)
+        self.commit("Record the re-agreement")
+        check_output(step, "agent", AGENT, "合意した版の Brief・scope・ac-check（" + open_range)
+
+        self.write(f"{WORK}/scope.md", "- 一覧で別の条件を満たす\n")
+        self.commit("Revise the scope again")
+        reason = "合意した版の Brief・scope・ac-check（"
+        before = self.expect(step, "agent", AGENT, reason).splitlines()
+        self.assertTrue(before[1].startswith("missing: " + reason), before)
+        subject = "別の条件に変更しますか。"
+        code, _, opened = self.request("open", subject)
+        self.assertEqual(code, 0, opened)
+        waiting = f"人間（依頼者）の返事（開いている依頼: Q1 {subject}）。{reason}"
+        output = self.expect(step, "human", HUMAN, waiting)
+        lines = output.splitlines()
+        self.assertTrue(lines[1].startswith("missing: " + waiting), output)
+        self.assertIn("asked: open Q1", lines, output)
+        self.assertNotIn(COMPARISON_BASE_NEED, output)
+        action = before[2].removeprefix("next: ")
+        self.assertEqual([line for line in lines if line.startswith("needs: ")], [
+            f"needs: 返事を待つあいだに進められる作業: {action}", REAGREEMENT_GUIDANCE,
+        ], output)
 
     def test_scope_without_criteria(self):
         self.build("scope")
