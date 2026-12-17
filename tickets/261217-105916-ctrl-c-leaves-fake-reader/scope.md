@@ -1,1 +1,5 @@
-
+- 配布元の手元の macOS で、`tools/test-shared-gate.sh` と同じく写した木の `tests/gate` から `python3 -B -m unittest` で `test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work` か `test_pdh_status.NextTest.test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader` を1つ回し、偽の読み手（試験が置いた `-fake/bin/claude`）が動いている間に、その unittest のプロセスグループへ SIGINT（端末の Ctrl-C と同じ）を送ると、unittest は 60 秒以内に 0 以外の終了値で終わり、終わってから 10 秒後に、写した木のパスを command line に含むプロセス（偽の読み手と `spawn-worker.sh`、それらが起こした子）が 1 つも残らない。直す前の main 35501c6b では、前の試験で偽の読み手 2 つと `spawn-worker.sh` 2 つ、後の試験で 1 つずつが残る
+- 配布元の手元の macOS で `bash tools/test-shared-gate.sh` を回し、試験の偽の読み手が 3 秒以上動いている間に、そのプロセスグループへ SIGINT を送ると、`tools/test-shared-gate.sh` は 180 秒以内に 0 以外の終了値で終わり、終わってから 10 秒後に、その回の試験の木（`mktemp -d` で作った場所）のパスを command line に含むプロセスが 1 つも残らない。直す前の main 35501c6b では、偽の読み手 2 つと `spawn-worker.sh` 4 つが残る
+- SIGINT を送らずに最後まで回したときの振る舞いは変わらない。上の 2 つの試験は今と同じく通り、終わったあとに写した木のパスを含むプロセスは残らない
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `tests/gate/` の下と `tools/` の下の試験の仕組みのファイルに収まる。`scripts/`・`checks/`・`skills/`・この repo に入れた写しの `pdh/` は変わらない（製品の全体試験の時間切れの止め方、GitHub issue 258 は扱わない）
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
