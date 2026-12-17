@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	変わったチケットの外の試験のファイルで bind が verify と同じ理由で止まる（直す前は通る）	manual	ticket-test
+C2	collect をやり直すと status と ready が通る	manual	ticket-test
+C3	status・next・ready の判定と既存の試験は変わらない	manual	ticket-test
+C4	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C5	全体試験が終了値 0	manual	suite-run

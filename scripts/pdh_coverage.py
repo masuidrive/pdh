@@ -320,7 +320,7 @@ def capture(args, runner):
             # verify additionally checks the agreement at ready time.
             pdh.check_revision(row["sha"], head, allowed, row["sha"], evidence_work=work, coverage_work=work,
                                deliverables_only=deliverables_only)
-            if optional and row["mode"] == "auto":
+            if row["mode"] == "auto":
                 check_source_revisions(name, row, head)
         except (ValueError, pdh.GateError) as error:
             recorded.pop(name, None)

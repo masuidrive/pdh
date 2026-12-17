@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "2f954752a9ef9d035b82f34bef11c304c4bba17c",
+      "observation": "git diff --name-only main...HEAD の tickets/ の外は scripts/pdh_coverage.py と tests/gate/test_pdh_coverage.py の2件。product-brief.md・checks/・pdh/ は差分なし",
+      "mapping": [
+        [
+          "C4",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "da11a5c322e5210960f5993f8c9a17176096d69d",
+      "observation": "next が起こした全体試験 suite-1 が候補版 1dfa2c5f で bash scripts/test-all.sh を回し終了値0（test-all: all checks passed）",
+      "mapping": [
+        [
+          "C5",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "2f954752a9ef9d035b82f34bef11c304c4bba17c",
+      "observation": "PM が claude・codex を PATH から外して ./pdh/scripts/test-ticket-local.sh を起こした（2回目、終了値0）。初回合意の版 e1918b3b の scripts の写しでは test_bind_rejects_changed_external_auto_sources の3つの subTest が bind の終了値0で落ち、test_recollecting_changed_external_source_restores_readiness は通った。候補版の写しでは test_pdh_coverage.py の17件と test_pdh_status.py の coverage の試験9件が通り、既存の試験の関数は ast で初回合意の版と同じ",
+      "mapping": [
+        [
+          "C1",
+          "変わったチケットの外の試験のファイルで bind が verify と同じ理由で止まる（直す前は通る）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "collect をやり直すと status と ready が通る",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "status・next・ready の判定と既存の試験は変わらない",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}
