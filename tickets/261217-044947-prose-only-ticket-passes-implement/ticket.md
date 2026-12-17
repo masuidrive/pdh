@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "説明の文書（pdh-prose.txt に載るファイル）だけを変えたチケットは、実装のあと PDH-implement-change から先へ進めない（GitHub issue 248）"
 created_at: "2026-12-17T04:49:47Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T04:57:20Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
