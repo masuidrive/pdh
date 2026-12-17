@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "b9d09c1ba73c359e9dc8716534b3d5d73a2a5bd0",
+      "request": "next:ac-read",
+      "request_sha256": "983343a663c839bd900c4bed8b9b789b4571bbe17f459d4027398a8808afc048",
+      "started_at": "2026-12-17T10:41:48Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261217-104050-gate-cleanup-kills-forked-child/tmp/workers/ac-read-1",
+      "pdh_release": "7fbac3a5d2af9874f5047ee601303fe2e7cd55f7",
+      "tree": "tickets/261217-104050-gate-cleanup-kills-forked-child/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261217-104050-gate-cleanup-kills-forked-child",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
