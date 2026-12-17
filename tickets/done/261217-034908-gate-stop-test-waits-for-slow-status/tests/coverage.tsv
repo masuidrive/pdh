@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	git を遅らせ、直す前は 0.5 秒で Stop hook の試験が止まる文の assert で落ち、直したあとは 0.25 秒で通る（macOS）	manual	ticket-test-slow-git
+C2	Fixture.stop は打ち切りを外した hook を今と同じ入力と cwd で動かし、確かめることは変わらない	manual	diff-fixture-stop
+C3	main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_status.py の Fixture.stop だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる（Fixture.stop を使う試験と打ち切りを見張る試験を含む）	manual	suite-run

@@ -8,3 +8,8 @@
 - request | Q1 | open | human | Q1. PDH（配布元）: GitHub issue 245 の直し方と AC に合意してください（会話の Q1280）
 - request | Q1 | closed | Q1=1（会話の Q1280=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 1: 試験の側だけ直す。AC 1〜4 で進める。理由（監督）: known-limits の 20 秒の行の見直しの条件（終盤で hook が止めなかった報告）に当たらず、案 2 は条件に当たらないまま範囲を広げる。案 3 は返答のたびに最大 60 秒待たせ、もっと遅い git では試験がまた落ちる。案 1 は issue 240・244 と同じ待ち方で、打ち切りの動きは test_slow_status_lets_the_agent_stop と StatusTimeoutTest が見張り続ける）
 - first-agreement | 2248c876cf772993aed8661b90b09228ac4d2e50 | Q1=1（会話の Q1280=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 1: 試験の側だけ直す。AC 1〜4 で進める。理由（監督）: known-limits の 20 秒の行の見直しの条件（終盤で hook が止めなかった報告）に当たらず、案 2 は条件に当たらないまま範囲を広げる。案 3 は返答のたびに最大 60 秒待たせ、もっと遅い git では試験がまた落ちる。案 1 は issue 240・244 と同じ待ち方で、打ち切りの動きは test_slow_status_lets_the_agent_stop と StatusTimeoutTest が見張り続ける）
+- 反例 review-1（5352c6bf）は needs-fix: `Fixture.stop` が hook を `pdh_stop_hook` という名前のモジュールとして読むと、`__main__` に効く既定の警告の扱いが当たらず、標準エラーの確かめが弱くなる（AC 2）。implement-2（8cf91292）で `runpy` により `__main__` として動かす形にし、implement-3（14f85334）で worktree の `pdh.py status` の打ち切りも外した。202a6be7 で同じ場面を試し、標準エラーの assert で落ちることを確かめて ok にした
+- main（0b4a175a。issue 247 などのチケットを閉じた版）を取り込んだ（137318a0、ぶつかり無し）。取り込んだ版でチケットの試験と反例の場面を取り直した
+- request | Q2 | open | human | Q2. PDH（配布元）: GitHub issue 245 のチケットを、候補版 27d74741dd587d0f36e6af40836eb4e811b2c84a で閉じてよいですか（会話の Q1281）
+- request | Q2 | closed | Q2=1（会話の Q1281=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 27d74741 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」）
+- approval | 27d74741dd587d0f36e6af40836eb4e811b2c84a | Q2=1（会話の Q1281=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 27d74741 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」）

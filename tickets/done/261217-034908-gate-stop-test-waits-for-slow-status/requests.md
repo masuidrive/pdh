@@ -69,3 +69,52 @@
 ## Q1 closed | human | 2026-12-17T04:05:31Z@753796d260ed752c606d3d9ee654805c64f9e125 | Q1. PDH（配布元）: GitHub issue 245 の直し方と AC に合意してください（会話の Q1280）
     Q1=1（会話の Q1280=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 1: 試験の側だけ直す。AC 1〜4 で進める。理由（監督）: known-limits の 20 秒の行の見直しの条件（終盤で hook が止めなかった報告）に当たらず、案 2 は条件に当たらないまま範囲を広げる。案 3 は返答のたびに最大 60 秒待たせ、もっと遅い git では試験がまた落ちる。案 1 は issue 240・244 と同じ待ち方で、打ち切りの動きは test_slow_status_lets_the_agent_stop と StatusTimeoutTest が見張り続ける）
 
+## Q2 open | human | 2026-12-17T05:04:27Z#approval | Q2. PDH（配布元）: GitHub issue 245 のチケットを、候補版 27d74741dd587d0f36e6af40836eb4e811b2c84a で閉じてよいですか（会話の Q1281）
+    Q2. PDH（配布元）: GitHub issue 245 のチケットを、候補版 27d74741dd587d0f36e6af40836eb4e811b2c84a で閉じてよいですか（会話の Q1281）
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH の配布元で開発する人と、その代わりに `bash scripts/test-all.sh` を回す agent や bot。手元の macOS で確かめた。
+    - できるようになったこと: git の起動が遅くても（1回あたり 0.25 秒遅らせて確かめた）、Stop hook が止めることを確かめる shared gate の試験 `test_pdh_status.RequestTest.test_cancelling_a_followup_leaves_agreement_and_approval_on_the_humans_turn` が、実際の不具合なしに落ちなくなった。直す前は、hook が `pdh.py status`（git を 72 回起こし、0.25 秒遅れで 20.1 秒）を 20 秒で打ち切って止めずに通すので落ちていた。
+    - 製品の Stop hook（20 秒で打ち切り、打ち切ったら止めずに通す）と known-limits の行は変えていない（Q1280=1 の案 1）。
+    - 変えたのは `tests/gate/test_pdh_status.py` の `Fixture.stop` の中だけ（26 行足し 1 行消し）。
+    
+    ## AC ごとの結果（証拠は evidence.md）
+    
+    1. 遅い git で、この試験が通る: チケットの試験で、直す前の版（main と分かれた所 0b4a175a）を git 1回 0.5 秒遅らせると「止まる前に、人に聞くことを書いてください」が見つからない assert で落ち（248.9 秒）、閉じる版は 0.25 秒遅らせて通った（213.5 秒、skip 無し）。
+       - 確かめ方: チケットの worktree で、claude・codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を起こす。終了値0で、最後に直す前の FAILED と直したあとの OK が出れば成功（約 4 分）。
+    2. `Fixture.stop` は打ち切りを外した hook を、今と同じ入力・cwd で動かし、今と同じことを確かめる: hook を `runpy` で `__main__` として動かし（engine の `python3 pdh/scripts/pdh-stop-hook.py` と同じく、`sys.argv[0]`・`sys.path[0]` も合わせる）、hook が `pdh.py status` を起こした子プロセスの `communicate` だけ打ち切りを外す。標準入力の event、`PDH_WORKER` を除いた環境と `TMPDIR`、cwd、終了値0・標準エラーが空・`decision` が `block` の assert は変わらない。
+       - 確かめ方: `git diff main...27d74741 -- tests/gate` を読む。
+    3. 差分の範囲: `git diff --stat main...HEAD -- . ':!tickets'` は `tests/gate/test_pdh_status.py` だけで、hunk は `Fixture.stop` の中の1つ。`scripts/`・`checks/`・`docs/`・`pdh/` は変わらない。
+    4. 全体試験: `pdh.py next` が起こした suite-2（8a61cbe9。候補版と tickets/ の外は同じ）の `bash scripts/test-all.sh` が終了値0（共有の gate 388 tests、0 skipped）。
+    
+    ## 読み手の指摘と処置
+    
+    - 反例（review-1、5352c6bf）: needs-fix。最初の形（hook を `importlib` でモジュールとして読み、`STATUS_TIMEOUT = None`）では hook が `__main__` でなくなり、hook の出す DeprecationWarning を標準エラーの assert が見落とす。AC 2 に反するので、`__main__` として動かす形に直した（implement-2）。worktree の `pdh.py` を呼ぶ形でも打ち切りを外した（implement-3）。直した版と main を取り込んだ版で同じ場面を試し、標準エラーの assert で落ちることを確かめて ok にした。
+    - 差分レビュー（review-2 は全体の差分、review-3 は修正の差分）: 指摘 0 件。
+    - 起票したものも、known-limits に足したものもない。
+    
+    ## 途中で変わったこと
+    
+    - main（issue 247 などを閉じた版）を取り込んだ（ぶつかり無し）。取り込んだ版で、チケットの試験・反例の場面・全体試験を取り直した。
+    - 合意を聞いた版（2248c876）から、scope.md と product-brief.md は変えていない。
+    
+    ## 依頼と返し方
+    
+    - Q2=1（推奨）: 候補版 27d74741 で閉じてよい。
+    - Q2=2: 直してほしい点を書く。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `27d74741dd587d0f36e6af40836eb4e811b2c84a`。初回合意の版 `2248c876cf772993aed8661b90b09228ac4d2e50`。
+    - 全体試験を通した版（`suite-pass`）`8a61cbe95fdc51b35e56ea960b2df6c4784e419e`。その版から候補版までに変わったファイルは `tickets/261217-034908-gate-stop-test-waits-for-slow-status/checklist.md`、`tickets/261217-034908-gate-stop-test-waits-for-slow-status/coverage-results.json`、`tickets/261217-034908-gate-stop-test-waits-for-slow-status/evidence.md`、`tickets/261217-034908-gate-stop-test-waits-for-slow-status/suite-pass`、`tickets/261217-034908-gate-stop-test-waits-for-slow-status/ticket.md`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T06:10:03Z@d9db1bbc956837002acc3953a4edd3854d76dfdc | Q2. PDH（配布元）: GitHub issue 245 のチケットを、候補版 27d74741dd587d0f36e6af40836eb4e811b2c84a で閉じてよいですか（会話の Q1281）
+    Q2=1（会話の Q1281=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 27d74741 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」）
+

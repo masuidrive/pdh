@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-fixture-stop",
+      "mode": "manual",
+      "sha": "137318a0ec19bef8eb0abe78ef49c2a3b73cc9f7",
+      "observation": "git diff main...HEAD -- tests/gate で Fixture.stop が hook を runpy で __main__ として動かし、pdh.py status の子プロセスの打ち切りだけを外し、入力・環境・cwd・assert は変わらないことを読んだ。137318a0 の写しで hook が DeprecationWarning を出すと標準エラーの assert で落ちた",
+      "mapping": [
+        [
+          "C2",
+          "Fixture.stop は打ち切りを外した hook を今と同じ入力と cwd で動かし、確かめることは変わらない",
+          "manual",
+          "diff-fixture-stop"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "137318a0ec19bef8eb0abe78ef49c2a3b73cc9f7",
+      "observation": "main を取り込んだ 137318a0 で git diff --stat main...HEAD -- . :!tickets は tests/gate/test_pdh_status.py（26+/1-）だけで hunk は Fixture.stop の中の1つ",
+      "mapping": [
+        [
+          "C3",
+          "main との共通の祖先からの差分で tickets/ の外に変わるのは tests/gate/test_pdh_status.py の Fixture.stop だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "8a61cbe95fdc51b35e56ea960b2df6c4784e419e",
+      "observation": "next が起こした全体試験 suite-2（8a61cbe9）の bash scripts/test-all.sh が終了値0、test-all: all checks passed、共有の gate 8 processes・388 tests・0 skipped",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる（Fixture.stop を使う試験と打ち切りを見張る試験を含む）",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-slow-git",
+      "mode": "manual",
+      "sha": "137318a0ec19bef8eb0abe78ef49c2a3b73cc9f7",
+      "observation": "test-ticket-local.sh を 137318a0（main を取り込んだ版）で起こし、直す前（0b4a175a、0.5 秒遅れ）は Stop hook の文の assert で FAIL、閉じる版（0.25 秒遅れ）は OK、skip 無し、終了値0",
+      "mapping": [
+        [
+          "C1",
+          "git を遅らせ、直す前は 0.5 秒で Stop hook の試験が止まる文の assert で落ち、直したあとは 0.25 秒で通る（macOS）",
+          "manual",
+          "ticket-test-slow-git"
+        ]
+      ]
+    }
+  ]
+}
