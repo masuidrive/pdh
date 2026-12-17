@@ -1,0 +1,66 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "3768b4c93c8b20754db3ecf83275bdb34169dc93",
+      "observation": "候補版 3768b4c9 で git diff --name-only main...HEAD の tickets/ の外は tests/gate/test_pdh_cleanup.py（新規）・tests/gate/test_pdh_status.py・tools/run-shared-gate.py の 3 つで、どれも tests/gate/ の下か許した tools/ のファイル。scripts/・checks/・skills/・pdh/・docs/known-limits.md は差分なし",
+      "mapping": [
+        [
+          "C4",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "dd0f6352dc81f3dddfa7f7ee7efd7689a1ada8df",
+      "observation": "next が起こした全体試験 suite-2 が 32e1ed57 で終了値 0（shared gate 408 件、test-all: all checks passed）",
+      "mapping": [
+        [
+          "C5",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test-all-interrupt",
+      "mode": "manual",
+      "sha": "3768b4c93c8b20754db3ecf83275bdb34169dc93",
+      "observation": "候補版 3768b4c9 で tests/interrupt_shared_gate.py（既定 1 秒）が PDH_SUITE_RERUN=1 bash scripts/test-all.sh を別の process group で起こし（SIGINT の既定の扱いは端末と同じ）、shared gate の試験の木の偽の読み手が 1.10 秒動いた所で group に SIGINT を送った。scripts/test-all.sh は 0.25 秒後に終了値 -2 で終わり、10 秒後に command line か cwd に試験の木のパスを含むプロセスは 0。直す前の main 3091a782（#257 を取り込んだ版）の clone で同じく回すと、1.06 秒の読み手で送って 0.18 秒後に -2 で終わり、10 秒後に偽の読み手と spawn-worker.sh など 7 つが残った",
+      "mapping": [
+        [
+          "C2",
+          "scripts/test-all.sh を shared gate の偽の読み手が 1 秒以上動いた所で SIGINT で止め、残るプロセスが 0（直す前の main では残る）",
+          "manual",
+          "test-all-interrupt"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "3768b4c93c8b20754db3ecf83275bdb34169dc93",
+      "observation": "候補版 3768b4c9（main 3091a782 を取り込んだ版）で tests/test-ticket-local.sh を claude・codex を PATH から外して回し 5 行とも ok。C1 interrupt（2 つの試験とも、写した木で偽の読み手を見てから group に SIGINT を送ると、0 以外で 60 秒以内に終わり、10 秒後に command line か cwd に木のパスを含むプロセスが 0）、C1 cleanup（反例の読み手の場面: 後始末が1つ目の読み手を止めた瞬間に SIGINT。0 以外ですぐ終わり残り 0。直す前の候補 2d1bb728 では 3 回とも 5・5・4 件残った）、C3 finish（SIGINT なしで OK、残り 0）。初回合意の版 e5120e49 の tests/gate と tools を写した木では C1 interrupt が NG（9 件と 5 件が残る）",
+      "mapping": [
+        [
+          "C1",
+          "2 つの試験を写した木でそれぞれ SIGINT で止め（後始末の途中で止める反例の場面を含む）、残るプロセスが 0（初回合意の版では残る）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "2 つの試験を SIGINT なしで最後まで回し、OK で残るプロセスが 0",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

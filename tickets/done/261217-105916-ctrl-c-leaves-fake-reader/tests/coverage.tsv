@@ -1,0 +1,6 @@
+ac	scenario	kind	test
+C1	2 つの試験を写した木でそれぞれ SIGINT で止め（後始末の途中で止める反例の場面を含む）、残るプロセスが 0（初回合意の版では残る）	manual	ticket-test
+C2	scripts/test-all.sh を shared gate の偽の読み手が 1 秒以上動いた所で SIGINT で止め、残るプロセスが 0（直す前の main では残る）	manual	test-all-interrupt
+C3	2 つの試験を SIGINT なしで最後まで回し、OK で残るプロセスが 0	manual	ticket-test
+C4	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C5	全体試験が終了値 0	manual	suite-run
