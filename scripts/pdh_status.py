@@ -357,6 +357,8 @@ def human_turn(work, waiting, missing, action, needs, notes, context, key, recor
         agent_action = f"人の返事（{last['id']}）を記録に反映して進む。{REFLECT[key]}"
     if waiting_for:
         listed = "、".join(f"{entry['id']} {entry['subject']}" for entry in waiting_for)
+        if context.get("agreed"):
+            needs = [line for line in needs if line != AC_COMPARISON_BASE_GUIDANCE]
         if not was_human or can_reflect:
             needs = [f"返事を待つあいだに進められる作業: {agent_action}", *needs]
         waiting, missing = "human", f"人間（依頼者）の返事（開いている依頼: {listed}）。{missing}"
@@ -455,6 +457,14 @@ def brief_diff_lines(work):
     return [line for line in hunks.replace("\r\n", "\n").split("\n") if line.startswith(("-", "+"))]
 
 
+AC_COMPARISON_BASE_GUIDANCE = (
+    "AC で比べる起点は、作業中にベースのブランチを取り込んでも、ほかのチケットが閉じてベースのブランチが進んでも変わらない形で書く。"
+    "変わるファイルは、ベースのブランチとの分かれ目から数える（`git diff <ベースのブランチ>...HEAD`。ベースのブランチが main なら `git diff main...HEAD`）。"
+    "初回合意の版やベースのブランチとの差分（`git diff <版> HEAD`）で数えると、取り込んだ変更や、まだ取り込んでいないベースのブランチの変更まで入る。"
+    "直す前の版は、ベースのブランチの名前ではなく完全SHA で書き、試すときはその版のファイルを組にして使う（1つのファイルだけを差し替えると、取り込んだほかのファイルと合わないことがある）"
+)
+
+
 def forms(key, work, agreed=None):
     """What the PM writes for the record that is missing: the form of the line and what goes into it.
 
@@ -467,6 +477,7 @@ def forms(key, work, agreed=None):
                 "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
                 "`- ac-check | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
+                AC_COMPARISON_BASE_GUIDANCE,
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
                 "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く。"
@@ -481,7 +492,10 @@ def forms(key, work, agreed=None):
         "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"
     )
     if agreed and key in ("ac-records", OPEN_AC_RANGE):
-        return ["再" + agreement_guidance]
+        needs = ["再" + agreement_guidance]
+        if key == "ac-records":
+            needs.append(AC_COMPARISON_BASE_GUIDANCE)
+        return needs
     if key == "human-agreement":
         needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit",
                  agreement_guidance]

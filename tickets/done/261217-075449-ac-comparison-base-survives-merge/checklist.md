@@ -1,0 +1,11 @@
+## 利用場面の試験計画
+- [x] AC 1: PM が PDH を入れた製品で AC を書き、合意の前に `pdh.py status` と `pdh.py next` を打つ場面を、`tests/gate/test_pdh_status.py` の一時の製品（閉じる版の `scripts/`・`checks/`・`skills/` を `pdh/` に置いたもの）で再現する。scope.md に AC があり `ac-check` の行が無い回と、`ac-check` の行の形が違う回で、`needs:` の行の並びを全部照合し、`- ac-check` の雛形の行の直後に比べる起点の文がそのままの文字で1行あり、ほかの `needs:` の行が直す前と同じ文字と並びであることを確かめる。初回合意のあとに scope.md の AC を変えて再合意を求める回（`missing:` が `合意した版の Brief・scope・ac-check` で始まる）では、文が `再合意の依頼では` で始まる `needs:` の行の直後に1行ある（Q1361=1 の再合意）。照合する別の事実は直す前の版 1a1aabb7 の出力（文が無く、ほかの行は同じ）。文が無い・2行ある・位置が違う・ほかの行が変わる、のどれかで失敗
+  basis: 95f4e06f（main 5aa77196 を取り込んだ版）で test_comparison_base_is_told_where_criteria_records_are_asked が PASS。合意の前（ac-check が無い・形が違う・別の依頼が開いた）は雛形の直後、再合意を求める回と再合意の依頼を開いたあとの next は 再合意の依頼では の行の直後に文が1行、ほかの needs の行は同じ並び（evidence.md の AC 1 の行）
+- [x] AC 2: 同じ一時の製品で、`scope.md` に AC の行が無い回、AC に `など` が残る回（合意の前と合意のあと）、`ac-read` の読み手が動いている回、人の合意を待つ回、初回合意のあとのほかのステップ（`PDH-plan-tests` 以降の1回以上）の `status` と `next` の出力に、比べる起点の文が無いことを確かめる。どれか1つでも文が出れば失敗
+  basis: 同じ版で test_comparison_base_is_not_told_elsewhere が PASS。再合意の依頼を開いたあとの status を含め、挙げた回で文が出ない（evidence.md の AC 2 の行）
+- [x] AC 3: 手元の macOS のチケットの worktree で、閉じる版の commit から `./pdh/scripts/test-ticket-local.sh` で `./current_ticket/tests/test-ticket-local.sh` を起こす（claude・codex を PATH から外し、OPENAI_API_KEY を外す）。チケットの試験は、直す前の版 1a1aabb7d7fbc5372e18c119c006051e7efb6ac5 と閉じる版の `scripts/`・`checks/`・`skills/` を組にして `tools/test-shared-gate.sh` と同じ並べ方で置いた写しを2つ作り、どちらにも閉じる版の `tests/gate/` と `integration/` を置いて、AC 1 と AC 2 を見張る試験を回す。照合する事実: 直す前は AC 1 の文を確かめる試験が文の無い所の AssertionError で落ち、閉じる版は AC 1・AC 2 の試験がすべて通り skip が無い。直す前で通るかほかの所で落ちる、閉じる版で落ちるか skip になれば失敗
+  basis: 同じ版で ./pdh/scripts/test-ticket-local.sh が終了値0。直す前 1a1aabb7 の組は AC 1 の試験が9 subTest で文が無い AssertionError、閉じる版の組は2つとも OK、skip 0
+- [x] AC 4: 閉じる版で `git diff --stat main...HEAD -- . ':!tickets'` を読み、`scripts/pdh_status.py` と `tests/gate/test_pdh_status.py` だけが並ぶことを確かめる。`skills/`・`docs/`・`pdh/` が並べば失敗
+  basis: git diff --stat main...HEAD -- . ':!tickets' は scripts/pdh_status.py と tests/gate/test_pdh_status.py だけ
+- [x] AC 5: 閉じる版で `next` が起こす全体試験（`bash scripts/test-all.sh`）が終了値0で終わる。SKILL.md の長さの試験や `needs:` の並びを照合するほかの試験が落ちれば失敗
+  basis: suite-3（09dbbf11）の bash scripts/test-all.sh が終了値0、shared gate 402 tests・0 skipped

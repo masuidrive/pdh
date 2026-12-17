@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "AC の「変わるファイル」と「直す前の版」を動く起点で書くと、main が進んだり取り込んだりしたときに確かめが崩れ、AC の書き直しと再合意が要る（GitHub issue 236）"
 created_at: "2026-12-17T07:54:49Z"
 started_at: 2026-12-17T08:02:33Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T09:34:51Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -26,5 +26,18 @@ GitHub issue 236（本文は監督が書いたもので、依頼者の言葉で�
 - 数える形の見込み: 全 114 の `scope.md` の AC の行で、バッククォートの git のコマンド（diff・log・show・checkout・switch・stash・restore・worktree）は 29 件が `git diff main...HEAD`。2つの版を直に比べる形は 4 件で、4 件とも「変わるファイル」の確かめではなく、製品の振る舞いや文書の例を書いたもの（例: 261216-054620 の AC 1 が引いた INSTALL.md の `git diff --no-relative --name-only <始めの HEAD> HEAD …`、261207-124351 の AC 1 の「`git diff <base> <head>` は今までどおり使える」）。3回の元の AC はどれもバッククォートの git のコマンドではない。git のコマンドを数える検査は、3回のどれも止めず、この 4 件を止める。
 - `skills/pdh/SKILL.md` は 8,642 文字で、`tests/gate/test_pdh_status.py` の `test_skill_describes_parallel_readers_and_suite` の上限 8,642 にちょうど達している。issue 251・252 のチケットも SKILL.md を変える。
 - `pdh.py status` と `pdh.py next` は、合意の前に AC の記録を求める回に、`scripts/pdh_status.py` の `forms` が返す行を `needs:` の行で出す（`ac-check` と `ac-read` の行の形、欄の中に ` | ` を書かないこと、DB や外部の契約を変えるときの `--alternatives`）。PM が AC を実物で確かめて書き直す回で、合意の前なので AC を直しても再合意は要らない。
+
+## 結果（12/17）
+
+- 合意（Q1360=1、監督の Claude が依頼者に代わって選んだ）: 案 1。`pdh.py status` と `next` が AC の記録を求める回に、比べる起点の書き方を `needs:` で1行出す。数える検査（案 2）は 12/16 の3回のどれも止めず、正しい 4 件を止めるので採らなかった。SKILL.md（案 3）は文字数の上限にかかるので変えなかった。
+- 再合意（Q1361=1）: 実装の worker が、再合意を求める回は文のあとに依頼を開く案内が必ず付くので、文を `needs:` の最後に置けないと知らせた。そこで AC 1 の位置を「`再合意の依頼では` で始まる行の直後」に書き直した。
+- 直したのは `scripts/pdh_status.py` だけ。文を定数 `AC_COMPARISON_BASE_GUIDANCE` にし、`forms` の合意の前の枝では `- ac-check` の雛形の直後に、合意のあと（キー `ac-records`）の枝では `再合意の依頼では` の行の直後に足した。`human_turn` は、初回合意のあとに開いた依頼の返事を待つ回の `status` で、この文を外す。
+- 読み手の指摘:
+  - 反例の読み手と差分の読み手が、同じ場面を挙げた。再合意の依頼を開いたあとの `status` に文が出て、AC 2 に反していた。implement-3 で直した。
+  - 修正の差分の読み手 review-3 は、その直しで起きた場面を挙げた。初回合意の前に依頼を開いた `status` で、雛形の直後の文が消えていた。implement-4 で直した。
+  - review-4 の指摘は 0 件。
+- 試験: `tests/gate/test_pdh_status.py` に `test_comparison_base_is_told_where_criteria_records_are_asked` と `test_comparison_base_is_not_told_elsewhere` を足した。チケットの試験（`tests/test-ticket-local.sh`）は、直す前の版を固定の 1a1aabb7 にし、その版の scripts・checks・skills を組にして置いた（このチケットの文が勧める形）。直す前の組では AC 1 の試験が落ち、閉じる版の組では2つとも通る。
+- main を2回取り込んだ（5754172c と、issue 234 のチケットを閉じた 5aa77196）。そのたびに証拠・反例・coverage・チケットの試験・全体試験を取り直した。最後の全体試験 suite-3 は shared gate の 402 tests が通り、skip は 0。完了の承認の依頼（会話の Q1362）は issue 234 を先に閉じるため取り下げ、取り込んだあとに Q1363 で開き直した。
+- `skills/pdh/SKILL.md`、`skills/pdh/references/`、`docs/known-limits.md`、`pdh/` は変えていない。
 
 [完了条件](scope.md)

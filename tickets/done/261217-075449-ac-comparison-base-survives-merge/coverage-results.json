@@ -1,0 +1,96 @@
+{
+  "rows": [
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "95f4e06f437e5d84c7c4845d3a165a928330511f",
+      "observation": "commit 95f4e06f（main 5aa77196 を取り込んだ版）で git diff --stat main...HEAD -- . ':!tickets' は scripts/pdh_status.py（16 行）と tests/gate/test_pdh_status.py（196 行）の2つだけ。skills/・docs/・pdh/ の差分は 0 件",
+      "mapping": [
+        [
+          "C4",
+          "main との分かれ目からの差分で tickets/ の外に変わるのは scripts/pdh_status.py と tests/gate/test_pdh_status.py だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "c4213f817bd062a1aa5c8dd83103c9d3428e3d5d",
+      "observation": "commit 09dbbf11（main 5aa77196 を取り込んだ版）で next が起こした全体試験 suite-3 の bash scripts/test-all.sh が終了値0（shared gate 402 tests、0 skipped、test-all: all checks passed）。製品のファイルは今の版と同じ",
+      "mapping": [
+        [
+          "C5",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_comparison_base_is_not_told_elsewhere",
+      "mode": "auto",
+      "sha": "95f4e06f437e5d84c7c4845d3a165a928330511f",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_comparison_base_is_not_told_elsewhere",
+      "runner": [
+        "bash",
+        "tickets/261217-075449-ac-comparison-base-survives-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_comparison_base_is_told_where_criteria_records_are_asked",
+        "test_pdh_status.StatusTest.test_comparison_base_is_not_told_elsewhere"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_comparison_base_is_not_told_elsewhere\" />",
+      "mapping": [
+        [
+          "C2",
+          "比べる起点の文は AC 1 の回のほかには出ない（AC が無い回、範囲が開いている回、読み手が動いている回、人の合意を待つ回、ほかのステップ）",
+          "auto",
+          "test_pdh_status.StatusTest::test_comparison_base_is_not_told_elsewhere"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.StatusTest::test_comparison_base_is_told_where_criteria_records_are_asked",
+      "mode": "auto",
+      "sha": "95f4e06f437e5d84c7c4845d3a165a928330511f",
+      "observation": "JUnit pass: test_pdh_status.StatusTest::test_comparison_base_is_told_where_criteria_records_are_asked",
+      "runner": [
+        "bash",
+        "tickets/261217-075449-ac-comparison-base-survives-merge/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.StatusTest.test_comparison_base_is_told_where_criteria_records_are_asked",
+        "test_pdh_status.StatusTest.test_comparison_base_is_not_told_elsewhere"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.StatusTest\" name=\"test_comparison_base_is_told_where_criteria_records_are_asked\" />",
+      "mapping": [
+        [
+          "C1",
+          "合意の前に ac-check の雛形を出す回は雛形の直後に、再合意を求める回は最後に、比べる起点の文が1行出て、ほかの needs の行は変わらない（status と next）",
+          "auto",
+          "test_pdh_status.StatusTest::test_comparison_base_is_told_where_criteria_records_are_asked"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-before-after",
+      "mode": "manual",
+      "sha": "95f4e06f437e5d84c7c4845d3a165a928330511f",
+      "observation": "commit 95f4e06f（main 5aa77196 を取り込んだ版）で ./pdh/scripts/test-ticket-local.sh を claude・codex を PATH から外し OPENAI_API_KEY を外して回し終了値0。直す前の 1a1aabb7 の scripts・checks・skills の組では AC 1 の試験が9つの subTest で FAIL（AssertionError: 比べる起点の文が needs の行に無い）、AC 2 の試験は OK。閉じる版の組では2つとも OK、skip 0",
+      "mapping": [
+        [
+          "C3",
+          "直す前の版 1a1aabb7 の組では AC 1 の試験が文の無い所で落ち、閉じる版の組では AC 1・2 の試験がすべて通る（macOS）",
+          "manual",
+          "ticket-test-before-after"
+        ]
+      ]
+    }
+  ]
+}
