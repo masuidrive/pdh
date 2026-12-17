@@ -198,7 +198,7 @@
     "pdh/scripts/pdh_coverage.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "dd934f8f0809b74f283f31d3eee4464c28025bf8df5a85692b907e505085ef44"
+      "sha256": "02b5bd460a48ca67d21f1a242ee6d9fb84bfb052d8965497167d8437c7d09021"
     },
     "pdh/scripts/pdh_next.py": {
       "executable": false,
@@ -278,7 +278,7 @@
     "pdh/tests/gate/test_pdh_coverage.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "16c4bedc1deb43a163e4970210261d77dd8b7701247cddc5c021a0ee3b3da32d"
+      "sha256": "a787091f2a5a2a9a3ce8d294a6fbd0c3358cafc5207e6a29effa1feb33a63506"
     },
     "pdh/tests/gate/test_pdh_git_calls.py": {
       "executable": false,
@@ -431,7 +431,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "dd32c22741faf82811b4fda480750483505c82dc",
+  "release": "fd998645243f0fcb19dcbd91c9629f5bebaa40ae",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

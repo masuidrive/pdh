@@ -352,3 +352,134 @@ Path(sys.argv[2]).write_text('<testsuite><testcase name="list"/></testsuite>')
                 self.assertIn("step=PDH-close-ticket ", result.stdout.splitlines()[0], output)
         ready = self.pdh("ready", work, self.agreed)
         self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
+
+class SourceModeCoverageTest(status_fixture.Fixture):
+    work = status_fixture.WORK
+    external_source = "tickets/261201-000001-other/tests/check.sh"
+    runner = f"{work}/tests/runner.sh"
+
+    def setUp(self):
+        super().setUp()
+        self.install_coverage_check()
+        self.git("config", "core.fileMode", "true")
+
+    def collect_source(self, source, *, direct=False):
+        if direct:
+            self.coverage("collect", "--source", source, "--", source, "{junit}")
+        else:
+            self.coverage("collect", "--source", self.runner, "--source", source, "--",
+                          "sh", self.runner, source, "{junit}")
+
+    def bind_then_change_mode(self, source, mode, *, direct=False, auto_ac="C1"):
+        self.write(f"{self.work}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\n"
+                   f"{auto_ac}\t一覧\tauto\tlist\nC1\t再読込\tmanual\trefresh\n")
+        if not direct:
+            self.write(self.runner, '#!/bin/sh\nexec sh "$@"\n')
+        self.write(source, f"#!/bin/sh\n# Initial mode: {mode:o}\n"
+                   """printf '%s\\n' '<testsuite><testcase name="list"/></testsuite>' > "$1"\n""")
+        (self.repo / source).chmod(mode)
+        self.commit("Map coverage to the shell test")
+        self.collect_source(source, direct=direct)
+        self.coverage("observe", "refresh", "再読込しても結果が表示された")
+        self.coverage("bind")
+        self.commit("Record both coverage results")
+
+        new_mode = mode ^ 0o111
+        (self.repo / source).chmod(new_mode)
+        revised = self.commit("Change only the source executable bit")
+        self.assertEqual(self.git("diff", "HEAD^", "HEAD", "--", source),
+                         f"diff --git a/{source} b/{source}\nold mode {0o100000 | mode:o}\n"
+                         f"new mode {0o100000 | new_mode:o}")
+        return revised
+
+    def supply_readiness_records(self, revision):
+        self.evidence((), revision)
+        self.write(f"{self.work}/suite-pass", revision + "\n")
+        self.commit("Record the evidence and suite for this revision")
+
+    def bound_rows(self):
+        return json.loads((self.repo / self.work / "coverage-results.json").read_text())["rows"]
+
+    def expect_mode_rejection(self, source, *, agreed=True, check_readiness=False):
+        auto, manual = self.bound_rows()
+        self.assertEqual([auto["test"], manual["test"]], ["list", "refresh"])
+        reason = f"list: {source} differs from the observed revision"
+        if agreed:
+            # Check the committed results before bind rewrites the working copy.
+            with self.subTest(command="verify-coverage.sh"):
+                verified = subprocess.run(
+                    ["bash", "pdh/checks/verify-coverage.sh", self.work, self.agreed],
+                    cwd=self.repo, capture_output=True, text=True)
+                self.assertEqual(verified.returncode, 1, verified.stdout + verified.stderr)
+                self.assertEqual(verified.stderr, f"coverage: {reason}\n")
+        if check_readiness:
+            for command in ("status", "next"):
+                with self.subTest(command=command):
+                    result = self.pdh(command)
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, status_fixture.AGENT, output)
+                    self.assertIn("step=PDH-verify-behavior ", result.stdout.splitlines()[0], output)
+                    missing, = [line for line in result.stdout.splitlines() if line.startswith("missing: ")]
+                    self.assertIn(f"coverage: {reason}", missing)
+            with self.subTest(command="ready"):
+                ready = self.pdh("ready", self.work, self.agreed)
+                output = ready.stdout + ready.stderr
+                self.assertEqual(ready.returncode, 1, output)
+                self.assertIn(f"coverage: {reason}", output)
+        with self.subTest(command="bind"):
+            self.assertIn(reason, self.coverage("bind", ok=False))
+            self.assertEqual(self.bound_rows(), [manual])
+
+    def test_mode_changes_invalidate_external_auto_coverage(self):
+        self.build("suite", "approval")
+        sources = (self.external_source, f"{self.work}/demo/check.sh", "docs/known-limits.md")
+        cases = [(source, mode, False) for source in sources for mode in (0o755, 0o644)]
+        cases.append((self.external_source, 0o755, True))
+        for source, mode, direct in cases:
+            with self.subTest(source=source, mode=oct(mode), direct=direct):
+                revision = self.bind_then_change_mode(source, mode, direct=direct)
+                self.supply_readiness_records(revision)
+                self.expect_mode_rejection(source, check_readiness=True)
+
+    def test_mode_change_invalidates_deliverables_only_coverage(self):
+        self.build("product", "suite", "approval")
+        self.write(f"{self.work}/report.md", "Findings\n")
+        self.bind_then_change_mode(self.external_source, 0o755)
+        self.expect_mode_rejection(self.external_source)
+
+    def test_bind_rejects_mode_change_before_agreement(self):
+        self.build("agreement", "product", "suite", "approval")
+        self.bind_then_change_mode(self.external_source, 0o755)
+        self.expect_mode_rejection(self.external_source, agreed=False)
+
+    def test_recollecting_after_mode_change_restores_readiness(self):
+        self.build("suite", "approval")
+        source = self.external_source
+        revision = self.bind_then_change_mode(source, 0o755)
+        self.collect_source(source)
+        self.coverage("bind")
+        results_revision = self.commit("Record recollected coverage")
+        auto, _ = self.bound_rows()
+        self.assertEqual((auto["test"], auto["sha"]), ("list", revision))
+        self.supply_readiness_records(results_revision)
+
+        for command in ("status", "next"):
+            with self.subTest(command=command):
+                result = self.pdh(command)
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, status_fixture.HUMAN, output)
+                self.assertIn("step=PDH-close-ticket ", result.stdout.splitlines()[0], output)
+        ready = self.pdh("ready", self.work, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
+    def test_bind_omits_deferred_auto_result_after_mode_change(self):
+        costly = "利用者が API の応答を確認できる"
+        self.build("suite", "approval", extra_criterion=costly)
+        self.evidence((), self.candidate,
+                      extra=f"- {costly} | {self.agreed} | deferred: {status_fixture.DEFERRED_COST}\n")
+        self.bind_then_change_mode(self.external_source, 0o644, auto_ac="C2")
+        auto, manual = self.bound_rows()
+        self.assertEqual([auto["test"], manual["test"]], ["list", "refresh"])
+        self.coverage("bind")
+        self.assertEqual(self.bound_rows(), [manual])
