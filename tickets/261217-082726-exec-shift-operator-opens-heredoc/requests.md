@@ -47,3 +47,6 @@
     2. B（直さず known-limits に受け入れる）
     3. AC を直す（直す所を書いてください）
 
+## Q1 closed | human | 2026-12-17T08:32:01Z@1557adfb2eadaea852bc4e5cb2b31212dd251671 | Q1. pdh（GitHub issue 232）: Codex の exec の入力の JavaScript の `x<<name` と改行を、Stop hook が here-document の開きと読み、後ろの文を数えない件を、下の AC で直してよいかを決めてください（AC を聞いた版 57e0126a）。
+    Q1=1（会話の Q1370=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。A: exec の入力の JavaScript のコードの部分の << を here-document の開きと読まない。AC 1〜5 で進める。決まり: 依頼者の「バグチケは全部進めて」「全部進めて」。B は止めるべき終了を通す失敗で known-limits の条件（1回の損失が小さい）に合わない。C は shell の正しい here-document を読めなくし x << shift も防げない。A は既にある js_tokens を使い直す所が scripts/pdh-stop-hook.py に収まり known-limits の既存の行を変えない）
+
