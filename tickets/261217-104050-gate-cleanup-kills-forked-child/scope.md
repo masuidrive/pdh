@@ -1,1 +1,4 @@
-
+- shared gate の試験の後始末 `stop_unended_workers`（`tests/gate/test_pdh_worker.py`）は、worker の supervisor とその process group を SIGKILL で止めたあと、同じ group にプロセスが残っていれば、group が空になる（`ProcessLookupError`）か zombie だけになる（`PermissionError`）まで、group へ SIGKILL を送り直す。送り直しには時間の上限を設ける。止める worker の選び方（`pid.txt` があり `rc.txt` が無い run）と、呼び出す側（`tests/gate/` の3つのファイル）は変えない
+- 止めている最中に supervisor が子を fork しても、その子は後始末のあとに残らない。チケットの試験で、手元の macOS で、fork し続ける group の leader（`start_new_session` で起こした bash）の PID を `pid.txt` に書いた run を 100 個作り、1つずつ `stop_unended_workers` で止めて、子が印のファイルを書いた run の数を数える。直す前の版（main の 57003bd2f2208811c2cc86052eaca99a6130522f の `tests/gate/test_pdh_worker.py`）では 1 個以上の run で子が残り、閉じる版では 0 個。直す前で 0 個なら、試し方が効いていないので失敗とする
+- main との分かれ目から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `tests/gate/test_pdh_worker.py` だけで、変わる所は `stop_unended_workers` の中だけ。製品のコード（`scripts/`、`checks/`）、`tools/test-all.sh`、`docs/known-limits.md`、この repo に入れた写しの `pdh/` は変わらない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
