@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "shared gate で Stop hook が止めることを確かめる試験が、git の起動が遅いと、hook が pdh.py status を 20 秒で打ち切って止めずに通すので落ちる（GitHub issue 245）"
 created_at: "2026-12-17T03:49:08Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T04:05:35Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
