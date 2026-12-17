@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "stage 版から入れ替えると、手を加えていない pdh-update の skill で installer が止まる（GitHub issue 256）"
 created_at: "2026-12-17T08:00:10Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T08:29:11Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
