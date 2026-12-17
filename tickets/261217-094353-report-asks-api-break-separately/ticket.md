@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "外部に公開している API の互換の無い変更を、DB の変更と同じく、完了の承認とは別の質問番号で聞く（GitHub issue 253）"
 created_at: "2026-12-17T09:43:53Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T16:11:47Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
