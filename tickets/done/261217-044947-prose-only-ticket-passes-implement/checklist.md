@@ -1,0 +1,10 @@
+## 利用場面の試験計画
+
+- [x] チケットの worktree で、候補版の gate の写し（`tools/test-shared-gate.sh` と同じ並べ方）を使い、製品を変えずに初回合意まで記録したチケットに `docs/known-limits.md` の1行だけを足して commit し、`status` と `next` を打つ。照合: 1行目が `step=PDH-verify-behavior` で「製品の差分」を含まない。同じ手順を初回合意の版（5ae18be7）の `scripts/` の写しで打つと `PDH-implement-change` と「製品の差分」を返す。失敗の兆し: 候補版でも `PDH-implement-change` が返る
+  basis: test-ticket-local.sh（2回目、終了値0）で、test_prose_only_ticket_reaches_verification が候補版で status と next の1行目 step=PDH-verify-behavior を確かめて通り、初回合意の版 5ae18be7 の写しでは PDH-implement-change「製品の差分」で落ちた。
+- [x] 同じ使い捨ての repo で、説明の文書だけのチケットの証拠・`counterexample`・coverage・`suite-pass`・`approval`・`diff-review` をそろえたあとに `docs/known-limits.md` だけを変えて commit し、`status`・`next`・`pdh.py ready` を打つ。照合: 証拠の取り直しを求め、`next` が修正の差分の読み手を起こし、`ready` が終了値1で `docs/known-limits.md` を挙げる。記録を取り直すと `PDH-close-ticket` に進み `ready` が0で通る。失敗の兆し: 古い承認のまま `PDH-close-ticket` に進む
+  basis: 同じ試験で test_prose_only_ticket_refreshes_records_and_reaches_close が、docs/known-limits.md だけを直すと証拠・coverage・counterexample・diff-review・suite-pass・承認のそれぞれで取り直しを求め、ready が 'docs/known-limits.md' を挙げて終了値1、next が diff-fix の読み手を起こし、取り直したあと PDH-close-ticket と ready 0 になることを確かめて通った。旧配置の coverage は test_legacy_prose_only_ticket_requires_fresh_coverage が確かめた。
+- [x] 同じ使い捨ての repo で、`app.txt` と `docs/known-limits.md` の両方を変えたチケットで証拠のあとに `docs/known-limits.md` だけを変える。照合: `test_evidence_still_depends_on_existing_ticket_tests_and_product` と同じく取り直しを求めず `PDH-close-ticket` に進む。失敗の兆し: 証拠や承認の取り直しを求める
+  basis: 同じ試験で test_evidence_still_depends_on_existing_ticket_tests_and_product（変えずに通る）と、改めた test_prose_change_with_a_ticket_attachment_keeps_the_previous_gate の app.txt を加えた後半（付随ファイルを変えても coverage-results.json が同じで証拠を取り直さない）が通った。
+- [x] チケットの worktree で `bash scripts/test-all.sh` を `next` から回す。照合: 終了値0、AC 4・5 に挙げた試験が変わらず（`git diff main...HEAD` でその試験の関数に変更が無い）通る。失敗の兆し: gate の試験の失敗か、見張りの試験の書き換え
+  basis: next が起こした suite-3 が main を取り込んだ 42f48c1a で終了値0（391 tests, 0 skipped）。test-ticket-local.sh が AC 4・5 の見張りの試験関数が初回合意の版と ast で同じことを確かめた。

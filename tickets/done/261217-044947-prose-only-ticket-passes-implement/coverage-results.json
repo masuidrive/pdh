@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "test": "diff-and-docs",
+      "mode": "manual",
+      "sha": "ccfd5576a6a839c5a1242e0926a19261a6ec6323",
+      "observation": "main の #245 を取り込んだあとの git diff main...HEAD の tickets/ の外は docs/known-limits.md・scripts/README.md・scripts/pdh.py・pdh_coverage.py・pdh_next.py・pdh_status.py・skills/pdh/SKILL.md・tests/gate/test_pdh_status.py・tests/gate/test_pdh_coverage.py の9件。product-brief.md・checks/・scripts/pdh-prose.txt・pdh/ は差分なし。SKILL.md は 8642 文字。README 56・357 行、known-limits の3行（issue 182 の行、実装の判定を通る行、ready が承認を調べない行）は前の版と同じ",
+      "mapping": [
+        [
+          "C7",
+          "SKILL・README・known-limits 23 行に数え方があり SKILL が上限内",
+          "manual",
+          "diff-and-docs"
+        ],
+        [
+          "C8",
+          "known-limits に実装の判定を通る制約の行がある",
+          "manual",
+          "diff-and-docs"
+        ],
+        [
+          "C9",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-and-docs"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "5ec476944ba961e0d65a60b48f1356873ac2465c",
+      "observation": "pdh.py next が起こした全体試験の worker suite-3 が main の #245 を取り込んだ版 42f48c1a の bash scripts/test-all.sh を終了値0で終えた（test-all: all checks passed、shared gate 391 tests 0 skipped）",
+      "mapping": [
+        [
+          "C10",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "ccfd5576a6a839c5a1242e0926a19261a6ec6323",
+      "observation": "PM が claude・codex を PATH から外して ./pdh/scripts/test-ticket-local.sh を起こした（3回目、main の #245 を取り込んだ e1af6d67 で、終了値0）。初回合意の版 5ae18be7 の scripts の写しでは新しい試験4件が落ち、候補版の写しでは12件が通った。見張りの8つの試験関数は ast で初回合意の版と同じ",
+      "mapping": [
+        [
+          "C1",
+          "説明の文書だけのチケットが証拠の番へ進む（直す前は製品の差分で止まる）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "説明の文書を直すと証拠・反例・coverage・suite-pass・承認・差分の読み手・読み直しの上限を取り直す",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "記録がそろうと close の番まで進み ready が通る。読み手の資料に説明の文書の差分が入る",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "説明の文書の外の製品も変えたチケットと成果物だけのチケットの試験は変えずに通る",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C5",
+          "tests と記録と ticket.md と note.md だけの変更は製品の差分で止まる",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C6",
+          "issue 247 の試験の期待を改め、製品を加えた形では今の期待のまま",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import sys
 import traceback
 
 import pdh
+from pdh import labelled
 from pdh_worker import TEST_GUIDANCE
 
 # The Stop hook and other callers rely on the first output line and on these exit codes.
@@ -604,6 +605,7 @@ def approval_sections(context):
     changed = sorted(pdh.changed_paths(suite, head))
     revised = f"。再合意で改訂した版 `{agreement}`" if agreement != agreed else ""
     files = "、".join(f"`{name}`" for name in changed) or "無い"
+    omitted = "閉じたほかのチケットの検査と完了承認の照合" if context.get("prose") else "閉じたほかのチケットの検査"
     return ["## 合意のあとに known-limits に足した行",
             "閉じてよいと答えると、下の行の制約を受け入れたことになります。",
             *(added or ["合意のあとに足した行はありません。"]), "",
@@ -611,7 +613,7 @@ def approval_sections(context):
             "`pdh.py request open` が記録から書いた内容です。",
             f"- 候補版 `{head}`。初回合意の版 `{agreed}`{revised}。",
             f"- 全体試験を通した版（`suite-pass`）`{suite}`。その版から候補版までに変わったファイルは {files}。",
-            "- 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。",
+            f"- 候補版で `pdh.py ready` の検査が通りました（{omitted}を除く）。",
             "- 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。"]
 
 
@@ -878,11 +880,6 @@ def progress_lines(work, head):
     return pdh.git("show", f"{head}:{path}").decode("utf-8").splitlines()
 
 
-def labelled(lines, label):
-    return [[field.strip() for field in re.split(r"\s\|(?:\s|$)", line)]
-            for line in lines if re.match(rf"^-\s+{label}(?:\s*\||\s*$)", line)]
-
-
 def initial_agreement(work, head, lines):
     """Decide whether the committed record carries a human's answer.
 
@@ -1102,7 +1099,7 @@ def implementer_note(work, notes):
 
 
 def check_suite_revision(work, revision, head, allowed, agreement):
-    observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
+    observed = pdh.observation_exclusions(work, allowed)
     pdh.check_revision(revision, head, observed, agreement, ticket_tests=pdh.ticket_tests_prefix(work))
 
 
@@ -1220,7 +1217,8 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
     # PDH-implement-change
     try:
         allowed = pdh.exclusions(work, head)
-        product, deliverables = pdh.implementation_changes(work, agreed, comparison, allowed)
+        product, deliverables, prose = pdh.implementation_changes(work, agreed, comparison, allowed)
+        allowed -= prose | deliverables
         uncommitted_work(work, head, notes)
         stopped_work(work, notes)
         coverage = pdh.coverage_required(work, agreed, head)
@@ -1231,24 +1229,19 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
         raise Unmet("PDH-verify-behavior", "agent", f"読める形の記録（{one_line(error)}）",
                     "上の理由を直して commit する", "records") from None
     deliverables_only = bool(deliverables)
-    context.update(allowed=allowed, comparison=comparison, deliverables_only=deliverables_only)
-    if not (product or deliverables):
+    context.update(allowed=allowed, comparison=comparison, deliverables_only=deliverables_only, prose=prose)
+    if not (product or deliverables or prose):
         raise Unmet("PDH-implement-change", "agent", f"初回合意 {agreed} からの製品の差分",
                     f"実装は worker が行う。依頼をファイルに書いて {NEXT} --request <依頼ファイル> を実行する",
                     "product")
     implementer_note(work, notes)
     # ready compares the observed revisions with these files left out.
-    observed = (allowed - {f"{work}/scope.md"}) | {pdh.TICKET_NAME_EXCEPTIONS}
-    tests = pdh.ticket_tests_prefix(work)
-    approvals = [fields for fields in labelled(progress, "approval") if len(fields) >= 3 and all(fields[1:])]
-    approved = approvals[-1][1] if approvals else None
+    observed = pdh.observation_exclusions(work, allowed)
+    approved = pdh.latest_approval(progress)
 
     def check_approval():
         # An approval before a re-agreement cannot count for it.
-        pdh.check_revision(approved, head, observed, str(agreement), ticket_tests=tests,
-                           comparison=comparison, include_conflicts=True)
-        if pdh.git("show", f"{approved}:{pdh.BRIEF}") != pdh.git("show", f"{head}:{pdh.BRIEF}"):
-            raise pdh.GateError(f"{pdh.BRIEF} の内容が承認した版と異なる")
+        pdh.check_approval_revision(work, approved, observed, agreement, comparison)
 
     records_base = None
     if approved and pdh.SHA.fullmatch(approved) and comparison.shared:

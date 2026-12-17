@@ -145,9 +145,7 @@ def verify(work, agreed, head, *, deferred=frozenset()):
     latest = load(journal_path(work))
     if mismatched := (required - records.keys()) | (records.keys() - groups.keys()):
         raise ValueError(f"{path}: missing or unexpected tests {sorted(mismatched)}")
-    allowed = pdh.exclusions(work, head)
-    deliverables_only = observes_deliverables(work, agreed, head, allowed)
-    allowed.discard(f"{work}/scope.md")
+    allowed, deliverables_only = observation_exclusions(work, agreed, head)
     agreement = pdh.revised_agreement(work, agreed, head)
     for test, rows in groups.items():
         if test not in records:
@@ -259,25 +257,28 @@ def collect(args, runner, head, observed, recorded, persist):
     result.check_returncode()
 
 
-def observes_deliverables(work, agreed, head, allowed):
-    if not pdh.ticket_tests_prefix(work):
-        return False
-    _, deliverables = pdh.implementation_changes(work, agreed, pdh.BaseComparison(work, head), allowed)
-    return bool(deliverables)
+def observation_exclusions(work, agreed, head):
+    allowed = pdh.exclusions(work, head)
+    deliverables = set()
+    if agreed:
+        _, deliverables, prose = pdh.implementation_changes(work, agreed, pdh.BaseComparison(work, head), allowed)
+        allowed -= prose | deliverables
+    allowed.discard(f"{work}/scope.md")
+    return allowed, bool(deliverables)
 
 
-def bind_observes_deliverables(work, head, allowed):
-    # Binding also works before agreement. Only an agreement in the committed ticket can classify its deliverables.
+def bind_agreement(work, head):
+    # Binding also works before agreement. Classify changes only against a committed agreement.
     progress = f"{work}/progress.md"
     if not pdh.tracked_at(head, progress):
-        return False
+        return None
     records = pdh.first_agreements(pdh.git("show", f"{head}:{progress}").decode("utf-8").splitlines())
     if len(records) != 1:
-        return False
+        return None
     agreed, _ = records[0]
-    return (bool(pdh.SHA.fullmatch(agreed))
-            and pdh.git_result("merge-base", "--is-ancestor", agreed, head).returncode == 0
-            and observes_deliverables(work, agreed, head, allowed))
+    if pdh.SHA.fullmatch(agreed) and pdh.git_result("merge-base", "--is-ancestor", agreed, head).returncode == 0:
+        return agreed
+    return None
 
 
 def capture(args, runner):
@@ -309,9 +310,7 @@ def capture(args, runner):
     groups = mappings(work, head, missing, deferred=deferred)
     for name in recorded.keys() - groups.keys():
         del recorded[name]
-    allowed = pdh.exclusions(work, head)
-    deliverables_only = bind_observes_deliverables(work, head, allowed)
-    allowed.discard(f"{work}/scope.md")
+    allowed, deliverables_only = observation_exclusions(work, bind_agreement(work, head), head)
     for name, rows in groups.items():
         row = observed.get(name, recorded.get(name))
         optional = deferred_only(rows, deferred)

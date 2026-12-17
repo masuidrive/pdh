@@ -3957,42 +3957,77 @@ class NextTest(Fixture):
         self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
         self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
 
+    def test_prose_only_ticket_reaches_verification(self):
+        self.build("product", "evidence", "suite", "approval")
+        self.write("docs/known-limits.md", "- 確認済みの制約\n", append=True)
+        self.commit("Document a limit")
+        with self.subTest(command="status"):
+            self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
+        with self.subTest(command="next"):
+            self.advance(AGENT, "step=PDH-verify-behavior did=none waiting=agent reason=needs-pm next=write-record")
+
     def test_prose_change_with_a_ticket_attachment_keeps_the_previous_gate(self):
         self.install_coverage_check()
-        self.build("product", "evidence", "counterexample", "review", "suite", "approval")
+        self.build("product", "evidence", "suite", "approval")
         attachment = f"{WORK}/demo/record.ts"
         self.write("docs/known-limits.md", "- 確認済みの制約\n", append=True)
         self.write(attachment, "// Initial notes\n")
         self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
-        observed = self.commit("Document a limit and add ticket notes")
+        self.commit("Document a limit and add ticket notes")
         with self.subTest(change="prose and attachment"):
-            self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
-        self.coverage("observe", "list", "一覧に結果が表示された")
-        self.coverage("bind")
-        self.evidence((), observed)
-        self.write(f"{WORK}/suite-pass", observed + "\n")
-        self.commit("Record observations, reviews, and the suite")
-        results = self.repo / WORK / "coverage-results.json"
-        original = results.read_bytes()
+            self.expect("PDH-verify-behavior", "agent", AGENT, CRITERION)
 
+        def record_candidate():
+            observed = self.git("rev-parse", "HEAD")
+            self.coverage("observe", "list", "一覧に結果が表示された")
+            self.coverage("bind")
+            self.evidence((), observed)
+            self.write(f"{WORK}/suite-pass", observed + "\n")
+            self.write(f"{WORK}/progress.md", f"- approval | {observed} | Q2=1 閉じてよい\n", append=True)
+            self.commit("Record observations, reviews, suite, and approval")
+            self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+            return observed
+
+        observed = record_candidate()
         self.write(attachment, "// Revised notes\n")
         revised = self.commit("Change only the ticket attachment")
-        with self.subTest(command="status"):
-            self.expect("PDH-implement-change", "agent", AGENT, "製品の差分")
-        with self.subTest(command="next"):
-            output = self.advance(AGENT, "step=PDH-implement-change did=none waiting=agent reason=needs-request "
-                                  "next=python3 pdh/scripts/pdh.py next --request <依頼ファイル>")
-            self.assertIn("からの製品の差分", output)
-        with self.subTest(command="coverage verify"):
-            self.coverage("verify", self.agreed)
+        difference = f": {attachment!r}"
+        self.expect("PDH-verify-behavior", "agent", AGENT, difference)
+        self.assertIn(difference, self.coverage("verify", self.agreed, ok=False))
+        self.assertIn(difference, self.coverage("bind", ok=False))
+
+        # Leave each earlier record current so status reaches the next stale one.
+        self.coverage("observe", "list", "一覧に結果が表示された")
+        self.coverage("bind")
+        for stale, step in (("counterexample", "PDH-review-counterexample"), ("diff-review", "PDH-review-change")):
+            self.evidence((), revised)
+            path = self.repo / WORK / "evidence.md"
+            path.write_text(path.read_text().replace(f"## {stale}\n- ok | {revised}", f"## {stale}\n- ok | {observed}"))
+            self.commit(f"Refresh records except {stale}")
+            self.expect(step, "agent", AGENT, difference)
+        self.evidence((), revised)
+        self.commit("Refresh the reviews")
+        self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
         self.write(f"{WORK}/suite-pass", revised + "\n")
-        self.commit("Refresh the suite for the attachment")
-        with self.subTest(command="ready"):
-            ready = self.pdh("ready", WORK, self.agreed)
-            self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
-        with self.subTest(command="coverage bind"):
-            self.coverage("bind")
-            self.assertEqual(results.read_bytes(), original)
+        self.commit("Refresh the suite")
+        self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
+
+        self.write("app.txt", "after\n")
+        self.commit("Change another product file too")
+        record_candidate()
+        results = self.repo / WORK / "coverage-results.json"
+        original = results.read_bytes()
+        self.write(attachment, "// Notes for the changed product\n")
+        revised = self.commit("Change only the attachment of a mixed ticket")
+        self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
+        self.coverage("verify", self.agreed)
+        self.coverage("bind")
+        self.assertEqual(results.read_bytes(), original)
+        self.write(f"{WORK}/suite-pass", revised + "\n")
+        self.commit("Refresh the suite for the mixed ticket")
+        self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
+        ready = self.pdh("ready", WORK, self.agreed)
+        self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
 
     def test_ticket_deliverables_follow_review_and_close(self):
         self.install_coverage_check()
@@ -4065,6 +4100,102 @@ class NextTest(Fixture):
             self.advance(WORKER, f"step=PDH-review-change {started}{wait} {name}")
             self.assertIn(f"+Revision {fix}\n", self.receive(name))
             self.assertEqual(self.workers()[-1]["kind"], "diff-fix")
+
+    def test_prose_only_ticket_refreshes_records_and_reaches_close(self):
+        self.install_coverage_check()
+        self.build("product", "evidence", "review", "counterexample", "suite", "approval")
+        document = "docs/known-limits.md"
+        self.write(document, "- 確認済みの制約\n", append=True)
+        self.write(f"{WORK}/tests/coverage.tsv", "ac\tscenario\tkind\ttest\nC1\t一覧\tmanual\tlist\n")
+        revision = self.commit("Document a limit and map its check")
+
+        def record_coverage():
+            self.coverage("observe", "list", "一覧に結果が表示された")
+            self.coverage("bind")
+            self.commit("Record coverage")
+
+        def check_ready(code, reason=""):
+            ready = self.pdh("ready", WORK, self.agreed)
+            self.assertEqual(ready.returncode, code, ready.stdout + ready.stderr)
+            if reason:
+                self.assertIn(reason, ready.stderr)
+
+        record_coverage()
+        self.evidence(("review", "counterexample"), revision)
+        self.commit("Record the first observations")
+        self.expect("PDH-review-counterexample", "agent", AGENT, "counterexample")
+        wait = "python3 pdh/scripts/pdh.py worker wait"
+        started = "did=started-worker waiting=worker next="
+        output = self.advance(WORKER, f"step=PDH-review-counterexample {started}{wait} review-1")
+        self.assertIn(f"{wait} suite-1 ", output)
+        for name in ("review-1", "review-2"):
+            prompt = self.receive(name)
+            self.assertIn(f"+++ b/{document}\n", prompt)
+            self.assertIn("+- 確認済みの制約\n", prompt)
+        self.receive_passing_suite("suite-1")
+        original_suite = (self.repo / WORK / "suite-pass").read_text()
+        self.evidence((), revision)
+        approved = self.commit("Record both reviews and the suite")
+        self.write(f"{WORK}/progress.md", f"- approval | {approved} | Q2=1 閉じてよい\n", append=True)
+        self.commit("Approve the documented limit")
+        self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+        check_ready(0)
+
+        difference = f": {document!r}"
+        for fix in range(1, 4):
+            self.write(document, f"- 制約の修正 {fix}\n", append=True)
+            fixed = self.commit("Revise only the document")
+            if fix == 1:
+                self.expect("PDH-verify-behavior", "agent", AGENT, difference)
+                self.assertIn(difference, self.coverage("verify", self.agreed, ok=False))
+                self.assertIn(difference, self.coverage("bind", ok=False))
+                record_coverage()
+                check_ready(1, difference)  # The suite still names the old document.
+                self.write(f"{WORK}/suite-pass", fixed + "\n")
+                self.commit("Refresh only the suite")
+                check_ready(1, difference)  # The AC evidence still names the old document.
+                self.evidence((), fixed)
+                path = self.repo / WORK / "evidence.md"
+                fresh = path.read_text()
+                stale_diff = fresh.replace(f"## diff-review\n- ok | {fixed}", f"## diff-review\n- ok | {revision}")
+                path.write_text(stale_diff.replace(f"## counterexample\n- ok | {fixed}",
+                                                   f"## counterexample\n- ok | {revision}"))
+                self.commit("Refresh AC evidence")
+                self.expect("PDH-review-counterexample", "agent", AGENT, difference)
+                check_ready(1, difference)
+                path.write_text(stale_diff)
+                self.commit("Refresh the counterexample")
+                self.expect("PDH-review-change", "agent", AGENT, difference)
+                check_ready(1, difference)
+            else:
+                record_coverage()
+            self.evidence((), fixed)
+            self.commit("Record reviews for the revised document")
+            if fix == 3:
+                self.expect("PDH-review-change", "human", HUMAN, "修正の差分を 2 回読ませた")
+                self.advance(HUMAN, "step=PDH-review-change did=none waiting=human reason=reread-limit next=ask-human")
+                break
+            if fix == 2:
+                self.write(f"{WORK}/suite-pass", fixed + "\n")
+                self.commit("Record the suite for the second revision")
+            self.expect("PDH-review-change", "agent", AGENT, "今の製品を読んだ読み手の記録が無い")
+            name = f"review-{fix + 2}"
+            self.advance(WORKER, f"step=PDH-review-change {started}{wait} {name}")
+            self.assertIn(f"+- 制約の修正 {fix}\n", self.receive(name))
+            self.assertEqual(self.workers()[-1]["kind"], "diff-fix")
+            if fix == 1:
+                self.write(f"{WORK}/suite-pass", original_suite)
+                self.commit("Use the earlier suite result with current reviews")
+                self.expect("PDH-check-readiness", "agent", AGENT, "suite-pass")
+                check_ready(1, difference)
+                self.write(f"{WORK}/suite-pass", fixed + "\n")
+                self.commit("Restore the suite for the revised document")
+                self.expect("PDH-close-ticket", "human", HUMAN, "今の版への完了の承認")
+                check_ready(1, "承認")
+                self.write(f"{WORK}/progress.md", f"- approval | {fixed} | Q3=1 閉じてよい\n", append=True)
+                self.commit("Approve the revised document")
+                self.expect("PDH-close-ticket", "agent", AGENT, "なし")
+                check_ready(0)
 
     def test_next_and_new_implementer_give_the_test_placement_guidance(self):
         guidance = (

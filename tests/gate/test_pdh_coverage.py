@@ -60,6 +60,32 @@ sys.exit(int(os.environ.get("EXIT", 0)))
         self.commit("Change product")
         self.assertIn("differ", self.verify(ok=False))
 
+    def test_legacy_prose_only_ticket_requires_fresh_coverage(self):
+        document = "docs/known-limits.md"
+        self.write("pdh/scripts/pdh-prose.txt", document + "\n")
+        self.write(document, "# 現在の制約\n")
+        self.agree("Agree with the prose list in place")
+        self.write(self.matrix, self.header + "C1\trefresh\tmanual\treader\n")
+        self.write(document, "# 現在の制約\n- 確認済みの制約\n")
+        observed = self.commit("Document a limit and map its check")
+        self.cli("observe", self.ticket, "reader", "確認済みの制約が読める")
+        self.cli("bind", self.ticket)
+        self.commit("Record coverage of the first document")
+        self.verify()
+
+        self.write(document, "# 現在の制約\n- 修正した制約\n")
+        self.commit("Revise only the document")
+        stale = f"validated files differ since {observed}: {document!r}"
+        with self.subTest(command="verify"):
+            self.assertIn(stale, self.verify(ok=False))
+        with self.subTest(command="bind"):
+            self.assertIn(stale, self.cli("bind", self.ticket, ok=False))
+
+        self.cli("observe", self.ticket, "reader", "修正した制約が読める")
+        self.cli("bind", self.ticket)
+        self.commit("Record coverage of the revised document")
+        self.verify()
+
     def test_binding_and_verifying_keep_results_after_ticket_metadata_changes(self):
         (self.repo / "tickets").mkdir()
         self.git("mv", self.ticket, fixture.TICKET)
