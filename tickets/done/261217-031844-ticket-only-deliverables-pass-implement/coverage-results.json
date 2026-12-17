@@ -1,0 +1,90 @@
+{
+  "rows": [
+    {
+      "test": "audit-clone",
+      "mode": "manual",
+      "sha": "2f74a234d1d9ca864e6166ae6813a448aa85cab3",
+      "observation": "きっかけのチケットの clone で、573f1a30 の scripts は PDH-implement-change と製品の差分、閉じる版の scripts は PDH-verify-behavior を返した（2回目）。元の worktree は変わっていない",
+      "mapping": [
+        [
+          "C6",
+          "きっかけのチケットの clone で直す前は止まり直したあとは証拠の番を返す",
+          "manual",
+          "audit-clone"
+        ]
+      ]
+    },
+    {
+      "test": "diff-and-docs",
+      "mode": "manual",
+      "sha": "2f74a234d1d9ca864e6166ae6813a448aa85cab3",
+      "observation": "git diff main...HEAD で tickets の外は scripts・tests/gate/test_pdh_status.py・SKILL.md・known-limits.md だけ。182 の2つの試験は差分に無い。3つの文書に成果物の数え方と説明の文書の扱いがある",
+      "mapping": [
+        [
+          "C4",
+          "製品を変えるチケットの 182 の振る舞いと2つの試験は変わらない",
+          "manual",
+          "diff-and-docs"
+        ],
+        [
+          "C7",
+          "3つの文書に成果物の数え方がある",
+          "manual",
+          "diff-and-docs"
+        ],
+        [
+          "C8",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-and-docs"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "1d810ca936ddeefd52aa773de68613d2a40ade34",
+      "observation": "next が起こした全体試験 suite-2（b3eb9c55）の bash scripts/test-all.sh が終了値0、test-all: all checks passed、共有の gate 8 processes・388 tests・0 skipped",
+      "mapping": [
+        [
+          "C9",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "2f74a234d1d9ca864e6166ae6813a448aa85cab3",
+      "observation": "PM が ./pdh/scripts/test-ticket-local.sh を2回目に起こし終了値0。足した3つの試験は 573f1a30 の scripts で落ち、閉じる版で通った。反例の場面の試験、製品の差分の無いチケットの試験、182 の2つの見張りの試験、SKILL の試験も通った",
+      "mapping": [
+        [
+          "C1",
+          "成果物だけのチケットが証拠の番へ進む（直す前は製品の差分で止まる）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "成果物を直すと証拠・反例・coverage・差分の読み手・読み直しの上限を取り直す",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "記録がそろうと close の番まで進み ready が通る。読み手の資料に成果物が入る",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C5",
+          "tests と記録と ticket.md と note.md だけの変更は製品の差分で止まる",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

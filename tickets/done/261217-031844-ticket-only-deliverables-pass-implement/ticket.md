@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "成果物が tickets/ の下だけのチケット（調べ物・監査）は、実装のあと PDH-implement-change から先へ進めない（GitHub issue 247）"
 created_at: "2026-12-17T03:18:44Z"
 started_at: 2026-12-17T03:35:13Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T04:38:15Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

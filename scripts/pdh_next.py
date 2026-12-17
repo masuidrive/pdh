@@ -365,9 +365,10 @@ def diff_turn(args, located, unmet, context, notes, early_checks):
         return start_worker("diff-full", located, material("diff-full", work, head, base), "next:diff-full", base,
                             early_checks=early_checks)
     last = readings[-1]
-    if pdh.product_paths(comparison.changed(last["commit"]) - context["allowed"], head):
+    deliverables_only = context["deliverables_only"]
+    if pdh.review_changes(work, last["commit"], context["allowed"], comparison, deliverables_only=deliverables_only):
         more = None
-        limit = pdh_status.reread_limit(work, context["allowed"], comparison)
+        limit = pdh_status.reread_limit(work, context["allowed"], comparison, deliverables_only=deliverables_only)
         if limit:
             # Past the readings of a fix that are started here, one more takes the human's answer and the PM's word.
             if not limit["by"]:
@@ -409,7 +410,8 @@ def counterexample_turn(located, context, early_checks):
                    f"{pdh_status.COUNTEREXAMPLE_GUIDANCE}")
     for reader in reversed(recorded(work, ("diff-full", "diff-fix"))):
         try:
-            current = not pdh.product_paths(comparison.changed(reader["commit"]) - context["allowed"], head)
+            current = not pdh.review_changes(work, reader["commit"], context["allowed"], comparison,
+                                             deliverables_only=context["deliverables_only"])
         except pdh.GateError:
             continue
         if current and (pdh_worker.run_directory(reader) / "result.md").is_file():

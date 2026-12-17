@@ -67,3 +67,62 @@
 ## Q1 closed | human | 2026-12-17T03:35:08Z@4a2cbae1c2531ceee17016a08f6ab0dfbdf93bcf | Q1. pdh（GitHub issue 247）: 成果物がチケットのディレクトリの下だけにあるチケット（調べ物・監査）が、実装のあと PDH-implement-change から先へ進めない件です。Brief を変えるかどうかと、AC 1〜9 で進めてよいかを決めてください。
     Q1=1（会話の Q1270=1。12/17、依頼者の答え（監督が伝えた）。Brief を変えずに AC 1〜9 で進める）
 
+## Q2 open | human | 2026-12-17T04:34:26Z#approval | Q2. pdh（GitHub issue 247）: 候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で、このチケットを閉じてよいか決めてください。
+    Q2. pdh（GitHub issue 247）: 候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で、このチケットを閉じてよいか決めてください。
+    
+    ## このチケットで達成したこと
+    - 対象: PDH を使う依頼者と PM。表や報告だけを作らせる依頼（調べ物・監査）で、成果物がチケットのディレクトリの下だけにあるチケット。
+    - できるようになったこと: そのようなチケットは、実装のあと `PDH-implement-change`「初回合意からの製品の差分」で止まらなくなった。AC ごとの証拠、反例と差分の読み手、全体試験、完了の承認、close へ進める。成果物を直すと、証拠・反例・coverage・差分の読み手を、製品を直したときと同じようにその版で取り直す。読み直しの上限も同じに数える。
+    - 「成果物のファイル」の定義: チケットのディレクトリの中で、記録の9つ・`ticket.md`・`note.md`・`tests/` の下のどれでもないファイル（例: `audit.tsv`、`report.md`）。説明の文書も含めて製品のファイル（`tickets/` と `work/` の外）を変えていないときだけ、成果物を数える。
+    - 変わらないこと: 製品のファイルを変えたチケットの振る舞いは、直す前と同じ。チケットのディレクトリの付随ファイル（例: `demo/record.ts`）を変えても、証拠を取り直さない（GitHub issue 182 で受け入れた制約のまま）。`tests/` の下・記録・`ticket.md`・`note.md` だけを変えたチケットも、今までどおり止まる。
+    - Brief は変えていない（初回合意 Q1270=1、依頼者の答え）。
+    - 変えたファイル（`tickets/` の外）: `scripts/pdh.py`、`scripts/pdh_status.py`、`scripts/pdh_next.py`、`scripts/pdh_coverage.py`、`scripts/README.md`、`skills/pdh/SKILL.md`、`docs/known-limits.md`、`tests/gate/test_pdh_status.py`（試験を4つ足し、1つ広げた）。
+    
+    ## 利用者が確かめる方法
+    - きっかけの監査のチケット（`tickets/261216-160931-rule-reason-audit`）: この版の PDH をこの repo に入れたあと、その worktree で `python3 pdh/scripts/pdh.py status` を打つ。`step=PDH-verify-behavior`（AC ごとの証拠を書く番）が出れば成功。入れる前に確かめるなら、チケットの試験が同じことをする。監査のチケットの枝の clone に候補版の `scripts/` を写して `status` を打つと、`PDH-verify-behavior` が出る。
+    - チケットの試験: このチケットの worktree で、claude・codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を打つ（約2分）。終了値0なら成功。足した3つの試験は、初回合意の版の `scripts/` では落ち、候補版では通る。
+    
+    ## AC ごとの確かめ（evidence.md の各行）
+    1. 成果物だけのチケットが証拠の番へ進む: PM がチケットの試験を回した（2f74a234）。`test_ticket_deliverables_reach_verification` が候補版で通り、573f1a30 の `scripts/` では「製品の差分」で落ちた。ベースのブランチから取り込んだ製品の変更は数えないことも確かめた。
+    2. 成果物を直すと取り直しになる: 同じ回（2f74a234）。`test_ticket_deliverables_follow_review_and_close` では、証拠の取り直し、古い反例と diff-review の行を数えないこと、diff-fix の読み手の起動、2回読ませたあとの人の番を確かめた。`test_ticket_deliverable_changes_invalidate_bound_coverage` では coverage の取り直しを確かめた。どちらも候補版で通り、573f1a30 では落ちた。
+    3. 記録がそろうと close の番まで進み、`ready` が通る。読み手の資料に成果物が入る: 同じ回（2f74a234）の同じ試験。
+    4. 製品を変えたチケットは変わらない: issue 182 の見張りの試験2つは差分に無く、候補版で通った（2f74a234）。反例の場面（説明の文書と付随ファイルを変えたチケット）を見張る `test_prose_change_with_a_ticket_attachment_keeps_the_previous_gate` も通った。
+    5. `tests/` の下・記録・`ticket.md`・`note.md` だけの変更は止まる: `test_no_product_change_since_the_agreement` を広げ、候補版で通った（2f74a234）。
+    6. きっかけのチケットの clone: 573f1a30 の `scripts/` では `PDH-implement-change`、候補版の `scripts/` では `step=PDH-verify-behavior` を返した（2f74a234）。元の worktree は変わっていない。
+    7. 3つの文書: `skills/pdh/SKILL.md`・`scripts/README.md`・`docs/known-limits.md` に、成果物の数え方と `tests/` の下を数えないことを書いた（2f74a234）。
+    8. `tickets/` の外の差分は、許した範囲（`scripts/`・`tests/`・`skills/pdh/SKILL.md`・`docs/known-limits.md`）に収まっている（2f74a234）。
+    9. 全体試験: `next` が起こした suite-2（b3eb9c55）が終了値0で終わった（388 tests、0 skipped）。
+    
+    AC 1〜8 を確かめた 2f74a234 から候補版 0afc14e3 までに変わったのは、チケットの記録だけ（`evidence.md`、`checklist.md`、`coverage-results.json`、`progress.md`、`suite-pass`、`workers.json`）。
+    
+    ## 読み手と、途中で直したこと
+    - 反例の読み手 review-1 が違反を見つけた。説明の文書（`docs/known-limits.md` など）と付随ファイルを変えたチケットが、成果物だけのチケットとして扱われていた。そのため、付随ファイルを変えるだけで証拠の取り直しを求めていた（AC 4 違反）。PM が試験で再現して needs-fix とし、実装を直した。直したあとの版では、直す前と同じく `PDH-implement-change` で止まることを PM が確かめた（counterexample は ok）。
+    - 差分全体の読み手 review-2 も、修正の差分の読み手 review-3 も、指摘なし。review-3 は、前の回にこの点を見落としていたと書いている。
+    - `skills/pdh/SKILL.md` には文字数の上限（8642 文字、既存の試験）がある。そのため、PDH-implement-change の節の「作業」「次へ」の文を短く言い換えて、成果物の文を足した。意味は残している。
+    
+    ## 承認の前に知っておいてほしいこと
+    - 合意のあとに known-limits の1行を書き換えた（下の機械の節に全文がある）。issue 182 の付随ファイルの制約を「説明の文書も含めて製品の差分があるチケット」に限り、成果物だけのチケットでは取り直すことを足した。制約は狭くなるだけで、新しい制約は足していない。
+    - 範囲の外で見つけたこと（起票するかは監督が決める）: 直す前から、説明の文書（`pdh-prose.txt` に載るもの）だけを変えたチケットは `PDH-implement-change` で止まる。このチケットでは変えていない。
+    - 成果物だけのチケットでも全体試験（この repo では約25分）を回す。
+    - 合意の依頼の案 A の悪い点に書いたとおり、製品を変えるつもりのチケットでも、製品より先にチケットのディレクトリへメモや表を commit すると、実装を通り越して証拠の番に進む（説明の文書も変えていないとき）。証拠・読み手・全体試験は求められるので、すぐ完了にはならない。
+    - 読み手の worker が、自分の一時ディレクトリを削除のコマンドで消した件は、監督に報告済み。
+    
+    ## 決めてほしいこと
+    候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で、このチケットを閉じてよいか。
+    1. 閉じてよい（推奨）。AC 1〜9 を候補版の記録で確かめた。
+    2. 閉じない。直してほしい点を書く。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 説明の文書も含めて製品の差分があるチケットで、製品コードや通常の試験が `tickets/` の付随ファイルを読む場合、そのファイルだけを変えても AC の証拠・反例・差分レビュー・coverage の結果を取り直さない。成果物だけのチケットでは、成果物のファイルを変えたらこれらの記録を取り直す。このチケットの `scope.md` と `tests/` は従来の規則で照合する（12/09 の Q631、GitHub issue 182） / 付随ファイルの変更で結果が変わっても以前の証拠が通る / 製品や通常の試験が読むファイルは `tickets/` の外に置く / 付随ファイルを読む製品で証拠の取り直しが必要になった事例が1件出たら、照合対象の指定方法を見直す / `scripts/pdh.py` の `check_revision` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval` と `tests/gate/test_pdh_coverage.py` の `test_binding_and_verifying_keep_results_after_ticket_metadata_changes`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `0afc14e3d545bd1554696f28b9afae61b3484315`。初回合意の版 `573f1a3077c70b338e57e3c39cd69d9c9bbb36f1`。
+    - 全体試験を通した版（`suite-pass`）`b3eb9c558ed37d49fb3a738b247e0c6ecc6be283`。その版から候補版までに変わったファイルは `tickets/261217-031844-ticket-only-deliverables-pass-implement/checklist.md`、`tickets/261217-031844-ticket-only-deliverables-pass-implement/coverage-results.json`、`tickets/261217-031844-ticket-only-deliverables-pass-implement/evidence.md`、`tickets/261217-031844-ticket-only-deliverables-pass-implement/progress.md`、`tickets/261217-031844-ticket-only-deliverables-pass-implement/suite-pass`、`tickets/261217-031844-ticket-only-deliverables-pass-implement/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T04:37:56Z@c533d165c947798cf1fc4b58b9c4547c1d8f8be2 | Q2. pdh（GitHub issue 247）: 候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で、このチケットを閉じてよいか決めてください。
+    Q2=1（会話の Q1271=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で閉じてよい。監督が確かめたこと: merge-base からの差分は scripts の5ファイル・tests/gate/test_pdh_status.py・skills/pdh/SKILL.md・docs/known-limits.md で AC 8 の範囲、main と merge-tree でぶつからない、初回合意から scope.md と product-brief.md は変わっていない、suite-pass の版 b3eb9c55 と候補版は tickets の外で差が無い、成果物は説明の文書を含む製品の差分が無いときだけ数える、監督の clone でチケットの試験が rc=0）
+

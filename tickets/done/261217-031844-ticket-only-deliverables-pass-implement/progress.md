@@ -15,3 +15,12 @@
 - 初回合意の依頼は記録の Q1。会話では監督に Q1270 として渡す。監督の指示により、この合意は監督が代わらずに依頼者に聞く。合意を聞いた版は 573f1a30（Q1 を開いた commit）。ac-read の読み手 ac-read-1 は、自分で作った一時的な clone を削除のコマンドで消したと結果に書いた（repo のファイルは変えていない）。
 - request | Q1 | closed | Q1=1（会話の Q1270=1。12/17、依頼者の答え（監督が伝えた）。Brief を変えずに AC 1〜9 で進める）
 - first-agreement | 573f1a3077c70b338e57e3c39cd69d9c9bbb36f1 | Q1=1（会話の Q1270=1。12/17、依頼者の答え（監督が伝えた）。Brief を変えずに AC 1〜9 で進める）
+- 実装試験: 初回合意版 573f1a30 では成果物を commit しても「製品の差分」で止まり、成果物の修正後も古い coverage を verify が通した。候補版では検証へ進み、古い記録を取り直し、2回読ませた修正差分の次は人の判断を待つ。監査チケットの clone では旧版で PDH-implement-change、候補版で PDH-verify-behavior を確認した。
+- 差分の読み手・全体試験の起動、両方の読み手に渡す資料、読み直し上限、ready の照合は使い捨て repo の1件にまとめた。単独で約16秒。ファイルの判定だけの試験では、next が読み手を起こし、その記録を status と ready が照合する経路の漏れを検出できない。
+- 反例 review-1 の場面（説明の文書だけを製品として変えたチケット）で needs-fix。直す前の版でも、説明の文書（pdh-prose.txt に載るもの）だけを変えたチケットは PDH-implement-change で止まる。これは前からの振る舞いで、このチケットでは変えない（範囲外として監督に報告する。起票は監督が決める）。
+- 反例の回帰試験: 説明の文書と付随ファイルを変えたチケットは 573f1a30 で実装判定に止まり、31ac7421 では検証へ進んだ。付随ファイルだけを再変更すると 31ac7421 は古い記録を拒んだ。修正版では status と next が実装判定に止まり、既存の記録で ready と coverage の verify・bind が通った。
+- 全体試験: suite-1（31ac7421）は通ったが、反例の needs-fix で直したので suite-2（b3eb9c55）で取り直し、通った。実装の worker は4回（implement-2・3 は SKILL.md の文書を AC 7 と文字数の上限に合わせる直し、implement-4 は反例の直し）。implement-2 の依頼は、SKILL.md の文字数の上限を PM が見落として出したもの。
+- request | Q2 | open | human | Q2. pdh（GitHub issue 247）: 候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で、このチケットを閉じてよいか決めてください。
+- 完了承認の依頼は記録の Q2。会話では監督に Q1271 として渡す。候補版は 0afc14e3。
+- request | Q2 | closed | Q2=1（会話の Q1271=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で閉じてよい。監督が確かめたこと: merge-base からの差分は scripts の5ファイル・tests/gate/test_pdh_status.py・skills/pdh/SKILL.md・docs/known-limits.md で AC 8 の範囲、main と merge-tree でぶつからない、初回合意から scope.md と product-brief.md は変わっていない、suite-pass の版 b3eb9c55 と候補版は tickets の外で差が無い、成果物は説明の文書を含む製品の差分が無いときだけ数える、監督の clone でチケットの試験が rc=0）
+- approval | 0afc14e3d545bd1554696f28b9afae61b3484315 | Q2=1（会話の Q1271=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 0afc14e3d545bd1554696f28b9afae61b3484315 で閉じてよい。監督が確かめたこと: merge-base からの差分は scripts の5ファイル・tests/gate/test_pdh_status.py・skills/pdh/SKILL.md・docs/known-limits.md で AC 8 の範囲、main と merge-tree でぶつからない、初回合意から scope.md と product-brief.md は変わっていない、suite-pass の版 b3eb9c55 と候補版は tickets の外で差が無い、成果物は説明の文書を含む製品の差分が無いときだけ数える、監督の clone でチケットの試験が rc=0）
