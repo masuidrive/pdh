@@ -26,19 +26,15 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。全体試験を起こす前の `pdh.py next` の検査と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空なら、どちらの検査も止まる。この欄が入る前の PDH で合意したチケットは `- first-agreement | 完全SHA` のまま通る。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。全体試験を起こす前の `pdh.py next` の検査と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空なら、どちらの検査も止まる。回答の欄は 2026-12-02 の d8b67296（#96）で入った。合意した版の `pdh.py` にこの欄の決まりが無いチケットは、`- first-agreement | 完全SHA` のまま通る。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `first-agreement` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
-4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは `scripts/test-all.sh` を使う。前の版は、その版の worktree を作り、そこで同じコマンドを実行する。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。新方式のチケットはチケットの worktree で通常の close を使う。既定ではリモートへの push・リモートブランチの削除は無効。
+4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは `scripts/test-all.sh` を使う。前の版は、その版の worktree を作り、そこで同じコマンドを実行する。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。既定ではリモートへの push・リモートブランチの削除は無効。
 
-PDH を更新したあとは、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行し、書き換えた記録を commit する。
+PDH を更新したあとの記録の書き換えは、[既知の移行手順](INSTALL.md#既知の移行手順)を参照。
 
 この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [当時の手順](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) を使う。
 
 ## Codex を PM にするとき
-
-1. 製品のルートで初めて Codex を起動したときに project を信頼する。
-2. Codex の `/hooks` で PDH の Stop hook を信頼する。
-3. 導入・更新の出力に `note` で始まる `.codex/hooks.json: PDH の hook の項目を足すか書き換える。` の案内が出たら、適用後に `/hooks` で信頼し直す。
 
 [Stop hook の導入手順](INSTALL.md#stop-hook)を参照。
 

@@ -1,6 +1,6 @@
 # PDHを導入・更新する
 
-Claude Code と Codex CLI に共通の `pdh`、`pdh-update`、`pdh-file-issue` を配布する。初回も旧stage方式からの更新も、対象のプロジェクトのGitルートで次を実行する。既存の `pdh-update` からこの手順を開いた場合も同じである。
+Claude Code と Codex CLI に共通の `pdh`、`pdh-update`、`pdh-file-issue` を配布する。初回も stage 版からの更新も、対象のプロジェクトのGitルートで次を実行する。既存の `pdh-update` からこの手順を開いた場合も同じである。
 
 ```bash
 project=$(git rev-parse --show-toplevel)
@@ -15,7 +15,7 @@ git -C "$project" status --short
 
 `install.py` が出す `note` で始まる行は、製品の人への案内である。agent が更新したときは、どの回で出た行も、行全体をそのまま報告に写す。
 
-旧テンプレートの由来をGit履歴で照合するため、配布元は履歴を含めて取得する。適用前に表示された対象を読み、適用後の再検査で変更予定が空であることを確かめる。配布元の版と導入差分をプロジェクトのGitに記録する。製品の目的と完了条件は `product-brief.md`、製品の通常試験は `scripts/test-all.sh` に用意する。必要な開発環境やテスト用の接続先は各製品の手順に従う。
+製品の `.ticket-config.yaml` が stage 版のどのテンプレート（`claude/templates/`・`codex/templates/`）から作られたかを Git 履歴で照合するため、配布元は履歴を含めて取得する。適用前に表示された対象を読み、適用後の再検査で変更予定が空であることを確かめる。配布元の版と導入差分をプロジェクトのGitに記録する。製品の目的と完了条件は `product-brief.md`、製品の通常試験は `scripts/test-all.sh` に用意する。必要な開発環境やテスト用の接続先は各製品の手順に従う。
 
 全体試験の入口は `scripts/test-all.sh` です。導入・更新はこのファイルが無ければ雛形を置きます。雛形の案内に従って試験を書きます。既存のファイルで結果を使い回すには、shebang の直後に次の1行を加えます。
 
@@ -80,16 +80,7 @@ PDH の skill は `pdh`、`pdh-update`、`pdh-file-issue` の3つである。イ
 }
 ```
 
-`prompts.report` を省くと、導入先の `pdh/scripts/report-prompt.txt` を毎回読む。PDH の更新でこのファイルも更新される。デフォルトの全文は次のとおり。
-
-```text
-完了承認の依頼は「このチケットで達成したこと」から始める。対象の利用者・環境、どんな場面で何ができるようになったか、結果を左右した試験の開始条件（起動元、権限など）を書く
-各成果に「利用者が確かめる方法」を添える: 開始場所、必要な準備、操作、成功したと分かる表示や結果。手元で再現しにくい条件には、試験の再実行方法か結果を読めるリンク
-未確認の条件、原因不明の現象、懸念、引き継ぎたいメモは承認の前に書く: 観察したこと、利用への影響、回避策、再調査の条件
-DB のスキーマか既存のデータを変えたなら「DB の変更」の欄を必ず設ける: 変更前後のテーブル・列・索引・制約、移行の内容と件数、適用の手順と時間、止まる機能、戻し方と戻せなくなる点、適用済みとこれから適用する環境。この変更でよいかは、閉じてよいかとは別の質問番号で聞き、返答も progress.md に記録する
-最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る。`approval` の行の返事の欄には、python3 pdh/scripts/pdh.py request close で残した返事と同じ質問番号を書く
-AC ごとに1行、何で確かめたか（`evidence.md` のその AC の行）と、確かめた版を書く。確かめていない AC は、確かめていないと書く
-```
+`prompts.report` を省くと、導入先の `pdh/scripts/report-prompt.txt` を毎回読む。PDH の更新でこのファイルも更新される。デフォルトの全文は [scripts/report-prompt.txt](scripts/report-prompt.txt) にある。
 
 会話全体の口調と言語の指示は、製品の `AGENTS.md` と `CLAUDE.md` に書く。PDH の導入では、Brief と原則を読む指示と、製品のファイルを変えるブランチの決まりを足す。
 
@@ -186,7 +177,7 @@ Codex CLI にこの hook は登録しない。新しい項目は利用者が信�
 
 リンク先が製品のリポジトリの外にあるか、ディレクトリなど通常のファイル以外を指す場合、ブランチの決まりが無ければ `note` に表示する。Brief と PDH 原則を読む行が無ければ導入を止める。リンク先に未コミットの変更がある場合や、PDH が配布するファイルと書き込み先が重なる場合も導入は止まる。製品のリポジトリ内で Git が無視しているリンク先には、ファイルを Git に登録せず、案内を足す。
 
-以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。以前の案内だけが入っていた `CLAUDE.md` と `AGENTS.md` には、新しい案内の2行が残る。
+2026-12-02 の 3b99fdd3（#98）より前の PDH は、次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。その PDH の案内だけが入っていた `CLAUDE.md` と `AGENTS.md` には、上の2行が残る。
 
 - 製品のルートの `pdh-flow.md`
 - `CLAUDE.md` の取り込みの行（`@pdh-flow.md`）
@@ -230,21 +221,21 @@ missing: 初回合意の記録が無い（AC への人間の返事）
 
 ## 既知の移行手順
 
-新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の旧チケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の GitHub coding-bot を導入した製品は、更新前に[製品から GitHub coding-bot を外す](#製品から-github-coding-bot-を外す)の手順に従う。
+新しいチケットは `pdh` を使う。stage 版のチケットを確かめる検査（`scripts/check-pdh-ticket.sh`）は更新で無くなるので、進行中の stage 版のチケットは更新の前に完了する。製品の `scripts/test-all.sh` や CI がこの検査を呼んでいる場合は、その行を外す。当時の配置表・手順・試験は [固定した stage 版](https://github.com/masuidrive/pdh/tree/5bd6cf936e4f69bc8dd18fc443d7074ee3f7dd41) にある。`ticket.sh` が読む設定は `.ticket-config.yaml` の1つだけになる。stage 版の GitHub coding-bot を導入した製品は、更新前に[製品から GitHub coding-bot を外す](#製品から-github-coding-bot-を外す)の手順に従う。
 
-PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、以前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が後のチケットの `pdh.py next` と `./ticket.sh close` で知らせる。後のチケットはそのまま進められる。最終的なcloseは対象の版への人の承認を得てから実行する。
+PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh`）で置き換える。上流からは取得しない。製品が `ticket.sh selfupdate` などで入れた別の版（新しい版も、2026-11-30 の 10bacfd6（#84）より前の PDH が改変したものも）は、commit 済みなら写しに戻る。未コミットの変更があれば導入を止める。別の `ticket.sh` を入れるときは、環境変数 `PDH_TICKET_SH` にそのパスを渡してインストーラーを実行する。ベースブランチ上の `ticket.sh close` は `pre_close_command` を実行しないため、AC または初回合意の記録がある検収対象のチケットを全体試験の記録なしで閉じると、`pdh/checks/closed-with-acceptance.sh` が後のチケットの `pdh.py next` と `./ticket.sh close` で知らせる。後のチケットはそのまま進められる。最終的なcloseは対象の版への人の承認を得てから実行する。
 
-worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前の版の印を書き換え、commit する。PDH の更新はベースのブランチで行って commit し、作業中のチケットの枝には `git merge <ベースのブランチ>` で取り込む。チケットの枝で PDH を更新して commit すると、初回合意のあとに `status`・`next`・`ready` が止まる。
+worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して 2026-12-04 の d353fff2 より前の PDH が日本語で書いた印を今の ASCII の印に書き換え、commit する。PDH の更新はベースのブランチで行って commit し、作業中のチケットの枝には `git merge <ベースのブランチ>` で取り込む。チケットの枝で PDH を更新して commit すると、初回合意のあとに `status`・`next`・`ready` が止まる。
 
 更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分を調べてから再実行する。仕事用worktreeへ複製する認証ファイルはGitの管理外に置く。
 
 ## 製品から GitHub coding-bot を外す
 
-PDH の配布物から GitHub coding-bot を外した。インストーラーは製品の `.github/` を書き換えないため、製品側の `.github/coding-bot/` と bot の workflow は更新後も残る。この版の `pdh.py status` は完了承認として完全な commit SHA を求め、旧 bot が書く `pr-merge` は承認の記録として通さない。旧 bot を使っている製品は、PDH を更新する前に bot を外すか、外部の bot へ移行する。
+2026-12-15 の 9d3f1d9b で PDH の配布物から GitHub coding-bot を外した。インストーラーは製品の `.github/` を書き換えないため、製品側の `.github/coding-bot/` と bot の workflow は更新後も残る。この版からの `pdh.py status` は完了承認として完全な commit SHA を求め、bot が書く `pr-merge` は承認の記録として通さない。bot を使っている製品は、PDH を更新する前に bot を外すか、外部の bot へ移行する。
 
-以前の `PDH_STOP_HOOK=off` はこの版から効かないため、人の番で Stop hook に止められずに run を終えるには `pdh.py request open` で依頼を記録してから終えるか、`claude -p` に `--settings '{"disableAllHooks":true}'` を付ける。
+`PDH_STOP_HOOK=off` は 2026-12-15 の 9d3f1d9b（GitHub issue 216）から効かないため、人の番で Stop hook に止められずに run を終えるには `pdh.py request open` で依頼を記録してから終えるか、`claude -p` に `--settings '{"disableAllHooks":true}'` を付ける。
 
-旧 bot を外すときは、次のファイルを削除できる。
+bot を外すときは、次のファイルを削除できる。
 
 - `.github/workflows/` の `coding-bot.yml`、`coding-bot-ci-autofix.yml`、`coding-bot-finalize.yml`
 - `.github/coding-bot/` の実行用ファイル `run-action.sh`、`engines/`、`run-in-container.sh`、`enter-branch-worktree.sh`、`trigger-source.sh`、`pr-instruction-scope.py`、`ci-autofix-*.sh`、`pdh-hooks.sh`
@@ -259,10 +250,10 @@ PDH の配布物から GitHub coding-bot を外した。インストーラーは
 - 製品の skill が参照する `_github-issue.md`
 - リポジトリの変数と secret のうち、名前が `CODING_BOT_` で始まるもの
 
-`.github/ISSUE_TEMPLATE/` や `ci.yml` のコメントに旧 bot の文書名が書かれていれば、その参照も直す。削除後は製品の軽量チェックと workflow の構文検査（例として `actionlint`）を実行し、削除したファイルへの参照が残っていないことを確かめる。
+`.github/ISSUE_TEMPLATE/` や `ci.yml` のコメントに bot の文書名が書かれていれば、その参照も直す。削除後は製品の軽量チェックと workflow の構文検査（例として `actionlint`）を実行し、削除したファイルへの参照が残っていないことを確かめる。
 
 ## プロジェクト固有のチェックが旧配置を前提にしているとき
 
-インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
+インストーラーは製品独自の lint や CI の対象を自動で変更しない。導入先の軽量チェックを実行し、旧配置（stage 版の配置と、2026-11-26 の c5bf6bb1 より前に PDH のスクリプトを製品の `scripts/` に置いていた配置）への参照や配布物まで対象に含めたことが原因で失敗した場合は、次の文を更新中のエージェントに渡す。
 
 > 今回の PDH 移行で失敗した製品チェックを、更新前の同じチェックと比較して直してください。Git でスキルを列挙している場合、`pdh/skills/{pdh,pdh-update,pdh-file-issue}/SKILL.md` の原本と、`.claude/skills/`・`.agents/skills/` にある6つのリンクを検査し、それぞれが正しい原本を開けることを確かめてください。削除された stage 版の skill・agent・スクリプトを前提にした検査や呼び出しは、対象が無くなったので外してください。製品独自のルールは維持してください。GitHub coding-bot を使い続ける製品では、その入口（`.github/coding-bot/` と workflow）も維持してください。製品の文言だけを検査するルールが配布文書にも反応した場合は、そのルールに限って `pdh/**` を対象から外してください。配布物への修正は配布元で行います。変更後に元の製品チェックを再実行し、使い捨てのコピーでリンク切れと製品側の規約違反を今も検出できることを確認してください。直した箇所と実行結果を報告してください。

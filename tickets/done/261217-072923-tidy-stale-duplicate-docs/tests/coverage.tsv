@@ -1,0 +1,47 @@
+ac	scenario	kind	test
+C1	候補 1 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C2	候補 2 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C3	候補 3 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C4	候補 4 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C5	候補 5 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C6	候補 6 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C7	候補 7 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C8	L1 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C8	L1 の commit と日付を git log -S で照合	manual	commit-dates
+C9	L2 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C9	L2 の commit と日付を git log -S で照合	manual	commit-dates
+C10	L3 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C10	L3 の commit と日付を git log -S で照合	manual	commit-dates
+C11	L4 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C11	L4 の commit と日付を git log -S で照合	manual	commit-dates
+C12	L5 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C12	L5 の commit と日付を git log -S で照合	manual	commit-dates
+C13	L6 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C13	L6 の commit と日付を git log -S で照合	manual	commit-dates
+C14	L7 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C14	L7 の commit と日付を git log -S で照合	manual	commit-dates
+C15	L8 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C15	L8 の commit と日付を git log -S で照合	manual	commit-dates
+C16	L9 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C16	L9 の commit と日付を git log -S で照合	manual	commit-dates
+C17	L10 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C17	L10 の commit と日付を git log -S で照合	manual	commit-dates
+C18	L11 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C19	L12 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C20	L13 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C21	L14 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C21	L14 の commit と日付を git log -S で照合	manual	commit-dates
+C22	L15 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C23	L16 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C24	L17 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C24	並行のチケットが書き換えた段落に「従来」が無い	manual	l17-paragraph
+C25	L18 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C26	L19 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C27	L20 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C28	L21 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C29	L22 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C29	L22 の commit と日付を git log -S で照合	manual	commit-dates
+C30	L23 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C31	L24 の文をチケットの試験で照合（初回合意の版では NG）	manual	ticket-test
+C32	check-links の終了値と SKILL.md の文字数と上限の数をチケットの試験で照合	manual	ticket-test
+C33	git diff main...HEAD の tickets の外のファイルをチケットの試験で照合	manual	ticket-test

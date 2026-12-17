@@ -1537,7 +1537,7 @@ def relabel_hint(work):
         names = pdh_relabel.stale(ROOT, work)
     except Exception:  # a hint must never stop the answer
         return None
-    return f"前の版の印のまま書いた記録がある（{', '.join(names)}）。数えていない。{pdh_relabel.HINT}" if names else None
+    return f"2026-12-04（d353fff2）より前の PDH の日本語の印のまま書いた記録がある（{', '.join(names)}）。数えていない。{pdh_relabel.HINT}" if names else None
 
 
 if __name__ == "__main__":

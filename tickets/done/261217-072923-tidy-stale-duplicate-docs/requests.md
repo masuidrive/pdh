@@ -77,3 +77,59 @@
 ## Q1 closed | human | 2026-12-17T09:30:46Z@5aa7719656e57f78b2c4dd0ad8ac2b9b1d09681e | Q1. pdh（GitHub issue 251）: 文書の古い文と重複の整理（決まりの監査の候補 1〜7）と、足した範囲で見つけた「比べる相手が今は無い言い方」24 件（L1〜L24）を、下の AC で直してよいかを決めてください（AC を聞いた版 0c9e2f84）。
     Q1=1（会話の Q1340=1。12/17、依頼者本人が会話で「1」と答えた（監督から受けた）。候補 1〜7 と L1〜L24 をすべて直す。AC の版 0c9e2f84）
 
+## Q2 open | human | 2026-12-17T10:13:13Z#approval | Q2. pdh（GitHub issue 251）: 文書の古い文と重複の整理（候補 1〜7）と、比べる相手が今は無い言い方 24 件（L1〜L24）の直しを終えました。候補版 f62d2778 で閉じてよいかを決めてください。
+    Q2. pdh（GitHub issue 251）: 文書の古い文と重複の整理（候補 1〜7）と、比べる相手が今は無い言い方 24 件（L1〜L24）の直しを終えました。候補版 f62d2778 で閉じてよいかを決めてください。
+    
+    ## このチケットで達成したこと
+    
+    - PDH を入れる人・入れ替える人（配布元の文書の読み手）は、同じ手順を一か所で読めるようになった。USAGE.md の relabel の手順は INSTALL.md の「既知の移行手順」へのリンクに、USAGE.md の「Codex を PM にするとき」は INSTALL.md の Stop hook の節へのリンクに、INSTALL.md の完了承認の報告のプロンプトの全文の写しは `scripts/report-prompt.txt` へのリンクにした（候補 5〜7）。`skills/pdh/SKILL.md` の重複した2つの文と、`scripts/README.md` の個数の合わない文を直した（候補 1〜3）。USAGE.md の「新方式のチケット」の文を消した（候補 4）。
+    - あとから文書を読む人と agent は、「以前の」「旧」「従来」「当時の」「この版から」が何年何月のどの版の何かを読めるようになった。古い記録を読む互換の説明（回答の欄の無い first-agreement、`など` の検査、日本語の印、pdh-flow.md、ticket.sh の改変、SessionStart の入口、空のディレクトリ）は消さず、2026-11-26〜12-17 の commit と日付を書いた（L1〜L8、L15、L22）。ほかは「旧 bot」を「bot」、「旧チケット」を「stage 版のチケット」にするなど名前に置き換えるか、「従来どおり」「今までどおり」を消した（L9〜L14、L16、L18〜L21、L23、L24）。
+    - L17（`scripts/README.md` の開いた commit の段落）は、並行のチケット（261217-064658、main 480a6514）が先に段落を書き換えて「従来」の文が無くなっていたので、AC の決まりのとおり変えていない（progress.md の choice の行）。
+    - `skills/pdh/SKILL.md` は 8,642 文字から 8,565 文字になった。試験の上限の数（8,642）は変えていない。
+    - 変わったファイルは文書のほか、`status` の note の文1つ（`scripts/pdh.py`）、完了承認の番に PM へ渡す文1つ（`scripts/pdh_status.py`）、`scripts/spawn-worker.sh` の注記、それを照合する `tests/gate/test_pdh_status.py` の3行、消した `tests/test_report_prompt.py`（写しを照合していた試験）。規則・検査・出力の形（`note:` などのラベル、終了値）は変わらない。DB は無く、外部が使う API・CLI の契約（出力の形・終了値）も変えていない。
+    
+    ### 利用者が確かめる方法
+    
+    - チケットの worktree（または閉じたあとの main）で `git diff b099fc02..f62d2778 -- . ':!tickets'` を開き、11 ファイル・38 行足して 68 行消した差分を読む。案の文は scope.md の各 AC に書いたとおり。
+    - 同じ場所で `bash tickets/261217-072923-tidy-stale-duplicate-docs/tests/test-ticket-local.sh`（claude と codex を PATH から外して）を打つと、C1〜C33 が ok と出る。初回合意の版の木を引数に渡すと C1〜C31 が NG と出る。
+    
+    ## AC ごとの確かめ（evidence.md の各 AC の行、版 548333550d）
+    
+    - 候補 1〜7（C1〜C7）: チケットの試験が ok（初回合意の版では NG）。リンク先に手順・設定・プロンプトが残ることも照合した。
+    - L1〜L24（C8〜C31）: チケットの試験が ok（初回合意の版では NG）。日付と commit の 8 件（d8b67296・0be9a056・d353fff2・3b99fdd3・10bacfd6・9d3f1d9b・c5bf6bb1・09355335）は `git log -S` で照らして合った。L17 は段落に「従来」が無いことを照合した。
+    - 閉じる版の検査（C32）: `tools/check-links.py` が終了値0、SKILL.md 8,565 文字、上限の数は 8,642 のまま。全体試験 `scripts/test-all.sh` は 548333550d で終了値0（suite-pass）。
+    - 変わるファイルの範囲（C33）: `tickets/` の外は上の 11 ファイルだけで、`product-brief.md`・`PRINCIPLES.md`・`AGENTS.md`・`pdh/` を含まない。
+    - 読み手: 反例の読み手 review-1 は反例を見つけず（ok）、差分の読み手 review-2 は指摘なし（ok）。どちらも 32e43fb5 で読み、そのあとの main の取り込み2回（480a6514 以降の main）はこのチケットの差分を変えていない。
+    
+    ## 承認の前に知ってほしいこと
+    
+    - 下の「合意のあとに known-limits に足した行」に出る known-limits の行は、新しい制約ではない。L22〜L24 で既にある行の言い回しを直した（日付と commit を足した、「従来どおり」「今までどおり」を消した）だけで、制約の中身は変わらない。
+    - この repo に入れた写しの `pdh/` は変えていないので、写しの `scripts/pdh_status.py` は今も「今までどおり候補版を示す」と出す。写しは close のあとの pdh/ の入れ替えで新しい文になる。
+    - 起票した issue は無い（ac-read の指摘はどれもバグでも制約でもなかった）。
+    - 作業中に main を3回取り込み、そのたびに証拠・coverage・全体試験を取り直した。
+    
+    ## 依頼と返し方
+    
+    - `Q2=1`: 候補版 f62d2778d4f702af88c6d9be5f797563af98d414 で閉じてよい。返事を `approval` の行に記録し、チケットの worktree で `./ticket.sh close` を実行します（監督の close の指示を受けてから）。
+    - `Q2=2`: 差し戻す。直してほしい AC の番号と点を書いてください。実装に戻ります。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 2026-12-17 の 09355335（GitHub issue 223 の直し）より前の PDH で、stage 版か 2026-11-26 の c5bf6bb1 より前の配置から今の配置へ更新した製品の、`pdh/` の外に残った空のディレクトリ（`scripts/checks/bin`、`scripts/pdh-checks`、`.claude/agents`、`.codex/agents`）は、直した版へ更新しても消えない（GitHub issue 223） / 作業ツリーに空のディレクトリが残り、git も `install.py --check` も知らせない / 中が空のことを確かめてから `rmdir` で消す（`rmdir` は中身のあるディレクトリを消さない） / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら見直す / `install.py` の `Plan.apply` / 見張り: 試験なし
+    - `./ticket.sh start --copy-file <path>` で渡した名前は設定や記録に残らない（12/10、GitHub issue 196） / PDH はそのファイルを見分けず、`ready` は `uncommitted paths must be committed before validation` を出す / 写すファイルは `worktree_copy_files` に書く / `--copy-file` で写したファイルが commit された例が1件出たら見直す / `./ticket.sh start`、`scripts/pdh.py` / 見張り: `tests/gate/test_pdh_ticket.py` の `test_constraint_copy_file_argument_is_not_in_the_configured_list`
+    - チケットの branch で `worktree_copy_files` から外した path は、その branch の作業ツリーで PDH が見分けない（12/10、GitHub issue 196）。`start` と `pdh.py` はそれぞれを実行した作業ツリーの一覧を読む / 写したファイルが Git の無視対象でなければ、`ready` は commit を勧める / 一覧から名前を外す変更は、そのファイルを Git に無視させてから入れる / 一覧を変えたチケットで写したファイルが commit された例が1件出たら見直す / `./ticket.sh start`、`scripts/pdh.py` / 見張り: `tests/gate/test_pdh_ticket.py` の `test_constraint_copy_removed_from_feature_config_is_not_identified`
+    - 説明の文書の外にも製品の差分があるチケットで、製品コードや通常の試験が `tickets/` の付随ファイルを読む場合、そのファイルだけを変えても AC の証拠・反例・差分レビュー・coverage の結果を取り直さない。成果物だけのチケットと説明の文書だけのチケットでは、成果物や説明の文書を変えたらこれらの記録と `suite-pass`・`approval` を取り直す。このチケットの `scope.md` と `tests/` の変更は、今も取り直す差分に数える（12/09 の Q631、GitHub issue 182） / 付随ファイルの変更で結果が変わっても変える前に取った証拠が通る / 製品や通常の試験が読むファイルは `tickets/` の外に置く / 付随ファイルを読む製品で証拠の取り直しが必要になった事例が1件出たら、照合対象の指定方法を見直す / `scripts/pdh.py` の `check_revision` / 見張り: `tests/gate/test_pdh_status.py` の `test_constraint_ticket_metadata_keeps_evidence_but_invalidates_suite_and_approval` と `tests/gate/test_pdh_coverage.py` の `test_binding_and_verifying_keep_results_after_ticket_metadata_changes`
+    - PM が、`type` が `subagent` でない Claude Code の background の作業（background の Bash の `shell` を含む）か、`status` が `running` でない subagent（Claude Code 2.1.340 の本体の説明には `pending` もある。どの時点でそうなるかは未確認）か、Codex CLI の subagent の終わりを待つあいだ、Stop hook は agent の番で3回まで止める。Codex CLI の Stop 入力には `background_tasks` が無い。background の Bash を数えると、dev server のように終わらないコマンドが動いているあいだ hook が止めなくなるため、対象から外している / PM が待つために返答を終えると、hook に続行を求められる / 無し / この形で止まって進まなかった会話が報告されたら、待っている作業の見分け方を見直す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_constraint_background_tasks_without_running_subagent_keep_stop_decisions`
+    - Stop hook が会話の触ったチケットとして数えるのは、PDH のコマンドが指定したもの、シェルのリダイレクトと `tee` の書き先、Claude Code の Write・Edit・MultiEdit・NotebookEdit と Codex の apply_patch で書いたもの、`./ticket.sh close` で閉じたものだけ。`./ticket.sh new` での起票（名前の日時がコマンドに無い）や、スクリプトが書いたファイル（`python3 - "$T"` など）は数えない。相対パスの `cd`、前のコマンドから引き継いだ作業ディレクトリ、`cd` をせずに製品の外の `pdh/scripts/pdh.py` を絶対パスで呼ぶ形、製品の checkout の下に置いた clone は、製品の外で動いても数える。subshell の `( … )` の中で製品の外へ `cd` したあと、同じコマンドの中で subshell の後ろに書いた操作や、hook が動くまでに消えて一覧から外れた worktree の中で動いた操作は、製品の中で動いても外と数える / ほかのチケットを触った会話は、こうしてだけ触ったチケットが `tickets/` を探して見つかるものなら、そのチケットが agent の番でも止められずに終わる。触ったチケットが1つも無い会話は、止める / `pdh.py status --ticket-dir` でチケットを指定する / 止めるべき会話を hook が通した報告が出たら、数える書き方を足す / `scripts/pdh-stop-hook.py` / 見張り: `tests/test_stop_hook.py` の `test_ticket_whose_files_the_session_wrote_is_one_it_works_on`
+    - 手元のベースのブランチか `.ticket-config.yaml` が無いとき、手元のベースのブランチが古いまま `origin/<ベース>` を取り込んだとき、Git 2.38 未満で合意の版がベースとの merge-base の祖先でないときは、Brief を合意した版と比べる（GitHub issue 186） / ベースで入った Brief の変更でも再合意を求められる / 手元のベースのブランチを更新し、そこから取り込む / 手元にベースを置けない運用で再合意を求められた例が報告されたら見直す / `scripts/pdh.py` の `check_tree`・`BaseComparison` / 見張り: `test_constraint_base_brief_without_local_base_or_config_needs_reagreement`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `f62d2778d4f702af88c6d9be5f797563af98d414`。初回合意の版 `0c9e2f845194a5565c9cfea21514e0c702776608`。
+    - 全体試験を通した版（`suite-pass`）`548333550dbe03e8a73cd700962335dcd5ae3aee`。その版から候補版までに変わったファイルは `tickets/261217-072923-tidy-stale-duplicate-docs/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T10:14:39Z@a72087a28228ed120be1128f482a8eb93a7f8e9d | Q2. pdh（GitHub issue 251）: 文書の古い文と重複の整理（候補 1〜7）と、比べる相手が今は無い言い方 24 件（L1〜L24）の直しを終えました。候補版 f62d2778 で閉じてよいかを決めてください。
+    Q2=1（会話の Q1341=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 f62d2778d4f702af88c6d9be5f797563af98d414 で閉じてよい。根拠: 範囲は依頼者本人が Q1340=1 で決めた、依頼者の「全部進めて」）
+

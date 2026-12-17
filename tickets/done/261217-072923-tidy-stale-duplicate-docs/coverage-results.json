@@ -1,0 +1,304 @@
+{
+  "rows": [
+    {
+      "test": "commit-dates",
+      "mode": "manual",
+      "sha": "8c1adcf17c595531764bef95ac4c101691ba7212",
+      "observation": "案の文が書く commit と日付を git log -S で照らした（566cba6b でも履歴は同じ）: FIRST_AGREEMENT_FORMAT は d8b67296 2026-12-02（L1・L2）、AC_RANGE_MARKER は 0be9a056 2026-12-08（L3）、pdh_relabel.py を足したのは d353fff2 2026-12-04（L4〜L6）、FORMER_ENTRY は 3b99fdd3 2026-12-02 でその前の install.py は pdh-flow.md を置いていた（L7）、10bacfd6 2026-11-30 #84 が ticket.sh を上流のものにした（L8）、旧 bot の節と pdh-stop-hook.py の PDH_STOP_HOOK を消したのは 9d3f1d9b 2026-12-15（L9・L10）、former_assets は c5bf6bb1 2026-11-26（L14・L22）、known-limits の空のディレクトリの行は 09355335 2026-12-17（L22）。どれも案の文と同じ。読み手 review-1・review-2 も同じ8件を照らして合った",
+      "mapping": [
+        [
+          "C8",
+          "L1 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C9",
+          "L2 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C10",
+          "L3 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C11",
+          "L4 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C12",
+          "L5 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C13",
+          "L6 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C14",
+          "L7 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C15",
+          "L8 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C16",
+          "L9 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C17",
+          "L10 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C21",
+          "L14 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ],
+        [
+          "C29",
+          "L22 の commit と日付を git log -S で照合",
+          "manual",
+          "commit-dates"
+        ]
+      ]
+    },
+    {
+      "test": "l17-paragraph",
+      "mode": "manual",
+      "sha": "8c1adcf17c595531764bef95ac4c101691ba7212",
+      "observation": "main を取り込んだ候補版 566cba6b の scripts/README.md の開いた commit の段落（main 480a6514 で並行のチケットが書き換えた）に「従来」が無い。チケットの試験の C24 が ok",
+      "mapping": [
+        [
+          "C24",
+          "並行のチケットが書き換えた段落に「従来」が無い",
+          "manual",
+          "l17-paragraph"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "8c1adcf17c595531764bef95ac4c101691ba7212",
+      "observation": "main を取り込んだ候補版 566cba6b の木で tests/test-ticket-local.sh（claude と codex を PATH から外して）を回し C1〜C33 が全部 ok、終了値0（check-links: 744 files, all intra-repo links resolve）。取り込む前の 66a9c6dd・0acc3327 でも全部 ok。初回合意の版 0c9e2f84 の木（git worktree --detach）に当てると C1〜C31 が NG、C32・C33 は ok、終了値1",
+      "mapping": [
+        [
+          "C1",
+          "候補 1 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "候補 2 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "候補 3 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "候補 4 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C5",
+          "候補 5 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C6",
+          "候補 6 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C7",
+          "候補 7 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C8",
+          "L1 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C9",
+          "L2 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C10",
+          "L3 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C11",
+          "L4 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C12",
+          "L5 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C13",
+          "L6 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C14",
+          "L7 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C15",
+          "L8 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C16",
+          "L9 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C17",
+          "L10 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C18",
+          "L11 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C19",
+          "L12 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C20",
+          "L13 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C21",
+          "L14 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C22",
+          "L15 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C23",
+          "L16 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C24",
+          "L17 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C25",
+          "L18 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C26",
+          "L19 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C27",
+          "L20 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C28",
+          "L21 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C29",
+          "L22 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C30",
+          "L23 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C31",
+          "L24 の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C32",
+          "check-links の終了値と SKILL.md の文字数と上限の数をチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C33",
+          "git diff main...HEAD の tickets の外のファイルをチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

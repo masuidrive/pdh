@@ -651,7 +651,7 @@ def approval_needs(work, context):
             "このチケットで起票した issue の番号（`progress.md` に書いたもの。`ac-read` の行の処置の欄を含む）を完了承認の依頼に並べる",
             *(" ".join(line.splitlines()) for line in prompt),
             "`pdh.py request open` が完了承認の依頼の本文の最後に下の2つの節を足す。",
-            "PM が書く本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す。",
+            "PM が書く本文には2つの節を写さず、閉じてよいかを聞く文には候補版を示す。",
             "`pdh.py request open` が返した本文を2つの節ごと人に見せる。",
             *approval_sections(context)]
 

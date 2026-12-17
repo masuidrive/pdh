@@ -44,7 +44,7 @@ flowchart TD
 
 新規実装は `PDH-agree-scope` から。実行履歴の質問は記録を読んで答える。
 
-途中経過はタグで囲まず、ふつうに話す。`next` の `goal:` の問いを確かめる。
+`next` の `goal:` の問いを確かめる。
 
 ## 利用者からメッセージを受けたとき
 
@@ -139,7 +139,7 @@ flowchart TD
 
 ## worker を起こす
 
-worker の engine・model・effort は製品の `.pdh-config.json` で変えられる。実装は既定で PM と別の engine で動き、PM と同じ engine にするなら `workers.implement.engine` を `pm` にする。[設定・状態・記録](../../scripts/README.md#worker-を起こす)
+worker の engine・model・effort は製品の `.pdh-config.json` で変えられる。実装は既定で PM と別の engine で動く。[設定・状態・記録](../../scripts/README.md#worker-を起こす)
 
 ## 記録と文面の言葉
 

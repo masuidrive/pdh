@@ -113,7 +113,6 @@ class SkillTest(unittest.TestCase):
         self.assertLessEqual(len(skill), 8642)
         self.assertNotIn("<report", skill)
         self.assertNotIn("report:", skill)
-        self.assertIn("途中経過はタグで囲まず", skill)
         self.assertIn("`next` の `goal:` の問いを確かめる", skill)
         for join in ("agree --> plan --> build --> verify", "verify --> review & diff & ready",
                      "review & diff --> ready", "ready -->|達成したこと・証拠・対象版を提示| human"):
@@ -1498,7 +1497,7 @@ sys.exit(1)
         self.write(f"{WORK}/progress.md", f"- 初回合意 | {self.agreed} | Q1=1 この AC で進める\n", append=True)
         self.commit("Record the agreement with the label of the former release")
         output = self.expect("PDH-agree-scope", "human", HUMAN, "初回合意の記録が無い")
-        self.assertIn(f"note: 前の版の印のまま書いた記録がある（{WORK}/progress.md）。数えていない。"
+        self.assertIn(f"note: 2026-12-04（d353fff2）より前の PDH の日本語の印のまま書いた記録がある（{WORK}/progress.md）。数えていない。"
                       "python3 pdh/scripts/pdh.py relabel を実行して commit する", output)
         relabelled = self.pdh("relabel")
         self.assertEqual(relabelled.stdout, f"update\t{WORK}/progress.md\npdh-relabel: 書き換えた。中身を確かめて commit する\n")
@@ -4109,7 +4108,7 @@ raise SystemExit(pdh_request.main(["open", "--to", "human", "この版を閉じ�
         outputs = [self.assert_approval_turn(command) for command in ("status", "next")]
         guidance = (
             "request open` が完了承認の依頼の本文の最後に下の2つの節を足す",
-            "本文には2つの節を写さず、閉じてよいかを聞く文には今までどおり候補版を示す",
+            "本文には2つの節を写さず、閉じてよいかを聞く文には候補版を示す",
             "request open` が返した本文を2つの節ごと人に見せる",
         )
         for output in outputs:
