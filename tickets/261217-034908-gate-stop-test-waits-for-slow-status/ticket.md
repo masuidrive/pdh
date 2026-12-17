@@ -17,10 +17,11 @@ GitHub issue 245（本文は監督が書いたもので、依頼者の言葉で�
 ## 調べたこと（12/17、合意の前）
 
 - 遅い git の作り方は issue 244 と同じ。PATH の先頭に「待ってから本物の git を exec する」`#!/bin/sh` の git を置き、`tools/test-shared-gate.sh` と同じ並べ方の写し（main 595277d5）で、この試験1つを `python3 -m unittest` で回した。
-- 直す前: 遅らせないと通る（13 秒）。1回 0.25 秒遅らせると、issue と同じ「止まる前に、人に聞くことを書いてください」が見つからない assert で落ちる（142 秒）。
+- 直す前: 遅らせないと通る（13 秒）。1回 0.25 秒遅らせると、issue と同じ「止まる前に、人に聞くことを書いてください」が見つからない assert で落ちる（142 秒）。0.5 秒でも同じ assert で落ちる（242 秒）。
 - hook の中の `status` の所要: 写しの hook の打ち切りを 600 秒にして測った。この試験で hook が `status` を打つのは1回（`PDH-close-ticket` の人の番）。所要は、遅らせないと 1.2 秒、0.1 秒で 9.8 秒、0.25 秒で 20.1 秒。この `status` は git を 72 回起こす（`show` 17、`-C <一時の checkout>` 12、`ls-tree` 10、`diff` 9 ほか）。0.25 秒 × 72 回で約 18 秒が足され、20 秒を超える。打ち切りを外した写しでは、0.25 秒でもこの試験は通った（208 秒）。
 - known-limits の見直しの条件: Stop hook の 20 秒の行の条件は「終盤で hook が止めなかった報告が出たら、打ち切ったことを見える形で残す」。今回は、試験が git をわざと遅らせて起きた失敗で、実際の会話で hook が止めなかった報告ではない。条件に当たらないので、製品（hook の打ち切りと、打ち切ったときに通す動き）は変えず、known-limits の行も変えない。
 - 直し方の試し（合意の前、写しの中）: 試験が hook を動かす部品 `Fixture.stop`（`tests/gate/test_pdh_status.py`）を、issue 244 で lock の待ちを変えた形（`python3 -c` で製品のモジュールを読み、定数を変えて `main()` を呼ぶ）にならい、hook のモジュールを読んで `STATUS_TIMEOUT = None`（打ち切りなし）にしてから `main()` を呼ぶ形にした。hook は `pdh_branch` を import するので、`pdh/scripts` を `sys.path` の先頭に足す。こうすると、この試験は遅らせない条件（13 秒）でも 0.25 秒（213 秒）でも通った。直した写しで shared gate 全体を遅らせずに回すと、384 件が通った（skip 0、471 秒）。`Fixture.stop` を呼ぶ所は 32 か所ある。
 - 打ち切りの動きそのものは、`tests/test_stop_hook.py` の `test_slow_status_lets_the_agent_stop`（known-limits の行の見張り）と `tests/gate/test_pdh_status.py` の `StatusTimeoutTest` が確かめていて、この直しでは変わらない。
+- AC を読んだ読み手（ac-read-1）の指摘を受けて確かめたこと: 0.25 秒では hook の中の `status`（20.1 秒）が打ち切りを 0.1 秒しか超えないので、直す前を落ちると確かめるのは 0.5 秒にした。ベースのブランチの検査の 5 秒の締め切りに関わる `tests/test_stop_hook.py` の `BaseBranchTest` は、0.25 秒遅らせても通った（4 件、19 秒）。shared gate で `Fixture.stop` を使う試験は、ベースのブランチの指摘を確かめていない。
 
 [完了条件](scope.md)
