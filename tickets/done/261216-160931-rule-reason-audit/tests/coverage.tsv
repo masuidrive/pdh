@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	指定版の対象行がすべて表に入る	auto	test_audit.AuditTest::test_coverage
+C2	欄の値と指定版からの抜き書き・引用を照合する	auto	test_audit.AuditTest::test_fields_and_quotes
+C3	候補を入れたコミットと根拠・回答欄を検査する	auto	test_audit.AuditTest::test_candidate_history
+C4	残すと決めた行はすべて keep	auto	test_audit.AuditTest::test_required_rules
+C5	報告の4節の件数が表の判定と一致する	auto	test_audit.AuditTest::test_report_counts
+C6	指定版と完了承認前の main の変更を照合する	manual	main-target-diff
+C7	main との分岐からの差分はチケット配下だけ	auto	test_audit.AuditTest::test_ticket_only_diff
+C8	実装 worker の回数と所要を記録から読む	manual	implement-worker-record

@@ -1,0 +1,182 @@
+{
+  "rows": [
+    {
+      "test": "implement-worker-record",
+      "mode": "manual",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "workers.json の implement は implement-1（01:53:18Z〜02:02:59Z、約10分）と、読み手の指摘を直した implement-2（implement-1 の会話を再開、約3分）の2件。どちらも DONE で起こし直しは無い。合わせて3時間以内。AC の「1件」は直しの回を数えておらず、2件になった",
+      "mapping": [
+        [
+          "C8",
+          "実装 worker の回数と所要を記録から読む",
+          "manual",
+          "implement-worker-record"
+        ]
+      ]
+    },
+    {
+      "test": "main-target-diff",
+      "mode": "manual",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "main 62e0ad6f で git diff --stat e0b90573 main を対象の16ファイルと2つの指示文と Brief に回し、AGENTS.md・INSTALL.md・scripts/README.md・scripts/pdh_worker.py・skills/pdh/SKILL.md の5ファイルが出た。report.md の「後から変わった対象」に同じ5ファイル、変えた commit 4件、候補の参照先の行番号の表（INSTALL 141〜143→153〜155、223→237、README 237→239、295→297）がある。git show main で新しい行番号の中身を開いて照らした",
+      "mapping": [
+        [
+          "C6",
+          "指定版と完了承認前の main の変更を照合する",
+          "manual",
+          "main-target-diff"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_candidate_history",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_candidate_history",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_candidate_history\" />",
+      "mapping": [
+        [
+          "C3",
+          "候補を入れたコミットと根拠・回答欄を検査する",
+          "auto",
+          "test_audit.AuditTest::test_candidate_history"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_coverage",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_coverage",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_coverage\" />",
+      "mapping": [
+        [
+          "C1",
+          "指定版の対象行がすべて表に入る",
+          "auto",
+          "test_audit.AuditTest::test_coverage"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_fields_and_quotes",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_fields_and_quotes",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_fields_and_quotes\" />",
+      "mapping": [
+        [
+          "C2",
+          "欄の値と指定版からの抜き書き・引用を照合する",
+          "auto",
+          "test_audit.AuditTest::test_fields_and_quotes"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_report_counts",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_report_counts",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_report_counts\" />",
+      "mapping": [
+        [
+          "C5",
+          "報告の4節の件数が表の判定と一致する",
+          "auto",
+          "test_audit.AuditTest::test_report_counts"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_required_rules",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_required_rules",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_required_rules\" />",
+      "mapping": [
+        [
+          "C4",
+          "残すと決めた行はすべて keep",
+          "auto",
+          "test_audit.AuditTest::test_required_rules"
+        ]
+      ]
+    },
+    {
+      "test": "test_audit.AuditTest::test_ticket_only_diff",
+      "mode": "auto",
+      "sha": "1dc40dd0f6ffc494f68555bb3f6b8edf5661958f",
+      "observation": "JUnit pass: test_audit.AuditTest::test_ticket_only_diff",
+      "runner": [
+        "python3",
+        "-B",
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py",
+        "--junit",
+        "{junit}"
+      ],
+      "sources": [
+        "tickets/261216-160931-rule-reason-audit/tests/test_audit.py"
+      ],
+      "junit": "<testcase classname=\"test_audit.AuditTest\" name=\"test_ticket_only_diff\" />",
+      "mapping": [
+        [
+          "C7",
+          "main との分岐からの差分はチケット配下だけ",
+          "auto",
+          "test_audit.AuditTest::test_ticket_only_diff"
+        ]
+      ]
+    }
+  ]
+}

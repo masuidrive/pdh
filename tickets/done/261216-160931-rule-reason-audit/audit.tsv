@@ -1,0 +1,374 @@
+file	start	end	excerpt	kind	brief_quote	failure	cost	verdict	commit	basis	user_decided
+skills/pdh/SKILL.md	1	6	description: Product Brief にある製品の利用場面を実装し、実際に動くことを確かめて、人に完了を判断してもらう。製品の開発・再開・完了確認を頼まれたら、まず	code	どこまで進んだかと次に何をするかが分かる	再開を頼まれた agent がスキルを選べず、前回の作業を調べる前に起票し直す。	text	keep	-		
+skills/pdh/SKILL.md	8	10	全ては、Brief を最小のコストで実現するために作業する。	explanation	AC に要る以上の時間をかけられる	PM が Brief に要らない試験を足す前に、判断に戻る原則を開けない。	text	keep	-		
+skills/pdh/SKILL.md	12	12	PM（親エージェント）の役割は、状態遷移と人間（依頼者）とのやり取り。実装は `pdh.py next --request <依頼ファイル>` で起こした worker が行う。読	explanation	会話でも GitHub の bot でも動く	外部の bot が運んだ人の合意を、PM が別の agent の意見と扱い実装に進めない。	text	keep	-		
+skills/pdh/SKILL.md	14	14	- 作業の前と再開のときは `python3 pdh/scripts/pdh.py status`、ステップの作業を終えたら `python3 pdh/scripts/pdh.py	step	どこまで進んだかと次に何をするかが分かる	再開した PM が現在の番と記録の書式を見ず、古い合意に対して試験を始める。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	15	15	- 人間（依頼者）が AC に明示の返事をするまで、実装を始めない。	rule	合意していない AC で作られる	PM が AC 案を見せた直後に、返事を待たず実装を起こす。	text	keep	-		
+skills/pdh/SKILL.md	16	16	- 止まるのは、出力が `waiting=human` を返した所だけ。ほかは結果を報告し、続けて次の作業に着手する。途中で人の判断が要るときは会話で質問し、回答を待つ間も独立した	rule	答えたあとは見張らずに待てる	選択の返事を待つ間、承認済みの別の画面の試験まで止まる。	text	keep	-		
+skills/pdh/SKILL.md	18	28	```mermaid	step	どこまで進んだかと次に何をするかが分かる	途中で会話が切れた PM が、検証の後に何を行うか流れの全体から探せない。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	30	37	agree --> plan --> build --> verify	step	頼んだ人が選んでいないのに範囲を変えられる	実装で AC の前提が崩れたとき、合意に戻らず条件を変更する。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	38	43	human["人間（依頼者）"]	step	承認していない変更を含む版で閉じられる	ready の直後に、人の承認へ渡す版と結果を揃えずに close する。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	45	45	新規の実装は `PDH-agree-scope` から始める。実行履歴についての質問なら、記録を読んで答える。	explanation	どこまで進んだかと次に何をするかが分かる	実行履歴を尋ねられただけで、新しいチケットを起票する。	text	keep	-		
+skills/pdh/SKILL.md	47	47	`next` の `goal:` の問いを確かめる。	rule	どこまで進んだかと次に何をするかが分かる	next の目的と AC を示す問いを見ず、復帰時に別の AC の記録を足す。	text	keep	-		
+skills/pdh/SKILL.md	47	47	途中経過はタグで囲まず、ふつうに話す。	rule	NONE	旧版から再開した PM が報告にもタグを付ける可能性は残るが、指定版の hook はそれを要求しない。	text	delete-candidate	09660c81	09660c81 で途中経過の `<report>` を数えて Stop hook が止める処理を削除。残る依頼タグの扱いは同ファイル165行。Brief は途中経過のタグの有無を求めていない。	yes 09660c81 途中経過はタグで囲まず通常の会話にすると依頼者が選んだ
+skills/pdh/SKILL.md	49	51	## 利用者からメッセージを受けたとき	heading	頼まれたことを忘れ	作業中に追加依頼を受けた PM が、先の依頼との関係を調べる手順を見つけられない。	text	keep	-		
+skills/pdh/SKILL.md	52	52	- 作業に入る前に、その意図とゴールを自分の言葉で利用者に短く復唱する。進行中の作業への追加指示や訂正を受けたときも、再開前に復唱する。	rule	agent や bot が替わっても、同じ意図で続く	実行対象の訂正を元の依頼に結び付けず、古い端末のまま試験する。	text	keep	-		
+skills/pdh/SKILL.md	53	53	- チケットの作業中に頼まれたことは、着手の前に `checklist.md` へ1依頼1行の `- [ ]` で足す。済んだら `[x]` と根拠を書く。	record	頼まれたことを忘れ	試験の途中で頼まれた確認を、会話が切れたあと別の PM が見落とす。	record,text	keep	-		
+skills/pdh/SKILL.md	55	57	## PDH-agree-scope	step	合意していない AC で作られる	PM と実装者で条件が一致しただけで、人が合意したものとして実装を始める。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	59	59	**作業**　`product-brief.md` を読み、使う人と困り事、完成時の操作と結果を1文で言えるようにする。Brief を作るときと変えるときは [Brief の決まり	step	作る範囲と完了の条件（AC）を示されるので、それに答える	複数の権限で使う画面の AC に管理者での結果しか書かず、一般利用者が合意から抜ける。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	61	61	外部仕様が実際にそのとおりかを実物で確かめ、`progress.md` の `ac-check` の行に残す	rule	AC が抜けたまま作り	存在しない API を前提とする AC を人に示し、会話を引き継がない人なら気づく対象者の漏れも拾えない。	agent-step,record	keep	-		
+skills/pdh/SKILL.md	63	63	**成果物**　Brief・scope・`ac-check` と `ac-read` の行を含む commit と、それに人間（依頼者）が明示の返事をした記録（`progress.	record	合意していない AC で作られる	人の返事と確かめた AC の版が結び付かず、改訂前の条件を承認したか分からない。	record,text	keep	-		
+skills/pdh/SKILL.md	65	65	**次へ**　初回の合意後、`PDH-plan-tests` へ進む。途中でこのステップに戻った場合は、利用者が変更を明示的に選んでから Brief または scope を改訂し、	step	頼んだ人が選んでいないのに範囲を変えられる	実装途中の再合意で元の SHA を上書きし、人が変更を選んだ経緯を失う。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	67	69	## PDH-plan-tests	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	実装を先に書き、その出力を正解にした試験だけで合格とする。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	71	71	**作業**　[実装者用の指示](references/implementation.md) に沿って、普通に使う一往復を最初の操作から最後の判断までたどる。利用者がその前にどこで	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	試験用ユーザーが作ったデータで分かる結果を、既存の本番データに対しても動くと扱う。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	73	73	**成果物**　`checklist.md` の `- [ ]` の行（試す操作と、実装が依存する未確認の仮定）。[試験計画と例](../../USAGE.md#試験計画)	record	どこまで進んだかと次に何をするかが分かる	試験計画を決めた直後に会話が切れ、次の PM が未確認の仮定を知らずに実装を渡す。	record,text	keep	-		
+skills/pdh/SKILL.md	75	75	**次へ**　担当者が操作と成功・失敗を判断する根拠を説明できたら、`PDH-implement-change` へ進む。	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	担当者が操作の合否を説明できないまま実装し、望んだ結果との食い違いを検出できない。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	77	79	## PDH-implement-change	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	内部関数だけ動く実装を、利用者が普段使う CLI でも動くとして渡す。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	81	81	**作業**　PM は依頼ファイルを書いて実装の worker を起こし、結果を受け取る。worker は最小の一往復を通し、対象ごとに早く実物を見る。実装中は変更に関わる試験に絞	step	AC に要る以上の時間をかけられる	小さい修正を1行直すたびに全体試験を起こす。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	83	83	**成果物**　利用者の入口から実行できる製品候補と、今回の変更で必要になった試験。製品と試験を commit し、観察する版を特定する。	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	試験したあとに未コミットの製品が変わり、結果がどの版か説明できない。	record,text	keep	-		
+skills/pdh/SKILL.md	85	85	**次へ**　候補を `PDH-verify-behavior` に渡す。元の AC を満たせる不具合は同じチケットで直す。外部仕様などで実現不能と分かったり、AC を変える方が製	step	頼んだ人が選んでいないのに範囲を変えられる	外部仕様の制限が見つかり、使える条件を人に聞かず狭める。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	87	89	## PDH-verify-behavior	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	複数 AC のうち通った操作だけを実演して完成とする。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	91	91	**作業**　計画した操作の結果を期待と照合する。遅れや失敗で判断が変わるなら途中の表示と実際の状態も見る。既存の結果を先に調べ、不足する場面だけ足す。	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	完了時の表示だけ照合して、途中で古い値を見せる間違いを合格にする。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	93	93	- **application test** は close 後も製品が守る振る舞いを通常スイートで検査する。既存試験で拾える違反なら追加0件。漏れを拾える最も軽い層で既存試験を広	rule	AC に要る以上の時間をかけられる	同じ違反を既存試験が拾うのに、別の層にも遅い確認を常設する。	text	keep	-		
+skills/pdh/SKILL.md	94	94	- **ticket test** は今回の AC や反例の実機操作・計測・故障再現に使う。再実行用コードは `tickets/<名前>/tests/`（worktree では `	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	一度限りの実機確認の再実行手順がなく、候補版で検証を取り直せない。	text	keep	-		
+skills/pdh/SKILL.md	96	96	**成果物**　AC ごとの証拠（`evidence.md` に1条件1行、`tests/coverage.tsv` に対応）と根拠付き `checklist.md`。[結果の収集	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	どの AC をどの観察で確かめたか、人が承認時に照合できない。	record,text	keep	-		
+skills/pdh/SKILL.md	98	98	取り直すたび費用か人の時間がかかる確認は観察欄の `deferred:` の後に費用を書く。PDH-check-readiness で今の版の証拠に直すまで完了承認に進めない。	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	人が操作する確認を後回しにしたまま、済んだものとして承認に進む。	record,text	keep	-		
+skills/pdh/SKILL.md	100	100	**次へ**　証拠と検査が通れば `next` が必要な読み手と全体試験を同時に起こし、各 `worker wait` を返す。実行中は追加起動しない。違反は実装へ戻す。人の操作が	step	答えたあとは見張らずに待てる	読み手の実行中に同じ仕事をもう一度起こす。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	102	104	## PDH-review-counterexample	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	成功応答だけを試す試験で通り、失敗後の再操作で二重保存する違反を見落とす。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	106	106	**作業**　`next` は反例の記録が今の版を覆わず、DONE の反例読み手がまだいなければ起こす。PM は選ばれた反例を利用者の入口で試す。	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	反例の提案だけで、利用者の入口で再現しないまま AC 違反と扱う。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	108	108	**成果物**　`evidence.md` の `## counterexample` の判定1行と、AC を満たして残る制約を書いた製品の known-limits の行。再現で	record	頼んだ人が受け入れて known-limits に書いた制約の範囲	反例で見えた残る制約が承認時に示されず、人が受け入れるか選べない。	record,text	keep	-		
+skills/pdh/SKILL.md	110	110	**次へ**　3つの結果がそろってから直しと AC を変える問いをまとめる。`needs-fix` は実装、`rescope` は合意、`unverified` は証拠に戻す。`o	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	未確認の反例を合格にして、まだ確認すべき AC を承認へ渡す。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	112	114	## PDH-review-change	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	試験にない古いデータの読出しにも差分が効くと気づかない。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	116	116	会話を引き継がない読み手に差分全体を読ませる	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	実装者の会話を知った読み手が、説明を前提に差分にある誤りを読み飛ばす。	text	keep	-		
+skills/pdh/SKILL.md	116	116	以後は修正差分を自動で2回まで。	rule	終わらない直しを続ける	指摘が出るたびに修正と読み直しを自動で起こし続ける。	text	keep	-		
+skills/pdh/SKILL.md	118	118	**成果物**　`evidence.md` の `## diff-review` の判定1行。	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	どの候補版で差分を読んだのか、承認時に判定と突き合わせられない。	record,text	keep	-		
+skills/pdh/SKILL.md	120	120	**次へ**　`needs-fix` は実装、`rescope` は合意に戻す。`ok`・`accepted` は判定を記録する。	step	頼んだ人が選んでいないのに範囲を変えられる	読み手が範囲変更を求めたとき、合意に戻らず変更を作る。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	122	124	## PDH-check-readiness	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	一部の試験が通った時点で、全体試験や記録の欠落を見ず承認に進む。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	126	126	**作業**　`suite-pass` が古いか無ければ、読み手と同時か全体試験の番で起動する。成功記録は再利用する。記録・チケット試験だけの変更なら結果を受け取り、成功時は起動時	check	AC に要る以上の時間をかけられる	記録を書き直すたびに同じ製品の全体試験を回し直す。	check,text	keep	-		
+skills/pdh/SKILL.md	128	128	**成果物**　`suite-pass` は試験済みの版。`ready` は記録を照合し、ベースとの衝突や統合後の未試験の差分で止まる。	check	承認していない変更を含む版で閉じられる	ベースを合わせると候補版と違うのに、その差分を試さず閉じる。	check,text	keep	-		
+skills/pdh/SKILL.md	130	130	**次へ**　3つの結果を受け取り `ready` が通れば `PDH-close-ticket` へ。	step	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	読み手の結果が一つ返っただけで、残りを待たずに承認を聞く。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	132	134	## PDH-close-ticket	step	承認していない変更を含む版で閉じられる	人が見た版を特定せず、PM の判断で閉じる。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	136	136	**作業**　承認の番では、PM が `next` の `needs:` にある記録を読み、同じく返るプロンプトに沿って完了承認の依頼（最後の説明と選択）を書く。差し戻しなら理由に	step	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	人が確認すべき操作や観察の場所を知らず、承認に答えられない。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	138	138	**成果物と終了条件**　対象版への明示の承認を得たら、返答と版を `progress.md` の `approval` の行に記録して commit する。チケットの workt	step	承認していない変更を含む版で閉じられる	返事と SHA を残さず close して、後から承認版を照合できない。	agent-step,text	keep	-		
+skills/pdh/SKILL.md	140	142	[設定・状態・記録](../../scripts/README.md#worker-を起こす)	explanation	役割ごとに engine を選べる	Codex を使えない製品で、実装 worker を PM と同じエンジンで起こす設定を開けない。	text	keep	-		
+skills/pdh/SKILL.md	142	142	PM と同じ engine にするなら `workers.implement.engine` を `pm` にする。	explanation	役割ごとに engine を選べる	Codex を使えない製品で、実装 worker を PM と同じエンジンで起こす設定を開けない。	text	merge-candidate	3b99fdd3	scripts/README.md:185 と scripts/README.md:225 に実装の既定値と engine=pm の指定があり、SKILL のリンクから開ける。	no
+skills/pdh/SKILL.md	144	146	## 記録と文面の言葉	heading	agent や bot が替わっても、同じ意図で続く	次の担当者が共有記録で揃える表記の決まりを探せない。	text	keep	-		
+skills/pdh/SKILL.md	148	148	- その分野の開発者がふつうに書く呼び名を使う。英語の術語に漢字や和語を当てた呼び名（endpoint を「受け口」、version を「版」など）を新しく作らない。定着した外来語	rule	agent や bot が替わっても、同じ意図で続く	API の呼び名を造語に替え、次の担当者がどの公開契約の変更か判別できない。	text	keep	-		
+skills/pdh/SKILL.md	148	148	新しい呼び名が要るときは先に利用者に確かめ	rule	agent や bot が替わっても、同じ意図で続く	既存の製品用語に無い新しい表示名を agent が作り、依頼者が既存機能との関係を判別できない。	human,text	cheaper-candidate	3657215f	呼び名ごとに人へ質問する費用がある。Brief の「人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ」。既存文書に呼び名があれば先にそれを使える。	no
+skills/pdh/SKILL.md	149	149	- 共有され残る記録（文書・チケット・commit・公開するページ）では、人を役割で書き、実名・メールアドレス・個人のアカウント ID を書かない。ログや資料から写すときも同じにす	rule	実データや認証が、許した環境と送信先の外で使われる	試験ログから個人のアカウント ID を公開チケットに写す。	text	keep	-		
+skills/pdh/SKILL.md	151	153	## 質問と引き継ぎ	heading	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	人に聞く前に、記録で答えが決まる場合の確認箇所を見つけられない。	text	keep	-		
+skills/pdh/SKILL.md	155	155	- 聞く必要があるか。依頼・Brief・PDH 原則・`AGENTS.md`・記録（前の返事を含む）・今の振る舞い・調べれば分かる事実で答えが1つに決まるなら、聞かずに選び、選んだ	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	人が以前に決めた接続先を読み返さず、同じ選択を求める。	text	keep	-		
+skills/pdh/SKILL.md	155	155	選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書く。	rule	なぜ変えたかがチケットと commit log に残り	前の回答に従って接続先を選んだ記録が無いと、次の PM が選択を人に聞き直す。	agent-step,record,text	cheaper-candidate	7c83a2ee	一意に決まる判断にも記録が1行増える。Brief の「AC に要る以上の時間をかけられる」。チケットの結果を変える判断や前の返事を参照した判断に絞れる余地がある。	yes 7c83a2ee 依頼者は決まりで答えが決まる問いを PM が選ぶ方向を決めた。記録を絞る答えは未確認
+skills/pdh/SKILL.md	156	156	- 「動く」「完了した」と書いたことを、対象の版と利用者の入口で観察したか。本人が見たもの、試験で確かめたもの、推定を分け、していないことと確かめていないことはそう書いたか。前の報	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	実機を試せていないのに試験結果と推定を一緒に書き、動いたものとして渡す。	text	keep	-		
+skills/pdh/SKILL.md	157	157	- 冒頭に、何が起きたかと、相手にしてほしいことがあるか。判断に使わない内部の番号・略語・経緯を、説明なしに入れていないか。	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	合意の依頼に経緯だけを書き、人が何を選ぶ番か分からない。	text	keep	-		
+skills/pdh/SKILL.md	159	163	利用者は複数の仕事を並行している。質問・作業依頼・承認依頼は、後からその一件だけを開いても判断・操作できるように、次の3つを書く。質問カードを使う場合も、カードの中に入れる。	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	別件を終えた依頼者が承認依頼だけを開いても、版と返し方が分からない。	text	keep	-		
+skills/pdh/SKILL.md	165	165	返事を待つ依頼は、1件ごとに上の3つを書き、`pdh.py request open --file <ファイル>` に渡す。本文を差し替えるときは `pdh.py request 	record	agent や bot が替わっても、同じ意図で続く	質問を会話にしか書かず、次の run が同じ番号を割り当てる。	record,text	keep	-		
+skills/pdh/SKILL.md	167	175	<request id="Q3" action="open">	code	会話でも GitHub の bot でも動く	チケットを作る前に bot が取り込める質問と回答のタグの形を確認できない。	text	keep	-		
+skills/pdh/SKILL.md	177	177	できるだけ選択式にし、実行可能な案と、選ぶと何が起きるかを並べて、`Q3=2` のように答えられるようにする。自由な返答も受け付ける。推す理由があれば1番に「(推奨)」と理由を添え	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	選択肢の結果が書かれず、人が答えてから意図した結果になるか聞き直す。	text	keep	-		
+skills/pdh/SKILL.md	179	179	案を比べるとき、変更コストには、元に戻す難しさ（既存データの移行、外部が使う API・CLI の契約など）と、導入後も保守するコードや仕組みを数える。エージェントの実装・調査・検証	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	DB の移行を伴う案を作業時間だけで比べ、依頼者が戻せるか分からない。	text	keep	-		
+skills/pdh/SKILL.md	181	181	作業中は、選んだ場面、追加で見つけたこと、提出判断の変化、所要時間を `progress.md` に残す。手順の効果を調べるときは対象チケットと観察期間を決め、独立レビューで初めて	record	どこまで進んだかと次に何をするかが分かる	中断する前に最後に成功した操作を書かず、再開時に同じ実験から始める。	record,text	keep	-		
+skills/pdh/references/brief.md	1	5	# Brief の決まり	heading	なぜ作るかを Brief に、何をどこまで作るかを AC に書いて残す	PM が新製品で Brief の書き方を探せない。	text	keep	-		
+skills/pdh/references/brief.md	7	10	- 製品を使う人の目で書く。「使う人」には、どんな状態の人がどんな場面で製品を使うかを書く。	rule	なぜ作るかを Brief に、何をどこまで作るかを AC に書いて残す	どんな人がどんな状態で使うかを書かず、担当が替わると対象ユーザーを取り違える。	text	keep	-		
+skills/pdh/references/brief.md	11	14	- 実装手順は開発文書に置く。	rule	AC に要る以上のコードを書かれる	読み手の回数を製品目的に書き、同じ利用結果を安く実現できる構成に替えられなくなる。	text	keep	-		
+skills/pdh/references/brief.md	15	15	- 見つかった問題を頻度によらず直すという決まり。起票は頻度によらずしてよい。直す順番は、起きる頻度と1回の損失から依頼者が決める。	rule	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	頻度の低いバグを見つけた直後に、順番を聞かず今の変更に入れる。	text	keep	-		
+skills/pdh/references/brief.md	17	20	- Brief の変更は、依頼者が変更を見て選んだときだけ採用する。	rule	頼んだ人が選んでいないのに範囲を変えられる	PM が作業の途中で Brief を無断改訂する。	text	keep	-		
+skills/pdh/references/brief.md	21	21	- 合意の依頼に、Brief の差分の各行を先頭の `-`・`+` も含めてそのまま載せ、変えた理由を書く。理由は `requests.md` に残る。初回合意の返事を、依頼者がそ	record	作る範囲と完了の条件（AC）を示されるので、それに答える	人が合意の依頼を読んでも、旧 Brief から実際に何を削るか分からない。	record,text	keep	-		
+skills/pdh/references/brief.md	22	22	- 初回合意のあとは、依頼者に変更を見せて選んでもらってから Brief を改訂し、再合意を記録する。[実装中にACを見直すとき](../../../USAGE.md#実装中にac	rule	頼んだ人が選んでいないのに範囲を変えられる	初回合意後に別用途を Brief に追加して、元の合意のまま実装する。	text	keep	-		
+skills/pdh/references/implementation.md	1	5	# 実装・テストを担当する人へ	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	担当が利用者の操作を先に決めず、内部関数の試験だけ通して渡す。	text	keep	-		
+skills/pdh/references/implementation.md	7	9	同じ入力でも直前の出来事によって受理する操作や結果が変わるなら、状態とイベントを組にして考える。条件が一つなら分岐で表せる。順序が増えて許されない遷移を見落とすなら表にして比較し、	explanation	合意していない AC で作られる	実行順で結果の変わる CLI を、どの状態からも同じ処理で実装する。	text	keep	-		
+skills/pdh/references/implementation.md	11	11	ある値や組合せを常に守る必要があるときは、それを書き換えられる入口をたどる。不正な組合せを型で表現できなくする、同じ業務ルールを共通の更新処理に置く、並行する書き込みにも効く DB	explanation	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	新しい操作からだけ制約を書き、既存 API からは不正な値を保存できる。	text	keep	-		
+skills/pdh/references/implementation.md	13	13	書き込みの後で応答を失うことや、複数の処理の一部だけが成功することがあるなら「ここまで成功して次で失敗したら、利用者には何が見え、次の試行は何をするか」を考える。同時実行や応答の消	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	応答が失われた処理をやり直し、同じ要求を二重に保存する。	text	keep	-		
+skills/pdh/references/implementation.md	15	15	型・静的解析・既存の検査で確実に弾ける違反はツールに任せる。制約がすべての更新経路に効くかはコードをたどる。制約そのものが利用者の目的に合うかは Brief と観察できる結果に照ら	explanation	AC に要る以上の時間をかけられる	型で一意に弾ける違反を全体試験でだけ止めるため、結果を待つ時間が増える。	text	keep	-		
+skills/pdh/references/implementation.md	17	19	実装が誤っていても同じ答えを出す照合方法では、その誤りに気づけない。期待結果には契約から導いた具体値、保存前後で成り立つ性質、独立した既知の結果などを使う。起こり得る誤りに合わせて	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	同じ誤った計算式を製品と試験の期待値に使う。	text	keep	-		
+skills/pdh/references/implementation.md	21	21	その違いが実際に現れる最も軽い層で、既存試験が検出できるかを先に見る。stub や mock は、試す利用者の権限・状態で、置き換えた境界が呼び出し側に返す結果に合わせる。たとえば	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	権限エラーの API を成功で空の一覧を返す mock に替え、実際にはない動きを合格とする。	text	keep	-		
+skills/pdh/references/implementation.md	23	23	受け入れた制約（製品の known-limits の行）が再現できるなら、今の振る舞いをそのまま確かめる通常の試験を置く。名前か説明を「制約: 」で始め、known-limits 	rule	頼んだ人が受け入れて known-limits に書いた制約の範囲	受け入れた制約が悪化したのに xfail のままで気づかず、制約の説明を書き直さない。	text	keep	-		
+skills/pdh/references/implementation.md	25	25	検査（テスト、CI のジョブ・ステップ、スクリプトの判定）を追加・強化したら、守る条件を一つ破った状態で通常の実行入口から動かし、該当する検査が意図した理由で失敗することを確かめる	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	検査を通常の入口から呼び忘れ、違反する入力でも通る。	text	keep	-		
+skills/pdh/references/methods.md	1	5	# 設計と試験の手法を、変更の特徴から引く	explanation	AC に要る以上の時間をかけられる	選択のための表を毎回埋めること自体を作業にして時間を使う。	text	keep	-		
+skills/pdh/references/methods.md	7	9	直前の出来事や操作順で、次にできることが変わる	explanation	合意していない AC で作られる	承認前と承認後の操作を同じ分岐で扱い、承認なしで進む。	text	keep	-		
+skills/pdh/references/methods.md	10	10	| 排他的な状態ごとに必要な値が違う。似た型の値を取り違えられる | **判別可能なユニオン型・意味別の型**。矛盾する組み合わせを表現から外す | 独立したフラグはそのまま持てる	explanation	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	承認前のデータに承認済みの欄を混在させて保存できる。	text	keep	-		
+skills/pdh/references/methods.md	11	11	| 同じ値を複数箇所で更新する | **単一の情報源・導出値**。計算できる値を元データから求める | 計算や外部取得が高価ならキャッシュも候補。鮮度の要件と失効条件を決める |	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	二か所から同じ集計値を更新し、表示と出力で値が異なる。	text	keep	-		
+skills/pdh/references/methods.md	12	12	| 複数の経路が同じ保存上の制約を守る | **一意制約・外部キー・CHECK制約**。同じDBへの書き込みなら保存時に拒否できる | 画面だけのルールをDB全体に課さない。既存デ	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	保存の入口を一つ増やしたときに制約を呼び忘れ、同じ ID が二件登録される。	text	keep	-		
+skills/pdh/references/methods.md	13	13	| 複数更新が一緒に成功する必要がある。別の処理も同じ値を更新する | **トランザクション・原子的更新・条件付き更新（楽観的ロック）**。部分更新や上書きを防ぐ | トランザクシ	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	同時に保存すると、先に確認した名前が重複して登録される。	text	keep	-		
+skills/pdh/references/methods.md	14	14	| 失敗後に同じ要求を再実行する。DB更新と外部への通知がまたがる | **冪等性キー・トランザクショナルアウトボックス**。再試行を同じ操作とみなし、必要なら送信予定も更新と一緒	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	外部サービスへ送信後に応答が消えると、再実行で二重に通知が届く。	text	keep	-		
+skills/pdh/references/methods.md	15	15	| 外部処理が停止する、応答順が変わる、資源に解放が要る | **タイムアウト・キャンセル・上限つきバックオフ・スコープに沿った資源管理**。待機・再試行の所有者を決める | 副作	explanation	終わらない直しを続ける	応答を返さない外部処理に上限なく再試行する。	text	keep	-		
+skills/pdh/references/methods.md	16	16	| ファイル書き換えの途中終了で旧データまで失う | **一時ファイルと原子的置換**。完成した出力を既存ファイルに置き換える | 同じファイルシステムなどOSの条件を確認する。電	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	保存途中に終了し、元の記録も新しい記録も読めなくなる。	text	keep	-		
+skills/pdh/references/methods.md	17	17	| 外部の値・利用者の権限が内部処理に入る | **境界でのスキーマ検証・認可済みスコープ・パラメータ化API**。値の意味と操作可能な対象を入口に合わせる | 形式が正しくても権	explanation	実データや認証が、許した環境と送信先の外で使われる	権限のない利用者のデータを読める。	text	keep	-		
+skills/pdh/references/methods.md	18	18	| 古い呼び出し元・データと新しい形式が共存する | **後方互換・段階移行（expand and contract）**。追加、移行、削除を分ける。CLIでは出力形式・終了コード	explanation	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	CLI の出力列を変えて既存の呼び出し元が読めなくなる。	text	keep	-		
+skills/pdh/references/methods.md	19	19	| 似たコード、複数の外部実装、計算とI/Oの混在がある | **DRY・アダプター・依存性注入**。一緒に変わる業務ルールを集約し、実際に差し替える境界を狭める | 似た式でも変	explanation	AC に要る以上のコードを書かれる	実装が一つの段階で差し替え用の層を作り、保守するコードを増やす。	text	keep	-		
+skills/pdh/references/methods.md	20	20	| 件数に比例して問い合わせや転送が増える | **バッチ取得・ページネーション・ストリーミング**。実データ量と要求回数・メモリ・時間を測って選ぶ | 件数が小さく上限も明確なら	explanation	製品の大きさによらず動く	データが増えると、一覧を取る要求が件数分に増える。	text	keep	-		
+skills/pdh/references/methods.md	21	21	**標準HTML要素・既存UI部品・標準の引数解析**。入力・キーボード操作・ヘルプなどの既存挙動を再利用する	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	キーボードだけの利用者が画面から操作できない。	text	keep	-		
+skills/pdh/references/methods.md	23	28	## テストを書くとき	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	実装が出した値から期待を作り、誤っていても試験が通る。	text	keep	-		
+skills/pdh/references/methods.md	29	29	| 特定の入出力、境界、条件の組み合わせ | **具体例・同値分割・境界値分析・デシジョンテーブル・ペアワイズ**。異なる結果を生む代表例を選ぶ | 全組み合わせを列挙する費用と影	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	上限に達する値しか試さず、超える値が受理される違反を見落とす。	text	keep	-		
+skills/pdh/references/methods.md	30	30	| 操作順や並行した更新で結果が変わる | **状態遷移テスト・モデルベーステスト・並行実行テスト**。操作列と事後状態を独立した規則やモデルと照合する | 単一の例で十分ならモデ	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	二人が違う順で更新したときだけ、先にした更新が消える。	text	keep	-		
+skills/pdh/references/methods.md	31	31	| 広い入力範囲で同じ性質が成り立つ | **プロパティベーステスト（PBT）・メタモルフィックテスト**。入力を生成して不変条件や入力変形前後の関係を調べる | その性質の業務上	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	一覧の1件だけを試して、複数件で同じ項目が二重になる違反を見落とす。	text	keep	-		
+skills/pdh/references/methods.md	32	32	| 既存契約を維持しつつ実装を置き換える | **差分テスト・参照実装・契約テスト**。同じ入力の出力を比較し、呼び手と提供側の約束を確かめる | 意図的に変える挙動は比較から区別	explanation	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	置き換え後に既存入力を与えると、従来の終了コードを返さない。	text	keep	-		
+skills/pdh/references/methods.md	33	33	| 遅延・部分失敗・再試行の結果を知る | **障害注入・stub・mock**。狙う時点の応答や失敗を制御し、利用者に返る値や実際に残った状態を調べる | 実DBの制約や外部との	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	接続が切れたあと、保存された結果が重複するか確かめられない。	text	keep	-		
+skills/pdh/references/methods.md	34	34	| どの層で初めて間違いが観察できるか | **単体・コンポーネント・統合・E2E・実機試験**。必要な境界を含む最も軽い層を選ぶ。使い勝手や要求漏れなら**探索的テスト・利用者観	explanation	AC に要る以上の時間をかけられる	関数で分かる違反を実機で繰り返して担当者を待たせる。	text	keep	-		
+skills/pdh/references/methods.md	35	35	| 経路を通ったのに、誤った結果も通りそう | **文・分岐カバレッジ、ミューテーションテスト**。未実行箇所を探すか、代表的な誤りを入れてテストの判定力を調べる | 変異を試す前	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	入力を壊したとき実装より手前で落ちた試験を、検査の働きを確かめたものと扱う。	text	keep	-		
+skills/pdh/references/methods.md	36	36	| 期待結果が明確だが実装の答えに引きずられそう | **テストファースト・TDD・独立した期待値の設計**。契約から失敗例や成立すべき性質を決め、小さく動かす | タイミングと期	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	仮の実装の答えを期待値に固定し、AC と食い違っても気づかない。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	1	6	name: pdh-file-issue	code	見つかったバグは、いつ見つかったものでも、放っておかずに起票する	バグを見つけた担当者が通常の起票手順を使い、今のチケットの範囲に混ぜる。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	8	8	直す順番は、起きる頻度と1回の損失から依頼者が決める。どの起票も、この2つで比べられるように書く。	rule	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	誤りの条件と損失がない起票が並び、人が直す順番を決められない。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	10	14	リポジトリの `origin` の URL のホストが `github.com` なら、そのリポジトリの GitHub issue に起票する。`gh` で issue を作れなけ	explanation	見つかったバグは、いつ見つかったものでも、放っておかずに起票する	GitHub が無い製品でバグを見つけ、残す場所にたどり着けない。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	16	20	## 同じバグを探す	rule	AC に要る以上の時間をかけられる	同じ問題の issue があるのに新しく作り、発生数が二つに分かれる。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	22	22	発生を足すときは、同じ起票の「いつ見直すか」を読み、時期が来たかを足す1行に書く。GitHub issue のコメント（チケットでは「頻度」の節の行）に見直す時期が書かれていれば、	rule	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	再発で見直すことにした問題で、再発を記録しても見直す時期だと気づかない。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	24	24	製品の known-limits の行も探す（`pdh/scripts/pdh-prose.txt` が挙げる文書のうち、名前に known-limits を含むもの）。起票先に同	rule	再判断条件を付けて known-limits に書き、頼んだ人に受け入れを求めてよい	再判断条件を満たした再発なのに、known-limits の行があるだけで報告を止める。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	26	28	## 起票の代わりに known-limits に書く	rule	見つかったバグは、いつ見つかったものでも、放っておかずに起票する	作業外で見つけたバグをチケット内の例外と扱い、起票せず放置する。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	28	28	チケットの作業中に見つけたバグでなければ、2つを満たしても起票する。	rule	見つかったバグは、いつ見つかったものでも、放っておかずに起票する	チケットを進めていない時に小さいバグを見つけ、依頼者の受け入れを記録する場が無いまま例外にする。	text	unsure	8d219402	指定版の Brief は発見した時期を限定していない。Issue 180 の Q472=2 は発見の時期を限定していない。8d219402 の実装は完了承認で受け入れる形。チケット外の発見を別途起票せず、依頼者の受け入れと再判断条件をどこに残せるかが分かれば決まる。	yes 8d219402 Q571=1 でチケット作業中の例外を含む AC に合意
+skills/pdh-file-issue/SKILL.md	30	31	- **まれ**　製品の手順どおりの使い方では起きず、手順に無い操作、今の手順では作られない前のバージョンの記録、ふつうは無い入力かファイルの形のどれかでだけ起きるか、短い間に別の	rule	再判断条件を付けて known-limits に書き、頼んだ人に受け入れを求めてよい	普通の操作で毎日起きるデータ消失を、まれで小さいものと書く。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	33	35	製品の known-limits が無ければ作る。行は次の形で書く。	record	再判断条件を付けて known-limits に書き、頼んだ人に受け入れを求めてよい	制約を記録しても何が起きたら起票するか判断できない。	record,text	keep	-		
+skills/pdh-file-issue/SKILL.md	37	37	再判断条件は必ず書く。回数を数えず、1回の発生か報告で条件に当たるかが分かる形にする。見張りにはすでにある試験の名前か「試験なし」を書く。見張りのために試験は足さない。	rule	再判断条件を付けて known-limits に書き、頼んだ人に受け入れを求めてよい	再発の報告を受けても、見直し条件がなく起票の番か分からない。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	37	37	見張りのために試験は足さない。	rule	AC に要る以上の時間をかけられる	発生の少ない不具合にも通常の試験を足し、起票より費用がかかる例外を作る。	text	unsure	8d219402	skills/pdh/references/implementation.md:23 は再現できる制約に通常の試験を置く。Issue 180 の記録は再判断の時期を対象にしており、再現試験が無い制約の扱いは読み取れない。同じ制約に両方の手順が当たる場面を確かめ、既存試験だけを選ぶ条件を決める。	yes 8d219402 Q571=1 で見張りのための試験を足さないことを含む AC に合意
+skills/pdh-file-issue/SKILL.md	39	39	行は初回合意のあとに、そのチケットの変更として書く。合意の前に見つけたバグは、合意の依頼に行の文面を載せてから、合意のあとに書く。依頼者は完了の承認の依頼に並ぶその行を見て、受け入	step	頼んだ人が受け入れて known-limits に書いた制約の範囲	承認の依頼に新しい制約を載せず、人が受け入れたか分からない。	agent-step,text	keep	-		
+skills/pdh-file-issue/SKILL.md	41	45	## 本文の4つの見出し	record	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	誤った表示の例だけを書き、誰の何の操作で起きるか次の担当が判断できない。	record,text	keep	-		
+skills/pdh-file-issue/SKILL.md	46	46	- **頻度**　どんな条件で起きるかを書き、観察した発生は日付、観察したバージョン、何をして何が起きたかを1回につき1行にまとめる。起きる割合が見込みなら、そう書く。	record	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	発生の見込みを実際の件数として人が優先順位を決める。	record,text	keep	-		
+skills/pdh-file-issue/SKILL.md	47	47	- **1回の損失**　待ち時間、やり直す作業、失うデータ、確かめていないのに完了と言われることなど、1回起きると利用者が何を失うかを分かる範囲で量で書く。見込みは見込みと書く。	record	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	数分で戻せる事例とデータを失う事例の損失を比べられない。	record,text	keep	-		
+skills/pdh-file-issue/SKILL.md	48	48	- **いつ見直すか**　依頼者が起票を読み直し、直す順番を決め直す時期を書く。時期が来たかをあとから判断できる形にする。例は「すぐ」「#N が閉じたら」（チケットへの起票では #	record	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	再発したが見直す時期が無く、順番の判断を人に渡せない。	record,text	keep	-		
+skills/pdh-file-issue/SKILL.md	50	52	本文には、今のコードを調べた結果（原因の見立て、関係するファイルと行）や直し方を書かない。着手するころにはコードが変わり、調べた結果も直し方も古くなるため、調べるのは作業を始めると	rule	AC に要る以上の時間をかけられる	古いファイル名を原因として issue に固定し、着手時に違う処理を調べる。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	54	54	本文と発生の行に、token やパスワードなどの認証情報や、利用者の個人情報などの実データを写さない。GitHub issue のタイトルに 🤖 を付けない。付けると GitHub	rule	実データや認証が、許した環境と送信先の外で使われる	再現ログの token を公開 issue にそのまま写す。	text	keep	-		
+skills/pdh-file-issue/SKILL.md	54	54	GitHub issue のタイトルに 🤖 を付けない。	rule	直す順番は、起きる頻度と1回の損失から頼んだ人が決める	bot に即着手させる題名を付け、人が順を決める前に作業が始まる。	text	keep	-		
+skills/pdh-update/SKILL.md	1	6	name: pdh-update	code	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	PDH 更新の依頼から専用手順に入れず、配布元から手でファイルを上書きする。	text	keep	-		
+skills/pdh-update/SKILL.md	8	8	対象プロジェクトのGitルートで [配布元の更新手順](https://github.com/masuidrive/pdh/blob/main/INSTALL.md) を読む。配布	step	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	旧配置用の製品試験を失敗したまま残すか、製品固有のファイルを更新で上書きする。	agent-step,text	keep	-		
+skills/pdh-update/SKILL.md	10	10	GitHub coding-bot を使わなくなった製品（外部の bot に移行した製品を含む）は、[製品から GitHub coding-bot を外す](../../INSTA	step	会話でも GitHub の bot でも動く	外部の bot に切り替えた製品でも旧 workflow が同じ issue を受け取る。	agent-step,text	keep	-		
+AGENTS.md	1	1	作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。	rule	なぜ作るかを Brief に、何をどこまで作るかを AC に書いて残す	担当者が製品の目的を読まず、依頼の一部だけを実装する。	text	keep	-		
+AGENTS.md	3	5	# PDH の管理範囲	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品の検査を配布物の中に足し、次の更新でファイルが競合する。	text	keep	-		
+AGENTS.md	7	9	## 配布元で開発するとき	heading	どこまで進んだかと次に何をするかが分かる	初めて配布元を直す担当者が目的と操作の文書を見つけられない。	text	keep	-		
+AGENTS.md	10	10	- PDH 自身に残っている制約と、まだ確かめていないことは [docs/known-limits.md](docs/known-limits.md) にある。PDH を直す前に読	rule	頼んだ人が受け入れて known-limits に書いた制約の範囲	制約を直したのに説明が残り、利用者が不要な回避策を続ける。	text	keep	-		
+AGENTS.md	11	11	- 実装とテストの指示は [実装者用プロンプト](skills/pdh/references/implementation.md) と [手法の選び方](skills/pdh/re	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	配布元の担当者が試験の決まりや検収の入口にたどり着けない。	text	keep	-		
+AGENTS.md	12	12	- 配布元で `bash scripts/test-all.sh` を実行する。導入・更新は使い捨ての製品リポジトリでも試し、製品固有の設定・試験が保たれ、二度目の更新予定が空にな	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品固有の試験が上書きされる更新を、配布元の試験だけで出してしまう。	text	keep	-		
+AGENTS.md	13	14	- 名前の付いたステップと、その順序と差し戻しを示す流れ図は、PDH に必須の仕組みとして残す。手順を短くするときに、ステップの数と分け方は変えてよい。ただし `skills/pd	rule	どこまで進んだかと次に何をするかが分かる	次の担当が順序と差し戻しの条件を見つけられない改訂を取り込む。	text	keep	-		
+AGENTS.md	15	15	実物で確かめてから、人の合意を得る工程	rule	合意していない AC で作られる	仮定した画面が存在するか確かめないまま、人に合意を求める。	text	keep	-		
+AGENTS.md	16	16	会話を引き継がない読み手が入る 2 か所	rule	AC が抜けたまま作り	実装者の会話しか知らない読み手だけが入り、AC の抜けや差分の誤りを見逃す。	text	keep	-		
+AGENTS.md	17	17	- 規則を足す・強める前に、その規則が無いと失敗する場面を1つ再現できるか確かめる。きっかけ（日付、起きたこと、件数）と、確かめた結果か測っていない旨を commit messag	rule	なぜ変えたかがチケットと commit log に残り	提出を止める規則が残り、何の失敗を防ぐために足したか調べ直す。	text	keep	-		
+AGENTS.md	18	18	- PDH の記録と検査が成り立つのに要る確かめは PDH のコードで持ち、製品のファイル（`scripts/test-all.sh`、`.ticket-config.yaml` 	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	各製品の試験ファイルに PDH の記録チェックを置かせ、導入先で保守が必要になる。	text	keep	-		
+AGENTS.md	19	19	- LLM が動く所（PM、worker、読み手）を直すとき、走らせた1回の結果（ベンチを含む）は起きうる失敗の例として使い、決める理由にも先送りの理由にもしない。	rule	AC に要る以上の時間をかけられる	たまたま遅かった worker の1回だけで実装方式を決め、以後の作業時間を増やす。	text	keep	-		
+AGENTS.md	20	20	- 差し戻し・読み直し・やり直しの輪（レビューのループ）には、回数の上限と、上限に達したときの出口を必ず設ける。出口は、人に聞くか、残る問題を known-limits（PDH 自	rule	終わらない直しを続ける	差し戻しと読み直しを指摘がなくなるまで続けて、人の判断を求められない。	text	keep	-		
+AGENTS.md	21	21	- プログラムが読み取って判断する印（worker の結果の1行目、記録の見出し・欄の名前・判定の値など）は、英語の短い ASCII のラベルにする（例: 実装の worker の	rule	どこまで進んだかと次に何をするかが分かる	ラベルの表記が担当ごとに変わり、次の status が記録を数えられない。	text	keep	-		
+AGENTS.md	22	22	- `ticket.sh` は[上流](https://github.com/masuidrive/ticket.sh)のものを改変せずに使う。このリポジトリには、上流の指定した 	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	変更した ticket.sh を入れて、既存の製品設定で start が動かなくなる。	text	keep	-		
+AGENTS.md	23	23	- テストはこの写しで動き、インストーラー（`pdh-update` も同じ）も同じ写しを製品に置く。テストもインストーラーも上流から取得しない。別の `ticket.sh` で試	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	試験したのと別の版の ticket.sh を入れ、close の検査を呼べなくなる。	text	keep	-		
+AGENTS.md	24	24	- 写しを取り替えるときは `bash tools/update-ticket-sh.sh [commit]`（既定は上流の `main`）を実行する。このスクリプトは写しと記録を	rule	なぜ変えたかがチケットと commit log に残り	写しを手で直し、配布した ticket.sh がどの上流の版か追えない。	text	keep	-		
+PRINCIPLES.md	1	3	全ては、Brief を最小のコストで実現するために作業する。	heading	AC に要る以上の時間をかけられる	小さい変更で高価な作業を足す前に、どの原則で選ぶか見つけられない。	text	keep	-		
+PRINCIPLES.md	5	5	1. 作業の前に Brief（製品のルートの `product-brief.md`）を読む。区切りごとに、今の作業が Brief のどの行のためかを確かめる。	rule	なぜ作るかを Brief に、何をどこまで作るかを AC に書いて残す	次の担当が別の利用場面を対象にし、区切りでも気づかない。	text	keep	-		
+PRINCIPLES.md	6	6	2. AC は実装の前に抜けなく決め、頼んだ人と合意する。DB の構造や外部に向けた API を変えるなら、そのことを AC に書いて合意する。	rule	合意していない AC で作られる	データ構造の改訂を AC に入れず、人が知らないまま実装を始める。	text	keep	-		
+PRINCIPLES.md	7	7	3. AC に要る以上のコードを書かず、要る以上の時間をかけない。	rule	AC に要る以上の時間をかけられる	必要な CLI の試験に加えて同じ違反を拾う別の試験を毎回走らせる。	text	keep	-		
+PRINCIPLES.md	8	8	4. 今のチケットで直すのは、満たしていない AC と、今のチケットの変更で壊したものだけ。通常の試験が通ることは、どのチケットにも付く AC として扱う。壊したかは、変更の前の版	rule	今のチケットの中で直すのは、満たしていない AC と、今のチケットの変更で壊したものだけ	変更前からあったバグを比較せず、同じチケットに直しを足す。	text	keep	-		
+PRINCIPLES.md	9	9	5. 直しと読み直しの繰り返しには回数の上限を置く。上限に達したら、人に聞くか、残る問題を known-limits に書いて先へ進む。	rule	終わらない直しを続ける	指摘を直すたびに次の読み手を起こし、上限がないため終わらない。	text	keep	-		
+PRINCIPLES.md	10	10	6. 人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ。	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	記録にある選択を、作業の再開ごとに依頼者へ聞く。	text	keep	-		
+PRINCIPLES.md	11	11	7. Brief に書いた前提が成り立たないと分かったら、作業を止めて、Brief の直し方を頼んだ人に見せる。	rule	頼んだ人が選んでいないのに範囲を変えられる	製品の前提が実物と違っても、判断を戻さず別の目的を作る。	text	keep	-		
+PRINCIPLES.md	12	12	8. 確かめた記録が無いのに、できたと言わない。	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	検査した記録がない AC を済んだと報告する。	text	keep	-		
+PRINCIPLES.md	13	13	9. なぜ作るかは Brief に、何をどこまで作るかは AC に、なぜ変えたかはチケットと commit log に残す。	record	なぜ変えたかがチケットと commit log に残り	前の担当がなぜデータ移行をしたか、チケットにもコミットにも残らない。	record,text	keep	-		
+PRINCIPLES.md	15	15	規則に書いていない場面では、最初の1文で判断する。	rule	AC に要る以上の時間をかけられる	規則に例のない軽微な変更で、必要な結果を得るより手順を足すことを優先する。	text	keep	-		
+scripts/README.md	1	5	# テストと検収のスクリプト	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	担当者が試験の入口と配置を取り違え、製品の通常試験を実行できない。	text	keep	-		
+scripts/README.md	7	9	| やりたいこと | 使うファイル |	explanation	AC に要る以上の時間をかけられる	前の版の試験で今の作業ツリーを使うか、再利用できる成功結果を使わず待ち直す。	text	keep	-		
+scripts/README.md	10	10	| 今回のチケットだけをテストする | [test-ticket-local.sh](test-ticket-local.sh) を引数なしで実行すると、作業中のチケットの `te	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	チケットに置いた試験を作業中の worktree から実行する方法を見つけられない。	text	keep	-		
+scripts/README.md	11	11	| 完了条件ごとに何を確かめたかを記録する | [pdh_coverage.py](pdh_coverage.py) の `collect` はテストを実行して JUnit 形式の	explanation	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	結果を集めたが、どの AC と実施版に対応するか検査できない。	text	keep	-		
+scripts/README.md	13	17	## 今のステップと誰の番かを調べる	explanation	どこまで進んだかと次に何をするかが分かる	再開時に状態を調べるつもりで記録を書き換える操作を選ぶ。	text	keep	-		
+scripts/README.md	19	21	1. `--ticket-dir <DIR>` で指定したチケット。パスはリポジトリ直下からの相対か絶対で書きます。	explanation	どこまで進んだかと次に何をするかが分かる	別のチケットを調べるのに、その作業ツリーへ移るか明示する方法が分からない。	text	keep	-		
+scripts/README.md	22	22	- `./ticket.sh start` の前のチケット（`started_at`・`closed_at`・`canceled_at` がどれも `null`）のうち、合意の作業	check	答えたあとは見張らずに待てる	起票しただけの backlog が一件あるだけで、全ての会話を hook が止める。	check,text	keep	-		
+scripts/README.md	23	25	- start 済みのチケット（`started_at` があり、`closed_at` と `canceled_at` が `null`）。`ticket.sh` は start	explanation	どこまで進んだかと次に何をするかが分かる	作業済みのチケットを元の checkout で選んでも、リンクを復元するか場所を移るか分からない。	text	keep	-		
+scripts/README.md	27	27	判定は [pdh_status.py](pdh_status.py) にあり、条件は 全体試験を起こす前の検査や `ready` と同じ関数で調べます。	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	状態と close の検査が食い違ったと思い込み、別の記録を作り直す。	text	keep	-		
+scripts/README.md	29	35	出力の1行目は次の形です。hook などはこの行と終了コードを読みます。	record	どこまで進んだかと次に何をするかが分かる	hook が次の番や未記録の項目を示す欄を読み違える。	record,text	keep	-		
+scripts/README.md	37	44	| 終了コード | 意味 |	explanation	どこまで進んだかと次に何をするかが分かる	失敗と人の返事待ちを同じ終了コードとして扱い、返事を求めるべき時に止まれない。	text	keep	-		
+scripts/README.md	46	46	調べる記録は順に次のとおりです。`progress.md` は commit した内容を読みます。`scope.md`・`checklist.md`・`evidence.md`・`	record	どこまで進んだかと次に何をするかが分かる	未コミットの合意を有効と考え、再開後に合意の行を参照できない。	record,text	keep	-		
+scripts/README.md	48	51	| 調べる記録 | 欠けているときのステップ | 誰の番か |	check	合意していない AC で作られる	HEAD の祖先でない版を初回合意として使って進む。	check,text	keep	-		
+scripts/README.md	52	52	| 今の版（初回合意後は最後に合意した版）の AC にバッククォートの外の `など` が無い。検査が入る前に初回合意したチケットは当時の決まりで通す。合意の前に `ac-check	check	AC が抜けたまま作り	合意の AC に「など」が残り、満たすべき入力の範囲が担当によって変わる。	check,text	keep	-		
+scripts/README.md	53	53	| 合意の記録が無ければ今の版、あれば合意か再合意の版の `progress.md` に、AC ごとの `ac-check` と読み手の `ac-read` の行がある。Brief	check	合意していない AC で作られる	実物で確かめた内容を含まない版の AC を合意に使う。	check,text	keep	-		
+scripts/README.md	54	54	| `progress.md` に `- first-agreement \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは 全体試験を起こす前の検査や `re	check	合意していない AC で作られる	明示回答の欄が無い新しいチケットでも合意したと判定する。	check,text	keep	-		
+scripts/README.md	55	55	| `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	確認する操作を書かないまま実装へ進む。	check,text	keep	-		
+scripts/README.md	56	56	| 初回合意の比べる木から、チケットと説明の文書を除いた製品の差分がある。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	PDH 更新だけで製品の実装ができたと判定する。	check,text	keep	-		
+scripts/README.md	57	57	| `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	別の版で取った証拠を今の版の提出に使う。	check,text	keep	-		
+scripts/README.md	58	58	| `evidence.md` の `## counterexample` の行が今の版を覆い、判定が `ok` か `accepted` | `PDH-review-counte	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	反例が不合格の候補を承認に出す。	check,text	keep	-		
+scripts/README.md	59	59	| `evidence.md` の `## diff-review` の行が今の版を覆い、判定が `ok` か `accepted`。`next` が起こして `DONE` で受け	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	差分が変わっても古い読み手の結果を提出に使う。	check,text	keep	-		
+scripts/README.md	60	60	| `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |	check	承認していない変更を含む版で閉じられる	ベースとの衝突が残っているのに完成と判定する。	check,text	keep	-		
+scripts/README.md	61	61	| `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、承認した版の比べる木から今の版までに承認の判定で数えるファイルの差	check	承認していない変更を含む版で閉じられる	合意版への返事を、変更後の候補版の完了承認として読む。	check,text	keep	-		
+scripts/README.md	63	63	全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `s	explanation	どこまで進んだかと次に何をするかが分かる	合意後に start する番で、作業用の worktree がないまま試験を始める。	text	keep	-		
+scripts/README.md	65	72	上の表でステップを決めたあと、worker の記録（チケットの `workers.json` と `.git/pdh-workers/workers.json`）を読みます。終了コ	explanation	答えたあとは見張らずに待てる	worker がすでに終わっても結果を受け取らず、PM が新しい仕事を起こす。	text	keep	-		
+scripts/README.md	74	78	`status` が言うのは「この記録がある・無い」「記録がこの commit を指している」までです。次のことは分かりません。	explanation	合意していない AC で作られる	status が通ったことで、実際にも人が合意したと誤認する。	text	keep	-		
+scripts/README.md	79	79	- 実装を worker が行ったかどうか。初回合意のあとに製品が変わっているのに、`next --request` が起こして `DONE` で受け取った実装の worker（`	explanation	役割ごとに engine を選べる	実装 worker を起こせない環境で、人を待ち続けて同じ CLI に切り替えられない。	text	keep	-		
+scripts/README.md	80	80	- 読み手を実際に起こしたかどうか。`ac-read`・`diff-review`・`counterexample` の行があるのに、`next` が起こして `DONE` で受け	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	記録行だけが存在し、読み手を起こしていないチケットを見逃す。	text	keep	-		
+scripts/README.md	82	82	`./ticket.sh start` が worktree を新しく作ったときも、`.ticket-config.yaml` の `post_start_command` がこの	explanation	どこまで進んだかと次に何をするかが分かる	start が失敗したと思い込み、実際は人の番という表示を見逃す。	text	keep	-		
+scripts/README.md	84	90	## 今のステップを進める	explanation	どこまで進んだかと次に何をするかが分かる	PM が次のコマンドを組めず、必要な実装の worker を起こせない。	text	keep	-		
+scripts/README.md	92	94	| 欠けている記録 | `next` がすること | 1行目の `did=` と `reason=` |	check	合意していない AC で作られる	前提を実物で確かめた記録がないまま合意に進む。	check,text	keep	-		
+scripts/README.md	95	95	| `ac-read` の行 | 読み手（`ac-read`）を起こす。資料は Brief と AC の全文。Brief にあって AC が扱っていない場面も挙げてもらう。PM は	step	AC が抜けたまま作り	AC の読み手が挙げた範囲外のバグを、そのまま今の AC に足す。	agent-step,text	keep	-		
+scripts/README.md	96	96	| （合意の前に `--alternatives` を付けたとき） | 別の進め方を返す役（`alternatives`）を起こす。資料は依頼の原文・Brief・AC | `sta	explanation	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	合意の前に別の進め方を求めたいとき、役割と渡す資料が分からない。	text	keep	-		
+scripts/README.md	97	98	| 初回合意の人の返事 | 止まる。人に見せるものを返す | `none`、`needs-human` |	step	合意していない AC で作られる	人の返事を待つ番と、返事を記録して start する番を取り違える。	agent-step,text	keep	-		
+scripts/README.md	99	101	| `checklist.md` の試す操作 | 止まる | `none`、`needs-pm` |	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	チェックリストや証拠が欠けたときに、未確認の項目を埋めずに承認へ進む。	agent-step,text	keep	-		
+scripts/README.md	102	102	| `counterexample` の行 | 今の版を覆う行がなく、`DONE` の反例読み手がいなければ起こす。資料は Brief・AC・既知の制約・差分とテストコード。読み手	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	反例と差分の指摘がそろう前に一方を直し、もう一方も同じ箇所を指摘してやり直す。	agent-step,text	keep	-		
+scripts/README.md	103	103	| `diff-review` の行 | 反例の行が今の版を覆うと仮定して差分レビューの番なら、必要な読み手を起こす。初回は初回合意の比べる木からの差分全体。以後、製品が変わってい	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	実装後に差分全体を読ませず、前の版の修正点だけを渡す。	agent-step,text	keep	-		
+scripts/README.md	104	104	| （最後に受け取った実装の worker の結果が `stop:` で始まるとき） | 止めた理由を返す。理由を解消し、依頼を出し直す（`--request`）か、AC を変える	explanation	頼んだ人が選んでいないのに範囲を変えられる	worker が範囲変更を求めて止まったのに、元の AC のまま作業済みにする。	text	keep	-		
+scripts/README.md	105	105	| `suite-pass` | 今の版を覆わなければ、読み手を起こす回か全体試験の番に、成功記録を使うか `scripts/test-all.sh` を起こす。ベースとの照合で 	step	AC に要る以上の時間をかけられる	ベースと合わない候補で全体試験を先に回し、取り込んだ版でもう一度回す。	agent-step,text	keep	-		
+scripts/README.md	106	108	| `ready` が通る記録 | 止まる | `none`、`needs-pm` |	step	承認していない変更を含む版で閉じられる	人の承認を待つ番で close を起こす。	agent-step,text	keep	-		
+scripts/README.md	110	110	AC ごとの証拠・チェックリスト・カバレッジの検査が通ると、`next` は必要な読み手と全体試験を同じ回に起こし、それぞれの `did:` と `worker wait` を返し	explanation	答えたあとは見張らずに待てる	読み手と全体試験を順に待ち、並行できる3つの所要が足し算になる。	text	keep	-		
+scripts/README.md	112	112	読み手を起こす回数は `pdh_next.py` の `ONCE` にあります。AC の通読と別の進め方は合意の前に1回、差分の全体を読むのは1回で、直したあとは修正の差分だけを 	check	終わらない直しを続ける	読み手がまだ動くうちに同じ仕事を起こし、前の失敗が続いても扱いを変えない。	check,text	keep	-		
+scripts/README.md	114	114	修正の差分を読ませるのは、`next` が自分で起こす分は 2 回までです。2 回を `DONE` で受け取ったあと、製品がまた変わって今の製品を読んだ読み手の記録が要るとき、`n	check	終わらない直しを続ける	修正を二度読ませた後も、人に聞かず自動で読み直す。	check,text	keep	-		
+scripts/README.md	116	116	製品の差分の判定、差分全体と反例の読み手、完了承認の `git diff` は、初回合意の比べる木から候補版までを使います。比べる木は、その版と「候補版と手元のベースのブランチの 	explanation	ベースのブランチから取り込んだ変更は数えない	ベースだけを取り込んだのに、前に見せたのと同じ変更を人にもう一度承認させる。	text	keep	-		
+scripts/README.md	118	118	読み手に渡す資料は、`next` が記録と差分から作ります。PM は依頼文を書きません。差分全体を読むときと反例を探すときは、依頼、Brief、AC、既知の制約（`pdh-pros	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	差分の読み手に実装者の説明も渡し、説明と食い違うコードを独立に判断しにくくなる。	text	keep	-		
+scripts/README.md	120	126	出力の1行目は次の形です。調べるチケットを決められないとき（終了コード 12・13）は `did=` も `next=` も付かず、`status` と同じ1行目と `missin	record	どこまで進んだかと次に何をするかが分かる	next が印字する理由を呼び出し元が取り違え、人への依頼待ちで再実行を繰り返す。	record,text	keep	-		
+scripts/README.md	128	128	`next` が言うのは「この記録がある・無い」「この commit で実行した」までです。ステップが済んだとは言いません。`./ticket.sh close` は、`next`	explanation	承認していない変更を含む版で閉じられる	next だけで閉じると思い、承認を受けたあと close の操作をしない。	text	keep	-		
+scripts/README.md	130	137	## チケットを閉じる	explanation	承認していない変更を含む版で閉じられる	close が呼ぶ検査を知らず、ベースとの衝突を解消せずに何度も閉じようとする。	text	keep	-		
+scripts/README.md	139	149	## 人への依頼と返事を残す	code	agent や bot が替わっても、同じ意図で続く	会話が切れたあと、保存した問い合わせと返事の取り出し方を確認できない。	text	keep	-		
+scripts/README.md	151	151	- `open` は、そのチケットで最後に発行した番号の次を取り、本文と件名の中の `{Q}` をその番号に置き換えます。選択肢を `{Q}=1` のように書いておけます。番号の無	record	agent や bot が替わっても、同じ意図で続く	新規の依頼番号を手で振って、前に使った番号に返事を結び付ける。	record,text	keep	-		
+scripts/README.md	152	152	- 初回合意を聞く番に Brief の差分があれば、人間宛ての依頼を開く `open` は、今回の本文か、記録済みの人間宛ての依頼1件の本文に、`needs:` に出た差分の全行が	check	作る範囲と完了の条件（AC）を示されるので、それに答える	Brief の不都合な改訂行が承認依頼に載らず、人が変更を選べない。	check,text	keep	-		
+scripts/README.md	153	155	- `update` は開いている依頼の本文と件名を差し替え、`open` と同じ規則で本文と件名の `{Q}` を置き換えます。件名は `--subject`、指定がなければ新し	record	承認していない変更を含む版で閉じられる	開いた承認依頼を同じ番号で差し替え、古い文面への返事を新しい版に使う。	record,text	keep	-		
+scripts/README.md	156	156	- `python3 pdh/scripts/pdh.py evidence-lines [--ticket-dir <DIR>]` は、今の番に `evidence.md` へ書	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	TODO のままの行を実施済みの証拠として扱う。	record,text	keep	-		
+scripts/README.md	157	157	- `python3 pdh/scripts/pdh.py relabel [--check]` は、前の版が日本語で書いた記録の印（`初回合意`・`## 差分レビュー`・判定の値	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	旧版の日本語ラベルが数えられず、残っている合意を今の形式に移せない。	text	keep	-		
+scripts/README.md	158	159	- `show` は、番号なしで開いている依頼の一覧、番号つきで依頼と、返事または取り下げ理由の全文を出します。	record	agent や bot が替わっても、同じ意図で続く	会話が途切れたあと、最初の質問と人の返答の全文を参照できない。	record,text	keep	-		
+scripts/README.md	160	161	- `status` は `requests.md` を作業ツリーから読みます。人間宛て（`to=human`）の開いている依頼があれば、ステップはそのままで `waiting=h	explanation	答えたあとは見張らずに待てる	返事待ちと依頼をまだ開いていない状態を取り違え、同じ人に質問を出し直す。	text	keep	-		
+scripts/README.md	162	162	- `open` は、人間宛ての依頼を開くとき、記録が何を待っていたか（`human-agreement`・`approval`・`reread-limit`・`stuck`。待っ	check	承認していない変更を含む版で閉じられる	改訂前の依頼への返事を新しい AC や候補版に反映する。	check,text	keep	-		
+scripts/README.md	163	164	- 4つのコマンドは、番号を取るか依頼の状態を調べてから commit するまでを、チケットの lock（worker の記録と同じ `tmp/pdh-workers.lock`）	check	agent や bot が替わっても、同じ意図で続く	同時に質問を開くと同じ番号が割り当てられ、後でどちらに答えたか分からない。	check,text	keep	-		
+scripts/README.md	165	165	- `#approval` の依頼では、本文の最後に「合意のあとに known-limits に足した行」と「機械で確かめたこと」の2つの節が付きます。返された `<request	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	新しく受け入れる制約と機械試験の結果を、依頼者が承認前に見られない。	record,text	keep	-		
+scripts/README.md	166	166	- 完了承認の依頼を開いた commit の親から比べて、そのチケットの `requests.md`・`progress.md`・`checklist.md`・`ticket.md	check	承認していない変更を含む版で閉じられる	質問を開いた commit に未承認の製品変更をまとめ、元の返事で閉じる。	check,text	keep	-		
+scripts/README.md	167	167	- Stop hook は、返答の `<request>` の番号が、そのチケットの記録に開いている依頼としてあれば通します。記録に無い番号だけなら、1回止めて `request 	explanation	答えたあとは見張らずに待てる	記録に無いタグを返しただけで、本人への依頼を残さず run が終わる。	text	keep	-		
+scripts/README.md	168	168	- 返事を書くのは agent なので、記録は人が答えた証明にはなりません。開いている依頼があっても、全体試験を起こす前の検査と `ready` は行います。	explanation	承認していない変更を含む版で閉じられる	agent が書いただけの記録を人の承認の証明とみなす。	text	keep	-		
+scripts/README.md	170	177	## worker を起こす	code	役割ごとに engine を選べる	手で役割を起こして確認するとき、依頼ファイルと CLI の指定方法が分からない。	text	keep	-		
+scripts/README.md	179	179	`start` は worker を切り離して起こし、すぐに返ります。`wait` は終わるまで最大 `--seconds` 秒待ち、1行目に状態を、続けて worker の出力の	explanation	答えたあとは見張らずに待てる	RUNNING を失敗と読み、稼働中の処理を起こし直す。	text	keep	-		
+scripts/README.md	181	181	どのチケットの worker かは、`status` と同じやり方で決めます。`current-ticket` があればそのチケット、無ければ1件だけの候補です。start 済みの	explanation	どこまで進んだかと次に何をするかが分かる	別の作業ツリーで待とうとして、同じ名前の別の worker を選ぶ。	text	keep	-		
+scripts/README.md	183	190	| 役割 | 使う場面 | 既定の engine | 既定の effort |	explanation	役割ごとに engine を選べる	一方の CLI しかない製品でどの役割を変更すべきか分からない。	text	keep	-		
+scripts/README.md	190	190	利用者の設定（`settings.json` と `$CODEX_HOME/config.toml`。Codex が自分で足す project の信頼は除く）	explanation	Claude Code と Codex CLI で動き	読み手が使った時間帯に利用者の hook 設定が変わり、PM が気づかない。	check,text	unsure	d353fff2	Issue 114 と 7e5796d2 は導入時の書き込みを削除した。指定版 scripts/pdh_worker.py:175–192 は読み手が起こしたコマンドに専用の CODEX_HOME を渡し、Codex CLI 自体には利用者の設定を使う。同:195–217、:261–265、:521–523 で起動前後を比較し、projects を除く。どの変更の通知を利用者が必要とするか、両方の経路について一時環境で確認すると決まる。	no
+scripts/README.md	192	202	| `wait` の1行目 | 意味 | 終了コード |	explanation	答えたあとは見張らずに待てる	結果が空の終了と、まだ動いている状態を取り違えて同じ調査をやり直す。	text	keep	-		
+scripts/README.md	204	204	入口は次の2つを起こしません。	heading	NONE	見出しが無い場合は列挙を読み始める場所が分かりにくい。個数を除くと、その用途は残る。	text	delete-candidate	3b99fdd3	3b99fdd3 で入れたときから見出しは「2つ」で、直後206〜208行には3項目あった（入れたときからの食い違い）。個数を告知する規則は Brief のどの文も守らない。	no
+scripts/README.md	204	207	- 同じ役割の worker が走っているあいだの、もう1つの worker。	check	終わらない直しを続ける	worker の中から同じ仕事をもう一度起こして連鎖する。	check,text	keep	-		
+scripts/README.md	208	208	- 人の返事つきの `first-agreement` が commit されていないチケットと、合意はあるが `./ticket.sh start` されていないチケットでの、実	check	合意していない AC で作られる	人の明示の返事が記録される前に実装 worker を起こす。	check,text	keep	-		
+scripts/README.md	210	225	### 役割ごとの割り当てを変える	code	役割ごとに engine を選べる	役割ごとのキーと優先順位を知らず、設定した CLI で worker が動かない。	text	keep	-		
+scripts/README.md	227	227	完了承認の報告の書き方は `prompts.report`（空でない文字列の配列）で置き換えられます。[設定の例とデフォルト](../INSTALL.md#完了承認の報告を設定する	explanation	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	製品固有の承認報告を設定する入口にたどり着けない。	text	keep	-		
+scripts/README.md	229	235	### 記録と出力の場所	record	どこまで進んだかと次に何をするかが分かる	会話を切ったあと worker の結果の保存場所が分からない。	record,text	keep	-		
+scripts/README.md	237	237	`workers.json` には worker ごとに、名前、役割、engine、model、effort、PM の engine、起こした時点の commit、依頼ファイルのパ	record	どこまで進んだかと次に何をするかが分かる	読み手を再開するとき元の会話 ID を見つけられず、前の指摘を復元できない。	record,text	keep	-		
+scripts/README.md	237	237	読み手を起こしたときの利用者の設定ファイルのパスと SHA-256 は、出力のディレクトリの `watched.json` に置きます。	record	Claude Code と Codex CLI で動き	起動時の値が無く、wait で利用者の設定がいつ変わったか比較できない。	record,text	unsure	ad898706	ad898706 はホームのパスを共有記録から外すために置き場所を移した。保存をやめられるかは scripts/README.md:190 の設定監視の要否に従う。Issue 114 の導入時の変更だけでは決まらない。	no
+scripts/README.md	239	239	切り離し、区切って待つ処理、Codex の混雑時の再開、`--resume <会話の id>` での前の会話の再開（codex exec は混雑時と同じ組み立てで `exec re	explanation	答えたあとは見張らずに待てる	CLI が混雑したときの再開の上限を見つけられず、実行が続いていると判断できない。	text	keep	-		
+scripts/README.md	241	250	## 人のいない環境で動かす	code	会話でも GitHub の bot でも動く	bot の run から対話入力を待つ CLI を起こして止まる。	text	keep	-		
+scripts/README.md	252	256	### PM の engine	explanation	役割ごとに engine を選べる	workflow から起こすと PM engine の印がなく、worker 起動が失敗する。	text	keep	-		
+scripts/README.md	258	278	### worker の engine と認証	explanation	役割ごとに engine を選べる	片方の認証しかない CI で、両方を要求する既定のまま起動する。	text	keep	-		
+scripts/README.md	280	294	### Codex を PM にするときの sandbox	explanation	Claude Code と Codex CLI で動き	sandbox のある PM で worker を起こし、通信できず認証されないエラーの理由が分からない。	text	keep	-		
+scripts/README.md	295	295	読み手を claude に割り当てれば、`~/.codex` を書き込み可にしなくて済みます	explanation	Claude Code と Codex CLI で動き	入れ子の Codex が設定先に書けず起動しないとき、Claude で読み手を動かせるか分からない。	text	keep	-		
+scripts/README.md	295	295	書き込み可にすると、PM が Stop hook の信頼の記録を書き換えられるようになります。	explanation	Claude Code と Codex CLI で動き	書き込みを許した PM が使用中の hook の信頼を変えても、利用者が設定の選択時に影響に気づかない。	text	unsure	3b99fdd3	7e5796d2 で導入時の信頼の書き込みは消えた。Issue 114 はユーザー操作に任せる決定を記録しているが、PM に書き込み権があるときに導入以外の経路から変更できるかは別。対象の CLI と無効化を避ける要件を確認して、説明の要否を決める。	no
+scripts/README.md	296	296	- sandbox の中では、別の session の process に信号を送れません（いる process は `Operation not permitted`、いない p	explanation	答えたあとは見張らずに待てる	worker が動いていても、sandbox が信号を断ったことを終了と読み違える。	text	keep	-		
+scripts/README.md	297	299	- sandbox の中の worker は、worktree で commit できません（実測）。`.git/worktrees/<名前>/index.lock` を作れず、`	explanation	どこまで進んだかと次に何をするかが分かる	テストした変更を worker がコミットできず、PM が記録を読み直さないまま未コミットで残す。	text	keep	-		
+scripts/README.md	300	300	- `--disable shell_snapshot` を付けないと、`~/.zshrc` で export した変数が、`env -u` で外しても Codex のシェルから見	explanation	Claude Code と Codex CLI で動き	設定を外したつもりの環境でシェルから古い値を読み続ける。	text	keep	-		
+scripts/README.md	301	301	- `.pdh-config.json` は初回合意より前に commit しました。合意のあとに commit しても、ステップの判定では製品の差分に数えません。合意のあとに `	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	合意後の PDH 更新を製品候補と見なして実装を飛ばす。	text	keep	-		
+scripts/README.md	302	302	- 今のステップが起こす役割（合意の前は `ac-read`、実装は `implement`、差分レビューと反例は `review`）で、同じ仕事の worker が続けて 2 回	explanation	終わらない直しを続ける	worker が同じ設定の失敗を繰り返し、助けを求める番に進めない。	text	keep	-		
+scripts/README.md	304	304	未確認: `auto_review` の無い環境、worker が自分で commit できる設定、`/tmp` 以外に置いた製品、全体試験より先。	explanation	Claude Code と Codex CLI で動き	sandbox の別条件も確認済みと考え、その環境に設定を移して実行できない。	text	keep	-		
+scripts/README.md	306	308	### root で動かさない	explanation	Claude Code と Codex CLI で動き	非対話の Claude を root で起こして拒まれ、原因を見つけられない。	text	keep	-		
+scripts/README.md	310	323	### Stop hook	explanation	会話でも GitHub の bot でも動く	runner で信頼していない hook も動くと思い、依頼を記録せずに run が終わる。	text	keep	-		
+scripts/README.md	325	327	返事をする人がその場にいないので、`status` が 10（人間の番）を返したら、聞くことを人に届けて run を終え、返事を受けてから次の run で続けます。agent の判	explanation	会話でも GitHub の bot でも動く	返事のない run の中で agent の判断を合意として記録する。	text	keep	-		
+scripts/README.md	329	337	### worker を待つ	explanation	答えたあとは見張らずに待てる	RUNNING を受け取った直後に job を終え、worker の結果を失う。	text	keep	-		
+scripts/README.md	339	348	export PDH_PM_ENGINE=claude	code	会話でも GitHub の bot でも動く	外部 step が終了値75をエラーとして扱い、worker を残したまま job を終える。	text	keep	-		
+scripts/README.md	350	354	## 命名規則・設定・旧版との互換性	explanation	どこまで進んだかと次に何をするかが分かる	名前の検査が落ちたとき日付と slug を検査する実装を探せない。	text	keep	-		
+scripts/README.md	355	355	| [pdh-prose.txt](pdh-prose.txt) | `pdh.py` が読む設定です。ここに載っている文書だけを変更した場合は、同じ製品版のテスト結果を使えます。	explanation	AC に要る以上の時間をかけられる	制約の説明を直しただけのチケットに、製品の変更として全体試験を回し直す。	text	keep	-		
+scripts/README.md	356	357	| [pdh-stop-hook.py](pdh-stop-hook.py) | Claude Code と Codex CLI の Stop hook です。agent が返答を	explanation	Claude Code と Codex CLI で動き	hook の入口が分からず、終了や要約後に出る PDH の案内を追えない。	text	keep	-		
+scripts/README.md	358	358	| [pdh-session-context.sh](pdh-session-context.sh) | 旧版から更新したプロジェクトの SessionStart フックが呼ぶ入口	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	旧版の SessionStart から呼ぶファイルを見て、動作する hook と取り違える。	text	keep	-		
+USAGE.md	1	5	今回扱う利用場面ごとに `tickets/<名前>/` を作る。着手から完了までの手順は [PDH スキル](skills/pdh/SKILL.md) を参照する。	heading	どこまで進んだかと次に何をするかが分かる	担当者がチケットの記録の置き場所と手順の入口を見つけられない。	text	keep	-		
+USAGE.md	7	7	新しいディレクトリ名は `YYMMDD-HHMMSS-<slug>` とする。先頭は**チケット作成時のUTC日時**（`date -u '+%y%m%d-%H%M%S'`）。続く	rule	どこまで進んだかと次に何をするかが分かる	一覧に名前だけが並び、同日に起票した作業を時刻順で探せない。	text	keep	-		
+USAGE.md	9	15	例は `tickets/261118-103129-export-report/`。新しい名前はディレクトリを作る前に、リポジトリ直下から次のように検査できる。	code	どこまで進んだかと次に何をするかが分かる	形式が合わないチケットを作り、提出の段階で初めて名前が誤りと気づく。	text	keep	-		
+USAGE.md	17	17	例外が必要なら `tickets/ignore.md` にディレクトリ名だけを1行1件で書く（例 `- export-report`）。英字の大小も含めて完全一致した名前だけが命名	record	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	移行前のチケットを名前の例外にできず、記録を保ったまま閉じられない。	record,text	keep	-		
+USAGE.md	19	27	## 起票・再開・完了	code	どこまで進んだかと次に何をするかが分かる	起票するブランチや日時の引数を取り違え、別の場所に記録を作る。	text	keep	-		
+USAGE.md	29	29	会話を引き継がない読み手に AC を読ませた結果も	record	合意していない AC で作られる	前提の検証と合意された版を別々に書き、どの条件に返事をもらったか照合できない。	record,text	keep	-		
+USAGE.md	30	30	3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。	step	どこまで進んだかと次に何をするかが分かる	再開時に新しい場所で作業し、既存のチケットの worktree に戻れない。	agent-step,text	keep	-		
+USAGE.md	31	31	4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）	step	承認していない変更を含む版で閉じられる	試した版と人が答えた版を確かめずベースのブランチで閉じる。	agent-step,text	keep	-		
+USAGE.md	31	31	新方式のチケットはチケットの worktree で通常の close を使う。	step	承認していない変更を含む版で閉じられる	前の文も無ければ、ベースのブランチで閉じて検収を通さない場合がある。	agent-step,text	merge-candidate	dafe7f26	導入時の場所は `shared/tickets/PDH.md:31`。USAGE.md:31 の同じ段落の直前に、対象版と返事を記録してからチケットの worktree で close する指示がある。	no
+USAGE.md	33	33	作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行し	step	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	更新を取り込んだ worktree で日本語ラベルのまま残し、合意の記録が読めない。	agent-step,text	merge-candidate	d353fff2	INSTALL.md:223 に取り込み後の同じ relabel と commit の手順がある。scripts/README.md:157 に互換対象と案内の条件がある。	no
+USAGE.md	35	35	この手順は `ticket.sh` が作るディレクトリ形式のチケットに適用する。stage 版の途中だったチケットを完了するときは、プロジェクトの更新前の worktree と [	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	stage 版の途中のチケットを現在版の記録だけで閉じようとする。	text	keep	-		
+USAGE.md	37	43	製品のルートで初めて Codex を起動したときに project を信頼する。	step	Claude Code と Codex CLI で動き	Codex で導入した直後、hook を信頼する操作が分からず PDH の案内が出ない。	agent-step,text	merge-candidate	7e5796d2	INSTALL.md:141–143 と USAGE.md:39–41 が最初の信頼、hook の信頼、変更後の信頼し直しを同じ順で示す。	yes 7e5796d2 Q76=1・Q78=1 で人が信頼する方式を選択。issue 114 の変更内容は両文書への記載を指定
+USAGE.md	45	49	## 実装中にACを見直すとき	step	頼んだ人が選んでいないのに範囲を変えられる	実機が手元にないことだけで、合意した端末の条件を除く。	agent-step,text	keep	-		
+USAGE.md	51	53	1. 対象のACの原文と、何を試し、どの事実が制約になったかを示す。変更を提案する場合は、新しいACの文面も示す。	rule	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	維持案でどの操作が未達かを知らせず、人が変更案しか選べない。	text	keep	-		
+USAGE.md	54	60	3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Bri	record	頼んだ人が選んでいないのに範囲を変えられる	新しい AC が実現できることを確かめた記録と、元の合意の SHA が結び付かない。	record,text	keep	-		
+USAGE.md	62	71	たとえば、監視画面の表示を変更するか判断してもらう場合は、質問の中に経緯を含める。	explanation	人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ	仕様の制限を説明せず、人が維持案の保留と新しい表示の違いを理解できない。	text	keep	-		
+USAGE.md	73	75	## チェックスクリプト	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品の検査を置く場所や引数が違い、提出時に実際には起動されない。	text	keep	-		
+USAGE.md	77	82	各スクリプトの先頭に次の2行をこの順で書く。shebang（`#!/usr/bin/env bash` など）を使う場合はその直後に置く。	record	なぜ変えたかがチケットと commit log に残り	提出を止めた追加検査が何を違反としたか、スクリプトから読めない。	record,text	keep	-		
+USAGE.md	84	84	[check-headers.sh](checks/check-headers.sh) が自分自身を含めて両行の位置・順番・本文の有無を検査する。説明と実装が一致するかはコードレビ	check	なぜ変えたかがチケットと commit log に残り	理由の空の検査でも承認を止め、担当者が何を直すか判断できない。	check,text	keep	-		
+USAGE.md	86	86	`tickets/ignore.md` を参照するのは [ticket-name.sh](checks/ticket-name.sh) だけ。各チケットの実機確認や製品の試験は、こ	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	名前だけの例外をチケットの検収全体の免除と取り違える。	text	keep	-		
+USAGE.md	88	91	PMは実装前にBrief・scopeと同じ利用場面の既存試験、分かっている過去の失敗を読む。チケットの `checklist.md` を使い、利用者が行う操作に沿って試験を選ぶ。	step	確かめていない AC や、満たしていない AC があるのに完了と言われる	利用者の操作と対応しない内部関数だけ試す計画を立てる。	agent-step,text	keep	-		
+USAGE.md	92	92	- たとえば、端末で始めた作業をスマートフォンから続けるなら、端末で作業を開始して開いたままにする。試験用サーバーが自分で作業を開始すると、誰に書き込み権があるかという条件が変わる	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	管理者として作った作業を試し、端末から書けない問題を見逃す。	text	keep	-		
+USAGE.md	93	94	- まず、利用者がどの表示や応答を見て次に何をするかを一往復たどる。正解が分かる比較相手を決める。例として、画面に表示された順序なら上流が受け付けた記録の順序と比べる。	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	試験の最後だけ値が合うので、途中に誤表示があっても気づかない。	text	keep	-		
+USAGE.md	95	96	- どこまで既存の自動試験で見え、どこから提出候補の実機が要るかを決める。人が必要な場面は専用環境と観測方法を先に準備し、本人の都合で実行できるようにする。実装中の確認と提出版の検	explanation	AC に要る以上の時間をかけられる	既存の自動試験で分かる結果を、依頼者の実機でも毎回取り直す。	text	keep	-		
+USAGE.md	98	98	たとえば帳票なら、`- [ ] 表示順を変えて出力し、元の明細と合計を照合する。同じ明細が二重に計上されれば失敗。` と書ける。試すうちに新しい分岐を見つけたら、同じファイルに追記	explanation	確かめていない AC や、満たしていない AC があるのに完了と言われる	まだ実行していない試験計画の行を、確認済みの証拠に使う。	text	keep	-		
+USAGE.md	100	102	## シナリオと実行結果	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	費用のかかる試験を後回しにした印を消さず、承認に進めない。	record,text	keep	-		
+USAGE.md	104	104	後回しにした AC の対応は、全体試験の前に `tests/coverage.tsv` に書いておいてよい。後回しの間も、`bind` は今の版に結び付けられる試験結果を記録する。	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	後回しの AC 以外にも試験結果が欠けたまま、記録を結び付ける。	record,text	keep	-		
+USAGE.md	106	111	1. **利用場面で試す。** 着手時に合意するのはscopeの完了条件。起票で用意した `tests/coverage.tsv` は見出しだけのまま、まず既存の試験や新しく必要な	code	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	記録に使う JUnit を集めず、どの版の観察か分からない。	text	keep	-		
+USAGE.md	113	120	2. **実測から対応を付ける。** 合意したscopeの箇条書きを上から `C1`、`C2` と数え、実際に確かめた場面をタブ区切りで `tests/coverage.tsv` 	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	JUnit で使われる試験名と対応表の試験名が合わず、AC の証拠が結び付かない。	record,text	keep	-		
+USAGE.md	122	122	3. **不足を埋める。** 各ACの約束に対して結果が足りるかを見直し、未確認の場面だけ追加で試す。対応表をcommitして `python3 pdh/scripts/pdh_c	record	AC に要る以上の時間をかけられる	対応表を修正しただけで、前に採った試験結果も取り直す。	record,text	keep	-		
+USAGE.md	124	124	自動実行は初回から `collect` 経由で行う。以前に端末へ出したPASS表示だけを後から取り込むことはできない。収集中の一覧はそのworktreeのGit管理領域に置き、検収	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	再実行で一度だけ通った不安定な試験を、その版の安定した観察として承認に出す。	check,text	keep	-		
+USAGE.md	126	126	チケット直下の `coverage-results.json` をcommitする。`ready` は全ACの対応、宣言した全行の結果、対象版を照合する。全体試験は通常どおり最終候	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	版と対応を照合する結果ファイルが commit されず、提出前に検査できない。	record,text	keep	-		
+USAGE.md	128	130	## チケットの中身	record	なぜ作るかを Brief に、何をどこまで作るかを AC に書いて残す	AC を置くファイルが分からず、担当が替わると完了条件を読み直せない。	record,text	keep	-		
+USAGE.md	131	131	- `progress.md` に、合意の基点となる完全な commit SHA、作業の経緯、中断時に最後に動いた場面、人による完了承認を記録する。`pdh.py request 	record	agent や bot が替わっても、同じ意図で続く	質問の本文と返事を次の会話で追えず、前に選んだ案を聞き直す。	record,text	keep	-		
+USAGE.md	132	132	- `evidence.md` に、条件ごとの観察、差分レビューの結果、反例確認の結果を記録する。	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	証拠と反例・差分の結果をどこで読めるか分からない。	record,text	keep	-		
+USAGE.md	133	133	- `checklist.md` に定性的な判断を1項目1行で書く。見出しと空行でまとめてよい。作業中は `- [ ] 確認事項`。確認済みは `- [x] 確認事項`、対象外は 	record	確かめていない AC や、満たしていない AC があるのに完了と言われる	判断の根拠を書かないままチェックを済ませ、失敗した場合の観察を人が追えない。	record,text	keep	-		
+USAGE.md	134	134	- 再実行する ticket test は、実行できるコードとして `tests/` に保存する。チケットの worktree では `./current_ticket/tests	explanation	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	実機で確かめたことを再実行するファイルや手順が残らない。	text	keep	-		
+USAGE.md	135	135	- `suite-pass` には、全体試験に通った版が記録される。	record	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	全体試験を通した版を人が確かめられない。	record,text	keep	-		
+INSTALL.md	1	14	# PDHを導入・更新する	code	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	導入前の予定と導入後の差分を比較せず、製品のファイルが上書きされたことに気づかない。	text	keep	-		
+INSTALL.md	16	16	`install.py` が出す `note` で始まる行は、製品の人への案内である。agent が更新したときは、どの回で出た行も、行全体をそのまま報告に写す。	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	更新を任せた人に、手で対応が必要な設定の案内が届かない。	text	keep	-		
+INSTALL.md	18	18	旧テンプレートの由来をGit履歴で照合するため、配布元は履歴を含めて取得する。適用前に表示された対象を読み、適用後の再検査で変更予定が空であることを確かめる。配布元の版と導入差分を	step	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	旧テンプレートの照合に必要な履歴が無く、製品の手書きの行を配布物と誤る。	agent-step,text	keep	-		
+INSTALL.md	20	24	全体試験の入口は `scripts/test-all.sh` です。導入・更新はこのファイルが無ければ雛形を置きます。雛形の案内に従って試験を書きます。既存のファイルで結果を使い回	code	AC に要る以上の時間をかけられる	既存の全体試験の成功結果を使い回す入口を見つけられない。	text	keep	-		
+INSTALL.md	26	26	前の版を試すときは、その版の worktree を作り、そこで `scripts/test-all.sh` を実行します。	explanation	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	過去の版で試したつもりで今の worktree を使い、結果を取り違える。	text	keep	-		
+INSTALL.md	28	28	この1行を付けて全体試験を起こすと、試験の前と後の作業ツリーを PDH が比べるので、製品の `scripts/test-all.sh` に比較を書く必要はありません。起動時に `	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	試験の途中で試す対象を変更しても、起動時の版で通ったと記録する。	check,text	keep	-		
+INSTALL.md	30	35	全体試験のあいだも、PDH は同じ作業ツリーの `tickets/<名前>/` を書き換えます。worker を起こすときと、`worker wait` が終了した worker 	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品の試験が PDH の記録の更新を製品の変更と扱い、成功した試験を失敗にする。	text	keep	-		
+INSTALL.md	37	42	配布元の指定コミットが追跡するファイルから、ルートを基準に `pdh/`、`tickets/`、`.pdh-install.lock`、`.ticket-config.yaml`、	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	配布ファイルと製品が管理するファイルを取り違え、製品固有の変更を上書きする。	text	keep	-		
+INSTALL.md	43	47	| `pdh/skills/pdh/`、`pdh/skills/pdh-update/`、`pdh/skills/pdh-file-issue/` | 両エンジンが使うスキルの原本	explanation	Claude Code と Codex CLI で動き	二つの CLI で読むスキルの参照先が違い、片方が古い手順のまま動く。	text	keep	-		
+INSTALL.md	48	48	| `ticket.sh` | 配布元の `integration/ticket.sh` を置く。PDH のテストを通した[上流](https://github.com/masui	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品で別の ticket.sh を使い、start や close の連携が動かなくなる。	text	keep	-		
+INSTALL.md	49	49	| `.ticket-config.yaml` | `ticket.sh` の設定。原本は配布元の `integration/`。製品が足した項目は残す。[`post_start_	explanation	承認していない変更を含む版で閉じられる	pre_close_command の書き換えで、検査を通さずに閉じてしまう。	text	keep	-		
+INSTALL.md	50	51	| `.claude/settings.json` | 製品の設定。インストーラーは [Stop hook](#stop-hook) と [要約のあとの hook](#要約のあとの	explanation	Claude Code と Codex CLI で動き	どちらの設定へ hook が入るか分からず、更新後の実行を確認できない。	text	keep	-		
+INSTALL.md	52	54	| `.pdh-install.lock` | 配布元の版と導入ファイルの記録 |	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	更新の差分に製品の試験を含めるか、製品にだけ残す場所が分からない。	text	keep	-		
+INSTALL.md	56	66	PDH の skill は `pdh`、`pdh-update`、`pdh-file-issue` の3つである。インストーラーは実行のたびに、以前の stage 版が製品に置いた	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	stage 版を更新して古いスキルが残り、新しい手順より先に読み込まれる。	text	keep	-		
+INSTALL.md	68	81	## 完了承認の報告を設定する	code	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	製品固有の報告で必要な項目を設定できず、依頼者が実機で確かめる手順を見失う。	text	keep	-		
+INSTALL.md	83	83	`prompts.report` を省くと、導入先の `pdh/scripts/report-prompt.txt` を毎回読む。PDH の更新でこのファイルも更新される。デフォル	explanation	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	設定を省いたとき、どこから承認のプロンプトが来たか調べられない。	text	keep	-		
+INSTALL.md	85	92	完了承認の依頼は「このチケットで達成したこと」から始める。	code	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	報告の既定文面を確認できず、設定を上書きするときに証拠の欄を落とす。	text	merge-candidate	09660c81	scripts/report-prompt.txt:1–6 を全文転載している。scripts/pdh_status.py:625 が実際に同ファイルを読む。	yes 09660c81 依頼者が既定のプロンプトを INSTALL.md にも載せると決めた
+INSTALL.md	94	94	会話全体の口調と言語の指示は、製品の `AGENTS.md` と `CLAUDE.md` に書く。PDH の導入で足すのは Brief と原則を読む指示の1行だけ。	rule	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品独自の文体の指示を配布ファイルに書き、更新で失う。	text	keep	-		
+INSTALL.md	96	98	## Stop hook	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	コメント入り設定の書き換えに失敗した際、どの hook が追加されるはずか分からない。	text	keep	-		
+INSTALL.md	100	104	hook は agent が返答を終えるたびに `pdh.py status` を呼び、次の3つの場合に終了を止めて `status` の出力を agent に渡す。	explanation	答えたあとは見張らずに待てる	agent の番か worker 待ちで返答を終え、人が状況を見張ることになる。	text	keep	-		
+INSTALL.md	106	114	`current-ticket` のリンクが無い checkout で `status` が `tickets/` を探して見つけたチケット（`./ticket.sh start`	explanation	答えたあとは見張らずに待てる	別の作業ツリーのチケットを触っただけの会話で、今の作業の終了が止まる。	text	keep	-		
+INSTALL.md	116	120	- 見つけたチケットが1件で、この会話がほかのチケットだけを触っているときは止めない。合意の前で止まったままの別件のチケットや、この会話のチケットを閉じたあとに残ったチケットがこれ	explanation	どこまで進んだかと次に何をするかが分かる	複数のチケットが開いた製品で、自分が操作したチケットの記録を見ずに別の番で止まる。	text	keep	-		
+INSTALL.md	122	129	次のどれかなら何もしない。	explanation	答えたあとは見張らずに待てる	実行中の subagent が終わる前に hook が繰り返し止めるか、短時間の失敗で会話が終われない。	text	keep	-		
+INSTALL.md	131	131	「同じ発言への返答」は、入力の `stop_hook_active` が真であるか、前に止めてから10分以内であることで判定する。	explanation	終わらない直しを続ける	同じ発言に対する応答を別々の試行として数え、終了を止め続ける。	text	keep	-		
+INSTALL.md	133	137	エンジンごとの違いは次のとおり。	explanation	Claude Code と Codex CLI で動き	hook が黙って飛ばされたとき信頼の記録と worktree の関係を調べられない。	text	keep	-		
+INSTALL.md	139	143	Codex を PM にするときは、次の手順で信頼する。	step	Claude Code と Codex CLI で動き	Codex で導入した直後、hook を信頼していないため案内が出ない。	agent-step,text	keep	-		
+INSTALL.md	145	145	外すには、2つのファイルからこの項目を消す。インストーラーは次の更新でもう一度足す。止めたままにするには、項目を残して `command` の先頭に `: ` を足す（`: sh 	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	hook を消すだけで恒久的に止めたと考え、次の更新で再び実行される。	text	keep	-		
+INSTALL.md	147	153	## 要約のあとの hook	explanation	agent や bot が替わっても、同じ意図で続く	Claude の要約でスキルが会話から消え、再開の手順を読み直さない。	text	keep	-		
+INSTALL.md	155	157	製品の submodule の中で動いたときは、入れ子の submodule でも親の作業ツリーをたどり、製品のルートにある hook を使う。	explanation	agent や bot が替わっても、同じ意図で続く	submodule の中で要約され、親の製品のスキルを読み直す案内が出ない。	text	keep	-		
+INSTALL.md	159	159	Codex CLI にこの hook は登録しない。新しい項目は利用者が信頼するまで実行されず、信頼の記録には `~/.codex/config.toml` への書き込みが必要にな	explanation	Claude Code と Codex CLI で動き	Codex に無い要約後の hook を探して、設定で実行できると考える。	text	keep	-		
+INSTALL.md	161	161	外すには `hooks.SessionStart` から該当する項目を消す。消した項目は次の更新でまた足される。止めたままにするには、項目を残して `command` の先頭に `	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	要約後の hook を一時停止したつもりで消し、更新でまた実行される。	text	keep	-		
+INSTALL.md	163	169	## `CLAUDE.md` と `AGENTS.md`	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	初回導入で製品の指示を置き換えると思い、既存の作業手順が保たれるか判断できない。	text	keep	-		
+INSTALL.md	171	174	シンボリックリンクはリンクのまま残し、たどった先に書く。両方が同じファイルを指すときは1回だけ足す。製品のリポジトリ内でリンク先が無ければ、この1行だけのファイルを作る。	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	リポジトリ外を指すリンクを通常の更新で書き換えると誤解し、導入停止の直し方が分からない。	text	keep	-		
+INSTALL.md	175	184	以前の版は次の3つを製品に足していた。更新のとき、インストーラーはこの3つを消す。ほかの行は変えない。以前の案内だけが入っていた `CLAUDE.md` と `AGENTS.md`	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	旧案内の記号を製品独自の文と一緒に消し、更新時に必要な文を失う。	text	keep	-		
+INSTALL.md	186	196	stage 版から更新するときは、`CLAUDE.md` の取り込みの行（`@PDH-AGENTS.md`）と `PDH-AGENTS.md` も消す。stage 版の `scri	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	生成した案内を再生成するとき、AGENTS.md にしか無い手書きの行を失う。	text	keep	-		
+INSTALL.md	198	204	## start の直後に表示する状態	code	どこまで進んだかと次に何をするかが分かる	start 直後に今の番を出す設定を自分の製品に入れられない。	text	keep	-		
+INSTALL.md	206	213	`./ticket.sh start` は、worktree を新しく作ったときに、その worktree のルートでこの行を実行する。[`status`](scripts/REA	explanation	どこまで進んだかと次に何をするかが分かる	start が表示した人の番を準備の失敗と取り違えて再起動する。	text	keep	-		
+INSTALL.md	215	215	製品が `post_start_command` を書いている場合、インストーラーは書き換えず、更新のたびに `note	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	製品の既存の準備処理を消して status に置き換える。	text	keep	-		
+INSTALL.md	217	219	## 既知の移行手順	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	stage 版の検査を削除した更新の後、旧チケットの確認を続けられない。	text	keep	-		
+INSTALL.md	221	221	PDHの次の更新も `pdh-update` を使う。インストーラーは実行のたびに、製品の `ticket.sh` を配布元の版の写し（`integration/ticket.sh	explanation	承認していない変更を含む版で閉じられる	ベースのブランチから未承認のチケットを閉じ、後の警告で何が起きたか分からない。	text	keep	-		
+INSTALL.md	223	223	worktree で作業中のチケットは、更新を取り込んだあと、その worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して前	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	作業中の枝で直接 PDH を更新し、合意の検査で止まる。	text	keep	-		
+INSTALL.md	225	225	更新した共通ファイルの記録は `.pdh-install.lock` に置く。製品が独自に編集した共有ファイルや未コミットの設定を自動で置き換えられない場合は、表示されたパスの差分	explanation	実データや認証が、許した環境と送信先の外で使われる	作業用 worktree に渡す認証ファイルを Git に登録して共有する。	text	keep	-		
+INSTALL.md	227	237	## 製品から GitHub coding-bot を外す	explanation	会話でも GitHub の bot でも動く	外したつもりの旧 bot が webhook に応じ続け、今の承認の記録を作れない。	text	keep	-		
+INSTALL.md	239	248	次の項目は製品の workflow や skill から使われていることがある。削除する前に製品のルートで `rg '\.github/coding-bot/'` を実行して参照を	explanation	会話でも GitHub の bot でも動く	旧 bot と一緒に製品の workflow が使う共有スクリプトを消し、CI が止まる。	text	keep	-		
+INSTALL.md	250	254	## プロジェクト固有のチェックが旧配置を前提にしているとき	explanation	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	配布物に合わない文言検査を直すとき、製品側の lint の違反まで見逃す設定にする。	text	keep	-		
+checks/check-headers.sh	1	5	#!/usr/bin/env bash	code	なぜ変えたかがチケットと commit log に残り	チケットを止めた検査に説明がなく、利用者が違反を理解できない。	text	keep	-		
+checks/check-headers.sh	7	14	git ls-tree --name-only -z HEAD:pdh/checks | while IFS= read -r -d '' name; do	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	別ファイルへのリンクを新しい検査として追い、想定していない検査を読む。	check,text	keep	-		
+checks/check-headers.sh	15	27	冒頭に「# check: 何を違反とするか」「# why: なぜ止めるか」をこの順で書いてください。	check	なぜ変えたかがチケットと commit log に残り	見出しを逆順に置くか理由を空にした検査が、提出を止める一覧に入る。	check,text	unsure	dafe7f26	導入時の場所は `shared/scripts/pdh-checks/check-headers.sh`。dafe7f26 は冒頭の説明の空欄や順番を検査する決まりを入れた。d353fff2 は見出しを # check: と # why: に替えた。USAGE.md:84 にあるとおり、説明と実装が一致するかは読み手が確かめる。空欄で調査が遅れた実例と、規則を変更したときだけ形式を検査する方法を比較すれば、検収ごとに回す必要が分かる。	no
+checks/closed-with-acceptance.sh	1	5	#!/usr/bin/env bash	code	確かめていない AC や、満たしていない AC があるのに完了と言われる	ベース上で close したチケットの全体試験結果が無いことに気づかない。	text	keep	-		
+checks/closed-with-acceptance.sh	7	8	# Keep in sync with CLOSED_TICKET_NOTICE in pdh.py.	code	どこまで進んだかと次に何をするかが分かる	注意を返す終了値を変更して pdh.py の扱いとずれ、後続チケットが止まる。	text	keep	-		
+checks/closed-with-acceptance.sh	10	17	The judge files mark	check	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	以前の方式で意図して閉じたチケットまで、現在の全体試験の記録がないと報告する。	check,text	unsure	3beb633c	3beb633c は API 検収を削除したが、古いチケットの判定に judge ファイルを残した。judge ファイルだけで選ばれる完了済みチケットが現にあるかを、起票と合意の版で照合すれば決まる。	no
+checks/closed-with-acceptance.sh	19	36	# The record is required when the scope carries the former heading, or when the ticket was	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	新方式で合意したチケットの閉じ忘れを、起票時と合意時の方式の違いで見逃す。	check,text	keep	-		
+checks/closed-with-acceptance.sh	38	45	tickets=()	check	AC に要る以上の時間をかけられる	すべての完了チケットの合意を1件ずつ読み、提出のたびに Git の起動を待つ。	check,text	keep	-		
+checks/closed-with-acceptance.sh	46	55	for ticket in "${tickets[@]}"; do	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	中止済みのチケットと検収前に閉じたチケットを取り違え、必要な警告を見落とす。	check,text	keep	-		
+checks/ticket-name.sh	1	5	#!/usr/bin/env bash	code	どこまで進んだかと次に何をするかが分かる	同じ形式に揃わず、同日に作ったチケットを一覧から作成順に追えない。	text	keep	-		
+checks/ticket-name.sh	7	15	# Pre-migration work/ tickets keep the name under which they were agreed.	check	製品の開発手順と通常の試験を保ったまま、PDH を入れたり、新しいバージョンに入れ替えたりできる	移行前の work 以下で合意済みのチケットが、後から加わった名前の検査で止まる。	check,text	keep	-		
+checks/ticket-name.sh	16	20	if (( $# < 1 || $# > 2 )); then	check	どこまで進んだかと次に何をするかが分かる	誤った引数で呼んだ際に、どのチケット名を直すべきか分からない。	check,text	keep	-		
+checks/verify-checklist.sh	1	5	#!/usr/bin/env bash	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	根拠の無い確認が残ったまま完了承認を求めるか、全体試験を後回しにする。	check,text	keep	-		
+checks/verify-checklist.sh	6	12	if (( $# < 1 )); then	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	チェックリストが無いか別の場所へのリンクでも、確認したと扱う。	check,text	keep	-		
+checks/verify-checklist.sh	14	22	item='^- \[(x|-)\] [[:space:]]*[^[:space:]]'	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	改行形式の違いで、実際には書かれた確認が検査で通らない。	check,text	keep	-		
+checks/verify-checklist.sh	23	38	if (( need_basis )); then	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	未チェックや根拠欄が無い項目を、承認の判断に使う。	check,text	keep	-		
+checks/verify-checklist.sh	39	41	git ls-files --error-unmatch -- "$file" >/dev/null 2>&1 &&	check	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	作業ツリーにしかない根拠を使って閉じ、候補版には確認が残らない。	check,text	keep	-		
+checks/verify-coverage.sh	1	5	#!/usr/bin/env bash	check	確かめていない AC や、満たしていない AC があるのに完了と言われる	実施版と承認対象が別でも、試験の実行記録を有効とする。	check,text	keep	-		
+checks/verify-coverage.sh	6	10	if [[ $# -lt 2 ]]; then	check	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	引数が足りないときに試験結果の照合をどのチケットに行うか分からない。	check,text	keep	-		
+scripts/pdh_worker.py	51	51	SUITE = "全体試験は最後の版で `pdh.py next` が回すので、自分では回さず、変更に関わる試験に絞って回します。"	rule	AC に要る以上の時間をかけられる	部分試験のたびに worker が全体試験を回し、PM の最終版でも繰り返す。	text	keep	-		
+scripts/pdh_worker.py	52	54	TEST_GUIDANCE = ("既存試験で拾える違反なら追加0件。漏れを拾える最も軽い層で既存試験を広げるか代表例を一つ足す。"	rule	AC に要る以上の時間をかけられる	既存試験のある違反に別の層の常設試験を足し、以後の全体試験を全件で遅らせる。	text	keep	-		
+scripts/pdh_worker.py	55	57	READER = ("あなたは、依頼者の会話を引き継いでいない読み手です。下の依頼に書かれた資料とこのリポジトリだけから判断し、"	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	実装者と同じ会話を引き継ぎ、思い込みで差分の誤りを見逃す。	text	keep	-		
+scripts/pdh_worker.py	58	59	"implement": ("あなたは実装の担当です。実装と試験の選び方は pdh/skills/pdh/references/implementation.md に従います。"	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	チケット固有の再現用試験を製品の通常スイートに置き、予定した入口から実行できない。	text	keep	-		
+scripts/pdh_worker.py	60	60	"製品と試験は commit します。commit できなかったら、理由と変えたファイルを結果の冒頭に書きます。"	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	コミットが拒まれても伝えず、試験した候補版を PM が特定できない。	text	keep	-		
+scripts/pdh_worker.py	61	64	"次のどれかが要ると分かったら、その部分は作らずに止め、結果の1行目を `stop: <理由>` にします（関係しない作業は続けます）: "	rule	頼んだ人が選んでいないのに範囲を変えられる	実装できない条件を worker が自分で変え、PM が合意変更の必要に気づかない。	text	keep	-		
+scripts/pdh_worker.py	65	68	    "review": READER,	code	確かめていない AC や、満たしていない AC があるのに完了と言われる	別の役割に異なる前提で資料が渡り、AC と差分を独立して確かめられない。	text	keep	-		
+scripts/pdh_worker.py	69	69	CLOSING = "最後のメッセージが、そのまま依頼者に渡る結果になります。したこと、確かめたこと、確かめていないことを分けて書いてください。"	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	PM が試した操作と推定だけの結果を区別できず、依頼者へ同じ根拠として渡す。	text	keep	-		
+scripts/report-prompt.txt	1	1	完了承認の依頼は「このチケットで達成したこと」から始める。対象の利用者・環境、どんな場面で何ができるようになったか、結果を左右した試験の開始条件（起動元、権限など）を書く	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	確認した環境と権限がない報告を見て、依頼者がどの場面の結果か判断できない。	text	keep	-		
+scripts/report-prompt.txt	2	2	各成果に「利用者が確かめる方法」を添える: 開始場所、必要な準備、操作、成功したと分かる表示や結果。手元で再現しにくい条件には、試験の再実行方法か結果を読めるリンク	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	開始場所が書かれず、依頼者が報告の操作を手元で再現できない。	text	keep	-		
+scripts/report-prompt.txt	3	3	未確認の条件、原因不明の現象、懸念、引き継ぎたいメモは承認の前に書く: 観察したこと、利用への影響、回避策、再調査の条件	rule	確かめていない AC や、満たしていない AC があるのに完了と言われる	未確認の条件を承認時に見せず、実施済みだと思われる。	text	keep	-		
+scripts/report-prompt.txt	4	4	変更前後のテーブル・列・索引・制約、移行の内容と件数	rule	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	既存データ移行の件数や戻し方が不明なまま、依頼者が完了と答える。	text	keep	-		
+scripts/report-prompt.txt	4	4	別の質問番号で聞き、返答も progress.md に記録する	rule	頼んだ人の知らないうちに、DB の構造や外部に向けた API を変える	DB の適用を許可した返答と単にチケットを閉じる返答を、PM が取り違える。	human,record,text	cheaper-candidate	09660c81	d882fd1e の commit message は、完了承認で DB の変更を詳しく説明し確認を取ることを依頼者の指示として記録している。別の質問番号は同 commit の実装説明にあり、依頼者の指示としては記録されていない。完了承認に加えて DB 変更専用の問いと返答の記録が増える。Brief の「人が答えるのは、AC の合意と完了の承認と、記録や Brief で答えが決まらない問いだけ」。DB の変更と手順まで明示して合意済みで候補も合意どおりのときは、完了承認で一緒に確認できる余地がある。	yes d882fd1e 完了承認で DB の変更を確認することは依頼者の指示。別の質問番号にすることへの回答は見当たらない
+scripts/report-prompt.txt	5	5	最後に候補版を示し、その版を閉じてよいかを聞く。約束に含む条件を確認できていなければ検証に戻る。`approval` の行の返事の欄には、python3 pdh/scripts/p	rule	承認していない変更を含む版で閉じられる	対象の版を示さずに承認を受け、返事を別の候補へ紐付ける。	text	keep	-		
+scripts/report-prompt.txt	6	6	AC ごとに1行、何で確かめたか（`evidence.md` のその AC の行）と、確かめた版を書く。確かめていない AC は、確かめていないと書く	rule	AC ごとに何を確かめたかと、どの版かがそろっていて、それを見て完了を決める	通った AC と未確認の AC が混ざり、依頼者が残っている確認を見落とす。	text	keep	-		
