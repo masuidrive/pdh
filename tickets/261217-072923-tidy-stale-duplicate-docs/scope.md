@@ -1,6 +1,6 @@
 - 候補 1: `skills/pdh/SKILL.md` に「途中経過はタグで囲まず、ふつうに話す。」の文が無い。同じ行の「`next` の `goal:` の問いを確かめる。」と、「質問と引き継ぎ」の節の「返事を待たずに進めるもの、報告、復唱は囲まない。」は残る
 - 候補 2: `scripts/README.md` の「worker を起こす」の節の、入口が worker を起こさない場面を並べる前の文が、場面の個数を書かない文になっている。並べた3つの場面の文は変わらない
-- 候補 3: `skills/pdh/SKILL.md` の「worker を起こす」の節が、`workers.implement.engine` と `pm` を書かず、`scripts/README.md#worker-を起こす` へのリンクを残す。リンク先の節に、実装の worker を PM と同じ engine で起こす設定（`workers.implement.engine` を `"pm"` にする書き方）がある
+- 候補 3: `skills/pdh/SKILL.md` の「worker を起こす」の節が、`workers.implement.engine` と `pm` を書かず、`scripts/README.md#worker-を起こす` へのリンクを残す。リンク先の節に、`.pdh-config.json` の `workers` で役割ごとに engine を変える書き方と、`engine` の値の `pm`（PM と同じ）の説明がある
 - 候補 4: `USAGE.md` に「新方式のチケットはチケットの worktree で通常の close を使う。」の文が無い。同じ段落の「チケットの worktree で `./ticket.sh close` を実行する」は残る
 - 候補 5: `USAGE.md` の、PDH を更新したあとに relabel を実行する手順が、`INSTALL.md` の「既知の移行手順」の節へのリンクになっている。その節に、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して commit する手順が残る
 - 候補 6: `USAGE.md` の「Codex を PM にするとき」の節が、見出しと `INSTALL.md` の手順へのリンクだけになっている。リンク先に、project を信頼する・`/hooks` で Stop hook を信頼する・hook の項目を書き換えたという note が出たら信頼し直す、の3つの操作が残る
