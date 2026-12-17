@@ -1,1 +1,4 @@
-
+- git の起動が1回あたり 0.25 秒遅くても 0.5 秒遅くても、shared gate の `test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work` は通る。負荷だけでは確かめず、git の起動を遅らせて確かめる。手元の macOS で、チケットの試験が `tools/test-shared-gate.sh` と同じ並べ方の写しを、直す前（main と分かれた所の版）と直したあと（閉じる版）の2つ作り、試験を起こすプロセスの PATH の先頭に「決めた秒数だけ待ってから本物の git を exec する」`#!/bin/sh` の git を置いて、この試験を `tests/gate` を import の先に足した `python3 -m unittest` で回す。直す前は 0.5 秒遅らせて1回回し、AssertionError で落ちる（偽の読み手が終わり、`status` か `next` が実行中の読み手を試験の期待どおりに挙げない）。直したあとは 0.25 秒と 0.5 秒で1回ずつ回し、どちらも通る（skip は通ったに数えない）。直す前で通るか AssertionError 以外で落ちるなら、遅らせ方が効いていないので失敗とする
+- この試験が起こす偽の読み手（偽の `claude`）は、決まった時間で終わらず、試験が放すまで実行中のままでいる。試験は後始末で読み手を放す。この試験が確かめること（`next`・`status` の1行目と待つ読み手、worker の記録、手で起こした `worker start` の拒否、全体試験の worker の終わり）は変えない
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `tests/gate/test_pdh_status.py` だけで、変わる所は `test_readers_and_suite_start_together_and_block_all_new_work` の中だけ。製品のコード（`scripts/`、`checks/`）、偽の engine（`tests/gate/test_pdh_worker.py` の `CLAUDE`・`CODEX`）、`docs/known-limits.md`、この repo に入れた写しの `pdh/` は変わらない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
