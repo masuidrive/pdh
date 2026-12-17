@@ -48,7 +48,7 @@ def load(work):
             text = []
             if state == "open":
                 found[number] = {"id": number, "to": to, "subject": subject, "opened": moment, "body": text,
-                                 "reason": reason or None,
+                                 "reason": reason or None, "opened_at": at or None,
                                  "state": "open", "answer": None, "closed": None}
             elif number not in found:
                 continue
@@ -83,8 +83,8 @@ def store(work, number, state, to, subject, text, progress, reason=None):
     if reason:
         # What the records were waiting for when the human was asked. `status` goes by it; the agent does not write it.
         moment += "#" + reason
-    if state == "closed":
-        # The commit at which it was closed: `status` tells from it whether anything else changed since the answer.
+    if state == "closed" or (state == "open" and reason in ("human-agreement", "approval")):
+        # Keep the comparison base even if the commit that saves this record is refused.
         try:
             moment += "@" + pdh.git("rev-parse", "HEAD").decode().strip()
         except pdh.GateError:

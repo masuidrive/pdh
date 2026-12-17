@@ -409,6 +409,13 @@ def stale_request(work, entry, context):
     if reason not in ("human-agreement", "approval"):
         return False
     head = context["head"]
+    opened_at = entry.get("opened_at")
+    # An amend can leave the opening commit in the repository but outside HEAD's history.
+    if opened_at and pdh.git_result("cat-file", "-e", "--", f"{opened_at}^{{commit}}").returncode == 0:
+        if reason == "human-agreement":
+            return agreement_inputs_changed(work, opened_at, head)
+        return bool(request_changes(work, opened_at, head, "approval", include_untracked=True))
+
     number = entry["id"]
     heading = f"## {number} open "
     # -G finds deletions too. Take the oldest patch that adds the heading.
