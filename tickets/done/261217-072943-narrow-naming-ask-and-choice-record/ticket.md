@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "新しい呼び名を人に聞く場面と、決まりで選んだことを progress.md に書く場面を絞る（決まりの監査の候補 8・9、GitHub issue 252）"
 created_at: "2026-12-17T07:29:43Z"
 started_at: 2026-12-17T07:37:49Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T10:48:36Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

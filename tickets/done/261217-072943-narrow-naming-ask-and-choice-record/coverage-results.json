@@ -1,0 +1,56 @@
+{
+  "rows": [
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "7f3bed413fa92c58d3c56a084ee15d5f81cb3956",
+      "observation": "next が起こした全体試験 suite-1 が 195f5616 で bash scripts/test-all.sh を回し終了値0（test-all: all checks passed）。suite-pass に 195f5616 を記録した",
+      "mapping": [
+        [
+          "C6",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test",
+      "mode": "manual",
+      "sha": "79ebad20a63aa4b538589ca0fe453e50cab84455",
+      "observation": "候補版 79ebad20 で tests/test-ticket-local.sh を回し C1〜C5 ok（終了値0。C2 は skills を使い捨ての repo の pdh/ に写して test_skill_records_choices_when_the_rules_determine_the_answer を回し通過）。同じ試験に初回合意の版 b17ef01c の木（skills・tests/gate・docs を git archive で写したもの）を渡すと C1 NG（古い文が残る）・C2 NG（聞かずに選ぶ。と書く場面を絞る文が無い）、main との共通の祖先 6747ba4d の木でも C1・C2 NG。C3・C4 は HEAD と共通の祖先の差分を見るのでどちらでも ok、C5 は 8,565 文字でも ok",
+      "mapping": [
+        [
+          "C1",
+          "呼び名の項の文をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C2",
+          "聞く必要があるか。の項の文と gate の試験をチケットの試験で照合（初回合意の版では NG）",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C3",
+          "SKILL.md の差分が2つの項の中だけで、確かめ・聞の数が増えないことをチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C4",
+          "tickets の外の変わったファイルと known-limits の回避の欄だけの変更をチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ],
+        [
+          "C5",
+          "SKILL.md の文字数と上限の数をチケットの試験で照合",
+          "manual",
+          "ticket-test"
+        ]
+      ]
+    }
+  ]
+}

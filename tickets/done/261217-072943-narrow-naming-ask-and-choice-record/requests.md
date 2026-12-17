@@ -60,3 +60,60 @@
 ## Q1 closed | human | 2026-12-17T07:37:44Z@1a8f202d1e26526fb5ac681215e2d84d3d32a5cc | pdh（GitHub issue 252）: 新しい呼び名を人に聞く場面と、決まりで選んだことを progress.md に書く場面を絞る件を、下の AC で進めてよいか、SKILL.md の文字数の上限をどう扱うかを決めてください（AC を聞いた版 b17ef01c）。会話の問いの番号は Q1350。
     Q1=1（会話の Q1350=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜6 を版 b17ef01c のとおり合意。上限 8,642 は上げず、issue 251 の変更が main に入ってから取り込み、その空きで書き換える。決まり: issue 252 の「skills/pdh/SKILL.md の文字数の上限を超えない」。2 はこれに反し、3 は依頼者が 3657215f で入れた例を減らし issue の範囲の外。issue 251 のあとも空きが足りないか、issue 251 が閉じずに終わったら聞き直す）
 
+## Q2 open | human | 2026-12-17T10:47:19Z#approval | Q2. pdh（GitHub issue 252）: 新しい呼び名を人に聞く場面と、決まりで選んだことを progress.md に書く場面を絞ったチケット（261217-072943-narrow-naming-ask-and-choice-record）を、候補版 21ec93663c90fd1d88f73e3efe335a94984a6ad3 で閉じてよいかを決めてください。会話の問いの番号は Q1351。
+    Q2. pdh（GitHub issue 252）: 新しい呼び名を人に聞く場面と、決まりで選んだことを progress.md に書く場面を絞ったチケット（261217-072943-narrow-naming-ask-and-choice-record）を、候補版 21ec93663c90fd1d88f73e3efe335a94984a6ad3 で閉じてよいかを決めてください。会話の問いの番号は Q1351。
+    
+    ## このチケットで達成したこと
+    
+    PDH を使って製品を作らせる人（依頼者）と、その PM（agent）が対象。PM が従う `skills/pdh/SKILL.md` の 2 つの文を、依頼者が 12/17 に決めた向き（issue 252）に直した。製品に届くのは、製品の root で `pdh-update` を打って取り込んだとき（この repo の写し `pdh/` は変えていない）。
+    
+    - 呼び名（148 行）: 「新しい呼び名が要るときは先に利用者に確かめ」を、「製品の文書にある呼び名は PM が使う。文書に無く本人にしか決められない呼び名だけ、先に利用者に確かめる。」に変えた。造語を作らない決まり（endpoint・version の例）と、見つけた造語を直す決まりは残る。
+    - 記録（155 行）: 「聞かずに選び、選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書く。」を、「聞かずに選ぶ。AC の扱いが変わる選択と前の返事をもとにした選択だけ、選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書く。」に変えた。決まりで答えが決まる問いを聞かずに選ぶ向きと、聞く場面の文は変わらない。
+    - `docs/known-limits.md` 68 行（PM が聞かずに選んだことを PDH は調べない）の回避の欄を、合意の依頼に並ぶのは `progress.md` に書いた選択（上の2種）だけで、ほかの選択は記録にも合意の依頼にも出ない、に直した。
+    - `tests/gate/test_pdh_status.py` の `test_skill_records_choices_when_the_rules_determine_the_answer` を新しい文面に合わせた。
+    - SKILL.md は 8,624 文字で、上限 8,642 は上げていない（issue 251 の変更を main から取り込んで空いた分に収めた）。
+    
+    ### 利用者が確かめる方法
+    
+    - 候補版の `skills/pdh/SKILL.md` の「記録と文面の言葉」と「質問と引き継ぎ」の節を開き、上の 2 つの文を読む。
+    - `git diff 6747ba4d..21ec9366 -- . ':!tickets'` で、変わったのが 3 つのファイルの 5 行だけであることを見る。
+    - 試験を回し直すには、チケットの worktree で `bash tickets/261217-072943-narrow-naming-ask-and-choice-record/tests/test-ticket-local.sh`（C1〜C5 ok が出れば成功）。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. 呼び名の項: チケットの試験 C1 ok（195f5616）。初回合意の版 b17ef01c と main との共通の祖先 6747ba4d の木では NG。
+    2. 「聞く必要があるか。」の項: C2 ok。gate の試験の関数も通り、変える前の SKILL.md では同じ試験が落ちる。
+    3. SKILL.md の差分は 2 つの項だけで、「確かめ」「聞」の数は増えていない: C3 ok。
+    4. tickets の外で変わったのは SKILL.md・test_pdh_status.py・known-limits.md の 3 つで、known-limits は 68 行の回避の欄だけ: C4 ok。`scripts/`・`checks/`・`pdh/` は変わっていないので、`pdh.py` が数える記録の行と検査も変わらない。
+    5. 試験の文面と文字数: C5 ok（8,624 文字、上限 8,642）。
+    6. 全体試験: next が起こした suite-1 が 195f5616 で終了値0（test-all: all checks passed）。
+    
+    読み手: 反例の読み手 review-1 は、`ac-read` の行の処置の欄に書く「AC に入れない」選択が、新しい文の書く2種に入るかを挙げた。PM は、AC に入れるかを決める選択は「AC の扱いが変わる選択」に入ると読み、ok とした（決まり: issue 252 の本文の例、ticket.md、AC 4。progress.md に記録した）。差分の読み手 review-2 は指摘なし。
+    
+    ## 未確認のことと懸念
+    
+    - PM が実際に聞く回数や書く行が減るかは、走らせて測っていない（LLM が動く所は 1 回の結果で決めない決まり）。
+    - 「AC の扱いが変わる選択」「本人にしか決められない呼び名」の境目は、文面だけでは決まらない（AC の読み手の指摘）。上の読み方と違う使われ方が報告されたら見直す。
+    - このチケットで起票した issue は無い。
+    
+    ## 依頼と返し方
+    
+    - **Q2=1（推奨）** 候補版 21ec93663c90fd1d88f73e3efe335a94984a6ad3 で閉じてよい。AC 1〜6 をこの版の系統で確かめており、2 人の読み手の残る指摘も無い。
+    - **Q2=2** 閉じない。直してほしい点を書いてください（実装か合意に戻ります）。
+    
+    返事を受けたら、その番号を `approval` に記録して `./ticket.sh close` します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - PM が依頼者に聞いた問いと、聞かずに選んだことが、決まりで答えが1つに決まるものかを PDH は調べない（`request open` は依頼の中身を調べず、選んだことの行も数えない） / 決まりで答えが決まる問いでチケットが止まることや、答えが決まらない問いを PM が選んでも依頼者が合意の依頼で気づかないことがある / `status`・`next` の案内に従い、PM は `progress.md` に書いた選択（AC の扱いが変わる選択と前の返事をもとにした選択）だけを合意の依頼に並べる。依頼者はそれを読み、合意の返事で直す。ほかの選択は記録にも合意の依頼にも出ない / 決まりで答えが決まる問いを聞いた例か、答えが決まらない問いを選んだ例が報告されたら見直す / `skills/pdh/SKILL.md` の「質問と引き継ぎ」、`scripts/pdh_status.py` の `forms` と合意の人の番 / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `21ec93663c90fd1d88f73e3efe335a94984a6ad3`。初回合意の版 `b17ef01c4c9baa6d9b1bb64439a5515d6bf1c32c`。
+    - 全体試験を通した版（`suite-pass`）`195f5616e7940f15d94c99711e576e3816163cd9`。その版から候補版までに変わったファイルは `tickets/261217-072943-narrow-naming-ask-and-choice-record/checklist.md`、`tickets/261217-072943-narrow-naming-ask-and-choice-record/coverage-results.json`、`tickets/261217-072943-narrow-naming-ask-and-choice-record/evidence.md`、`tickets/261217-072943-narrow-naming-ask-and-choice-record/progress.md`、`tickets/261217-072943-narrow-naming-ask-and-choice-record/suite-pass`、`tickets/261217-072943-narrow-naming-ask-and-choice-record/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T10:48:17Z@9de52b911cfccfedba29943c0707bf8d747eff9c | Q2. pdh（GitHub issue 252）: 新しい呼び名を人に聞く場面と、決まりで選んだことを progress.md に書く場面を絞ったチケット（261217-072943-narrow-naming-ask-and-choice-record）を、候補版 21ec93663c90fd1d88f73e3efe335a94984a6ad3 で閉じてよいかを決めてください。会話の問いの番号は Q1351。
+    Q2=1（会話の Q1351=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 21ec93663c90fd1d88f73e3efe335a94984a6ad3 で閉じてよい。根拠: 直す範囲は依頼者が 12/17 に決まりの監査の候補 8・9 を go と決めたもの、依頼者の「全部進めて」。監督の確認: main...候補版の tickets の外の差分は SKILL.md・known-limits.md・test_pdh_status.py の3ファイル5行、SKILL.md 8,624 文字、merge-tree でぶつかりなし、候補版から main まで tickets の外の commit なし、b17ef01c から候補版まで scope.md と Brief は同じ、suite-pass の版 195f5616 と候補版で tickets の外の差なし、差分を全部読んだ、監督の写しでチケットの試験 rc=0（C1〜C5 ok））
+

@@ -167,8 +167,9 @@ class SkillTest(unittest.TestCase):
         self.assertNotIn("決めたことと根拠を伝える", item)
         for requirement in ("依頼", "Brief", "PDH 原則", "`AGENTS.md`", "記録（前の返事を含む）",
                             "今の振る舞い", "調べれば分かる事実",
-                            "答えが1つに決まるなら、聞かずに選び",
+                            "AC の扱いが変わる選択と前の返事をもとにした選択だけ、"
                             "選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書く",
+                            "答えが1つに決まるなら、聞かずに選ぶ",
                             "聞くのは、それでも答えが1つに決まらないときと、本人しか知らない値や事情だけ"):
             self.assertIn(requirement, item)
 
