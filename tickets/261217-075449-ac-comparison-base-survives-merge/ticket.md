@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "AC の「変わるファイル」と「直す前の版」を動く起点で書くと、main が進んだり取り込んだりしたときに確かめが崩れ、AC の書き直しと再合意が要る（GitHub issue 236）"
 created_at: "2026-12-17T07:54:49Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T08:02:33Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
