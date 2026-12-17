@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 runner="$PWD/tools/run-shared-gate.py"
 test_root=$(mktemp -d)
 trap 'rm -rf -- "$test_root"' EXIT
+# Bash runs this trap after the foreground runner has waited for its shards.
+trap 'exit 143' TERM
 cp -R integration/. "$test_root/"
 cp "$(bash tools/ticket-sh.sh)" "$test_root/ticket.sh"
 mkdir -p "$test_root/pdh" "$test_root/tickets" "$test_root/tests/gate" "$test_root/scripts"

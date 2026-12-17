@@ -22,6 +22,7 @@ finish_suite() {
 }
 suite_complete=0
 trap finish_suite EXIT
+trap 'exit 143' TERM
 
 mkdir "$suite_root/cli-bin"
 cat > "$suite_root/cli-bin/claude" <<'SH'

@@ -1,26 +1,45 @@
-"""Let unittest finish running its cleanup callbacks before handling SIGINT."""
+"""Let unittest finish running its cleanup callbacks before exiting on a signal."""
 
+from contextlib import contextmanager
 from functools import wraps
 import signal
 
 
-def defer_sigint(do_cleanups):
+class Terminated(KeyboardInterrupt):
+    """Unwind through the same unittest cleanup path as Ctrl-C."""
+
+
+@contextmanager
+def handle_sigterm():
+    def terminate(signum, frame):
+        raise Terminated()
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def defer_cleanup_signals(do_cleanups):
     @wraps(do_cleanups)
     def run(*args, **kwargs):
-        interrupted = False
+        pending = set()
 
         def remember(signum, frame):
-            nonlocal interrupted
-            interrupted = True
+            pending.add(signum)
 
         # unittest pops each callback before calling it, so retrying doCleanups
-        # after KeyboardInterrupt would skip any callback interrupted midway.
-        previous = signal.signal(signal.SIGINT, remember)
+        # after an interrupt would skip any callback interrupted midway.
+        previous = {signum: signal.signal(signum, remember)
+                    for signum in (signal.SIGTERM, signal.SIGINT)}
         try:
             return do_cleanups(*args, **kwargs)
         finally:
-            signal.signal(signal.SIGINT, previous)
-            if interrupted:
-                signal.raise_signal(signal.SIGINT)
+            for signum, handler in previous.items():
+                signal.signal(signum, handler)
+            for signum in previous:
+                if signum in pending:
+                    signal.raise_signal(signum)
 
     return run
