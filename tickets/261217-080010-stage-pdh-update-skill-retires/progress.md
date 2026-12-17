@@ -9,3 +9,4 @@
 - ac-check | 同じ製品で、AC 1 のディレクトリに commit していない変更、Git が追っていないファイル、Git が無視するファイルのどれかがあるときは、`--check` も入れ替えも止まり、そのパスの名前と「commit or remove its uncommitted files before the installer deletes this former PDH path」を含む1行を出す。製品のファイルは変わらない | (b) の repo で `.agents/skills/pdh-update/extra.txt` を Git が追っていないまま置いて --check を実行した。install.py 576〜577行（`status --porcelain --ignored` で見て、この文言を出す）を読んだ | 今も止まり、作業ツリーは変わらない。ただし出る行は AC 1 と同じ「contains project changes」で、指定の文言ではない（直す対象）
 - request | Q1 | open | human | # 合意の依頼: stage 版から pdh-update の skill で止まらずに入れ替える（GitHub issue 256）
 - request | Q1 | closed | 依頼者が 2026-12-17 に会話で「1」と答えた（Q1=1、この AC で進める）
+- first-agreement | 800e66c5d0fc925063ae2b47839bed410daa725c | 依頼者が 2026-12-17 に会話で Q1 に「1」と答えた（この AC で進める）
