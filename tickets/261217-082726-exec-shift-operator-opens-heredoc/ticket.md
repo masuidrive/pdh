@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "Codex の exec の入力で、JavaScript の x<<name の直後に改行があると、Stop hook が here-document の開きと読み、後ろの文を数えない（GitHub issue 232）"
 created_at: "2026-12-17T08:27:26Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T08:32:02Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
