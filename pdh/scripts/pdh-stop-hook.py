@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stop hook for Claude Code and Codex CLI: keep the agent going while the next move is its own.
 
-Reads the engine's Stop input on stdin and asks `pdh.py status` whose turn it is.
+Reads the engine's Stop input on stdin, checks the base branch and asks `pdh.py status` whose turn it is.
 Printing nothing lets the agent stop; printing {"decision": "block", "reason": ...}
 makes the engine continue with the reason as the next instruction. Both engines
 accept that same output, and both pass `session_id` and `last_assistant_message`,
@@ -24,7 +24,10 @@ import sys
 import tempfile
 import time
 
-LIMIT = 3  # blocks on the agent's turn in one chain; the next stop is let through
+sys.dont_write_bytecode = True
+from pdh_branch import BRANCH_RULE, default_branch
+
+LIMIT = 3  # counted blocks in one chain; the next stop is let through
 # A stop this soon after a block continues its chain, whatever `stop_hook_active` says: a loop
 # of blocks that the engine does not announce turns faster than this.
 CHAIN_WINDOW = 10 * 60  # seconds
@@ -355,18 +358,110 @@ def variable_expansion(head):
     return expand
 
 
-def checkout_roots(root):
-    """The directories belonging to this checkout, or None if Git cannot list its worktrees."""
+def worktree_entries(listing):
+    """Read NUL-delimited records so worktree paths can contain newlines."""
+    for record in listing.split(b"\0\0"):
+        fields = record.split(b"\0")
+        if fields[0].startswith(b"worktree "):
+            place = os.path.realpath(os.fsdecode(fields[0][len(b"worktree "):]))
+            branch = next((field[len(b"branch "):] for field in fields if field.startswith(b"branch ")), None)
+            yield place, branch
+
+
+def allowed_base_path(path):
+    return path.startswith(b"tickets/") or path in (b"product-brief.md", b".pdh-config.json")
+
+
+def unpublished_commits(log):
+    """Read commits and their status/path pairs from one NUL-delimited log."""
+    # An empty field marks the start of a commit header, outside status/path pairs.
+    fields = iter(log.split(b"\0"))
+    commits = []
+    for field in fields:
+        if not field:
+            sha = next(fields, b"")
+            if not sha:
+                break
+            files = []
+            commits.append((sha, next(fields), files))
+        else:
+            files.append((field.lstrip(b"\n"), next(fields)))
+    for sha, subject, files in commits:
+        if any(path == b".pdh-install.lock" or
+               (status == b"A" and re.fullmatch(rb"tickets/done/[^/]+/ticket\.md", path))
+               for status, path in files):
+            continue
+        if any(not allowed_base_path(path) for _, path in files):
+            yield f"{sha.decode('ascii')} {subject.decode('utf-8', 'replace')}"
+
+
+def listed(items):
+    lines = [f"- {item}" for item in items[:20]]
+    if len(items) > 20:
+        lines.append(f"ほか {len(items) - 20} 件")
+    return "\n".join(lines)
+
+
+def base_branch_reason(root, worktrees, git):
+    ref = os.fsencode(f"refs/heads/{default_branch(root)}")
+    sections = []
+    for place, branch in worktrees:
+        if branch != ref:
+            continue
+        # Report both paths of a rename as deletion and addition.
+        status = git(place, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames")
+        paths = [entry[3:] for entry in status.split(b"\0") if entry]
+        if b".pdh-install.lock" in paths:
+            continue
+        changed = [path.decode("utf-8", "backslashreplace") for path in paths if not allowed_base_path(path)]
+        if changed:
+            sections.append(f"作業ツリー {place} の変更\n{listed(changed)}")
+    if sections:
+        sections.append("この会話が変えたものなら、戻すか、チケットを作って合意のうえ "
+                        "`./ticket.sh start` で作ったブランチへ移してください。"
+                        "この会話が変えたものでなければ戻さずに人に知らせてください。")
+
+    refs = dict(line.split(b"\0", 1) for line in
+                git(root, "for-each-ref", "--format=%(refname)%00%(upstream)").splitlines())
+    if ref in refs and any(name.startswith(b"refs/remotes/") for name in refs):
+        upstream = refs[ref]
+        excluded = [os.fsdecode(upstream)] if upstream in refs else ["--remotes"]
+        log = git(root, "log", "--root", "--no-merges", "--no-renames", "--no-notes",
+                  "--no-show-signature", "--no-color", "--encoding=UTF-8",
+                  "--name-status", "-z", "--format=%x00%h%x00%s", os.fsdecode(ref), "--not", *excluded, "--")
+        commits = list(unpublished_commits(log))
+        if commits:
+            sections.append(f"push していない commit\n{listed(commits)}")
+            sections.append("commit を消さず push もせずに人に知らせてください。")
+    if sections:
+        return "\n\n".join(["PDH: ベースのブランチに変更があります。", *sections, BRANCH_RULE])
+    return None
+
+
+def inspect_base_branch(root):
+    """Share one deadline across Git calls and reuse the worktree list for transcript checks."""
+    deadline = time.monotonic() + WORKTREE_TIMEOUT
+
+    def git(place, *args):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(args, WORKTREE_TIMEOUT)
+        return subprocess.run(
+            ["git", *args], cwd=place, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            check=True, timeout=remaining,
+        ).stdout
+
+    roots = None
     try:
-        result = subprocess.run(
-            ["git", "worktree", "list", "--porcelain", "-z"], cwd=root, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=WORKTREE_TIMEOUT,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    worktrees = (os.fsdecode(field[len(b"worktree "):]) for field in result.stdout.split(b"\0")
-                 if field.startswith(b"worktree "))
-    return (os.path.realpath(root), *(os.path.realpath(place) for place in worktrees))
+        worktrees = list(worktree_entries(git(root, "worktree", "list", "--porcelain", "-z")))
+        roots = (os.path.realpath(root), *(place for place, _ in worktrees))
+        reason = base_branch_reason(root, worktrees, git)
+        if time.monotonic() < deadline:
+            return roots, reason
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return roots, None
 
 
 def inside(place, roots):
@@ -454,7 +549,7 @@ def command_tickets(command, roots):
     return names, wrote
 
 
-def session_tickets(transcript, root):
+def session_tickets(transcript, roots):
     """Tickets that this session touched; None when it ran no PDH command.
 
     A PDH command touches the ticket it names as the one it works on, and the close of one touches the session's own
@@ -468,7 +563,6 @@ def session_tickets(transcript, root):
         return set()
     try:
         with open(transcript, "rb") as lines:
-            roots = checkout_roots(root)
             for line in lines:
                 if b"pdh.py" not in line and b"ticket.sh" not in line and b"tickets/" not in line:
                     continue
@@ -613,14 +707,7 @@ def decide(event):
     ):
         return None
     path = counter_path(event.get("session_id"))
-    # 3. A conversation about something else is not held for a ticket it never touched.
-    names = session_tickets(event.get("transcript_path"), product_root(event))
-    if names is None:
-        forget(path)
-        return None
-    # 2. The reply is waiting for somebody's answer. Whether the record knows the request is asked below.
-    message = event.get("last_assistant_message")
-    asked = open_requests(message) if isinstance(message, str) else set()
+    roots, base_reason = inspect_base_branch(product_root(event))
     # 4. Without a count, only the engine's word ends a chain of blocks. An engine that gives
     #    neither would be held at every stop.
     state = chain(path, event.get("stop_hook_active"))
@@ -635,6 +722,22 @@ def decide(event):
         except (AttributeError, OSError):
             pass  # The next stop of this chain cannot read the count and is let through.
         return reason
+
+    if base_reason:
+        blocked = state.get("blocked", 0)
+        if blocked >= LIMIT:
+            forget(path)
+            return None
+        state["blocked"] = blocked + 1
+        return hold(base_reason)
+
+    # A conversation about something else is not held for a ticket it never touched.
+    names = session_tickets(event.get("transcript_path"), roots)
+    if names is None:
+        forget(path)
+        return None
+    message = event.get("last_assistant_message")
+    asked = open_requests(message) if isinstance(message, str) else set()
 
     # 5. Only an answer in the agreed form holds the agent.
     cwd = event.get("cwd")

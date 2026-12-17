@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
 sys.dont_write_bytecode = True
+from pdh_branch import BRANCH_RULE
 import pdh_relabel  # noqa: E402  the one table of the former labels, shipped as pdh/scripts/pdh_relabel.py
 
 # Earlier releases placed pdh-flow.md in the project root, imported it from CLAUDE.md and
@@ -122,12 +123,14 @@ def without_entry(text, name, entry_gone, notes):
     return cut("<!-- pdh-workflow -->\r?\n.*?<!-- /pdh-workflow -->", edited)
 
 
-def with_read_brief(text):
-    if READ_BRIEF in text.splitlines():
+def with_instructions(text):
+    lines = text.splitlines()
+    missing = [line for line in (READ_BRIEF, BRANCH_RULE) if line not in lines]
+    if not missing:
         return text
     newline = "\r\n" if "\r\n" in text else "\n"
     separator = newline if text and not text.endswith("\n") else ""
-    return text + separator + READ_BRIEF + newline
+    return text + separator + newline.join(missing) + newline
 
 
 def instruction_link_error(entry, destination, reason):
@@ -179,7 +182,12 @@ def regenerate_stage_agents(target, claude, old_agents, new_claude, *, removing_
                 + "".join("\n" + expanded(target, rule, changes) for rule in rules))
 
     if render({}) == old_agents:
-        return render({claude: new_claude})
+        new_agents = render({claude: new_claude})
+        existing = old_agents.splitlines().count(BRANCH_RULE)
+        if existing and new_agents.splitlines().count(BRANCH_RULE) > existing:
+            # A project rule already supplied the line to AGENTS.md.
+            return render({claude: new_claude.rpartition(BRANCH_RULE)[0]})
+        return new_agents
 
     if removing_entry or is_stage_generator(target):
         try:
@@ -238,9 +246,12 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
         text = data.decode("utf-8", "surrogateescape")
         outside = not path.is_relative_to(target)
         if outside or (path.exists() and not regular):
-            if linked and READ_BRIEF not in text.splitlines():
+            if linked:
                 reason = "target is outside the project" if outside else "target is not a regular file"
-                raise instruction_link_error(entry, path, reason)
+                if READ_BRIEF not in text.splitlines():
+                    raise instruction_link_error(entry, path, reason)
+                if BRANCH_RULE not in text.splitlines():
+                    notes.append(f"{entry.name} -> {path}: {reason}. Add this line to the target: {BRANCH_RULE}")
             continue
         original[path] = text
         if path in (claude, agents) and not (generated and path == agents) and PDH_TRACE.search(data):
@@ -248,23 +259,23 @@ def plan_migration(target: Path, entry_gone: bool, shipped=()):
     if generated and claude in original:
         claude_without_entry = changed.get(claude, original[claude])
         removing_entry = claude_without_entry != original[claude]
-        new_claude = with_read_brief(claude_without_entry)
+        new_claude = with_instructions(claude_without_entry)
         if new_claude != original[claude]:
             try:
                 changed[agents] = regenerate_stage_agents(
                     target, claude, original[agents], new_claude, removing_entry=removing_entry)
             except (OSError, ValueError, RuntimeError):
-                # Without an old import in CLAUDE.md, appending the line can still proceed
+                # Without an old import in CLAUDE.md, appending the instructions can still proceed
                 # when the project manages its generated file differently.
                 if removing_entry:
                     raise
                 notes.append("AGENTS.md: PDH could not reproduce the project's generator output and appended "
-                             "the instruction to both CLAUDE.md and AGENTS.md where it was missing. "
+                             "the instructions to both CLAUDE.md and AGENTS.md where they were missing. "
                              "Regenerating with bash scripts/gen-agents-md.sh will remove lines that exist "
                              "only in AGENTS.md, including manual additions. Review the removed lines with "
                              "git diff AGENTS.md before committing.")
     for path, text in original.items():
-        new = with_read_brief(changed.get(path, text))
+        new = with_instructions(changed.get(path, text))
         if new != text:
             name = path.relative_to(target).as_posix()
             if name in HOOK_FILES:
