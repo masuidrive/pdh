@@ -57,3 +57,6 @@
     
     返事を受けたら、その番号と内容を `first-agreement` に記録して `./ticket.sh start` へ進みます。実装の worker は、`tests/gate/test_pdh_worker.py` を触るなら issue 257 のチケットが main に入って取り込んでから起こします。
 
+## Q1 closed | human | 2026-12-17T11:30:31Z@7fac14b3ab779c3ce3e673c082f6744472c65bf5 | pdh（GitHub issue 255）: shared gate の試験を Ctrl-C で途中で止めると偽の読み手が手元に残る件を、下の AC で直してよいか、SIGTERM で止める場面を範囲に入れるかを決めてください（AC を聞いた版 e5120e49）。会話の問いの番号は Q1420。
+    Q1=1（会話の Q1420=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。Ctrl-C（SIGINT）だけを直す。AC 1〜5 を版 e5120e49 のとおり合意。決まり: 依頼者の「バグチケは全部進めて」。issue 255 の場面は Ctrl-C で、案 2 は再現していない場面まで範囲を広げる（範囲を広げるのは依頼者の判断が要る）。tests/gate/test_pdh_worker.py を触るなら issue 257 が main に入ってから取り込んで実装の worker を起こす）
+
