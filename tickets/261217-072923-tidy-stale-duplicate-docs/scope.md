@@ -4,7 +4,30 @@
 - 候補 4: `USAGE.md` に「新方式のチケットはチケットの worktree で通常の close を使う。」の文が無い。同じ段落の「チケットの worktree で `./ticket.sh close` を実行する」は残る
 - 候補 5: `USAGE.md` の、PDH を更新したあとに relabel を実行する手順が、`INSTALL.md` の「既知の移行手順」の節へのリンクになっている。その節に、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して commit する手順が残る
 - 候補 6: `USAGE.md` の「Codex を PM にするとき」の節が、見出しと `INSTALL.md` の手順へのリンクだけになっている。リンク先に、project を信頼する・`/hooks` で Stop hook を信頼する・hook の項目を書き換えたという note が出たら信頼し直す、の3つの操作が残る
-- 候補 7: `INSTALL.md` の「完了承認の報告を設定する」の節に `scripts/report-prompt.txt` の全文の写しが無く、`scripts/report-prompt.txt` へのリンクがある。`scripts/report-prompt.txt` と、それを読む `scripts/pdh_status.py` の処理は変わらない
-- 範囲を足した分: `ticket.md` の「範囲を足した分の一覧」の L1〜L24 の場所が、それぞれの「直す案」の文になっている。案の文が書く日付と commit は、`git log -S` でその決まり・変更を入れたと分かる commit と合う。古い記録を読む互換の説明（L1〜L6、L8、L15、L22）は消えずに残る。L17 は、並行のチケット 261217-064658-reworded-open-commit-stays-stale の close を取り込んだあとに文が残っていれば直し、残っていなければ直さない
+- 候補 7: `INSTALL.md` の「完了承認の報告を設定する」の節に `scripts/report-prompt.txt` の全文の写しが無く、`scripts/report-prompt.txt` へのリンクがある。写しと `scripts/report-prompt.txt` が同じかを照合していた `tests/test_report_prompt.py` は、照合する写しが無くなるので消す。`scripts/report-prompt.txt` と、それを読む `scripts/pdh_status.py` の処理は変わらない
+- L1: `USAGE.md` の、回答の欄が入る前の PDH で合意したチケットの文が、回答の欄が 2026-12-02 の d8b67296（#96）で入ったことと、合意した版の `pdh.py` にこの欄の決まりが無いチケットは `first-agreement` の行が回答の欄の無い形のまま通ることを書く文になっている
+- L2: `scripts/README.md` の検査の表の `first-agreement` の行の「欄が入る前の `pdh.py` で合意したチケットは当時の形で通す」が、「合意した版の `pdh.py` に回答の欄の決まりが無いチケット（2026-12-02 の d8b67296 より前の PDH で合意したもの）は、回答の欄の無い形で通す」になっている
+- L3: `scripts/README.md` の検査の表の AC の範囲の行の「検査が入る前に初回合意したチケットは当時の決まりで通す」が、「合意した版の `pdh.py` にこの検査が無いチケット（2026-12-08 の 0be9a056、GitHub issue 143 より前の PDH で合意したもの）は、この検査をせずに通す」になっている
+- L4: `scripts/README.md` の relabel の説明の「前の版が日本語で書いた記録の印」が、「2026-12-04 の d353fff2（#107）より前の PDH が日本語で書いた記録の印」になっている
+- L5: `INSTALL.md` の「既知の移行手順」の「前の版の印を書き換え」が、「2026-12-04 の d353fff2 より前の PDH が日本語で書いた印を今の ASCII の印に書き換え」になっている
+- L6: 日本語の印のまま書いた記録があるときに `status` が出す `note:` の「前の版の印のまま書いた記録がある」が、「2026-12-04（d353fff2）より前の PDH の日本語の印のまま書いた記録がある」になっている。この文を照合する `tests/gate/test_pdh_status.py` の試験も同じ文を照合する
+- L7: `INSTALL.md` の `CLAUDE.md` と `AGENTS.md` の節の「以前の版は次の3つを製品に足していた」が「2026-12-02 の 3b99fdd3（#98）より前の PDH は、次の3つを製品に足していた」に、「以前の案内だけが入っていた」が「その PDH の案内だけが入っていた」に、「新しい案内の2行が残る」が「上の2行が残る」になっている
+- L8: `INSTALL.md` の「既知の移行手順」の「以前の PDH が改変したもの」が、「2026-11-30 の 10bacfd6（#84）より前の PDH が改変したもの」になっている
+- L9: `INSTALL.md` の「製品から GitHub coding-bot を外す」の節が、PDH の配布物から GitHub coding-bot を外したのが 2026-12-15 の 9d3f1d9b であることを書き、「この版の `pdh.py status`」が「この版からの `pdh.py status`」に、節の中の「旧 bot」が「bot」になっている
+- L10: `INSTALL.md` の「以前の `PDH_STOP_HOOK=off` はこの版から効かないため」が、「`PDH_STOP_HOOK=off` は 2026-12-15 の 9d3f1d9b（GitHub issue 216）から効かないため」になっている
+- L11: `INSTALL.md` の冒頭の「旧stage方式からの更新」が「stage 版からの更新」になっている
+- L12: `INSTALL.md` の「旧テンプレートの由来をGit履歴で照合するため」が、「製品の `.ticket-config.yaml` が stage 版のどのテンプレート（`claude/templates/`・`codex/templates/`）から作られたかを Git 履歴で照合するため」になっている
+- L13: `INSTALL.md` の「進行中の旧チケット」が「進行中の stage 版のチケット」に、`README.md` の「旧チケット用の」「進行中の旧チケット」が「stage 版のチケット用の」「進行中の stage 版のチケット」になっている
+- L14: `INSTALL.md` の「プロジェクト固有のチェックが旧配置を前提にしているとき」の節の本文の「旧配置への参照」が、「旧配置（stage 版の配置と、2026-11-26 の c5bf6bb1 より前に PDH のスクリプトを製品の `scripts/` に置いていた配置）への参照」になっている。見出しと、見出しを引く `skills/pdh-update/SKILL.md` の文は変わらない
+- L15: `scripts/README.md` の `pdh-session-context.sh` の行が、「stage 版から更新したプロジェクトの SessionStart フックが呼ぶ入口です（更新が、stage 版の `scripts/pdh-session-hook.sh` を呼ぶ行をこのファイルに向ける）。何もしません。」になっている
+- L16: `scripts/README.md` の、開いている依頼で人の番に替わる回の1行目の `reason=` が「従来の」値から `open-request` に変わると書く文が、「この回の1行目の `reason=` は、agent の番の理由（`test-failed`、`needs-request` ほか）ではなく `open-request` です」になっている
+- L17: `scripts/README.md` の「開いた commit が無ければ、閉じたときの commit を使う従来の判定に戻ります」が、「開いた commit が見つからなければ、閉じたときの commit からの差分だけで判定します」になっている。並行のチケット 261217-064658-reworded-open-commit-stays-stale が同じ段落を変えてぶつかったときは、あとから取り込むほうが、その段落に「従来」を残さない形で合わせる
+- L18: `scripts/README.md` の Stop hook の説明の「今までどおり返答の `<request>` だけで通します」が「返答の `<request>` だけで通します」になっている
+- L19: `scripts/README.md` の「終わっていなければ今までどおり `waiting=worker`」が「終わっていなければ `waiting=worker`」になっている
+- L20: 完了承認の番に `next` が PM へ渡す文の「閉じてよいかを聞く文には今までどおり候補版を示す」が「閉じてよいかを聞く文には候補版を示す」になっている。この文を照合する `tests/gate/test_pdh_status.py` の試験も同じ文を照合する
+- L21: `scripts/spawn-worker.sh` の使い方の注記の「--wait の表示も従来どおり」が「--wait の表示も再開しないときと同じ」になっている
+- L22: `docs/known-limits.md` の空のディレクトリの行の「直す前の版で stage 版か旧配置から今の配置へ更新した製品」が、「2026-12-17 の 09355335（GitHub issue 223 の直し）より前の PDH で、stage 版か 2026-11-26 の c5bf6bb1 より前の配置から今の配置へ更新した製品」になっている
+- L23: `docs/known-limits.md` の `--copy-file` の行・`worktree_copy_files` の行・Stop hook の subagent の行・製品の外の `pdh.py` の行・Git 2.38 未満の Brief の行から、「従来どおり」「今までどおり」が消え、ほかの文は変わらない
+- L24: `docs/known-limits.md` の付随ファイルの行の「`scope.md` と `tests/` は従来の規則で照合する」が「`scope.md` と `tests/` の変更は、今も取り直す差分に数える」に、「以前の証拠が通る」が「変える前に取った証拠が通る」になっている
 - 閉じる版で、`python3 tools/check-links.py` が終了値0で終わり、`skills/pdh/SKILL.md` の文字数が `tests/gate/test_pdh_status.py` の上限（8,642 文字）以下で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
-- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは、上の AC が挙げたファイルと、L6・L20 の文を照合する `tests/gate/test_pdh_status.py` に収まる。`product-brief.md`・`PRINCIPLES.md`・`AGENTS.md`・この repo に入れた写しの `pdh/` は変わらない
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは、上の AC が挙げたファイルと、候補 1・L6・L20 の文を照合する `tests/gate/test_pdh_status.py` に収まる。`product-brief.md`・`PRINCIPLES.md`・`AGENTS.md`・この repo に入れた写しの `pdh/` は変わらない
