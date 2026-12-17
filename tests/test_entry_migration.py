@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRY = subprocess.check_output(
     ["git", "show", "3554f6a33b818ae41510bdbc9f772f2400936ab9:integration/pdh-flow.md"], cwd=ROOT, text=True)
 READ_BRIEF = "作業の前に、製品のルートにある product-brief.md（Brief）と pdh/PRINCIPLES.md（PDH 原則）を読む。"
+BRANCH_RULE = '製品のファイルは `./ticket.sh start` で作ったブランチでだけ変える。ベースのブランチ（例: main）で変えて commit してよいのは、`tickets/` の下、合意の前の `product-brief.md`、PDH の設定（`.pdh-config.json`）、PDH の導入・更新の作業で変えるファイル、git が無視するファイル（例: `./tmp/` の下）だけ。git で自分でブランチを作らない。'
+INSTRUCTIONS = READ_BRIEF + "\n" + BRANCH_RULE + "\n"
 STOP_GROUP = {"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 60}]}
 COMPACT_PATH = "pdh/scripts/pdh-compact-hook.sh"
 COMPACT_GROUP = {"matcher": "compact", "hooks": [{"type": "command", "command": COMPACT_COMMAND}]}
@@ -49,8 +51,9 @@ class ProjectEntrypointTest(unittest.TestCase):
 
                 plan, notes = entrypoints(project)
                 self.assertEqual((set(plan), notes), ({"AGENTS.md", "CLAUDE.md"}, []))
-                self.assertEqual(plan["CLAUDE.md"].decode(), own + READ_BRIEF + "\n")
-                self.assertEqual(plan["AGENTS.md"].decode().splitlines().count(READ_BRIEF), 1)
+                self.assertEqual(plan["CLAUDE.md"].decode(), own + INSTRUCTIONS)
+                for line in INSTRUCTIONS.splitlines():
+                    self.assertEqual(plan["AGENTS.md"].decode().splitlines().count(line), 1)
                 self.assertNotIn("Detailed PDH rules", plan["AGENTS.md"].decode())
                 self.assertIn("Use our disposable test database.", plan["AGENTS.md"].decode())
                 # The installer deletes the imported file in the same update.
@@ -68,10 +71,10 @@ class ProjectEntrypointTest(unittest.TestCase):
             (project / "AGENTS.md").symlink_to("CLAUDE.md")
             plan, _ = entrypoints(project)
             # Deleting it would leave AGENTS.md pointing at nothing.
-            self.assertEqual(plan.get("CLAUDE.md"), (READ_BRIEF + "\n").encode())
+            self.assertEqual(plan.get("CLAUDE.md"), INSTRUCTIONS.encode())
             self.assertNotIn("AGENTS.md", plan)
             (project / "AGENTS.md").unlink()
-            self.assertEqual(entrypoints(project)[0], dict.fromkeys(("CLAUDE.md", "AGENTS.md"), (READ_BRIEF + "\n").encode()))
+            self.assertEqual(entrypoints(project)[0], dict.fromkeys(("CLAUDE.md", "AGENTS.md"), INSTRUCTIONS.encode()))
 
     def test_released_entry_leaves_and_every_other_byte_stays(self):
         block = ENTRY.rstrip()
@@ -95,7 +98,7 @@ class ProjectEntrypointTest(unittest.TestCase):
                 plan, notes = entrypoints(project)
                 self.assertEqual(notes, [])
                 separator = "\n" if after and not after.endswith("\n") else ""
-                self.assertEqual(plan, {"AGENTS.md": (after + separator + READ_BRIEF + "\n").encode()})
+                self.assertEqual(plan, {"AGENTS.md": (after + separator + INSTRUCTIONS).encode()})
 
     def test_project_text_that_only_looks_like_the_entry_stays(self):
         block = ENTRY.rstrip()
@@ -110,8 +113,8 @@ class ProjectEntrypointTest(unittest.TestCase):
                 project = Path(temp)
                 (project / "CLAUDE.md").write_text(text)
                 plan, notes = entrypoints(project, entry_gone)
-                self.assertEqual(plan, {"CLAUDE.md": (text + READ_BRIEF + "\n").encode(),
-                                        "AGENTS.md": (READ_BRIEF + "\n").encode()})
+                self.assertEqual(plan, {"CLAUDE.md": (text + INSTRUCTIONS).encode(),
+                                        "AGENTS.md": INSTRUCTIONS.encode()})
                 self.assertEqual(len(notes), noted)
                 if noted:
                     self.assertIn("CLAUDE.md: the block between the pdh-workflow markers differs", notes[0])
@@ -121,7 +124,7 @@ class ProjectEntrypointTest(unittest.TestCase):
             project = Path(temp)
             (project / "CLAUDE.md").write_bytes(b"\xff\xfe not UTF-8\n")
             (project / "AGENTS.md").symlink_to("missing.md")
-            line = (READ_BRIEF + "\n").encode()
+            line = INSTRUCTIONS.encode()
             self.assertEqual(entrypoints(project),
                              ({"CLAUDE.md": b"\xff\xfe not UTF-8\n" + line, "missing.md": line}, []))
 

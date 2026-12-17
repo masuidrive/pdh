@@ -1,0 +1,252 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-repro",
+      "mode": "manual",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "直す前の版（main 913a1a43 の配布元を導入した使い捨ての製品）で、main のまま calc.py を変え notes.py を置き、PDH のコマンドの無い transcript で pdh-stop-hook.py を呼ぶと出力は空（止めない）。同じ repo・同じ入力で候補版の hook（hook の差分は e20a49eb から a50cc3b5 まで無く、取り込んだ main は scripts/pdh-stop-hook.py を変えていない）は decision=block で calc.py と notes.py を挙げ、tmp/ の下は挙げない",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版は止めず候補版は止める",
+          "manual",
+          "before-fix-repro"
+        ]
+      ]
+    },
+    {
+      "test": "docs-install-md",
+      "mode": "manual",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "a50cc3b5 の INSTALL.md を AC 1〜5 と照らした（e20a49eb から変わらず、取り込んだ main も INSTALL.md を変えていない）。Stop hook の節に、ベースの決め方、作業ツリーと push していない commit の2つの止める条件、止めないパスと commit、ロックが変わっている間の扱い、理由の文、agent の番と合わせて3回、5秒と失敗で止めない、subagent・worker で止めないが書かれている。CLAUDE.md と AGENTS.md の節に2行目の全文と、外のリンク先は note で続くことが書かれている",
+      "mapping": [
+        [
+          "C6",
+          "INSTALL.md の2節",
+          "manual",
+          "docs-install-md"
+        ]
+      ]
+    },
+    {
+      "test": "docs-known-limits",
+      "mode": "manual",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "a50cc3b5 の docs/known-limits.md の足した11行を AC 7 の項目と照らした（52592739 から変わらない）: ほかのブランチと detached HEAD、remote の無い repo と push した commit、ロックを変えた commit と別の commit の導入作業、PDH を入れる前の commit、合意のあとの product-brief.md、ロックを commit していない間、git の5秒、4回目、hook が動かない会話、人や別の会話の変更。加えて反例の submodule の行。どれも今の行の形",
+      "mapping": [
+        [
+          "C7",
+          "known-limits の行",
+          "manual",
+          "docs-known-limits"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_external_instruction_with_only_the_brief_line_gets_a_note",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_external_instruction_with_only_the_brief_line_gets_a_note",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_external_instruction_with_only_the_brief_line_gets_a_note\" />",
+      "mapping": [
+        [
+          "C5",
+          "外のリンク先は note で続く",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_external_instruction_with_only_the_brief_line_gets_a_note"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_missing_lines_and_keeps_the_projects_instructions",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_install_minimal.InstallerTest::test_fresh_install_adds_missing_lines_and_keeps_the_projects_instructions",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_install_minimal.InstallerTest\" name=\"test_fresh_install_adds_missing_lines_and_keeps_the_projects_instructions\" />",
+      "mapping": [
+        [
+          "C5",
+          "新規導入で2行",
+          "auto",
+          "tests.test_install_minimal.InstallerTest::test_fresh_install_adds_missing_lines_and_keeps_the_projects_instructions"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.BaseBranchTest\" name=\"test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit\" />",
+      "mapping": [
+        [
+          "C1",
+          "main の作業ツリーの変更で PDH のコマンドの無い会話を止める",
+          "auto",
+          "tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit"
+        ],
+        [
+          "C4",
+          "agent の番と合わせて3回、subagent・worker・人の返事待ち",
+          "auto",
+          "tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.BaseBranchTest::test_constraint_timeout_or_failed_git_lets_dirty_base_stop",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_stop_hook.BaseBranchTest::test_constraint_timeout_or_failed_git_lets_dirty_base_stop",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.BaseBranchTest\" name=\"test_constraint_timeout_or_failed_git_lets_dirty_base_stop\" />",
+      "mapping": [
+        [
+          "C4",
+          "git の失敗と5秒で止めない",
+          "auto",
+          "tests.test_stop_hook.BaseBranchTest::test_constraint_timeout_or_failed_git_lets_dirty_base_stop"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.BaseBranchTest::test_constraint_upstream_or_remote_refs_bound_unpublished_commits",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_stop_hook.BaseBranchTest::test_constraint_upstream_or_remote_refs_bound_unpublished_commits",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.BaseBranchTest\" name=\"test_constraint_upstream_or_remote_refs_bound_unpublished_commits\" />",
+      "mapping": [
+        [
+          "C3",
+          "push していない commit と除外",
+          "auto",
+          "tests.test_stop_hook.BaseBranchTest::test_constraint_upstream_or_remote_refs_bound_unpublished_commits"
+        ]
+      ]
+    },
+    {
+      "test": "tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined",
+      "mode": "auto",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "JUnit pass: tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined",
+      "runner": [
+        "python3",
+        "tickets/261216-160821-main-edits-held-by-stop-hook/tests/junit.py",
+        "{junit}",
+        "tests.test_stop_hook",
+        "tests.test_install_minimal",
+        "tests.test_entry_migration"
+      ],
+      "sources": [
+        "tests/test_stop_hook.py",
+        "tests/test_install_minimal.py",
+        "tests/test_entry_migration.py"
+      ],
+      "junit": "<testcase classname=\"tests.test_stop_hook.CheckoutScopeTest\" name=\"test_tickets_touched_inside_the_checkout_or_worktree_are_examined\" />",
+      "mapping": [
+        [
+          "C4",
+          "止める変更が無いときは今と同じ",
+          "auto",
+          "tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-local-scenarios",
+      "mode": "manual",
+      "sha": "a50cc3b585400ef31cb490472b230ba4ca7be553",
+      "observation": "main（4d5cd722）を取り込んだ a50cc3b5 の候補版で claude・codex を PATH から外して pdh/scripts/test-ticket-local.sh を回し、使い捨ての製品（候補版を install.py で導入、bare の remote を upstream）で checklist の1・2・3・5・6 の5行がすべて出て終了コード 0。1: Claude Code 形式と Codex CLI 形式の Stop の入力で、main の作業ツリーの変更に decision=block、理由の末尾が文の決まりの1行。2: tickets/・product-brief.md・.pdh-config.json・無視ファイルだけ、ロックが変わっている間は通る。3: push していない製品の commit で止め、close の形・ロックの commit・tickets だけ・merge・upstream 無しで remote-tracking ref の内側・remote 無しは止めない。5: チケットの worktree からの会話でも元の checkout の変更で止める。6: 新規導入と直す前の版からの更新で CLAUDE.md・AGENTS.md に1行が1回、2回目の --check は PDH already up to date、外のリンク先は note で続く",
+      "mapping": [
+        [
+          "C1",
+          "使い捨ての製品で Claude Code と Codex の入力",
+          "manual",
+          "ticket-local-scenarios"
+        ],
+        [
+          "C2",
+          "止めないパスとロックが変わっている間",
+          "manual",
+          "ticket-local-scenarios"
+        ],
+        [
+          "C3",
+          "使い捨ての製品で commit の各場面",
+          "manual",
+          "ticket-local-scenarios"
+        ],
+        [
+          "C5",
+          "導入と更新と2回目の --check",
+          "manual",
+          "ticket-local-scenarios"
+        ]
+      ]
+    }
+  ]
+}

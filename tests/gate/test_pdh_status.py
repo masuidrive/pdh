@@ -179,7 +179,8 @@ class Fixture(unittest.TestCase):
         self.git("config", "user.name", "PDH Test")
         self.git("config", "user.email", "pdh@example.invalid")
         self.git("config", "commit.gpgsign", "false")
-        for name in ("pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py", "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py",
+        for name in ("pdh/scripts/pdh.py", "pdh/scripts/pdh_branch.py",
+                     "pdh/scripts/pdh_relabel.py", "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py",
                      "pdh/scripts/pdh_next.py", "pdh/scripts/pdh_request.py", "pdh/scripts/spawn-worker.sh", "pdh/scripts/pdh-stop-hook.py",
                      "pdh/scripts/pdh-prose.txt", REPORT_PROMPT,
                      "pdh/scripts/check_ticket_name.py", "pdh/checks/ticket-name.sh",
@@ -2361,7 +2362,8 @@ class StatusTimeoutTest(unittest.TestCase):
         script = ROOT / "pdh/scripts/pdh-stop-hook.py"
         spec = importlib.util.spec_from_file_location("pdh_stop_hook", script)
         hook = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(hook)
+        with patch.object(sys, "path", [str(script.parent), *sys.path]):
+            spec.loader.exec_module(hook)
 
         with patch.object(hook.subprocess, "Popen") as popen, patch.object(hook.os, "killpg") as kill_group:
             child = popen.return_value

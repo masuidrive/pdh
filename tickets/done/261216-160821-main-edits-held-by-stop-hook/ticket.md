@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "製品の main の作業ツリーに、許したもの以外の変更（追跡しているファイルの変更と、git が無視しない新しいファイル）があれば、PDH のコマンドを打っていない会話でも Stop hook が終了を止め、文の決まりで製品のファイルは ./ticket.sh start で作ったブランチでだけ変えると伝える（GitHub issue 239）"
 created_at: "2026-12-16T16:08:21Z"
 started_at: 2026-12-17T01:56:17Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T03:26:25Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 

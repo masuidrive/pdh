@@ -21,6 +21,10 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 import time
 
 
+sys.dont_write_bytecode = True
+from pdh_branch import branch_fields, default_branch, ticket_config as find_ticket_config
+
+
 class GateError(Exception):
     pass
 
@@ -227,25 +231,8 @@ def changed_paths(*range_args, env=None):
     return {os.fsdecode(path) for path in output.split(b"\0") if path}
 
 
-def branch_fields(lines, *keys):
-    # ticket.sh reads the first value of these top-level scalars, removing comments and quotes.
-    fields = {}
-    for line in lines:
-        key, _, value = line.split("#", 1)[0].partition(":")
-        if key in keys and key not in fields:
-            value = value.strip()
-            if value.startswith(('"', "'")):
-                quote, value = value[0], value[1:]
-                if quote in value:
-                    value = value.rsplit(quote, 1)[0]
-            if value:
-                fields[key] = value
-    return fields
-
-
 def ticket_config():
-    return next((ROOT / name for name in (".ticket-config.yaml", ".ticket-config.yml")
-                 if (ROOT / name).is_file()), None)
+    return find_ticket_config(ROOT)
 
 
 def copy_paths():
@@ -360,7 +347,7 @@ def close_base_branch(work):
             value = fields.get(key, "")
             if value not in ("", "null") and value.lower() != "default":
                 return value
-    return branch_fields(config.read_text(encoding="utf-8").splitlines(), "default_branch").get("default_branch", "main")
+    return default_branch(ROOT)
 
 
 @contextmanager

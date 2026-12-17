@@ -49,7 +49,8 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "git", "config", "user.name", "PDH Test")
         self.run_command(base, "git", "config", "user.email", "pdh@example.invalid")
         self.run_command(base, "git", "config", "commit.gpgsign", "false")
-        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py",
+        for name in ("ticket.sh", ".gitignore", "tickets/.gitignore", "pdh/scripts/pdh.py", "pdh/scripts/pdh_branch.py",
+                     "pdh/scripts/pdh_relabel.py",
                      "pdh/scripts/pdh_status.py", "pdh/scripts/pdh_worker.py", "pdh/scripts/pdh_next.py", "pdh/scripts/pdh_request.py", "pdh/scripts/spawn-worker.sh",
                      "pdh/scripts/pdh-ticket-ready.sh", "pdh/scripts/pdh_coverage.py",
                      "pdh/scripts/pdh-prose.txt", "pdh/scripts/report-prompt.txt",

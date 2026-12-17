@@ -1,0 +1,15 @@
+ac	scenario	kind	test
+C1	main の作業ツリーの変更で PDH のコマンドの無い会話を止める	auto	tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit
+C1	使い捨ての製品で Claude Code と Codex の入力	manual	ticket-local-scenarios
+C1	直す前の版は止めず候補版は止める	manual	before-fix-repro
+C2	止めないパスとロックが変わっている間	manual	ticket-local-scenarios
+C3	push していない commit と除外	auto	tests.test_stop_hook.BaseBranchTest::test_constraint_upstream_or_remote_refs_bound_unpublished_commits
+C3	使い捨ての製品で commit の各場面	manual	ticket-local-scenarios
+C4	agent の番と合わせて3回、subagent・worker・人の返事待ち	auto	tests.test_stop_hook.BaseBranchTest::test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit
+C4	git の失敗と5秒で止めない	auto	tests.test_stop_hook.BaseBranchTest::test_constraint_timeout_or_failed_git_lets_dirty_base_stop
+C4	止める変更が無いときは今と同じ	auto	tests.test_stop_hook.CheckoutScopeTest::test_tickets_touched_inside_the_checkout_or_worktree_are_examined
+C5	新規導入で2行	auto	tests.test_install_minimal.InstallerTest::test_fresh_install_adds_missing_lines_and_keeps_the_projects_instructions
+C5	外のリンク先は note で続く	auto	tests.test_install_minimal.InstallerTest::test_external_instruction_with_only_the_brief_line_gets_a_note
+C5	導入と更新と2回目の --check	manual	ticket-local-scenarios
+C6	INSTALL.md の2節	manual	docs-install-md
+C7	known-limits の行	manual	docs-known-limits

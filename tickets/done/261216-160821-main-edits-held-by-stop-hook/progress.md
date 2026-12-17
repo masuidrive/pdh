@@ -24,3 +24,15 @@
 - 会話の問いの番号: 依頼 Q2（書き直した AC への初回合意）は、監督との会話では Q1191。
 - request | Q2 | closed | Q2=1（会話の Q1191=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜7 で進める。理由: 依頼者が Q1190 で選んだ A・B をそのまま AC にしており、B が成り立つことを実際の履歴 55 件で確かめた）
 - first-agreement | 043f9446f505e59cc0d4a2865f6ada7f199882f1 | Q2=1（会話の Q1191=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。AC 1〜7 で進める）
+
+- 検査の確認: `tests/test-ticket-local.sh` を変更前の配布物（d0dc4476）で回すと、操作1の Claude Code 形式で Stop hook が空を返し、作業ツリーと変更パスを要求する照合で失敗した。候補版（fc9920d9）で操作1・2・3・5・6がすべて通った。
+- 12/17 読み手と全体試験（e20a49eb）: 全体試験 suite-1 は失敗（tests/gate が候補版の scripts/ を決まったファイルだけ写すので、新しい pdh_branch.py が無く ModuleNotFoundError）。実装へ戻す（直しの依頼 1）。反例の読み手 review-1 は、submodule に cwd があると入口のコマンドが hook を見つけず止まらない場面を挙げ、PM が使い捨ての製品で再現した。入口のコマンドはこのチケットの前から同じで、このチケットの変更で壊したものではないので（原則 4）、accepted とし known-limits に1行書く（直しの依頼 1 に含めた）。前からある入口の不具合として監督に報告する（起票は監督が決める）。差分の読み手 review-2 は ok、軽い指摘は coverage.tsv の対応の1行で、PM が直す。
+- 12/17 直した版 66107931: 全体試験 suite-2 は通った（159 件 OK）。修正の差分の読み手 review-3 は ok（前の指摘は直った。known-limits の submodule の行は AC 7 に無いので完了の承認で受け入れを聞く）。
+- request | Q3 | open | human | Q3. PDH（配布元）: GitHub issue 239「ベースのブランチで製品のファイルを変えた会話を Stop hook が止める」のチケットを、候補版 6ee38e4d で閉じてよいか決めてください（会話の Q1192）
+- 会話の問いの番号: 依頼 Q3（候補版 6ee38e4d の完了の承認）は、監督との会話では Q1192。
+- request | Q3 | cancelled | main（#244 の squash d8622965 と pdh/ の入れ替え 4d5cd722）を取り込み、候補版が変わるため。監督の指示（12/17）で、記録を取り直して Q1193 で聞き直す
+- 12/17 監督の指示で main（#244 の squash d8622965、pdh/ の入れ替え 4d5cd722）を取り込んだ（01752db1、ぶつかり無し。取り込んだ main は scripts/・INSTALL.md・docs/・migration.py・install.py を変えていない）。完了承認の依頼 Q3（Q1192）を取り下げ、関連の試験 136 件・ticket test・coverage・AC ごとの証拠・反例を取り直した。
+- request | Q4 | open | human | Q4. PDH（配布元）: GitHub issue 239「ベースのブランチで製品のファイルを変えた会話を Stop hook が止める」のチケットを、候補版 da130fc3 で閉じてよいか決めてください（会話の Q1193。Q1192 は main を取り込んだので取り下げた）
+- 会話の問いの番号: 依頼 Q4（main を取り込んだ候補版 da130fc3 の完了の承認）は、監督との会話では Q1193。
+- request | Q4 | closed | Q4=1（会話の Q1193=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 da130fc3 で閉じてよい。known-limits に足した行も受け入れる）
+- approval | da130fc3cbaa522a4df6fa63e5553d434c087d4a | Q4=1（会話の Q1193=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 da130fc3 で閉じてよい。known-limits に足した行も受け入れる）

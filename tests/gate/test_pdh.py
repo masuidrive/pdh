@@ -137,7 +137,8 @@ class GateTest(unittest.TestCase):
         (self.repo / "pdh/checks").mkdir(parents=True)
         (self.repo / "pdh/scripts").mkdir()
         (self.repo / "scripts/pdh.py").unlink()
-        for script in ("pdh/scripts/pdh.py", "pdh/scripts/pdh_relabel.py", "pdh/scripts/check_ticket_name.py",
+        for script in ("pdh/scripts/pdh.py", "pdh/scripts/pdh_branch.py",
+                       "pdh/scripts/pdh_relabel.py", "pdh/scripts/check_ticket_name.py",
                        "pdh/checks/ticket-name.sh", "pdh/checks/check-headers.sh",
                        "pdh/checks/verify-checklist.sh"):
             shutil.copyfile(ROOT / script, self.repo / script)
@@ -975,7 +976,8 @@ os.openpty = unavailable
 
     def test_release_suite_entry_records_the_result_of_the_body(self):
         shutil.copyfile(ROOT / "pdh/scripts/test-all.sh", self.repo / "scripts/test-all.sh")
-        shutil.copyfile(ROOT / "pdh/scripts/pdh.py", self.repo / "scripts/pdh.py")
+        for name in ("pdh.py", "pdh_branch.py"):
+            shutil.copyfile(ROOT / "pdh/scripts" / name, self.repo / "scripts" / name)
         self.write("tools/test-all.sh", COUNT_SUITE)
         head = self.commit("Use the release's suite entry")
         self.assertEqual(self.suite(), [])

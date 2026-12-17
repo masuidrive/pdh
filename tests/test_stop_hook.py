@@ -13,6 +13,7 @@ import time
 import unittest
 
 from migration import STOP_COMMAND
+from pdh_branch import BRANCH_RULE
 
 # This suite may itself be run inside a worker that `pdh.py worker` started: what it tests runs as the PM's.
 os.environ.pop("PDH_WORKER", None)
@@ -61,6 +62,7 @@ class StopHookFixture(unittest.TestCase):
         scripts = self.product / "pdh/scripts"
         scripts.mkdir(parents=True)
         shutil.copyfile(HOOK, scripts / HOOK.name)
+        shutil.copyfile(HOOK.with_name("pdh_branch.py"), scripts / "pdh_branch.py")
         self.status = scripts / "pdh.py"
         self.status.write_text(FAKE)
         self.calls = Path(scratch.name) / "calls"
@@ -91,6 +93,16 @@ class StopHookFixture(unittest.TestCase):
         self.assertEqual(set(decision), {"decision", "reason"})
         self.assertEqual(decision["decision"], "block")
         return decision["reason"]
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.product), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def load_hook(self):
+        spec = importlib.util.spec_from_file_location("pdh_stop_hook", self.product / "pdh/scripts" / HOOK.name)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        return hook
 
     def asked(self):
         return self.calls.read_text().splitlines()
@@ -607,9 +619,7 @@ class StopHookTest(StopHookFixture):
         self.assertIsNone(self.stop())
 
     def test_slow_status_lets_the_agent_stop(self):
-        spec = importlib.util.spec_from_file_location("pdh_stop_hook", self.product / "pdh/scripts" / HOOK.name)
-        hook = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(hook)
+        hook = self.load_hook()
         hook.STATUS_TIMEOUT = 0.5
         before = dict(os.environ)
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(before)))
@@ -714,11 +724,111 @@ class StopHookTest(StopHookFixture):
         subprocess.run(["git", "init", "-q", str(bare)], check=True)
         again = run(bare)
         self.assertEqual((again.returncode, again.stdout), (0, ""))
-        subprocess.run(["git", "init", "-q", str(self.product)], check=True)
+        self.git("init", "-b", "main")
+        (self.product / ".git/info/exclude").write_text("/pdh/\n")
         nested = self.product / "src/deep"
         nested.mkdir(parents=True)
         self.assertEqual(json.loads(run(nested).stdout)["decision"], "block")
         self.assertEqual((run(nested, 10).returncode, run(nested, 10).stdout), (0, ""))
+
+
+class BaseBranchTest(StopHookFixture):
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-b", "stable")
+        self.git("config", "user.name", "Stop Hook Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        (self.product / ".ticket-config.yml").write_text("default_branch: 'stable' # product base\n")
+        (self.product / "tracked.py").write_text("old\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "fixture")
+
+    def test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit(self):
+        transcript = self.transcript(self.claude("python3 pdh/scripts/pdh.py status"))
+        self.assertIn("1/3", self.stop(transcript_path=transcript))
+        (self.product / "tracked.py").unlink()
+        self.git("add", "-u")
+        for number in range(21):
+            (self.product / f"untracked-{number:02d}").touch()
+
+        reason = self.stop(transcript_path=transcript, stop_hook_active=True)
+        self.assertIn("ベースのブランチ", reason)
+        self.assertIn(str(self.product.resolve()), reason)
+        self.assertIn("- tracked.py", reason)
+        self.assertIn("- untracked-18", reason)
+        self.assertNotIn("- untracked-19", reason)
+        self.assertIn("ほか 2 件", reason)
+        self.assertTrue(reason.endswith(BRANCH_RULE))
+
+        # A recorded request normally lets the human turn stop.
+        progress = self.product / "tickets/261201-090000-sample/progress.md"
+        progress.parent.mkdir(parents=True)
+        progress.write_text("- request | Q3 | open | human | Q3. 本番で実行してよいですか。\n")
+        human = {"code": 10, "env": {"FAKE_OUTPUT": STATUS.format(waiting="human") + "\nasked: open\n"},
+                 "transcript_path": transcript, "stop_hook_active": True, "last_assistant_message": REQUEST}
+        for event in ({"agent_id": "agent-7"}, {"hook_event_name": "SubagentStop"},
+                      {"background_tasks": [RUNNING_SUBAGENT]}, {"env": {"PDH_WORKER": "implement-1"}}):
+            with self.subTest(event=event):
+                self.assertIsNone(self.stop(**event))
+        self.assertIn("ベースのブランチ", self.stop(**human))
+        self.assertIsNone(self.stop(**human))
+        self.assertEqual(self.asked(), ["status"])
+
+    def test_constraint_timeout_or_failed_git_lets_dirty_base_stop(self):
+        """制約: Git の合計時間を超えた検査や、途中で失敗した検査では止めない。"""
+        from unittest.mock import patch
+
+        hook = self.load_hook()
+        (self.product / "tracked.py").write_text("new\n")
+        event = {"cwd": str(self.product), "transcript_path": self.transcript(self.said("user", "確認")),
+                 "stop_hook_active": False}
+        real_run = subprocess.run
+
+        for error in (subprocess.TimeoutExpired("git for-each-ref", 1), subprocess.CalledProcessError(1, "git")):
+            with self.subTest(error=error):
+                timeouts = []
+
+                def git(*args, **kwargs):
+                    timeouts.append(kwargs["timeout"])
+                    if args[0][1] == "for-each-ref":
+                        raise error
+                    return real_run(*args, **kwargs)
+
+                with patch.object(hook.subprocess, "run", side_effect=git), \
+                     patch.object(hook.time, "monotonic", side_effect=[100, 100, 102, 104]):
+                    self.assertIsNone(hook.decide(event))
+                self.assertEqual(timeouts, [5, 3, 1])
+
+    def test_constraint_upstream_or_remote_refs_bound_unpublished_commits(self):
+        """制約: upstream が無ければ、リモート参照の範囲内か参照が無い commit は止めない。"""
+        self.git("remote", "add", "origin", "unused-origin")
+        self.git("update-ref", "refs/remotes/origin/stable", "HEAD")
+        self.git("branch", "--set-upstream-to=origin/stable", "stable")
+        (self.product / "tracked.py").write_text("unpublished edit\n")
+        self.git("commit", "-am", "unpublished product edit")
+        sha = self.git("rev-parse", "--short", "HEAD")
+        self.git("update-ref", "refs/remotes/backup/stable", "HEAD")
+        transcript = self.transcript(self.said("user", "確認"))
+        self.assertIn(f"{sha} unpublished product edit", self.stop(transcript_path=transcript))
+
+        self.git("branch", "--unset-upstream")
+        self.assertIsNone(self.stop(transcript_path=transcript))
+        self.git("update-ref", "-d", "refs/remotes/backup/stable")
+        self.assertIn(f"{sha} unpublished product edit", self.stop(transcript_path=transcript))
+        self.git("remote", "remove", "origin")
+        self.assertIsNone(self.stop(transcript_path=transcript))
+
+
+    def test_constraint_base_reason_ignores_detached_and_other_branch_worktrees(self):
+        """制約: ベース以外のブランチと detached HEAD の変更は調べない。"""
+        detached = self.product.with_name("detached")
+        self.git("worktree", "add", "--detach", str(detached))
+        (detached / "tracked.py").write_text("detached edit\n")
+        self.git("switch", "-c", "other")
+        (self.product / "tracked.py").write_text("other branch edit\n")
+        transcript = self.transcript(self.said("user", "確認"))
+        self.assertIsNone(self.stop(transcript_path=transcript))
 
 
 class CheckoutScopeTest(StopHookFixture):
@@ -728,20 +838,17 @@ class CheckoutScopeTest(StopHookFixture):
     STATUS_CMD = "python3 pdh/scripts/pdh.py status"
     JS_QUOTES = {"double": '"', "single": "'", "template": "`"}
 
-    def git(self, *args):
-        subprocess.run(["git", "-C", str(self.product), *args], check=True, capture_output=True)
-
     def setUp(self):
         super().setUp()
         # Keep the input spelling (e.g. /var on macOS); Git can print the canonical path.
-        self.git("init")
+        self.git("init", "-b", "main")
+        self.git("add", "pdh/scripts")
         self.git("-c", "user.name=Stop Hook Test", "-c", "user.email=test@example.invalid",
                  "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "fixture")
         self.places = {ticket: self.product.with_name(ticket) for ticket in (self.X, self.Y, self.A)}
         for place in self.places.values():
             self.git("worktree", "add", "--detach", str(place))
             scripts = place / "pdh/scripts"
-            scripts.mkdir(parents=True)
             (scripts / "pdh.py").write_text(ELSEWHERE)
         self.outside = self.product.with_name("product-copy")
         self.several = {"FAKE_CHOSEN_OUTPUT": STATUS.format(waiting="agent") + "\n", "FAKE_CHOSEN_CODE": "0",

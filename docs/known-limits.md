@@ -111,6 +111,18 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - 設定（`.ticket-config.yaml`）の `pre_close_command` を PDH の1行から変えたまま `./ticket.sh close` を直接打つと、close は ready を通らずに squash し、PDH はあとから報告しない（ticket.sh を改変しないため。12/10 の合意で、閉じたあとの検査は入れないと決めた。GitHub issue 194） / 承認していない版が main に入り、依頼者が気づかないことがある。設定が main に残っているあいだは、あとのチケットの ready が設定の誤りで止まる / `status` が close の番を返したときだけ close を打つ / そうして閉じたチケットが1件報告されたら、閉じたあとの検査を足す / `scripts/pdh.py` の `ready` / 見張り: 試験なし
 - チケットの worktree の `ticket.sh` が `pre_close_command` を呼ばない状態（未コミットの変更を含む）で `./ticket.sh close` を直接実行すると、`ready` を通らずに squash される。PDH は上流の `ticket.sh` を改変しないため、この close を止められない（GitHub issue 198） / 承認していない版が main に入りうる。変更された `ticket.sh` がベースに入ると、そこから切ったチケットでも close は `ready` を通らず、`pdh-update` で配布元の写しに戻るまで `status`・`next` も検出しない / `status` が close の番を返したときだけ close を打つ / この道で閉じたチケットが1件報告されたら閉じたあとの検査を検討する / 製品のルートの `ticket.sh`、`scripts/pdh.py` の `BaseComparison.installation_changes` / 見張り: 試験なし
 
+- ベース以外のブランチ（自分で作ったブランチやクラウドの会話が使うブランチなど）と、ベースの commit を detached HEAD で開いた作業ツリーの変更を Stop hook は調べない / チケット外の変更があってもこの検査では止まらない / `./ticket.sh start` で作業を始める / ベース以外の作業ツリーで未合意の変更が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: `test_constraint_base_reason_ignores_detached_and_other_branch_worktrees`
+- remote-tracking ref が無い repo の commit と、upstream に push した commit は Stop hook が調べない / ベースに commit した未合意の変更があってもこの検査では止まらない / push の前にベースの履歴を確認する / この制約で未合意の commit を見落とした例が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: `test_constraint_upstream_or_remote_refs_bound_unpublished_commits`
+- `.pdh-install.lock` を変えた commit はほかに何を変えていても止めず、導入・更新の作業を別の commit にすると止めることがある / 更新と製品変更を同じ commit にまとめると製品変更を見つけられない / 導入・更新の変更をロックと同じ commit にまとめる / 更新と製品変更の混在が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- PDH を入れる前からある未 push の commit も Stop hook は調べる / 過去の変更でいまの会話が止まる / commit を消さず push もせず人に知らせる / 導入前の履歴が原因で作業が止まった例が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- `product-brief.md` は合意のあとの変更でもベースのブランチで Stop hook が止めない / Brief を変えた会話でもこの検査で止まらない / 合意後はチケットの手順に従って Brief を扱う / 合意後の Brief をベースで変えて AC と食い違った例が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- 作業ツリーの `.pdh-install.lock` に未コミットの変更がある間は、Stop hook がその作業ツリーのどの変更でも止めない / 導入・更新中に別の製品変更を置いてもこの検査で止まらない / 導入・更新を commit する前に Git の差分を見る / 更新中に意図しない変更を見落とした例が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- Git が5秒で終わらない大きな repo では Stop hook のベースブランチの検査を通す / ベースに変更や未 push の commit が残っていてもこの検査で止まらない / ベースの作業ツリーと履歴を Git で確認する / 5秒を超えた実例が報告されたら測り直す / `scripts/pdh-stop-hook.py` / 見張り: `test_constraint_timeout_or_failed_git_lets_dirty_base_stop`
+- Stop hook はベースの変更と agent の番で合わせて3回止め、4回目は変更や commit が残っていても通す / 変更が残ったまま返答が終わることがある / 終了後にベースの作業ツリーと履歴を確認する / 4回目の通過で未合意の変更が残った例が報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: `test_constraint_base_changes_take_priority_and_share_the_agent_turn_limit`
+- hook が動かない会話（Codex で信頼していない hook、`codex exec` が飛ばす hook、`disableAllHooks`）では文の決まりだけが残る / ベースに変更や未 push の commit があっても終了を止められない / インストール手順に従って hook を有効にする / hook が動かない会話で未合意の変更が報告されたら見直す / `INSTALL.md` の Stop hook 節 / 見張り: 試験なし
+- 製品内の Git submodule（例: `vendor/lib`）に cwd があると、登録された Stop hook のコマンドは submodule のルートで hook を探し、見つからずに出力なしで終了コード 0 を返す。PDH のチケットの判定も動かない。Stop hook の Python スクリプトを直接呼ぶと判定は動く / submodule に `cd` したまま返答を終えた会話は、ベースのブランチに止めるべき変更があっても止まらない / 製品のルートに戻ってから返答を終える。文の決まりの1行は残る / submodule の中で止まらなかった会話が1件報告されたら、要約のあとの hook と同じように入口のコマンドが親の作業ツリーをたどる形を検討する / `migration.py` の `STOP_COMMAND` / 見張り: 試験なし
+- 人が手で置いた変更や commit、並行する別の会話の変更や commit も、ベースにあればその repo の会話を Stop hook が止める / いまの会話が作ったものかどうかは判定しない / 人や別の会話の変更は戻さず人に知らせる / 無関係な作業の停止が繰り返し報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
+
 ## 確かめていないこと
 
 - 実際の CLI にチケットを通したのは macOS だけ。Linux では `scripts/test-all.sh` が通ることだけを確かめた。

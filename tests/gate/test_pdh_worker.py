@@ -159,7 +159,7 @@ class WorkerTest(unittest.TestCase):
         self.fake = self.repo.parent / "fake"
         (self.repo / "pdh/scripts").mkdir(parents=True)
         (self.fake / "bin").mkdir(parents=True)
-        for name in ("pdh.py", "pdh_relabel.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
+        for name in ("pdh.py", "pdh_branch.py", "pdh_relabel.py", "pdh_status.py", "pdh_worker.py", "spawn-worker.sh"):
             shutil.copyfile(SCRIPTS / name, self.repo / "pdh/scripts" / name)
         for name, body in (("claude", CLAUDE), ("codex", CODEX)):
             (self.fake / "bin" / name).write_text(body, encoding="utf-8")
