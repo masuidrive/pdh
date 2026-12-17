@@ -491,6 +491,28 @@ def product_paths(paths, head):
     return reader_paths({path for path in paths if not path.startswith(("tickets/", "work/"))}, head)
 
 
+def deliverable_paths(work, paths):
+    tests = ticket_tests_prefix(work)
+    if not tests:
+        return set()
+    records = {f"{work}/{name}" for name in (*RECORDS, "ticket.md", "note.md")}
+    return {path for path in paths if path.startswith(f"{work}/") and not path.startswith(tests)} - records
+
+
+def implementation_changes(work, agreed, comparison, allowed):
+    """Classify the ticket against the first agreement after accounting for merged base changes."""
+    paths = comparison.changed(agreed)
+    product = product_paths(paths, comparison.head)
+    # Count prose changes when classifying the ticket. The implementation gate still excludes them.
+    return product - allowed, set() if product else deliverable_paths(work, paths)
+
+
+def review_changes(work, revision, allowed, comparison, *, deliverables_only):
+    paths = comparison.changed(revision)
+    product = product_paths(paths - allowed, comparison.head)
+    return product | deliverable_paths(work, paths) if deliverables_only else product
+
+
 def exclusions(work, head, *, working_tree=False):
     result = {f"{work}/{name}" for name in RECORDS}
     if not working_tree:
@@ -776,7 +798,7 @@ def check_tree(work, agreed, *, comparison=None, check_dirty=True):
 
 
 def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evidence_work=None,
-                   coverage_work=None, comparison=None, include_conflicts=False):
+                   coverage_work=None, comparison=None, include_conflicts=False, deliverables_only=False):
     ancestor(revision, head)
     try:
         ancestor(agreement, revision)
@@ -790,8 +812,10 @@ def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evi
                if comparison else changed_paths(revision, head))
     if evidence_work:
         # Ticket notes are outside the observation. Scope and existing ticket probes still count.
+        deliverables = deliverable_paths(evidence_work, changed) if deliverables_only else set()
         changed = {path for path in changed if not path.startswith("tickets/")
-                   or path == f"{evidence_work}/scope.md" or path.startswith(f"{evidence_work}/tests/")}
+                   or path == f"{evidence_work}/scope.md" or path.startswith(f"{evidence_work}/tests/")} | deliverables
+        allowed = allowed - deliverables
     if coverage_work:
         allowed = coverage_exclusions(coverage_work, revision, head, allowed)
     if ticket_tests:
@@ -859,7 +883,7 @@ def accepted_disposition_error(action, *, placeholders_only=False):
 
 
 def check_counterexample(record, context, head, allowed, agreement, work, shape=SECTIONS["counterexample"],
-                         *, coverage=False, comparison=None):
+                         *, coverage=False, comparison=None, deliverables_only=False):
     fields = [field.strip() for field in record.split(" | ")]
     unwritten = [index for index, field in enumerate(fields) if field.startswith(UNWRITTEN)]
     complete = len(fields) == 5 and all(fields)
@@ -882,11 +906,11 @@ def check_counterexample(record, context, head, allowed, agreement, work, shape=
     if verdict not in PASSING:
         raise GateError(f"{context}: unexpected verdict {verdict!r}; expected one of {' / '.join(PASSING + RETURNING)}")
     check_revision(revision, head, allowed, agreement, evidence_work=work, coverage_work=work if coverage else None,
-                   comparison=comparison)
+                   comparison=comparison, deliverables_only=deliverables_only)
     return revision
 
 
-def unread_product(work, allowed, comparison):
+def unread_product(work, allowed, comparison, *, deliverables_only):
     """Why the diff-review line has no reader of the present product behind it, or None.
 
     Only a ticket whose diff a reader that `pdh.py next` started has read is asked for this: a reader
@@ -910,7 +934,8 @@ def unread_product(work, allowed, comparison):
     for worker in readers:
         # The reader read the product; a change of PDH's own files since then is nothing for it to read again.
         try:
-            if not product_paths(comparison.changed(str(worker.get("commit"))) - allowed, comparison.head):
+            if not review_changes(work, str(worker.get("commit")), allowed, comparison,
+                                  deliverables_only=deliverables_only):
                 return None
         except GateError:
             pass
@@ -967,7 +992,8 @@ def check_ac_observation(criterion, fields):
     return check_observation(fields[2], f"evidence.md の `{criterion}` の行", allow_deferred=True)
 
 
-def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=False, review=False, comparison=None):
+def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=False, review=False, comparison=None,
+                   deliverables_only=False):
     seen = set()
     checked = set()
     entries = {}
@@ -1004,7 +1030,7 @@ def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=Fals
         check_observation(observation, f"{context}: {criterion}")
         if revision not in checked:
             check_revision(revision, head, allowed, agreement, evidence_work=work,
-                           coverage_work=work if coverage else None)
+                           coverage_work=work if coverage else None, deliverables_only=deliverables_only)
             checked.add(revision)
         seen.add(criterion)
     if scope - seen:
@@ -1015,7 +1041,8 @@ def check_evidence(path, scope, head, allowed, agreement, work, *, coverage=Fals
         if entries.get(name) is None:
             raise GateError(f"{path.relative_to(ROOT)}: expected a ## {name} section with one entry")
         check_counterexample(*entries[name], head, allowed, agreement, work, SECTIONS[name], coverage=coverage,
-                             comparison=comparison if name == "diff-review" else None)
+                             comparison=comparison if name == "diff-review" else None,
+                             deliverables_only=deliverables_only)
 
 
 SUITE = "scripts/test-all.sh"
@@ -1393,13 +1420,16 @@ def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False, checked_hea
             directory, head, allowed, agreement, coverage, _):
         scope = read_scope(directory / "scope.md")
         # Committed naming exceptions affect admission, not product observations.
-        allowed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
-        check_revision((directory / "suite-pass").read_text(encoding="utf-8").strip(), head, allowed, agreement,
+        observed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
+        check_revision((directory / "suite-pass").read_text(encoding="utf-8").strip(), head, observed, agreement,
                        ticket_tests=ticket_tests_prefix(work))
         comparison = BaseComparison(work, head)
-        check_evidence(directory / "evidence.md", scope, head, allowed, agreement, work, coverage=coverage,
-                       review=agreed_with(agreed, "AC_READING_FORMAT"), comparison=comparison)
-        unread = unread_product(work, allowed, comparison)
+        _, deliverables = implementation_changes(work, agreed, comparison, allowed)
+        deliverables_only = bool(deliverables)
+        check_evidence(directory / "evidence.md", scope, head, observed, agreement, work, coverage=coverage,
+                       review=agreed_with(agreed, "AC_READING_FORMAT"), comparison=comparison,
+                       deliverables_only=deliverables_only)
+        unread = unread_product(work, observed, comparison, deliverables_only=deliverables_only)
         if unread:
             raise GateError(f"{work}/evidence.md: {unread}")
         if check_tree(work, agreed)[0] != head:

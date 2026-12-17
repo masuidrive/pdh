@@ -145,7 +145,9 @@ def verify(work, agreed, head, *, deferred=frozenset()):
     latest = load(journal_path(work))
     if mismatched := (required - records.keys()) | (records.keys() - groups.keys()):
         raise ValueError(f"{path}: missing or unexpected tests {sorted(mismatched)}")
-    allowed = pdh.exclusions(work, head) - {f"{work}/scope.md"}
+    allowed = pdh.exclusions(work, head)
+    deliverables_only = observes_deliverables(work, agreed, head, allowed)
+    allowed.discard(f"{work}/scope.md")
     agreement = pdh.revised_agreement(work, agreed, head)
     for test, rows in groups.items():
         if test not in records:
@@ -161,7 +163,8 @@ def verify(work, agreed, head, *, deferred=frozenset()):
                 not isinstance(r.get("observation"), str) or not r["observation"].strip()
                 or not isinstance(r.get("sha"), str)):
             raise ValueError(f"{test}: stale mapping, mode or missing observation")
-        pdh.check_revision(r["sha"], head, allowed, agreement, evidence_work=work, coverage_work=work)
+        pdh.check_revision(r["sha"], head, allowed, agreement, evidence_work=work, coverage_work=work,
+                           deliverables_only=deliverables_only)
         if mode == "auto":
             if (not isinstance(r.get("sources"), list) or not r["sources"] or
                     not isinstance(r.get("runner"), list) or not r["runner"]
@@ -256,6 +259,27 @@ def collect(args, runner, head, observed, recorded, persist):
     result.check_returncode()
 
 
+def observes_deliverables(work, agreed, head, allowed):
+    if not pdh.ticket_tests_prefix(work):
+        return False
+    _, deliverables = pdh.implementation_changes(work, agreed, pdh.BaseComparison(work, head), allowed)
+    return bool(deliverables)
+
+
+def bind_observes_deliverables(work, head, allowed):
+    # Binding also works before agreement. Only an agreement in the committed ticket can classify its deliverables.
+    progress = f"{work}/progress.md"
+    if not pdh.tracked_at(head, progress):
+        return False
+    records = pdh.first_agreements(pdh.git("show", f"{head}:{progress}").decode("utf-8").splitlines())
+    if len(records) != 1:
+        return False
+    agreed, _ = records[0]
+    return (bool(pdh.SHA.fullmatch(agreed))
+            and pdh.git_result("merge-base", "--is-ancestor", agreed, head).returncode == 0
+            and observes_deliverables(work, agreed, head, allowed))
+
+
 def capture(args, runner):
     work = args.work
     head = clean_head(work)
@@ -285,7 +309,9 @@ def capture(args, runner):
     groups = mappings(work, head, missing, deferred=deferred)
     for name in recorded.keys() - groups.keys():
         del recorded[name]
-    allowed = pdh.exclusions(work, head) - {f"{work}/scope.md"}
+    allowed = pdh.exclusions(work, head)
+    deliverables_only = bind_observes_deliverables(work, head, allowed)
+    allowed.discard(f"{work}/scope.md")
     for name, rows in groups.items():
         row = observed.get(name, recorded.get(name))
         optional = deferred_only(rows, deferred)
@@ -293,7 +319,8 @@ def capture(args, runner):
             if not row or row.get("invalid") or row["mode"] != rows[0][2]:
                 raise ValueError("no passing execution or matching observation")
             # verify additionally checks the agreement at ready time.
-            pdh.check_revision(row["sha"], head, allowed, row["sha"], evidence_work=work, coverage_work=work)
+            pdh.check_revision(row["sha"], head, allowed, row["sha"], evidence_work=work, coverage_work=work,
+                               deliverables_only=deliverables_only)
             if optional and row["mode"] == "auto":
                 check_source_revisions(name, row, head)
         except (ValueError, pdh.GateError) as error:
