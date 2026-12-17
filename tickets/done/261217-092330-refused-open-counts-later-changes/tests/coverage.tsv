@@ -1,0 +1,10 @@
+ac	scenario	kind	test
+C1	断られた open のあと名前を挙げて commit か amend した初回合意の依頼を古いと扱う	manual	refused-agreement
+C2	断られた open のあと名前を挙げて commit か amend した完了承認の依頼を古いと扱う	manual	refused-approval
+C3	見出しに開いたときの HEAD を残し、clone にあれば祖先でなくてもそこから比べ、無いか clone に無いときは今の判定に戻る	manual	heading-and-fallback
+C4	断られない場合の判定と名前を挙げた試験は変わらない	manual	unchanged-tests
+C5	期待を書き換えた既存の試験は2種類だけ	manual	unchanged-tests
+C6	README の2つの箇条を直す	manual	readme
+C7	足した試験が直す前の組で落ちる	manual	before-fix-fails
+C8	tickets/ の外の差分は4つのファイル	manual	diff-scope
+C9	閉じる版で全体試験が終了値0	manual	suite-run

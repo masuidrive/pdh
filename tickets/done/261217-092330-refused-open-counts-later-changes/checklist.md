@@ -1,0 +1,13 @@
+## 利用場面の試験計画
+- [x] 断られた open のあとに名前を挙げた commit（初回合意、AC 1）: gate の一時リポジトリで pre-commit hook に open の commit を断らせ、hook を戻して `scope.md` と `progress.md` を `git commit -m <件名> -- <パス>` と `git commit --amend -m <件名> -- <パス>`（開いたときの HEAD を書き換える）で commit する。照合する事実: 開いたままの `status` と `next` が `request cancel Q1` の `needs:` を返し「返事を待つ」を返さない。`request close` のあとの `next` の1行目に `reason=answered` が無く `request open` を言う。close も断らせ、残った記録を別の commit で入れても同じ。5aa77196 の `scripts/`・`checks/`・`skills/` の組では落ちる。失敗: 「返事を待つ」か `reason=answered` が出る
+  basis: cf92c577 で足した3つの試験と全体試験で `test_refused_agreement_open_counts_scope_committed_before_saving_the_request` の4通り（普通の commit・amend × close が通る・断られる）が ok。5aa77196 の組では 12 の subTest が、e8b9b867 の組では amend の 6 の subTest が落ちた（evidence.md の AC 1 と AC 7 の行）
+- [x] 断られた open のあとに名前を挙げた commit（完了承認、AC 2）: 完了承認の番まで記録し、open の commit を断らせ、`app.txt` を名前を挙げて commit するか開いたときの HEAD に amend して evidence と suite-pass を取り直す。照合する事実: 開いたままは `request cancel Q1`、閉じたあとの `next` の1行目に `reason=answered` が無い。close も断らせた場合も同じ。5aa77196 の組では落ちる。失敗: `reason=answered` が出る
+  basis: cf92c577 で `test_refused_approval_open_counts_product_committed_before_saving_the_request` の4通りが ok。5aa77196 の組では 8、e8b9b867 の組では amend の 4 の subTest が落ちた
+- [x] 見出しの形と戻り（AC 3）: 初回合意・完了承認の open の見出しの時刻の欄が `<時刻>#<印>@<40桁の SHA>` で、その SHA が開いたときの HEAD。`#question` の見出しには `@` が無い。amend で HEAD の祖先から外れた SHA でもそこから比べる。`@` を消した見出しと clone に無い SHA の2つで、開いた commit に AC の変更をまとめ件名を変えて amend すると、開いたままの依頼が古いと言われる。失敗: 形が違うか、3つのどれかで「返事を待つ」が出る
+  basis: `test_update_refuses_agreement_and_approval_requests_by_the_opening_reason` が `@<開く前の HEAD>` を、`assert_mark` が `#question` に `@` が付かないことを確かめ、AC 1・2 の amend の場面で祖先から外れた SHA から比べ、`test_agreement_request_falls_back_when_opening_sha_is_unavailable` の `absent` と `missing` が古い依頼になった（cf92c577）
+- [x] 変えない判定（AC 4・5）: `test_stale_` で始まる試験と名前を挙げた3つの試験を変えずに回して通る。試験のファイルの差分で期待を変えたのは `test_agreement_request_uses_the_commit_saving_a_refused_open` と `assert_mark`・`#<印> |` の照合だけ。失敗: ほかの既存の試験の期待が変わるか落ちる
+  basis: 既存の試験の期待の差分は AC 5 の2種類（消えた行は3行）だけで、`test_stale_` で始まる試験と名前を挙げた3つは差分に無く、cf92c577 の全体試験で ok
+- [x] 説明（AC 6）: `scripts/README.md` の2つの箇条が、開いたときの HEAD を `@<SHA>` で残してそこから比べることと、`@<SHA>` が無いか clone に無いときの扱いを書いている。失敗: 古い文が残る
+  basis: cf92c577 の README の2つの箇条が `@<SHA>` の commit が clone にあればそこから比べること（amend と断られた open も同じ）と、`@<SHA>` が無いか clone に無いときの戻りを書き、2つの箇条に「HEAD の祖先」の文は残っていない
+- [x] 差分の範囲と全体試験（AC 8・9）: `git diff --name-only main...HEAD` の `tickets/` の外が4つのファイルに収まり、閉じる版で `bash scripts/test-all.sh` が終了値0。失敗: ほかのファイルが出るか全体試験が落ちる
+  basis: main 21fd0f06 を取り込んだあと tickets/ の外は4つのファイル。cf92c577 で `bash scripts/test-all.sh` が終了値0（408 tests・0 skipped）

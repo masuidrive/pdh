@@ -1,0 +1,122 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "AC 1・2 の試験は 5aa77196 の組で 12 と 8 の subTest が落ち、e8b9b867 の組で amend の 6 と 4 が落ち、cf92c577 では ok",
+      "mapping": [
+        [
+          "C7",
+          "足した試験が直す前の組で落ちる",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "main 21fd0f06 を取り込んだ cf92c577 で git diff --name-only main...HEAD の tickets/ の外は4つのファイルだけ",
+      "mapping": [
+        [
+          "C8",
+          "tickets/ の外の差分は4つのファイル",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "heading-and-fallback",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 で見出しの @<開く前の HEAD>、#question に @ が付かないこと、amend で祖先から外れた SHA から比べること、@ を消した見出しと clone に無い SHA で今の判定に戻ることが ok",
+      "mapping": [
+        [
+          "C3",
+          "見出しに開いたときの HEAD を残し、clone にあれば祖先でなくてもそこから比べ、無いか clone に無いときは今の判定に戻る",
+          "manual",
+          "heading-and-fallback"
+        ]
+      ]
+    },
+    {
+      "test": "readme",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 の README 162・166 行が @<SHA> から比べることと無いか clone に無いときの戻りを書き、この2つの箇条に HEAD の祖先の文は無い",
+      "mapping": [
+        [
+          "C6",
+          "README の2つの箇条を直す",
+          "manual",
+          "readme"
+        ]
+      ]
+    },
+    {
+      "test": "refused-agreement",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 で test_refused_agreement_open_counts_scope_committed_before_saving_the_request の4通り（普通の commit・amend × close が通る・断られる）が ok（足した3つの試験と全体試験）",
+      "mapping": [
+        [
+          "C1",
+          "断られた open のあと名前を挙げて commit か amend した初回合意の依頼を古いと扱う",
+          "manual",
+          "refused-agreement"
+        ]
+      ]
+    },
+    {
+      "test": "refused-approval",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 で test_refused_approval_open_counts_product_committed_before_saving_the_request の4通りが ok",
+      "mapping": [
+        [
+          "C2",
+          "断られた open のあと名前を挙げて commit か amend した完了承認の依頼を古いと扱う",
+          "manual",
+          "refused-approval"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 で bash scripts/test-all.sh が終了値0（shared gate 408 tests、0 skipped）",
+      "mapping": [
+        [
+          "C9",
+          "閉じる版で全体試験が終了値0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "unchanged-tests",
+      "mode": "manual",
+      "sha": "3722e9b6f22dab4eea8f5baa073d32c63f9e1f94",
+      "observation": "cf92c577 で test_stale_ と名前を挙げた3つの試験は差分に無く全体試験で ok。期待の差分は AC 5 の2種類（消えた行3行）だけ",
+      "mapping": [
+        [
+          "C4",
+          "断られない場合の判定と名前を挙げた試験は変わらない",
+          "manual",
+          "unchanged-tests"
+        ],
+        [
+          "C5",
+          "期待を書き換えた既存の試験は2種類だけ",
+          "manual",
+          "unchanged-tests"
+        ]
+      ]
+    }
+  ]
+}

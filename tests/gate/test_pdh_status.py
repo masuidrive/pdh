@@ -2861,8 +2861,9 @@ class RequestTest(Fixture):
             with self.subTest(omit=omit):
                 self.setUp()
                 self.build(omit)
+                before_open = self.git("rev-parse", "HEAD")
                 self.request("open", "これで進めてよいですか。")
-                self.assertIn(f"#{reason} |", (self.repo / WORK / "requests.md").read_text())
+                self.assertIn(f"#{reason}@{before_open} |", (self.repo / WORK / "requests.md").read_text())
                 before = self.request_records()
                 code, lines, output = self.request("update", "Q1", "もう一度確認してください。")
                 self.assertEqual((code, lines[0]), (FAILED, f"pdh-request: ticket={NAME} id=Q1 state=none error=reask"), output)
@@ -3015,11 +3016,77 @@ class RequestTest(Fixture):
 
         self.write(hook, "#!/bin/sh\nexit 0\n")
         self.write(f"{WORK}/scope.md", "\n", append=True)
-        self.assert_waits_for_agreement_answer()
+        self.assert_stale_agreement(opened=True)
         self.commit("Save the revised scope and the uncommitted request")
         self.assert_stale_agreement(opened=True)
         self.answered_agreement()
         self.assert_stale_agreement(opened=False)
+
+    def set_request_commit_refusal(self, refuse):
+        self.git("config", "core.hooksPath", ".git/hooks")
+        hook = ".git/hooks/pre-commit"
+        self.write(hook, f"#!/bin/sh\nexit {int(refuse)}\n")
+        (self.repo / hook).chmod(0o755)
+
+    def open_with_refused_commit(self, question, reason):
+        before = self.git("rev-parse", "HEAD")
+        self.set_request_commit_refusal(True)
+        code, lines, output = self.request("open", question)
+        self.assertEqual(code, AGENT, output)
+        self.assertIn(f"for={reason}", lines[0])
+        self.assertIn("commit できなかった", output)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.set_request_commit_refusal(False)
+
+    def close_after_refused_open(self, answer, *, refuse):
+        self.assertEqual(self.git("log", "--format=%H", "--", f"{WORK}/requests.md"), "")
+        before = self.git("rev-parse", "HEAD")
+        self.set_request_commit_refusal(refuse)
+        code, lines, output = self.request("close", "Q1", answer)
+        self.assertEqual(code, AGENT, output)
+        self.assertIn("id=Q1 state=closed", lines[0])
+        if refuse:
+            self.assertIn("commit できなかった", output)
+            self.assertEqual(self.git("rev-parse", "HEAD"), before)
+            self.set_request_commit_refusal(False)
+            self.commit("Save the records left by the refused open and close")
+        else:
+            self.assert_request_commit(before)
+
+    def test_refused_agreement_open_counts_scope_committed_before_saving_the_request(self):
+        for amend, refuse_close in ((False, False), (False, True), (True, False), (True, True)):
+            with self.subTest(amend=amend, refuse_close=refuse_close):
+                self.setUp()
+                self.prepare_first_agreement_request()
+                self.open_with_refused_commit("この AC で進めてよいですか。", "human-agreement")
+                self.revise_first_agreement_ac()
+                options = ("--amend",) if amend else ()
+                self.git("commit", "-q", *options, "-m", "Revise the scope", "--",
+                         f"{WORK}/scope.md", f"{WORK}/progress.md")
+                if not refuse_close:
+                    self.assert_stale_agreement(opened=True)
+                self.close_after_refused_open("Q1=1 進めてよい", refuse=refuse_close)
+                self.assert_stale_agreement(opened=False)
+
+    def test_agreement_request_falls_back_when_opening_sha_is_unavailable(self):
+        for marker in ("absent", "missing"):
+            with self.subTest(marker=marker):
+                self.setUp()
+                self.open_first_agreement_request()
+                self.revise_first_agreement_ac()
+                if marker == "missing":
+                    suffix = "@" + "1" * len(self.git("rev-parse", "HEAD"))
+                else:
+                    suffix = ""
+                path = f"{WORK}/requests.md"
+                records = (self.repo / path).read_text()
+                records = re.sub(r"(#human-agreement)@[0-9a-f]+ \|",
+                                 rf"\g<1>{suffix} |", records, count=1)
+                self.assertIn(f"#human-agreement{suffix} |", records)
+                self.write(path, records)
+                self.git("add", "-A")
+                self.git("commit", "-q", "--amend", "-m", "Reword the opening commit")
+                self.assert_stale_agreement(opened=True)
 
     def assert_stale_agreement(self, *, opened):
         for command in ("status", "next"):
@@ -3270,6 +3337,25 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
         self.assertEqual(code, 0, output)
         self.assert_approval_needs_a_new_request()
+
+    def test_refused_approval_open_counts_product_committed_before_saving_the_request(self):
+        for amend, refuse_close in ((False, False), (False, True), (True, False), (True, True)):
+            with self.subTest(amend=amend, refuse_close=refuse_close):
+                self.setUp()
+                self.build("approval")
+                self.open_with_refused_commit("閉じてよいですか。", "approval")
+                self.write("app.txt", "new candidate\n")
+                options = ("--amend",) if amend else ()
+                self.git("commit", "-q", *options, "-m", "Change the product", "--", "app.txt")
+                revised = self.git("rev-parse", "HEAD")
+                self.evidence((), revised)
+                self.write(f"{WORK}/suite-pass", revised + "\n")
+                self.git("commit", "-q", "-m", "Refresh the evidence and suite result", "--",
+                         f"{WORK}/evidence.md", f"{WORK}/suite-pass")
+                if not refuse_close:
+                    self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+                self.close_after_refused_open("Q1=1 閉じてよい", refuse=refuse_close)
+                self.assert_approval_needs_a_new_request()
 
     def check_cancelling_a_followup(self, omit, step, missing):
         self.setUp()
@@ -3788,7 +3874,8 @@ class ApprovalRequestTest(Fixture):
         code, lines, output = result
         self.assertEqual(code, 0, output)
         record = (self.repo / WORK / "requests.md").read_text(encoding="utf-8")
-        self.assertRegex(record, rf"(?m)^## {number} open \| human \| [^#|]+#{mark} \| ")
+        sha = r"@[0-9a-f]{40}(?:[0-9a-f]{24})?" if mark in ("human-agreement", "approval") else ""
+        self.assertRegex(record, rf"(?m)^## {number} open \| human \| [^#|]+#{mark}{sha} \| ")
         self.assertEqual(lines[0], f"pdh-request: ticket={NAME} id={number} state=open to=human for={mark}", output)
 
     def open_with_fault(self, fault):
