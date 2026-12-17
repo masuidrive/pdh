@@ -1,1 +1,6 @@
-
+- `skills/pdh/SKILL.md` の「記録と文面の言葉」の呼び名の項は、製品の文書にすでにある呼び名は PM がそれを使い、利用者に確かめるのは製品の文書に無く本人にしか決められない呼び名のときだけと書く。「新しい呼び名が要るときは先に利用者に確かめ」の文は残らない。同じ項の、その分野の開発者がふつうに書く呼び名を使うこと、英語の術語に漢字や和語を当てた呼び名を新しく作らないこと、定着した外来語と英語の識別子をそのまま使うこと、見つけた造語をその場で直すことは残る
+- `skills/pdh/SKILL.md` の「質問と引き継ぎ」の「聞く必要があるか。」の項は、決まりで答えが1つに決まって聞かずに選んだことのうち、選んだことと決めた決まり（ファイルと行）を `progress.md` に1行書くのは、AC の扱いが変わる選択と、前の返事をもとにした選択だけと書く。同じ項の、答えを決める材料（依頼・Brief・PDH 原則・`AGENTS.md`・記録（前の返事を含む）・今の振る舞い・調べれば分かる事実）、答えが1つに決まるなら聞かずに選ぶこと、聞くのはそれでも答えが1つに決まらないときと本人しか知らない値や事情だけであることは変わらない
+- main との共通の祖先から閉じる版までの `skills/pdh/SKILL.md` の差分は、上の2つの項の中に収まり、利用者に聞く場面を足す文を含まない
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `skills/pdh/SKILL.md` と `tests/gate/test_pdh_status.py` の中に収まる。`scripts/`・`checks/`・`USAGE.md`・`docs/known-limits.md`・この repo に入れた写しの `pdh/` は変わらず、`pdh.py` が数える `progress.md` の行（`ac-check`・`ac-read`・`first-agreement`・`re-agreement`・`approval`・`request`）の形と検査、`ac-read` の行の処置の欄に決めた決まりを書く案内、合意の人の番が合意の依頼に PM が決まりで選んだこと（`ac-read` の行の処置の欄と、選んだことを書いた行にあるもの）を見せるよう言う案内は変わらない
+- `tests/gate/test_pdh_status.py` の `test_skill_records_choices_when_the_rules_determine_the_answer` は、「聞く必要があるか。」の項の新しい文面（書くのは AC の扱いが変わる選択と前の返事をもとにした選択だけ）と、変わらない文面を調べる。`skills/pdh/SKILL.md` の文字数は `test_skill_describes_parallel_readers_and_suite` の上限（今は 8,642 文字）を超えず、このチケットでその上限の数を上げない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
