@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "85688b7c65532c0428d3cd3d8911cd2918c82bbc",
+      "request": "next:ac-read",
+      "request_sha256": "89f2b1105f63de35979dd4a451bdc08b65d91f697faee7bc34bd424cf228b529",
+      "started_at": "2026-12-17T07:36:55Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261217-072923-tidy-stale-duplicate-docs/tmp/workers/ac-read-1",
+      "pdh_release": "586b1d389f46d519e4c7d98ceacf07b39d332541",
+      "tree": "tickets/261217-072923-tidy-stale-duplicate-docs/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261217-072923-tidy-stale-duplicate-docs",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
