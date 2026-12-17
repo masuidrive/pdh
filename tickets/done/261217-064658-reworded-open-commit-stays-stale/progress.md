@@ -17,3 +17,17 @@
 - request | Q1 | open | human | 件名: pdh（GitHub issue 234）: 依頼を開いた commit の件名を変えて amend しても古い依頼として扱うように直す AC で進めてよいか、known-limits に受け入れるかを決めてください（会話の Q1320）
 - request | Q1 | closed | Q1=1（会話の Q1320=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 A: 見出しの行で開いた commit を決め、件名を見ない。AC は依頼を開いた版 77eb6180 のとおり。決まり: 依頼者の「バグチケは全部進めて」。案 K は1回の損失が Brief の許せない失敗に当たり known-limits の条件を満たさない。A と C はどちらも許せない失敗を防ぎ、A は記録の形を変えず直す所が1か所で、Brief の費用の文で A に決まる）
 - first-agreement | 77eb618045cdfce71a8b558cee45155127a11ad8 | Q1=1（会話の Q1320=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 A で AC 1〜8 のとおり進める。決まり: 依頼者の「バグチケは全部進めて」、Brief の許せない失敗と費用の文）
+- 反例の読み手 review-1（4603de2f）は、open と close の commit がどちらも断られた場面で、X の親が `closed_at` と同じため `stale_request` が close の commit の場合と取り違え、未追跡のファイルを数えず `reason=answered` を返すと報告した。PM が同じ手順を gate の一時リポジトリで打つと、この版でも b5b5168c でも ready が未追跡のファイルで止まり `reason=answered` は出ず、commit すると PDH-verify-behavior に戻った。判定は ok とした（12/17、PM の判断）。
+- 差分の読み手 review-2（4603de2f）は、`stale_request` の `git log` に足した `--diff-merges=first-parent` が Git 2.31 未満で知らないオプションになり、依頼を開いたままの `status` と `next` が `error=internal` で止まると報告した（git の包みで再現）。known-limits は Git 2.38 未満でも機能を落として動く前提なので、needs-fix として implement-2 で外す。
+- implement-2（84e99d20）で `--diff-merges=first-parent` を外した。PM が git の包みの下で直す前の版の6件が落ち、この版の6件が通ることを確かめ、この版で全体試験が終了値0。AC ごとの証拠・反例・coverage をこの版で取り直した（12/17）。
+- 差分の読み手 review-3（diff-fix、3da9d085）は、前の指摘が直り、修正の差分が持ち込んだ問題は無いとした。diff-review の行を ok に書き直した（12/17）。
+- main（#246 ほか）を取り込んだ c8e2011b で全体試験を2回回した。1回目は main から入った `test_readers_and_suite_start_together_and_block_all_new_work` の読み手が遅れて test-all の見張りの claude を呼び終了値1、2回目は終了値0。監督に知らせた（12/17）。証拠・coverage をこの版で取り直した。
+- main（#250 の pdh_coverage の直し）を取り込んだ f3857b60 で全体試験が終了値0（400 tests・0 skipped）。証拠・coverage をこの版で取り直した（12/17）。
+- request | Q2 | open | human | PDH（配布元。チケット 261217-064658-reworded-open-commit-stays-stale、GitHub issue 234）: 候補版 b29c2269 で閉じてよいですか。（会話の番号は Q1321）
+- request | Q2 | cancelled | 全体試験の一過性の失敗を GitHub issue 257 に起票したので、その番号を書いた依頼で聞き直す（監督の指示、12/17）。依頼者はまだ答えていない
+- 全体試験の一過性の失敗（c8e2011b、2回中1回）を、監督の指示で GitHub issue 257 に起票した。番号を承認の依頼に書くため Q2（会話の Q1321）を取り下げ、Q3（会話の Q1322）で聞き直す（12/17）。
+- request | Q3 | open | human | PDH（配布元。チケット 261217-064658-reworded-open-commit-stays-stale、GitHub issue 234）: 候補版 b29c2269 で閉じてよいですか。（会話の番号は Q1322。Q1321 は全体試験の失敗の起票番号を足すために取り下げた）
+- request | Q3 | cancelled | 本文の候補版 b29c2269 が、機械の節の候補版（記録の commit を足した版）と違い、全体試験の失敗の原因を見立てと書いていなかった。直して聞き直す（12/17）。依頼者はまだ答えていない
+- request | Q4 | open | human | PDH（配布元。チケット 261217-064658-reworded-open-commit-stays-stale、GitHub issue 234）: 候補版 fc7ddb4e で閉じてよいですか。（会話の番号は Q1323。Q1321 と Q1322 は取り下げた）
+- request | Q4 | closed | Q4=1（会話の Q1323=1。候補版 fc7ddb4e で閉じてよい。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」。監督は tickets の外の差分が3ファイル、merge-tree clean、合意の版から scope.md と Brief が同じ、suite-pass の版から tickets の外の差分無し、手元の写しで shared gate rc=0 を確かめた）
+- approval | fc7ddb4e96805d8eaddcd31d0e5d09dc0705c4bf | Q4=1（会話の Q1323=1。候補版 fc7ddb4e で閉じてよい。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。根拠: 依頼者の「バグチケは全部進めて」「全部進めて」。監督は tickets の外の差分が3ファイル、merge-tree clean、合意の版から scope.md と Brief が同じ、suite-pass の版から tickets の外の差分無し、手元の写しで shared gate rc=0 を確かめた）

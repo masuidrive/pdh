@@ -408,19 +408,24 @@ def stale_request(work, entry, context):
         return False
     head = context["head"]
     number = entry["id"]
-    # A refused open commit may leave the heading to be committed by close or another operation.
-    subject = f"[{Path(work).name}] 依頼 {number} を開く:"
-    history = pdh.git("log", "--format=%P%x00%s", f"-G^## {number} open [|]",
-                      head, "--", f"{work}/requests.md").decode(errors="replace")
-    for line in history.split("\n"):
-        parents, _, message = line.partition("\0")
-        if subject in message:
-            # Opening only commits the request records. Compare from its parent to include amended changes.
-            parent = parents.partition(" ")[0]
-            base = parent or pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
-            if reason == "human-agreement":
-                return agreement_inputs_changed(work, base, head)
-            return bool(request_changes(work, base, head, "approval", include_untracked=True))
+    heading = f"## {number} open "
+    # -G finds deletions too. Take the oldest patch that adds the heading.
+    history = pdh.git("log", "--full-history", "--reverse", "--format=%x00%P",
+                      "--patch", "--no-color", "--no-ext-diff", "--no-textconv",
+                      f"-G^{heading}[|]", head, "--", f"{work}/requests.md")
+    added = f"\n+{heading}|".encode()
+    for patch in history.split(b"\0"):
+        if added not in patch:
+            continue
+        parent = patch.partition(b"\n")[0].partition(b" ")[0].decode()
+        # If close first saved the heading, settled already checks changes from this parent.
+        if parent == entry.get("closed_at"):
+            return False
+        # Compare from the parent to include changes amended into the opening commit.
+        base = parent or pdh.git("hash-object", "-t", "tree", os.devnull).decode().strip()
+        if reason == "human-agreement":
+            return agreement_inputs_changed(work, base, head)
+        return bool(request_changes(work, base, head, "approval", include_untracked=True))
     return False
 
 

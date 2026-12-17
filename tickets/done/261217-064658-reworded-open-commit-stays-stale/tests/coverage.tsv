@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	初回合意の依頼を開いた commit に AC の変更をまとめ件名を変えて amend すると、開いたままは取り下げを言い、閉じたあとは返事を反映しない	manual	reworded-agreement
+C2	完了承認の依頼を開いた commit に製品の文書の変更をまとめ件名を変えて amend すると、開いたままは取り下げを言い、閉じたあとは返事を反映しない	manual	reworded-approval
+C3	開いた commit は見出しを足した最も古い commit で決め件名を見ない。断られた open のあと見出しを入れた commit から数える	manual	refused-open
+C4	件名を保つ amend、件名の先頭を足す hook、記録だけの amend、何も変えない場合の判定は変わらない	manual	unchanged-judgments
+C5	scripts/README.md の箇条が新しい判定を書き、古い文が無い	manual	readme
+C6	足した2試験が直す前の scripts/ で落ちる	manual	before-fix-fails
+C7	tickets/ の外の差分は3つのファイルだけ	manual	diff-scope
+C8	閉じる版で bash scripts/test-all.sh が終了値0	manual	suite-run

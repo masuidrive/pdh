@@ -2737,6 +2737,15 @@ class RequestTest(Fixture):
         self.answered_agreement()
         self.assert_stale_agreement(opened=False)
 
+    def test_agreement_request_is_stale_after_amending_and_rewording_the_opening_commit(self):
+        self.open_first_agreement_request()
+        self.revise_first_agreement_ac()
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "-m", "Reword the opening commit")
+        self.assert_stale_agreement(opened=True)
+        self.answered_agreement()
+        self.assert_stale_agreement(opened=False)
+
     def test_stale_agreement_request_counts_brief_and_uncommitted_scope_changes(self):
         scope = f"{WORK}/scope.md"
         for change in ("brief", "worktree", "index", "untracked-scope", "untracked-brief"):
@@ -2795,7 +2804,7 @@ class RequestTest(Fixture):
                 self.answered_agreement()
                 self.assert_reflects_agreement("Q1")
 
-    def test_agreement_request_falls_back_to_close_when_open_commit_was_refused(self):
+    def test_agreement_request_uses_the_commit_saving_a_refused_open(self):
         self.git("config", "core.hooksPath", ".git/hooks")
         hook = ".git/hooks/pre-commit"
         self.write(hook, "#!/bin/sh\nexit 0\n")
@@ -2810,11 +2819,10 @@ class RequestTest(Fixture):
 
         self.write(hook, "#!/bin/sh\nexit 0\n")
         self.write(f"{WORK}/scope.md", "\n", append=True)
-        self.commit("Save the revised scope and the uncommitted request")
         self.assert_waits_for_agreement_answer()
+        self.commit("Save the revised scope and the uncommitted request")
+        self.assert_stale_agreement(opened=True)
         self.answered_agreement()
-        self.assert_reflects_agreement("Q1")
-        self.write(f"{WORK}/scope.md", "\n", append=True)
         self.assert_stale_agreement(opened=False)
 
     def assert_stale_agreement(self, *, opened):
@@ -2926,6 +2934,19 @@ class RequestTest(Fixture):
         self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
         self.assertIn("人の返事（Q2", advanced.stdout)
 
+    def test_approval_request_is_stale_after_amending_and_rewording_the_opening_commit(self):
+        self.build("approval")
+        self.asked("approval")
+        self.write("docs/known-limits.md", "\n- 確認済みの制約を追記する。\n", append=True)
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "-m", "Reword the opening commit")
+        self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+        code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+        self.assertEqual(code, 0, output)
+        advanced = self.pdh("next")
+        self.assertNotIn("reason=answered", advanced.stdout.splitlines()[0], advanced.stdout)
+        self.assertEqual(advanced.returncode, HUMAN, advanced.stdout)
+
     def test_stale_approval_request_counts_product_amended_into_the_opening_commit(self):
         self.build("approval")
         self.asked("approval")
@@ -3032,7 +3053,7 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
                 self.assertEqual(code, 0, output)
                 self.assert_approval_needs_a_new_request()
 
-    def test_approval_request_falls_back_to_close_when_open_commit_was_refused(self):
+    def test_approval_request_uses_the_commit_saving_a_refused_open(self):
         self.build("approval")
         self.git("config", "core.hooksPath", ".git/hooks")
         self.write(".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n")
@@ -3049,11 +3070,10 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         self.evidence((), revised)
         self.write(f"{WORK}/suite-pass", revised + "\n")
         self.commit("Refresh the evidence and suite result")
-        self.assertEqual(self.request("close", "Q1", "Q1=1 閉じてよい")[0], 0)
-        self.expect("PDH-close-ticket", "agent", AGENT, "人の返事（Q1")
-        advanced = self.pdh("next")
-        self.assertEqual(advanced.returncode, AGENT, advanced.stdout)
-        self.assertIn("reason=answered", advanced.stdout.splitlines()[0])
+        self.assert_stale_open_approval("PDH-close-ticket", "human", HUMAN)
+        code, _, output = self.request("close", "Q1", "Q1=1 閉じてよい")
+        self.assertEqual(code, 0, output)
+        self.assert_approval_needs_a_new_request()
 
     def check_cancelling_a_followup(self, omit, step, missing):
         self.setUp()

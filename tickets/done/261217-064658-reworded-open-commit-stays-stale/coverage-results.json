@@ -1,0 +1,116 @@
+{
+  "rows": [
+    {
+      "test": "before-fix-fails",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "足した2試験と書き換えた2試験は、scripts/ だけ b5b5168c の一時リポジトリで全部 FAIL（14 の subTest 失敗）。f3857b60 の scripts/ では全体試験で ok",
+      "mapping": [
+        [
+          "C6",
+          "足した2試験が直す前の scripts/ で落ちる",
+          "manual",
+          "before-fix-fails"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 で git diff --name-only main...HEAD の tickets/ の外は scripts/README.md、scripts/pdh_status.py、tests/gate/test_pdh_status.py の3つだけ",
+      "mapping": [
+        [
+          "C7",
+          "tickets/ の外の差分は3つのファイルだけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "readme",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 で git diff main...HEAD --word-diff -- scripts/README.md の箇条の最後の文が、見出しで開いた commit を決め件名を見ないこと、断られた open のあと別の commit が見出しを入れたらその親から比べること、見出しが無い場合と close の commit が初めて入れた場合は閉じたあとの変更で判定することに変わり、従来の判定に戻りますの文が無い",
+      "mapping": [
+        [
+          "C5",
+          "scripts/README.md の箇条が新しい判定を書き、古い文が無い",
+          "manual",
+          "readme"
+        ]
+      ]
+    },
+    {
+      "test": "refused-open",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 の stale_request を読み、見出しを足した最も古い patch の親から比べ件名を見ないこと、親が closed_at と同じか見出しが無ければ False を返すこと、settled の closed_at からの判定が残ることを確かめた。pdh_request.py で open だけが ## 番号 open の見出しを足す。書き換えた refused の2試験がこの版で ok、b5b5168c の scripts/ で FAIL。--diff-merges を断る git の包みの下でも 84e99d20 で ok",
+      "mapping": [
+        [
+          "C3",
+          "開いた commit は見出しを足した最も古い commit で決め件名を見ない。断られた open のあと見出しを入れた commit から数える",
+          "manual",
+          "refused-open"
+        ]
+      ]
+    },
+    {
+      "test": "reworded-agreement",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 の全体試験の shared gate で test_agreement_request_is_stale_after_amending_and_rewording_the_opening_commit を含む RequestTest が ok。同じ試験のファイルで scripts/ だけ b5b5168c にすると 4 つの subTest が FAIL（status は返事を待つ、閉じたあとの next の1行目に reason=answered）",
+      "mapping": [
+        [
+          "C1",
+          "初回合意の依頼を開いた commit に AC の変更をまとめ件名を変えて amend すると、開いたままは取り下げを言い、閉じたあとは返事を反映しない",
+          "manual",
+          "reworded-agreement"
+        ]
+      ]
+    },
+    {
+      "test": "reworded-approval",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 の全体試験で test_approval_request_is_stale_after_amending_and_rewording_the_opening_commit が ok（開いたままは request cancel Q1 の needs:、閉じたあとの next に reason=answered 無し）。scripts/ だけ b5b5168c にすると FAIL（閉じたあとの next の1行目が reason=answered）",
+      "mapping": [
+        [
+          "C2",
+          "完了承認の依頼を開いた commit に製品の文書の変更をまとめ件名を変えて amend すると、開いたままは取り下げを言い、閉じたあとは返事を反映しない",
+          "manual",
+          "reworded-approval"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 で claude と codex を PATH から外して bash scripts/test-all.sh が終了値0、test-all: all checks passed、shared gate 8 processes・400 tests・0 skipped",
+      "mapping": [
+        [
+          "C8",
+          "閉じる版で bash scripts/test-all.sh が終了値0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "unchanged-judgments",
+      "mode": "manual",
+      "sha": "f3857b60501abe866cab9dcbbf7d5073d45d9500",
+      "observation": "f3857b60 の全体試験の shared gate（400 tests、0 skipped）で RequestTest と ApprovalRequestTest が全部 ok。test_stale_ で始まる試験、subject prefix の試験、records-only amend の試験を含み、git diff main...HEAD の def の行の差分は足した2件と名前を変えた2件だけ",
+      "mapping": [
+        [
+          "C4",
+          "件名を保つ amend、件名の先頭を足す hook、記録だけの amend、何も変えない場合の判定は変わらない",
+          "manual",
+          "unchanged-judgments"
+        ]
+      ]
+    }
+  ]
+}
