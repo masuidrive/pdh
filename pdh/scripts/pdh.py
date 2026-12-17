@@ -502,9 +502,11 @@ def deliverable_paths(work, paths):
 def implementation_changes(work, agreed, comparison, allowed):
     """Classify the ticket against the first agreement after accounting for merged base changes."""
     paths = comparison.changed(agreed)
-    product = product_paths(paths, comparison.head)
-    # Count prose changes when classifying the ticket. The implementation gate still excludes them.
-    return product - allowed, set() if product else deliverable_paths(work, paths)
+    outside_ticket = product_paths(paths, comparison.head)
+    product = outside_ticket - allowed
+    if product:
+        return product, set(), set()
+    return product, deliverable_paths(work, paths), outside_ticket
 
 
 def review_changes(work, revision, allowed, comparison, *, deliverables_only):
@@ -652,6 +654,16 @@ def missing_ac_records(work, agreed, agreement, scope, before_agreement):
         return (f"{progress} at the agreement {agreement} has no ac-read line。"
                 "合意の前に、会話を引き継がない読み手が AC を読んだ記録が要る。後から足すには再合意が要る")
     return None
+
+
+def labelled(lines, label):
+    return [[field.strip() for field in re.split(r"\s\|(?:\s|$)", line)]
+            for line in lines if re.match(rf"^-\s+{label}(?:\s*\||\s*$)", line)]
+
+
+def latest_approval(lines):
+    approvals = [fields[1] for fields in labelled(lines, "approval") if len(fields) >= 3 and all(fields[1:])]
+    return approvals[-1] if approvals else None
 
 
 def first_agreements(lines):
@@ -821,6 +833,19 @@ def check_revision(revision, head, allowed, agreement, *, ticket_tests=None, evi
     if ticket_tests:
         changed = {path for path in changed if not path.startswith(ticket_tests)}
     require_no_changes(changed, allowed, f"validated files differ since {revision}")
+
+
+def observation_exclusions(work, allowed):
+    # Committed naming exceptions affect admission, not product observations.
+    return (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
+
+
+def check_approval_revision(work, approved, observed, agreement, comparison):
+    head = comparison.head
+    check_revision(approved, head, observed, str(agreement), ticket_tests=ticket_tests_prefix(work),
+                   comparison=comparison, include_conflicts=True)
+    if git("show", f"{approved}:{BRIEF}") != git("show", f"{head}:{BRIEF}"):
+        raise GateError(f"{BRIEF} の内容が承認した版と異なる")
 
 
 def coverage_exclusions(work, revision, head, allowed):
@@ -1419,19 +1444,28 @@ def ready(work, agreed, *, lock_fd=None, deadline=None, quiet=False, checked_hea
                            quiet_ready=quiet, checked_head=checked_head) as (
             directory, head, allowed, agreement, coverage, _):
         scope = read_scope(directory / "scope.md")
-        # Committed naming exceptions affect admission, not product observations.
-        observed = (allowed - {f"{work}/scope.md"}) | {TICKET_NAME_EXCEPTIONS}
+        comparison = BaseComparison(work, head)
+        _, deliverables, prose = implementation_changes(work, agreed, comparison, allowed)
+        deliverables_only = bool(deliverables)
+        observed = observation_exclusions(work, allowed - prose - deliverables)
         check_revision((directory / "suite-pass").read_text(encoding="utf-8").strip(), head, observed, agreement,
                        ticket_tests=ticket_tests_prefix(work))
-        comparison = BaseComparison(work, head)
-        _, deliverables = implementation_changes(work, agreed, comparison, allowed)
-        deliverables_only = bool(deliverables)
         check_evidence(directory / "evidence.md", scope, head, observed, agreement, work, coverage=coverage,
                        review=agreed_with(agreed, "AC_READING_FORMAT"), comparison=comparison,
                        deliverables_only=deliverables_only)
         unread = unread_product(work, observed, comparison, deliverables_only=deliverables_only)
         if unread:
             raise GateError(f"{work}/evidence.md: {unread}")
+        # The quiet preview used by status checks readiness before asking for approval.
+        if prose and not quiet:
+            progress = git("show", f"{head}:{work}/progress.md").decode("utf-8").splitlines()
+            approved = latest_approval(progress)
+            if not approved or not SHA.fullmatch(approved):
+                raise GateError(f"{work}/progress.md: 今の版への完了の承認を commit してください")
+            try:
+                check_approval_revision(work, approved, observed, agreement, comparison)
+            except GateError as error:
+                raise GateError(f"{work}/progress.md: 今の版への完了の承認が必要です（{error}）") from None
         if check_tree(work, agreed)[0] != head:
             raise GateError("HEAD changed during readiness validation")
         if not quiet:

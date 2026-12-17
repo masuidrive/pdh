@@ -53,11 +53,11 @@ pdh-status: ticket=<名前|none> step=<PDH-…|none> waiting=<agent|human|worker
 | 合意の記録が無ければ今の版、あれば合意か再合意の版の `progress.md` に、AC ごとの `ac-check` と読み手の `ac-read` の行がある。Brief は合意か再合意の版の比べる木の Brief と同じで、scope はその合意の版の scope と同じ | `PDH-agree-scope` | agent |
 | `progress.md` に `- first-agreement \| 完全SHA \| 人の明示回答` が1行ある。回答の欄が要るかは 全体試験を起こす前の検査や `ready` と同じ関数で決め、欄が入る前の `pdh.py` で合意したチケットは当時の形で通す | `PDH-agree-scope` | 行が無いか回答の欄が空なら人間。行の形が違えば agent |
 | `checklist.md` に `- [ ]`・`- [x]`・`- [-]` の行がある | `PDH-plan-tests` | agent |
-| 初回合意の比べる木から、チケットと説明の文書を除いた製品の差分がある。説明の文書も含めて製品の差分が無ければ、チケットのディレクトリにある成果物の差分を数える。チケットの記録、`ticket.md`、`note.md`、`tests/` の下の変更は成果物の差分に数えない。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。全体試験を起こす前の検査や `ready` では差分に数えるので、pdh を更新すると、前の版で取った記録（証拠、反例と差分レビューの行、`suite-pass`）は取り直しになる | `PDH-implement-change` | agent |
+| 初回合意の比べる木から、チケットと説明の文書を除いた製品の差分がある。説明の文書の外に製品の差分が無ければ、説明の文書とチケットのディレクトリにある成果物の差分を数える。チケットの記録、`ticket.md`、`note.md`、`tests/` の下の変更は成果物の差分に数えない。インストーラーが置くもの（`pdh/`、`.pdh-install.lock`、lock の `files` に載っているもの）と、worker の engine を決める `.pdh-config.json`の変更は、ここと、読み手に渡す差分では数えない（合意のあとに pdh を更新しても、実装を飛ばさない）。全体試験を起こす前の検査や `ready` では差分に数えるので、pdh を更新すると、前の版で取った記録（証拠、反例と差分レビューの行、`suite-pass`）は取り直しになる | `PDH-implement-change` | agent |
 | `evidence.md` に AC ごとの行があり今の版を覆う。`verify-checklist.sh` と `verify-coverage.sh` が通る | `PDH-verify-behavior` | agent |
 | `evidence.md` の `## counterexample` の行が今の版を覆い、判定が `ok` か `accepted` | `PDH-review-counterexample` | agent |
 | `evidence.md` の `## diff-review` の行が今の版を覆い、判定が `ok` か `accepted`。`next` が起こして `DONE` で受け取った差分の読み手（`diff-full`・`diff-fix`）の記録が `workers.json` に1件でもあるチケットでは、今の版の製品を読んだ差分の読み手の記録も要る（`ready` も同じ検査をする。AC の読み手や反例の読み手だけを `next` で起こしたチケットには求めない。`workers.json` が読めないときは、そのことを返して止まる） | `PDH-review-change` | agent |
-| `suite-pass` が今の版を覆い、`pdh.py ready` が通る | `PDH-check-readiness` | agent |
+| `suite-pass` が今の版を覆い、`ready` の承認前の検査が通る | `PDH-check-readiness` | agent |
 | `progress.md` に `- approval \| 対象の版の完全SHA \| 人の返事` があり、承認した版の比べる木から今の版までに承認の判定で数えるファイルの差が無く、`product-brief.md` の中身が承認した版と同じ | `PDH-close-ticket` | 人間。2つ目の欄が完全な commit SHA でなければ agent（行の形を直す） |
 
 全部あれば `step=PDH-close-ticket waiting=agent` で、次の一手は `./ticket.sh close` です。初回合意の記録があるのに `start` されていないチケットでは、その先の記録の代わりに `./ticket.sh start <名前>` を `next:` に返します。
@@ -134,7 +134,7 @@ pdh-next: ticket=<名前> step=<PDH-…|none> did=<started-worker|ran-test|none>
 | PDH が呼ぶファイル | 役割 |
 | --- | --- |
 | [pdh-ticket-ready.sh](pdh-ticket-ready.sh) | `close` のときに `ticket.sh` が `pre_close_command` として呼びます。対象のチケットと、最初に完了条件に合意したコミットの SHA を調べて `pdh.py` に渡します。`first-agreement` の行は `pdh.py agreement <チケット>…` が読みます（`<チケット>⇥<SHA>` を1行ずつ返す）。`pdh.py` の検査、`status`、`checks/closed-with-acceptance.sh` も同じ関数で読みます。 |
-| [pdh.py](pdh.py) | `ready` は合意した条件と試験・観察の記録を候補版に照らします。手元の close 先とぶつかるか、合わせた木が全体試験の照合対象のファイルで候補版と異なると、ファイル名と worktree で `git merge` して記録を取り直す手順を表示します。 |
+| [pdh.py](pdh.py) | `ready` は合意した条件と試験・観察の記録を候補版に照らします。製品の差分が説明の文書だけのチケットでは、close 時に今の版への承認も照合します。手元の close 先とぶつかるか、合わせた木が全体試験の照合対象のファイルで候補版と異なると、ファイル名と worktree で `git merge` して記録を取り直す手順を表示します。 |
 
 ## 人への依頼と返事を残す
 
@@ -354,7 +354,7 @@ exit "$rc"
 | ファイル | 用途 |
 | --- | --- |
 | [check_ticket_name.py](check_ticket_name.py) | [ticket-name.sh](../checks/ticket-name.sh) が呼び出します。チケットのパスと、名前に含まれる作成日時・短い名前（slug）が命名規則に合っているかを調べます。 |
-| [pdh-prose.txt](pdh-prose.txt) | `pdh.py` が読む設定です。ここに載っている文書だけを変更した場合は、同じ製品版のテスト結果を使えます。現在の対象は `docs/known-limits.md` です。 |
+| [pdh-prose.txt](pdh-prose.txt) | `pdh.py` が読む設定です。説明の文書の外でも製品を変更したチケットでは、ここに載っている文書を直しても同じ製品版のテスト結果を使えます。製品の差分が説明の文書だけなら、文書やチケットの成果物を変えると、AC の証拠・反例・coverage・diff-review・`suite-pass`・`approval` を取り直します。現在の対象は `docs/known-limits.md` です。 |
 | [pdh-stop-hook.py](pdh-stop-hook.py) | Claude Code と Codex CLI の Stop hook です。agent が返答を終えるときに `pdh.py status` を呼び、PDH のコマンドを実行した会話で、次が agent の番か worker の終了待ちなら終了を止めます。次が人間の番で、チケットの記録に人への依頼が無いとき（`asked: none`）は1回止めます。登録と外し方は [INSTALL.md](../INSTALL.md#stop-hook) にあります。 |
 | [pdh-compact-hook.sh](pdh-compact-hook.sh) | Claude Code の要約のあとに、PDH のスキルを読み直して `pdh.py status` を実行するよう案内します。登録と外し方は [INSTALL.md](../INSTALL.md#要約のあとの-hook) にあります。 |
 | [pdh-session-context.sh](pdh-session-context.sh) | 旧版から更新したプロジェクトの SessionStart フックが呼ぶ入口です。いまは何もしません。 |

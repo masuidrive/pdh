@@ -287,8 +287,14 @@ def suite_turn(located, unmet, context, *, start=False):
             covers_head = head == tested
             if not covers_head and head == context.get("head") and "agreement" in context:
                 try:
-                    pdh_status.check_suite_revision(work, tested, head, pdh.exclusions(work, head),
-                                                    context["agreement"])
+                    allowed = context.get("allowed")
+                    if allowed is None:
+                        allowed = pdh.exclusions(work, head)
+                        if agreed := context.get("agreed"):
+                            _, deliverables, prose = pdh.implementation_changes(
+                                work, agreed, pdh.BaseComparison(work, head), allowed)
+                            allowed -= prose | deliverables
+                    pdh_status.check_suite_revision(work, tested, head, allowed, context["agreement"])
                     covers_head = True
                 except pdh.GateError:
                     pass
