@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "チケットの外に置いた auto の試験のファイルが変わると、coverage bind は通るのに status と ready は止まる（GitHub issue 235）"
 created_at: "2026-12-17T06:47:11Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-17T06:54:55Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
