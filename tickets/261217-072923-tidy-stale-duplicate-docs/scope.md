@@ -1,1 +1,10 @@
-
+- 候補 1: `skills/pdh/SKILL.md` に「途中経過はタグで囲まず、ふつうに話す。」の文が無い。同じ行の「`next` の `goal:` の問いを確かめる。」と、「質問と引き継ぎ」の節の「返事を待たずに進めるもの、報告、復唱は囲まない。」は残る
+- 候補 2: `scripts/README.md` の「worker を起こす」の節の、入口が worker を起こさない場面を並べる前の文が、場面の個数を書かない文になっている。並べた3つの場面の文は変わらない
+- 候補 3: `skills/pdh/SKILL.md` の「worker を起こす」の節が、`workers.implement.engine` と `pm` を書かず、`scripts/README.md#worker-を起こす` へのリンクを残す。リンク先の節に、実装の worker を PM と同じ engine で起こす設定（`workers.implement.engine` を `"pm"` にする書き方）がある
+- 候補 4: `USAGE.md` に「新方式のチケットはチケットの worktree で通常の close を使う。」の文が無い。同じ段落の「チケットの worktree で `./ticket.sh close` を実行する」は残る
+- 候補 5: `USAGE.md` の、PDH を更新したあとに relabel を実行する手順が、`INSTALL.md` の「既知の移行手順」の節へのリンクになっている。その節に、作業中のチケットの worktree で `python3 pdh/scripts/pdh.py relabel` を1回実行して commit する手順が残る
+- 候補 6: `USAGE.md` の「Codex を PM にするとき」の節が、見出しと `INSTALL.md` の手順へのリンクだけになっている。リンク先に、project を信頼する・`/hooks` で Stop hook を信頼する・hook の項目を書き換えたという note が出たら信頼し直す、の3つの操作が残る
+- 候補 7: `INSTALL.md` の「完了承認の報告を設定する」の節に `scripts/report-prompt.txt` の全文の写しが無く、`scripts/report-prompt.txt` へのリンクがある。`scripts/report-prompt.txt` と、それを読む `scripts/pdh_status.py` の処理は変わらない
+- 範囲を足した分: `ticket.md` の「範囲を足した分の一覧」の L1〜L24 の場所が、それぞれの「直す案」の文になっている。案の文が書く日付と commit は、`git log -S` でその決まり・変更を入れたと分かる commit と合う。古い記録を読む互換の説明（L1〜L6、L8、L15、L22）は消えずに残る。L17 は、並行のチケット 261217-064658-reworded-open-commit-stays-stale の close を取り込んだあとに文が残っていれば直し、残っていなければ直さない
+- 閉じる版で、`python3 tools/check-links.py` が終了値0で終わり、`skills/pdh/SKILL.md` の文字数が `tests/gate/test_pdh_status.py` の上限（8,642 文字）以下で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは、上の AC が挙げたファイルと、L6・L20 の文を照合する `tests/gate/test_pdh_status.py` に収まる。`product-brief.md`・`PRINCIPLES.md`・`AGENTS.md`・この repo に入れた写しの `pdh/` は変わらない
