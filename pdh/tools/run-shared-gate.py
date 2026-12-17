@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 TEST_DIR = "tests/gate"
@@ -26,16 +27,35 @@ class GateResult(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.names = []
+        self.current_test = None
 
     def startTest(self, test):
+        # unittest calls stopTest even when it abandons the test's cleanups.
+        self.current_test = test
         super().startTest(test)
         self.names.append(test.id())
 
 
 def run_tests(report, names):
-    sys.path.insert(0, str(Path(TEST_DIR).resolve()))
+    # Load the helper from the runner's source tree, even for a minimal staged gate.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / TEST_DIR))
+    from test_pdh_cleanup import defer_sigint
+    sys.path[0] = str(Path(TEST_DIR).resolve())
     suite = unittest.defaultTestLoader.loadTestsFromNames(names)
-    result = unittest.TextTestRunner(verbosity=2, resultclass=GateResult).run(suite)
+    result = None
+
+    def make_result(*args, **kwargs):
+        nonlocal result
+        result = GateResult(*args, **kwargs)
+        return result
+
+    with patch.object(unittest.TestCase, "doCleanups", defer_sigint(unittest.TestCase.doCleanups)):
+        try:
+            unittest.TextTestRunner(verbosity=2, resultclass=make_result).run(suite)
+        except KeyboardInterrupt:
+            if result is not None and result.current_test is not None:
+                result.current_test.doCleanups()
+            return 130
     if not result.wasSuccessful():
         return 1
     Path(report).write_text(json.dumps([result.names, len(result.skipped)]))
@@ -94,4 +114,8 @@ def run_gate():
 if __name__ == "__main__":
     # Match the import path of the previous python -m unittest entry point.
     sys.path[0] = os.getcwd()
-    sys.exit(run_tests(sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else run_gate())
+    try:
+        sys.exit(run_tests(sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else run_gate())
+    except KeyboardInterrupt:
+        # The executor has waited for its shards to finish their cleanups.
+        sys.exit(130)
