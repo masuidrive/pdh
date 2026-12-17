@@ -22,4 +22,4 @@
 ## 候補 17（消えた API の検収のファイルで古いチケットを見分ける検査）
 
 - `checks/closed-with-acceptance.sh` の `has_gate` が、閉じたチケットを作った commit か合意した commit に `pdh/checks/closed-with-acceptance.sh` があるかだけで見分け、`pdh/scripts/pdh_judge_api.py`・`pdh/scripts/pdh_judge_codex.py`・`scripts/pdh_judge_codex.py` の有無を調べる3つの行と、judge のファイルに触れるコメントの文が無い
-- 変える前と変えた後の `checks/closed-with-acceptance.sh` を、この repo の main の閉じたチケットすべてに対して回すと、終了コードと、全体試験の記録（`suite-pass`）を求めるチケットの一覧が同じになる
+- main との分かれ目（`git merge-base main HEAD`）の `checks/closed-with-acceptance.sh` と、変えた後の `checks/closed-with-acceptance.sh` を、チケットの枝の HEAD にある閉じたチケットすべてに対して回すと、終了コードと、全体試験の記録（`suite-pass`）を求めるチケットの一覧が同じになる
