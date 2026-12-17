@@ -1,1 +1,8 @@
-
+- 人宛ての初回合意の依頼（`requests.md` の見出しに `#human-agreement`）を `pdh.py request open` で開いたあと、開いた commit に `scope.md` か `product-brief.md` の変更を `git commit --amend -m "<別の件名>"` でまとめたとき（`git rebase` の reword で件名だけを変えた場合も同じ）、件名を保つ amend と同じく、その依頼が開いたままなら `pdh.py status` と `pdh.py next` は「返事を待つ」と `request close` の案内を返さずに `request cancel <番号>` で取り下げるよう `needs:` で言い、`request close` で閉じたあとの `pdh.py next` は1行目に `reason=answered` を返さない
+- 人宛ての完了承認の依頼（`requests.md` の見出しに `#approval`）を開いたあと、開いた commit にそのチケットの `requests.md`・`progress.md`・`checklist.md`・`ticket.md` 以外のファイル（例: `docs/known-limits.md`）の変更を `git commit --amend -m "<別の件名>"` でまとめたときも、件名を保つ amend と同じく、開いたままなら `request cancel <番号>` の `needs:` を返し、`request close` で閉じたあとの `pdh.py next` は1行目に `reason=answered` を返さない
+- 依頼を開いた commit は、そのチケットの `requests.md` に `## <番号> open |` の見出しの行を足した commit のうち一番古いもので決め、commit の件名は見ない。`request open` の commit が断られ、見出しの行をあとで別の commit で入れた場合も、その commit を開いた commit として扱い、その commit の親から数える（今の「閉じた commit からの変更で決める」判定はやめる）。`tests/gate/test_pdh_status.py` の `test_agreement_request_falls_back_to_close_when_open_commit_was_refused` と `test_approval_request_falls_back_to_close_when_open_commit_was_refused` は、この扱いで古い依頼になる期待に書き換える
+- 件名を保つ amend、件名の先頭に文字を足す commit hook、チケットの記録だけをまとめた amend、開いたあとに何も変えない場合の判定は変えない。`tests/gate/test_pdh_status.py` の名前が `test_stale_` で始まる試験と `test_approval_request_allows_ticket_records_amended_into_the_opening_commit` は、変えずに通る
+- `scripts/README.md` の、依頼を古いものとして扱う条件を書いた段落（`開いた commit の親から比べて` で始まる箇条）を、開いた commit を見出しの行で決めて件名を見ないことと、`request open` の commit が断られた場合の扱いに合わせて直す
+- 1つ目と2つ目の AC の場面（件名を変えた amend）を確かめる試験を `tests/gate/test_pdh_status.py` に足す。直す前の版（main の b5b5168c）の `scripts/` では、どちらの試験も落ちる
+- main との共通の祖先から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは、`scripts/pdh_status.py`・`scripts/README.md`・`tests/gate/test_pdh_status.py` の中に収まる
+- 閉じる版で `bash scripts/test-all.sh` が終了値0で終わる
