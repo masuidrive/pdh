@@ -1,0 +1,5 @@
+ac	scenario	kind	test
+C1	git を遅らせ、直す前は 0.5 秒で実行中の読み手を期待どおりに挙げない所で落ち、直したあとは 0.25 秒と 0.5 秒で通る（macOS）	manual	ticket-test-slow-git
+C2	偽の読み手は試験の終わりまで実行中のままで、後始末のあとにプロセスは残らず、試験の assert は変わらない	manual	diff-held-readers
+C3	main との共通の祖先からの差分で tickets/ の外に変わるのはこの試験の中だけ	manual	diff-scope
+C4	全体試験 scripts/test-all.sh が終了値 0 で終わる	manual	suite-run

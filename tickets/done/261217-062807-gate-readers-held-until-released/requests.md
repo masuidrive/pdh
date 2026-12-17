@@ -64,3 +64,52 @@
 ## Q1 closed | human | 2026-12-17T06:52:18Z@a9484bf1be0acd463c8160cb23908f4630eeb416 | Q1. PDH（配布元）: GitHub issue 246 の直し方と AC に合意してください（会話の Q1300）
     Q1=1（会話の Q1300=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。案 1: 試験だけを直す。AC 1〜4 で進める。決まり（監督）: 依頼者の「バグチケは全部進めて」。案 2 は決まった時間に頼り直し、ほかの 7 つの試験も変える。製品を変える案は失敗を直さない。案 1 は同じファイルの release-reader の形と同じで変わる所が最も小さい。issue 245（Q1280=1）と同じく試験だけを直す扱い）
 
+## Q2 open | human | 2026-12-17T07:38:18Z#approval | Q2. PDH（配布元）: GitHub issue 246 のチケットを、候補版 7fce066444a9acf63de2370e7b02b4f35c87172e で閉じてよいですか（会話の Q1301）
+    Q2. PDH（配布元）: GitHub issue 246 のチケットを、候補版 7fce066444a9acf63de2370e7b02b4f35c87172e で閉じてよいですか（会話の Q1301）
+    
+    ## このチケットで達成したこと
+    
+    - 対象: PDH を直す人と、`pdh.py next` が起こす全体試験の worker。手元の macOS で確かめた。
+    - できるようになったこと: git の起動が遅くても（1回あたり 0.25 秒と 0.5 秒遅らせて確かめた）、読み手と全体試験を同時に起こす shared gate の試験 `test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work` が、実際の不具合なしに落ちなくなった。直す前は、試験の偽の読み手が 30 秒で終わるので、試験の途中で review-1 が終わり、`next` が review-2 を待つよう言うか、`status` に実行中の読み手が無くなって落ちていた。
+    - 製品の `next` の選び方（記録の並びで最初の実行中の worker を待つ）は変えていない（Q1300=1 の案 1）。
+    - 変えたのは `tests/gate/test_pdh_status.py` のこの試験の先頭の2行だけ（偽の `claude` を、印のファイルができるまで待つ形に書き換える）。
+    
+    ## AC ごとの結果（証拠は evidence.md）
+    
+    1. 遅い git でこの試験が通る: チケットの試験で、直す前の版（main と分かれた所 ebe78092）を git 1回 0.5 秒遅らせると、`status` の `missing:` が `worker の終了（実行中: review-2, suite-1）` で `review-1, review-2, suite-1` が無い所で落ちた（125.7 秒）。閉じる版は 0.25 秒（104.9 秒）と 0.5 秒（199.4 秒）で通った（skip 無し）。
+       - 確かめ方: チケットの worktree で、claude・codex を PATH から外して `./pdh/scripts/test-ticket-local.sh` を起こす。終了値0で、直す前の FAILED、直したあとの OK 2つ、`Remaining fake claude processes: 0` が2つ出れば成功（約 4 分）。
+    2. 偽の読み手は試験の終わりまで実行中のまま、後始末のあとにプロセスは残らない、確かめることは変えない: 差分は偽の `claude` を書き換える2行だけで、assert は変わらない。チケットの試験の閉じる版の2回の後、偽の `claude` のプロセスは 0（後始末の `stop_workers` が止める）。
+       - 確かめ方: `git diff main...7fce0664 -- tests/gate` を読む。
+    3. 差分の範囲: `git diff --stat main...HEAD -- . ':!tickets'` は `tests/gate/test_pdh_status.py`（2 行足す）だけで、hunk はこの試験の中の1つ。製品のコード、偽の engine の定義、known-limits、`pdh/` は変わらない。
+    4. 全体試験: `pdh.py next` が起こした suite-3（6ca011cc。候補版と tickets/ の外は同じ）の `bash scripts/test-all.sh` が終了値0（共有の gate 393 tests、0 skipped）。
+    
+    ## 読み手の指摘と処置
+    
+    - 反例（review-1）: 反例を選べなかった（ok）。AC の外の場面として、直したあとの版で試験を Ctrl-C で止めると、unittest の後始末が走らず、印のファイルを待つ偽の読み手が残る見込みを挙げた（未確認）。同じ形（印のファイルを待つ偽の `claude`）は、直す前から同じファイルの `test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader` にある。試験を途中で止めたときの手元の後始末の話で、起票するかは監督が決める。
+    - 差分レビュー（review-2、全体の差分）: 指摘 0 件。
+    - 起票したものも、known-limits に足したものもない。
+    
+    ## 途中で変わったこと
+    
+    - main を2回取り込んだ（issue 235 を閉じた版と、その `pdh/` の入れ替え。どちらもぶつかり無し）。そのたびに、チケットの試験と全体試験を取り直した。
+    - 合意を聞いた版（deeb6c1e）から、scope.md と product-brief.md は変えていない。
+    
+    ## 依頼と返し方
+    
+    - Q2=1（推奨）: 候補版 7fce0664 で閉じてよい。
+    - Q2=2: 直してほしい点を書く。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `7fce066444a9acf63de2370e7b02b4f35c87172e`。初回合意の版 `deeb6c1e6ac08d0487ff1a7f7b891d2e64895c9d`。
+    - 全体試験を通した版（`suite-pass`）`6ca011cc5d1c0fe8d988bd2dc6b2dec4c3fa3601`。その版から候補版までに変わったファイルは `tickets/261217-062807-gate-readers-held-until-released/checklist.md`、`tickets/261217-062807-gate-readers-held-until-released/coverage-results.json`、`tickets/261217-062807-gate-readers-held-until-released/evidence.md`、`tickets/261217-062807-gate-readers-held-until-released/suite-pass`、`tickets/261217-062807-gate-readers-held-until-released/ticket.md`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-17T07:43:09Z@a62da44ee64e79c19d609cf44adcab0d7a12b338 | Q2. PDH（配布元）: GitHub issue 246 のチケットを、候補版 7fce066444a9acf63de2370e7b02b4f35c87172e で閉じてよいですか（会話の Q1301）
+    Q2=1（会話の Q1301=1。12/17、監督の Claude が依頼者に代わって選んだ（依頼者の答えではない）。候補版 7fce0664 で閉じてよい。根拠: 依頼者の「バグチケは全部進めて」と「#246直す」）
+

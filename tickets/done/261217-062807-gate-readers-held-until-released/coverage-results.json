@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "test": "diff-held-readers",
+      "mode": "manual",
+      "sha": "aa128295299cb9517ee75ce9c06578474ddbfd10",
+      "observation": "aa128295 で git diff main...HEAD -- tests/gate はこの試験の先頭に偽の claude を release-reader まで待たせる2行だけで assert は変わらない。閉じる版の回の後に偽の claude のプロセスは 0",
+      "mapping": [
+        [
+          "C2",
+          "偽の読み手は試験の終わりまで実行中のままで、後始末のあとにプロセスは残らず、試験の assert は変わらない",
+          "manual",
+          "diff-held-readers"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "aa128295299cb9517ee75ce9c06578474ddbfd10",
+      "observation": "aa128295 で git diff --stat main...HEAD -- . :!tickets は tests/gate/test_pdh_status.py（2+）だけで hunk はこの試験の中の1つ",
+      "mapping": [
+        [
+          "C3",
+          "main との共通の祖先からの差分で tickets/ の外に変わるのはこの試験の中だけ",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "6ca011cc5d1c0fe8d988bd2dc6b2dec4c3fa3601",
+      "observation": "next が起こした全体試験 suite-3（6ca011cc、main を2回取り込んだ版）の bash scripts/test-all.sh が終了値0、test-all: all checks passed、共有の gate 8 processes・393 tests・0 skipped",
+      "mapping": [
+        [
+          "C4",
+          "全体試験 scripts/test-all.sh が終了値 0 で終わる",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-test-slow-git",
+      "mode": "manual",
+      "sha": "aa128295299cb9517ee75ce9c06578474ddbfd10",
+      "observation": "test-ticket-local.sh を aa128295（main を2回取り込んだ版）で起こし、直す前（ebe78092、0.5 秒遅れ）は status の missing に review-1, review-2, suite-1 が無い assert で FAIL、閉じる版は 0.25 秒と 0.5 秒で OK、skip 無し、偽の claude は 0、終了値0",
+      "mapping": [
+        [
+          "C1",
+          "git を遅らせ、直す前は 0.5 秒で実行中の読み手を期待どおりに挙げない所で落ち、直したあとは 0.25 秒と 0.5 秒で通る（macOS）",
+          "manual",
+          "ticket-test-slow-git"
+        ]
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "shared gate で読み手と全体試験を同時に起こす試験が、git の起動が遅いと、偽の読み手が 30 秒で終わるので、next の待つ読み手が review-2 になって落ちる（GitHub issue 246）"
 created_at: "2026-12-17T06:28:07Z"
 started_at: 2026-12-17T06:52:19Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-17T07:43:28Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -23,5 +23,13 @@ GitHub issue 246（本文は監督が書いたもので、依頼者の言葉で�
 - 偽の読み手を 300 秒眠らせた写しでは、0.25 秒でもこの試験は通った（125 秒）。落ちたのは、偽の読み手が試験の途中で終わるからで、製品の `next` の選び方は、記録の並びと状態どおりに動いている。
 - 直し方の試し（合意の前、写しの中）: この試験の中だけで、偽の `claude` の先頭に「試験の `FAKE_DIR` に `release-reader` ができるまで待つ」行を足し（同じファイルの `test_open_ac_range_takes_priority_over_a_running_or_unreceived_reader` と同じ形）、試験の後始末で `release-reader` を作る。読み手は試験が放すまで終わらない。こうすると、この試験は遅らせない条件（約 20 秒）、0.25 秒（132 秒）、0.5 秒（227 秒）で通った。後始末の `stop_workers` は、もともと終わっていない worker を止めている。
 - ほかに `mode="sleep"` を使う試験（`tests/gate/test_pdh_status.py` の 6 か所、7 つの試験）は、issue 244 で shared gate 全体を 0.25 秒で回したときに落ちていない。AC を読んだ読み手の指摘を受けて、main 8649f970 の写しでこの 7 つを 0.25 秒と 0.5 秒で回し、どれも通った（553 秒、1002 秒）。依頼はこの試験1つなので触らない。
+
+## 結果（12/17）
+
+- 合意（Q1300=1、監督の Claude が依頼者に代わって選んだ）: 案 1。試験だけを直し、製品の `next` の選び方は変えない。
+- 直したのは `tests/gate/test_pdh_status.py` の `test_readers_and_suite_start_together_and_block_all_new_work` の先頭の2行だけ。偽の `claude` を「`$FAKE_DIR/release-reader` ができるまで待つ」形に書き換え、偽の読み手は試験の終わりまで実行中のまま。後始末の `stop_workers` が止める。
+- チケットの試験（`tests/test-ticket-local.sh`）: 直す前（main と分かれた所）を git 1回 0.5 秒遅らせると、`status` の `missing:` に `review-1, review-2, suite-1` が無い所で落ち、閉じる版は 0.25 秒と 0.5 秒で通る。後始末のあとに偽の `claude` のプロセスは残らない。
+- 反例の読み手は反例を選べず（ok）、差分の読み手の指摘は 0 件。反例の読み手が AC の外の場面として、試験を Ctrl-C で止めると後始末が走らず偽の読み手が残る見込み（未確認）を挙げた。同じ形は直す前から別の試験にある。
+- main を2回取り込み（issue 235 の版と、その pdh/ の入れ替え）、そのたびにチケットの試験と全体試験を取り直した。最後の全体試験は 393 件が通った。
 
 [完了条件](scope.md)

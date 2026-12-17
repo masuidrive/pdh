@@ -6392,6 +6392,8 @@ raise SystemExit(pdh.main())
         self.assertEqual((self.workers(), self.workers(suite_record)), before)
 
     def test_readers_and_suite_start_together_and_block_all_new_work(self):
+        hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done\n'
+        (self.fake / "bin/claude").write_text(CLAUDE.replace("\n", "\n" + hold, 1), encoding="utf-8")
         self.configure_counting_suite('until [ -f .git/suite-continue ]; do sleep 0.1; done\n')
         self.addCleanup(lambda: self.write(".git/suite-continue", ""))
         self.write("pdh/checks/verify-coverage.sh",

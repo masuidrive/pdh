@@ -1,0 +1,9 @@
+## 利用場面の試験計画
+- [x] AC 1: 手元の macOS のチケットの worktree で、閉じる版の commit から `./pdh/scripts/test-ticket-local.sh` で `./current_ticket/tests/test-ticket-local.sh` を起こす（claude・codex を PATH から外す）。チケットの試験は、`tools/test-shared-gate.sh` と同じ並べ方で試験を置いた写しを、main と分かれた所の版と閉じる版の2つ、チケットの tmp/ の新しいディレクトリに作り、試験を起こすプロセスの PATH の先頭に「決めた秒数だけ待ってから本物の git を exec する」`#!/bin/sh` の git を置いて、`test_pdh_status.NextTest.test_readers_and_suite_start_together_and_block_all_new_work` を `tests/gate` を import の先に足した `python3 -m unittest` で回す。直す前は 0.5 秒で1回、閉じる版は 0.25 秒と 0.5 秒で1回ずつ。照合する事実は unittest の結果と落ちた所: 直す前は `status` の `missing:` に `review-1, review-2, suite-1` が無いか、`next` の1行目の待つ読み手が `review-1` でない AssertionError で落ち、閉じる版は2回とも通る。直す前で通るかほかの所で落ちる、閉じる版で落ちるか skip になれば失敗
+  basis: aa128295（main を2回取り込んだ版）で `./pdh/scripts/test-ticket-local.sh` が終了値0。直す前（ebe78092、0.5 秒）は `status` の `missing:` に `review-1, review-2, suite-1` が無い AssertionError で FAIL（実行中: review-2, suite-1）、閉じる版は 0.25 秒と 0.5 秒で OK、skip 無し、偽の claude は 0（evidence.md の AC 1 の行）
+- [x] AC 2: 閉じる版で `git diff main...HEAD -- tests/gate` を読み、この試験の中で偽の `claude` が `FAKE_DIR` の印のファイルができるまで待つ形になり、ほかの assert が変わっていないことを確かめる。照合する別の事実は、チケットの試験の閉じる版の回で、試験のあとに偽の読み手のプロセス（その写しのパスで起きた `claude` と `sleep`）が残っていないこと（`ps` で数える）。assert が消える・弱まる、プロセスが残ると失敗
+  basis: 差分はこの試験の先頭で偽の `claude` を release-reader まで待つ形に書き換える2行だけで、ほかの assert は変わらない。閉じる版の2回の後、偽の `claude` のプロセスは 0（evidence.md の AC 2 の行）
+- [x] AC 3: 閉じる版で `git diff --stat main...HEAD -- . ':!tickets'` を読み、`tests/gate/test_pdh_status.py` だけが並び、差分の hunk がこの試験の中だけにあることを確かめる。`scripts/`・`checks/`・`docs/`・`pdh/`・`tests/gate/test_pdh_worker.py` が並べば失敗
+  basis: `git diff --stat main...HEAD -- . ':!tickets'` は `tests/gate/test_pdh_status.py`（2+）だけで、hunk はこの試験の中の1つ
+- [x] AC 4: 閉じる版で `next` が起こす全体試験（`bash scripts/test-all.sh`）が終了値0で終わる。この試験か、偽の engine を使うほかの試験が落ちれば失敗
+  basis: suite-3（6ca011cc、main を2回取り込んだ版）の `bash scripts/test-all.sh` が終了値0、`test-all: all checks passed`、共有の gate 393 tests・0 skipped
