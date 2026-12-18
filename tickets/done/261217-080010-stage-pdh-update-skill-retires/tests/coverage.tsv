@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	配置 (a) の stage 版の製品で --check・入れ替え・commit 後の --check	auto	tests.test_install_minimal.InstallerTest::test_stage_update_skill_claude_directory_and_agents_link
+C1	配置 (b) の stage 版の製品で --check・入れ替え・commit 後の --check	auto	tests.test_install_minimal.InstallerTest::test_stage_update_skill_agents_directory
+C2	配置 (a)(b) に commit していない変更・追っていないファイル・無視するファイルを置いて --check と入れ替え	auto	tests.test_install_minimal.InstallerTest::test_stage_update_skill_refuses_dirty_directories
+C2	status.showUntrackedFiles=no の製品で追っていないファイル・無視するファイルを置いて --check と入れ替え	auto	tests.test_install_minimal.InstallerTest::test_stage_update_skill_refuses_hidden_untracked_and_ignored_files
+C3	lock のある製品で lock と違う pdh-update のディレクトリ	auto	tests.test_install_minimal.InstallerTest::test_locked_update_skill_refuses_a_custom_directory
+C4	直す前の版 1a1aabb7 と候補版に同じ試験を当てる	manual	baseline-vs-candidate
+C5	git diff --name-only main...HEAD	manual	diff-outside-tickets
+C6	全体試験が終了値0	manual	suite-run

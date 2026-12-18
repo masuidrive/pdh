@@ -10,3 +10,11 @@
 - request | Q1 | open | human | # 合意の依頼: stage 版から pdh-update の skill で止まらずに入れ替える（GitHub issue 256）
 - request | Q1 | closed | 依頼者が 2026-12-17 に会話で「1」と答えた（Q1=1、この AC で進める）
 - first-agreement | 800e66c5d0fc925063ae2b47839bed410daa725c | 依頼者が 2026-12-17 に会話で Q1 に「1」と答えた（この AC で進める）
+- counterexample | review-1 が status.showUntrackedFiles=no の製品で AC 2 の検査が素通りし、commit していないファイルが消えることを示した（needs-fix）。直す前の版ではいつも止まって消さないので、この変更の退行として直す（pm-common「読み手の指摘」(3)）。同じ検査を使う retire_stage_distribution のほかの stage 版のパスも、直す前の版から同じ設定で素通りする（前からあるバグ）。同じ関数の直しで一緒に直るので、起票の候補として報告に並べ、AC には足さない
+- diff-review | review-2 は指摘なし（ok）
+- counterexample | 1ad54dda で直し、4fff7dc8 で反例の場面の試験（test_stage_update_skill_refuses_hidden_untracked_and_ignored_files）が通り、75f94484 の install.py では8ケースとも落ちることを test-ticket-local.sh で確かめた。判定を ok に書き換えた
+- merge | 86786f174550adc4f68b1acab8fa989b8d3b30ca | next の案内に従い、この branch に main を取り込んだ。衝突なし
+- evidence | main を取り込んだ 6758a3bb830b70b75867c88ab475940feb08503e で、test-ticket-local.sh（終了値0）、pdh-update の5試験の collect（すべて PASS）、git diff --name-only main...HEAD を取り直し、AC 1〜5 と反例の行の SHA を書き換えた。AC 6 は next の全体試験で取る
+- request | Q2 | open | human | # 完了の承認: stage 版から pdh-update の skill で止まらずに入れ替える（GitHub issue 256）
+- request | Q2 | closed | 依頼者が 2026-12-19 に会話で「1」と答えた（Q2=1、候補版 fab97deb を閉じて main に push してよい）
+- approval | fab97debbd3a590c5ca525c2f9d73f1fd1aec6b7 | 依頼者が 2026-12-19 に会話で Q2 に「1」と答えた（候補版を閉じて main に push してよい）

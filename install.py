@@ -560,6 +560,12 @@ STAGE_PATHS = (
 )
 
 
+def require_clean_stage_path(target, name):
+    # Delete only what Git can give back.
+    if git(target, "status", "--porcelain", "--ignored", "--untracked-files=all", "-z", "--", name):
+        raise ValueError(f"{name}: commit or remove its uncommitted files before the installer deletes this former PDH path")
+
+
 def retire_stage_distribution(plan, installed):
     names = set(STAGE_PATHS)
     for directory, pattern in STAGE_PATTERNS:
@@ -572,9 +578,7 @@ def retire_stage_distribution(plan, installed):
         current = read_file(plan.target, name, link_ok=True, directory_ok=True)
         if current is None:
             continue
-        # Delete only what Git can give back.
-        if git(plan.target, "status", "--porcelain", "--ignored", "-z", "--", name):
-            raise ValueError(f"{name}: commit or remove its uncommitted files before the installer deletes this former PDH path")
+        require_clean_stage_path(plan.target, name)
         plan.add(name, None, current)
 
 
@@ -687,9 +691,15 @@ def build_plan(release, target):
     retire_stage_distribution(plan, installed)
     for name, expected in sorted(files.items()):
         alias = name in SKILL_ALIASES
+        path = target / name
+        stage_update_skill = (install_file is None and alias and name.endswith("/pdh-update")
+                              and not path.is_symlink() and path.is_dir())
+        if stage_update_skill:
+            require_clean_stage_path(target, name)
         current = read_file(target, name, link_ok=True, directory_ok=alias)
         if isinstance(current, Directory):
-            retire_skill_directory(plan, name, current, installed)
+            if not stage_update_skill:
+                retire_skill_directory(plan, name, current, installed)
         elif current is not None and current.lock() != expected.lock():
             tracked = current.lock() == installed.get(name)
             former_alias = (alias and name.startswith(".agents/") and current.link

@@ -1358,6 +1358,89 @@ worktree_copy_files:
         self.assertEqual((self.project / ".claude/skills/pdh-pm/draft.md").read_text(), "not in Git\n")
         self.assertFalse((self.project / "pdh").exists())
 
+    def setup_stage_update_skill(self, engine):
+        name = f".{engine}/skills/pdh-update"
+        self.write(self.project / name / "SKILL.md", "Committed product version of the stage skill.\n")
+        if engine == "claude":
+            alias = self.project / ".agents/skills/pdh-update"
+            alias.parent.mkdir(parents=True)
+            alias.symlink_to("../../.claude/skills/pdh-update")
+        self.commit(self.project, "Install the stage update skill")
+        self.assertFalse((self.project / ".pdh-install.lock").exists())
+        self.assertEqual(self.run_git(self.project, "status", "--porcelain", "--ignored"), "")
+        return name
+
+    def check_stage_update_skill_replacement(self, engine):
+        name = self.setup_stage_update_skill(engine)
+        self.assertIn(f"update\t{name}", self.install("--check").stdout.splitlines())
+        self.assertEqual(self.run_git(self.project, "status", "--porcelain", "--ignored"), "")
+        self.install()
+        for alias in (".claude/skills/pdh-update", ".agents/skills/pdh-update"):
+            self.assertEqual(os.readlink(self.project / alias), "../../pdh/skills/pdh-update")
+        skill = "skills/pdh-update/SKILL.md"
+        self.assertEqual((self.project / "pdh" / skill).read_bytes(), (self.release / skill).read_bytes())
+        self.commit(self.project, "Replace the stage update skill")
+        self.assertTrue(self.install("--check").stdout.startswith("PDH already up to date\n"))
+
+    def test_stage_update_skill_claude_directory_and_agents_link(self):
+        self.check_stage_update_skill_replacement("claude")
+
+    def test_stage_update_skill_agents_directory(self):
+        self.check_stage_update_skill_replacement("agents")
+
+    def test_stage_update_skill_refuses_dirty_directories(self):
+        self.check_stage_update_skill_refuses_dirty_directories(
+            ((" M", "SKILL.md"), ("??", "draft.md"), ("!!", "local-generated.txt"))
+        )
+
+    def test_stage_update_skill_refuses_hidden_untracked_and_ignored_files(self):
+        self.check_stage_update_skill_refuses_dirty_directories(
+            (("??", "draft.md"), ("!!", "local-generated.txt")), hide_untracked=True
+        )
+
+    def check_stage_update_skill_refuses_dirty_directories(self, cases, *, hide_untracked=False):
+        status_args = ("status", "--porcelain", "--ignored", "--untracked-files=all")
+        for engine in ("claude", "agents"):
+            for status, filename in cases:
+                self.project = self.work / f"product-{engine}-{filename}"
+                self.init_repo(self.project)
+                self.write(self.project / ".gitignore", "local-generated.txt\n")
+                name = self.setup_stage_update_skill(engine)
+                if hide_untracked:
+                    self.run_git(self.project, "config", "status.showUntrackedFiles", "no")
+                path = f"{name}/{filename}"
+                draft = self.project / path
+                self.write(draft, "Local work in progress.\n")
+                before = self.run_git(self.project, *status_args)
+                self.assertEqual(before, f"{status} {path}\n")
+                for flags in (("--check",), ()):
+                    with self.subTest(engine=engine, filename=filename, flags=flags):
+                        result = self.install(*flags, expect=1)
+                        self.assertEqual(result.stderr.splitlines(), [
+                            f"PDH installation stopped: {name}: commit or remove its uncommitted files "
+                            "before the installer deletes this former PDH path",
+                        ])
+                        self.assertEqual(self.run_git(self.project, *status_args), before)
+                        self.assertEqual(draft.read_text(), "Local work in progress.\n")
+                        self.assertFalse((self.project / "pdh").exists())
+
+    def test_locked_update_skill_refuses_a_custom_directory(self):
+        self.install()
+        self.assertTrue((self.project / ".pdh-install.lock").is_file())
+        name = ".claude/skills/pdh-update/SKILL.md"
+        skill = self.project / name
+        skill.parent.rename(self.work / "installed-update-link")
+        self.write(skill, "Custom skill replacing the installed link.\n")
+        self.commit(self.project, "Use a custom update skill directory")
+        for flags in (("--check",), ()):
+            result = self.install(*flags, expect=1)
+            self.assertEqual(result.stderr.splitlines(), [
+                f"PDH installation stopped: {name}: cannot replace the skill directory with a link "
+                "while it contains project changes",
+            ])
+            self.assertEqual(self.run_git(self.project, "status", "--porcelain", "--ignored"), "")
+            self.assertEqual(skill.read_text(), "Custom skill replacing the installed link.\n")
+
     def test_ticket_script_is_the_copy_the_release_ships(self):
         # The release's own copy, told apart from whatever upstream publishes today.
         shipped = (self.release / "integration/ticket.sh").read_bytes() + b"# the copy of this release\n"
