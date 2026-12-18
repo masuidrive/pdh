@@ -118,7 +118,7 @@
     "pdh/install.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "f452fafdf4acea360f22764f324f247a51c725cc3354aac9b29e14bbbeb08615"
+      "sha256": "58e8c29c03619ec416af1aff2301252a138c494006a53f8faa16c8fad80530f5"
     },
     "pdh/integration/.ticket-config.yaml": {
       "executable": false,
@@ -338,7 +338,7 @@
     "pdh/tests/test_install_minimal.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "a2bef7b32b3f042891c87b38d01df74f9273d24452679dc11e561164bfaefcd5"
+      "sha256": "a3f2615b83a01388b892ebd41a4887e982157a7c752523b645e1bfa2406f2c7b"
     },
     "pdh/tests/test_pdh_usage.py": {
       "executable": false,
@@ -431,7 +431,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "fd9375a2dcb22c29d46fc54353fe99975d4c838b",
+  "release": "0270ff2a1d9d5d28f475e8d89f0dce5889792db3",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",
