@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "2b53512aa050abbb34a611b9e29bcc40f2031f63",
+      "request": "next:alternatives",
+      "request_sha256": "5a84fbc5e351216810db3dc65135f923dc17e7cbb08d522b25ecaa20d7e4fde0",
+      "started_at": "2026-12-20T03:46:20Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261220-034304-try-approach-before-agreement/tmp/workers/alternatives-1",
+      "pdh_release": "50b55e32fed002b531217e9fec715791a464b0aa",
+      "tree": "tickets/261220-034304-try-approach-before-agreement/tmp/workers/alternatives-1/.tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261220-034304-try-approach-before-agreement",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
