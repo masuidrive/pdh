@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "request close・update・cancel が、番号と本文のあいだに option を置くと Python 3.11、3.12.0〜3.12.6、3.13.0 で unrecognized arguments で終わる（GitHub issue 262）"
 created_at: "2026-12-20T02:17:29Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-20T03:34:17Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
