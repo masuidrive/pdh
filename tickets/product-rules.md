@@ -72,8 +72,9 @@ pdh の repo で作業する agent（PM、worker、読み手）は、次を守�
      2. `.pdh-install.lock` の release が squash の commit で、main の履歴にある。
      3. 変わったのが、`pdh/` の写しと `.pdh-install.lock` だけで、squash の同じパスと中身が同じ（`.claude/skills/pdh` は `pdh/skills/pdh` への symlink）。
      4. 2回目の `install.py --check` が「PDH already up to date」を返す。
-     5. 変わったファイルを名前で index に載せてから、`bash scripts/test-all.sh` が通る。
-  4. 名前を挙げて1つの commit にする。題は「この repo の pdh/ を main の <短い SHA> から入れ替える（<チケット名>）」、本文に5つの結果を書く。
+     5. 4 の commit のあとで、`bash scripts/test-all.sh` が通る。
+  4. 3 の 1〜4 が済んだら、すぐ名前を挙げて1つの commit にする（index に載せたまま全体試験を待たない）。題は「この repo の pdh/ を main の <短い SHA> から入れ替える（<チケット名>）」、本文に結果を書く。そのあと 3 の 5 の全体試験を回し、落ちたら push の前に止める。
+  出典（commit と全体試験の順）: 2026-12-17、index に載せたまま全体試験を待つあいだに、そのファイルがほかの作業の commit に2回入ったため、監督の手順を直した（依頼者の決めではない）。
 - push の前に、次の3つを確かめる。
   1. 入れ替えの commit の `pdh/` のファイルが、squash の同じパスと同じ。
   2. push する差分（`git diff origin/main main`）に、手元の絶対パスと個人の情報が無い。
