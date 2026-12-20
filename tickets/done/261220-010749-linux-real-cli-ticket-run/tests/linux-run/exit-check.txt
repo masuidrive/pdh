@@ -1,0 +1,29 @@
+# PM の会話を終えたあとの確かめ（implement-2 の実行中）
+# watch-impl2.txt の Ctrl-C 2回（01:37:09）は、実行中の tool call を割り込んだだけで claude は終わらなかった。
+# 続けて tmux で /exit を送り、3秒後（01:37:24）にコンテナで次を打った。出力をそのまま写す（列は切ってある）。
+
+$ date -u +%FT%TZ; tmux capture-pane -p -t pm | tail -5; ps -eo pid,ppid,sid,etimes,stat,args | grep -E "claude|codex"; ls <implement-2 の出力のディレクトリ>
+2026-12-20T01:37:24Z
+    /context                               Show what fills the context
+    /usage-credits                         Configure usage credits or request them from your admin when you hit a limit
+Resume this session with:
+claude --resume 729d3ce1-3c07-44a6-9a82-762343ad2eb4
+dev@11cd99d03332:~/memo-103$
+ 147305       1  147304    1147 Z    [claude] <defunct>
+ 151331       1  151331      18 Ss   bash /home/dev/memo-103.worktrees/261220-013152-count-subcommand/pdh/scripts/spawn-
+ 151345  151331  151331      18 Sl   node /usr/local/bin/codex exec resume 01a29115-8830-77a2-8d5e-be0c03897a22 --danger
+ 151360  151345  151331      18 Sl   /usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-arm64/ve
+ 151477  151360  151331      11 Sl   /usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-arm64/ve
+child-pid.txt
+pid.txt
+prompt.md
+result.md
+session.txt
+spawn.txt
+stderr.txt
+stdout.txt
+supervisor.log
+
+# 読み方: PM の claude（pid 147639）は ps から消え、シェルに戻っている。implement-2（codex、session 151331）は動いていて、rc.txt はまだ無い。
+# implement-2 は workers.json で 01:37:28 に終わった。新しい会話は 01:37:35 に始まった（pm-transcript-hooks.txt）。
+# 前の会話の transcript（729d3ce1）の時刻のある最後の行は 01:37:06 の割り込み（[Request interrupted by user for tool use]）。

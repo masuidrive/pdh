@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "test": "diff-outside-tickets",
+      "mode": "manual",
+      "sha": "6b21f9afda5f98b592a1455fa2d5e11835d4c733",
+      "observation": "git diff --name-only main...HEAD で tickets/ の外は docs/known-limits.md だけ",
+      "mapping": [
+        [
+          "C5",
+          "git diff --name-only main...HEAD",
+          "manual",
+          "diff-outside-tickets"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-line",
+      "mode": "manual",
+      "sha": "042ceb58ab26ddb8068d50a5083e063a9bca9d4c",
+      "observation": "git diff main...HEAD -- docs/known-limits.md が129行の1行の置き換えだけで、新しい行は AC 4 の (a)〜(d) がそろったときの文と同じ",
+      "mapping": [
+        [
+          "C4",
+          "known-limits の1行の置き換え",
+          "manual",
+          "known-limits-line"
+        ]
+      ]
+    },
+    {
+      "test": "linux-run-close",
+      "mode": "manual",
+      "sha": "6b21f9afda5f98b592a1455fa2d5e11835d4c733",
+      "observation": "コンテナ pdh103-run の使い捨ての製品 memo-103（PDH c4c6f0a0）で、対話の claude に count の機能を頼み、Q1=1・Q2=2（差し戻し）・Q3=1 と答え、製品の ./ticket.sh close が squash 1729273 と tickets/done/261220-013152-count-subcommand を作った。製品の main で memo.py count が 0 を出し、製品の全体試験が通った",
+      "mapping": [
+        [
+          "C1",
+          "Linux のコンテナで対話の claude を PM にして製品のチケットを close まで通す",
+          "manual",
+          "linux-run-close"
+        ]
+      ]
+    },
+    {
+      "test": "linux-run-stop-hook",
+      "mode": "manual",
+      "sha": "042ceb58ab26ddb8068d50a5083e063a9bca9d4c",
+      "observation": "同じ会話（4ca83c80）で製品の2件目のチケットを PM の番にし「いまの状況を教えて」と打つと、1回目で Stop hook が返答の終わりを止め（01:57:25、まだ止まれません 1/3 回目）、PM は同じ会話で作業を続け合意の依頼を開いた。Stop hook の記録は5回で、ほかの4回は asked: open の人の番で止めず、会話は入力待ちで止まった",
+      "mapping": [
+        [
+          "C2",
+          "Stop hook が止める回と、人の番で止めないこと",
+          "manual",
+          "linux-run-stop-hook"
+        ]
+      ]
+    },
+    {
+      "test": "linux-run-unexpected",
+      "mode": "manual",
+      "sha": "6b21f9afda5f98b592a1455fa2d5e11835d4c733",
+      "observation": "期待と違う動きは2つ: (1) Python 3.12.3 で request close <番号> --ticket-dir <DIR> <本文> が unrecognized arguments で終了値2（macOS の 3.14.2、python:3.12.12、3.13.18 では読む）。(2) 製品の close のあと main に ?? tickets/done/<名前>/tmp/ が残る（install.py の .gitignore は /tickets/*/tmp/ だけ。macOS の git でも同じ）。run は止まらなかった",
+      "mapping": [
+        [
+          "C3",
+          "run で期待と違った動き",
+          "manual",
+          "linux-run-unexpected"
+        ]
+      ]
+    },
+    {
+      "test": "linux-run-workers",
+      "mode": "manual",
+      "sha": "042ceb58ab26ddb8068d50a5083e063a9bca9d4c",
+      "observation": "製品の workers.json で ac-read-1・review-1・review-2・review-3 が claude、implement-1・implement-2 が codex、6つとも DONE・exit 0。implement-2 の実行中に打った worker wait --seconds 3 が RUNNING rc=75。/exit のあと 01:37:24 の ps で claude は消え、implement-2 の codex は別の session で動き rc.txt は無かった。新しい会話の PM が status から worker wait implement-2 を打って DONE rc=0 を受け取り、新しい実装の worker を起こさずに進んだ",
+      "mapping": [
+        [
+          "C2",
+          "worker の起動・wait の RUNNING と DONE・会話をまたぐ worker の受け取り",
+          "manual",
+          "linux-run-workers"
+        ]
+      ]
+    },
+    {
+      "test": "linux-suite-run",
+      "mode": "manual",
+      "sha": "042ceb58ab26ddb8068d50a5083e063a9bca9d4c",
+      "observation": "コンテナに git bundle で写した 692078e1（tickets/ の外は今の版と同じ）で、claude と codex が PATH に無い状態の bash scripts/test-all.sh が終了値0、最後の行 test-all: all checks passed、所要198秒、SKIP 0件",
+      "mapping": [
+        [
+          "C6",
+          "コンテナの全体試験が終了値0",
+          "manual",
+          "linux-suite-run"
+        ]
+      ]
+    }
+  ]
+}

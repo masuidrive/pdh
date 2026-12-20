@@ -1,0 +1,7 @@
+# environment
+Ubuntu 24.04.5 LTS aarch64 user=dev uid=1001
+2.1.353 (Claude Code)
+codex-cli 0.179.0
+Python 3.12.3
+git version 2.43.0
+pdh release: c4c6f0a0adc89b37c5e9ac2b91aeff6ac6a70237

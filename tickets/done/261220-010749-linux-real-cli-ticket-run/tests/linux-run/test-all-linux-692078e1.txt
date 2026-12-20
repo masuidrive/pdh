@@ -1,0 +1,119 @@
+shared gate: 8 processes, 409 tests, 1 skipped
+.......................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 167 tests in 59.259s
+
+OK
+fast-checks: 3 checks passed (1222 ms)
+fast-checks: 3 checks passed (1194 ms)
+check-links: 783 files, all intra-repo links resolve
+ok: 終わった worker を --wait 0 で DONE と返す
+ok: DONE の行に rc を出す
+ok: 走っている worker を --wait 0 で 75 と返す
+ok: 手動 launch の rc を読む
+ok: 手動 launch を DONE と返す
+ok: 存在しない dir は入力エラー
+PASS: 退行: setsid があれば別 session、無ければ別 process group へ切り離す
+PASS: 退行: SHELLOPTS に monitor があっても worker の子は supervisor の process group にいる
+PASS: 退行: worker の CLI に渡る SHELLOPTS に nounset が無い
+PASS: SIGINT・SIGQUIT を無視する親から起動 (exec)
+PASS: SIGINT・SIGQUIT を無視する親から起動 (review)
+PASS: SIGINT・SIGQUIT を無視する親から起動 (claude)
+PASS: AC1/2: exec 引数・同一 session・stdin 全文・sandbox/cd 変換
+PASS: AC1/2: 引数 prompt・長い option 名・相対 cd・絶対 executable
+PASS: AC1/2: review --base（指示文=yes）
+PASS: AC1/2: review --base（指示文=no）
+PASS: AC1/2: review --commit（指示文=yes）
+PASS: AC1/2: review --commit（指示文=no）
+PASS: AC1/2: review --uncommitted（指示文=yes）
+PASS: AC1/2: review --uncommitted（指示文=no）
+PASS: AC1/2: review の元の stdin を保存して再実行 (stdin)
+PASS: AC1/2: review の元の stdin を保存して再実行 (argument-and-stdin)
+PASS: AC1: review は session id が無くても元の argv で再実行 (text)
+PASS: AC1: review は session id が無くても元の argv で再実行 (json)
+PASS: M-1: 指示に混雑文言があっても末尾の認証エラーで止まる (failure)
+PASS: M-1: 指示に混雑文言があっても末尾の認証エラーで止まる (capacity,failure)
+PASS: AC1: 最後の混雑エラーに stream wrapper があっても同じ会話を再開 (text)
+PASS: AC1: 最後の混雑エラーに http wrapper があっても同じ会話を再開 (text)
+PASS: AC1: 最後の混雑エラーに stream wrapper があっても同じ会話を再開 (json)
+PASS: AC1: 最後の混雑エラーに http wrapper があっても同じ会話を再開 (json)
+PASS: M-1: 最後の ERROR が認証エラーなら再開しない (echo-auth)
+PASS: M-1: 最後の ERROR が認証エラーなら再開しない (capacity-then-auth)
+PASS: 非 JSON: 引用の混雑 ERROR の後に見出しがあり panic 終了なら再開しない (tool-panic)
+PASS: 非 JSON: 引用の混雑 ERROR の後に見出しがあり panic 終了なら再開しない (prompt-panic)
+PASS: M-1: 最後の混雑 ERROR の後に長い tracing があっても再開する
+PASS: M-2: -C と相対 -o は同じ出力ファイルに書く
+PASS: M-2: -C と相対 --output-last-message は同じ出力ファイルに書く
+PASS: M-2: -C と相対 --output-last-message= は同じ出力ファイルに書く
+PASS: M-2: -C と相対 --output-schema は同じ入力ファイルを読む
+PASS: M-2: -C と相対 --output-schema= は同じ入力ファイルを読む
+PASS: M-2: -C と相対 -i は同じ入力ファイルを読む
+PASS: M-2: -C と相対 -i= は同じ入力ファイルを読む
+PASS: M-2: -C と相対 --image は同じ入力ファイルを読む
+PASS: M-2: -C と相対 --image= は同じ入力ファイルを読む
+PASS: M-3: JSON の thread.started と最後の混雑エラーで同じ会話を再開
+PASS: JSON: NUL が混在しても混雑エラーで同じ会話を再開
+PASS: M-3: JSON の指示・ツール文言や過去の error を混雑と判定しない (json-tool-failure)
+PASS: M-3: JSON の指示・ツール文言や過去の error を混雑と判定しない (json-last-failure)
+PASS: M-3: JSON の指示・ツール文言や過去の error を混雑と判定しない (json-nested-failure)
+PASS: M-3: JSON の指示・ツール文言や過去の error を混雑と判定しない (capacity-no-id)
+JSON completion: 0s (json-large-capacity)
+PASS: M-3: 2MB×3 の JSON ツール出力でも5秒以内に rc.txt を残す (json-large-capacity)
+JSON completion: 1s (json-large-failure)
+PASS: M-3: 2MB×3 の JSON ツール出力でも5秒以内に rc.txt を残す (json-large-failure)
+PASS: JSON の再開回が別のエラーで終わったら診断して停止
+PASS: AC4: 既定4回で上限停止・最後のrcと各回出力 (exec)
+PASS: AC4: 既定4回で上限停止・最後のrcと各回出力 (review)
+PASS: AC4: 環境変数による上限と1→2秒の待機・RUNNING 書式 (exec)
+PASS: AC4: 環境変数による上限と1→2秒の待機・RUNNING 書式 (review)
+PASS: AC3: failure は再開しない
+PASS: AC3: tool-failure は再開しない
+PASS: AC3: stale-capacity は再開しない
+PASS: AC3: capacity-no-id は再開しない
+PASS: AC3: capacity-empty-id は再開しない
+PASS: AC3: stdout-capacity は再開しない
+PASS: AC3: success-capacity は再開しない
+PASS: AC3: signal-capacity は再開しない
+PASS: AC3: 組み立てられない引数 --unknown-option
+PASS: AC3: 組み立てられない引数 --sandbox=unsupported
+PASS: AC3: 組み立てられない引数 --cd=/missing/pdh-work-dir
+PASS: AC3: 組み立てられない引数 -m
+PASS: AC3: 組み立てられない引数 --ephemeral
+PASS: 再開できる引数を落とさずそのまま渡す
+PASS: stdin と引数 prompt を併用した混雑は組み立てられないため停止
+PASS: AC3: 通常ファイル以外の stdin は混雑しても再開しない (exec)
+PASS: AC3: 通常ファイル以外の stdin は混雑しても再開しない (review)
+PASS: AC3/DD: 再開が混雑以外で失敗した診断を log と --wait に出す (exec)
+PASS: AC3/DD: 再開が混雑以外で失敗した診断を log と --wait に出す (review)
+PASS: AC3/4/DD: 待機中の TERM を記録して停止 (exec)
+PASS: AC3/4/DD: 待機中の INT を記録して停止 (exec)
+PASS: AC3/4/DD: 待機中の HUP を記録して停止 (exec)
+PASS: AC3/4/DD: 待機中の TERM を記録して停止 (review)
+PASS: AC3/4/DD: 待機中の INT を記録して停止 (review)
+PASS: AC3/4/DD: 待機中の HUP を記録して停止 (review)
+PASS: AC3/4: 再開実行中のsignalで --wait の再開回数を二重に数えない (exec)
+PASS: AC3/4: 再開実行中のsignalで --wait の再開回数を二重に数えない (review)
+PASS: AC4: 既定の初回待機は60秒（待機開始直後にsignalで停止）
+PASS: AC3: 不正な環境変数 max では再開しない
+PASS: AC3: 不正な環境変数 delay では再開しない
+PASS: AC4: 上限0で自動再開を無効化 (exec)
+PASS: AC4: 上限0で自動再開を無効化 (review)
+PASS: AC5: 旧版比較 other / stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 other / no-stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 other / process-substitution（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 other / fifo（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 success / stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 success / no-stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 success / process-substitution（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 success / fifo（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 failure / stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 failure / no-stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 failure / process-substitution（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 failure / fifo（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 capacity / stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 capacity / no-stdin（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 capacity / process-substitution（ファイル全件・--wait・stdin）
+PASS: AC5: 旧版比較 capacity / fifo（ファイル全件・--wait・stdin）
+PASS: AC5: 生存中の --wait RUNNING と終了コードが旧版と同じ
+PASS: spawn-worker capacity resume (100 cases)
+test-all: all checks passed

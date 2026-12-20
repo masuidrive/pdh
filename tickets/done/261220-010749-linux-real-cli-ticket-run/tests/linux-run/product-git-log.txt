@@ -1,0 +1,18 @@
+8e69c31 [261220-013600-list-non-utf8-output] 依頼 Q1 を開く: Q1. memo の list が途中で落ちるバグ: 次の完了条件で直し始めてよいか決めてください
+ce0afcd list の完了条件を読み手の指摘で直し、add が失敗するバグを起票する
+13868c0 [261220-013600-list-non-utf8-output] worker ac-read-1 の終わりの記録（DONE）
+67699c2 [261220-013600-list-non-utf8-output] worker ac-read-1 を起こした記録
+2cfa0bf list の完了条件の範囲を、出力の文字コードで決まる形に直す
+ee1e577 list が途中で落ちるバグの完了条件と、実物で確かめた結果を書く
+1729273 [261220-013152-count-subcommand] memo.py に、保存済みのメモの件数を出す count サブコマンドを足す
+d9dbbb3 UTF-8 でない端末で list が途中で落ちるバグを起票する
+8dc1e93 [start] features/261220-013152-count-subcommand
+2496b44 count の完了条件への初回合意を記録する
+b0c90d5 [261220-013152-count-subcommand] 依頼 Q1 を開く: Q1. memo の count サブコマンド: 次の完了条件で作り始めてよいか決めてください
+7205111 count の件数の基準を list の表示に揃え、読み手の指摘と処置を記録する
+24ed7c5 [261220-013152-count-subcommand] worker ac-read-1 の終わりの記録（DONE）
+81122dc [261220-013152-count-subcommand] worker ac-read-1 を起こした記録
+43d70a5 count の完了条件の前提を実物で確かめた記録を足す
+a4bbea5 count サブコマンドのチケットと完了条件の案を書く
+f03ddfa PDH を c4c6f0a0 から入れる
+48678bc memo: add and list

@@ -126,7 +126,7 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 確かめていないこと
 
-- 実際の CLI にチケットを通したのは macOS だけ。Linux では `scripts/test-all.sh` が通ることだけを確かめた。
+- Linux で実際の CLI にチケットを通したのは、Docker の Ubuntu 24.04（arm64）で、Claude Code を PM にした既定の割り当て（実装は Codex、読み手は Claude）の1件だけ。Codex CLI を PM にした run、x86_64、ほかの distribution、コンテナでない Linux では通していない（GitHub issue 103）。
 - Codex CLI で、sandbox の外へ出る許可が自動で通らない環境。その環境では PM が commit できない見込み。
 - Codex の subagent の中で Stop hook が走るかどうか。
 - Codex CLI で、会話を要約したあとに pdh のスキルの本文が残るか（何文字まで残るか）。上の要約の行は Claude Code だけを確かめた。

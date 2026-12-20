@@ -1,0 +1,3 @@
+Q3 closed seen, Esc sent at 2026-12-20T01:39:31Z
+pdh-status: ticket=none step=none waiting=none
+missing: 作業中のチケット（current-ticket のリンクが無く、AC か progress.md のある `./ticket.sh start` の前のチケットも、start 済みで閉じていないチケットも tickets/ に無い）

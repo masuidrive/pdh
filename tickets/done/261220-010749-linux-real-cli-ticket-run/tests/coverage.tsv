@@ -1,0 +1,8 @@
+ac	scenario	kind	test
+C1	Linux のコンテナで対話の claude を PM にして製品のチケットを close まで通す	manual	linux-run-close
+C2	worker の起動・wait の RUNNING と DONE・会話をまたぐ worker の受け取り	manual	linux-run-workers
+C2	Stop hook が止める回と、人の番で止めないこと	manual	linux-run-stop-hook
+C3	run で期待と違った動き	manual	linux-run-unexpected
+C4	known-limits の1行の置き換え	manual	known-limits-line
+C5	git diff --name-only main...HEAD	manual	diff-outside-tickets
+C6	コンテナの全体試験が終了値0	manual	linux-suite-run

@@ -16,3 +16,12 @@
 - request | Q1 | closed | 依頼者が 2026-12-20 に会話で Q1470（記録 Q1）に「1」と答えた（この AC で進める。監督が中継した依頼者本人の答え）
 - request | Q2 | closed | 依頼者が 2026-12-20 に会話で Q1471（記録 Q2）に「1」と答えた（コンテナの中でログインした。監督が claude auth status と codex login status で確かめた）
 - first-agreement | 6aee8f70ab034529a0fc923448f43ba0fc1f94af | 依頼者が 2026-12-20 に会話で Q1470（記録 Q1）に「1」と答えた（この AC で進める。監督が中継した依頼者本人の答え）
+- counterexample | review-1 が「いまの状況を教えて」を試していないこと（AC 2 (d)）を示した（needs-fix）。同じ会話で製品の2件目のチケットを PM の番にして試し、Stop hook が1回目で止めたので、9f81fe0b で known-limits の行を (a)〜(d) がそろったときの文に直し、判定を ok に書き換えた
+- diff-review | review-2 は needs-fix 2つ（(d) の試しが無い、worker の実行中に PM の会話が終わった記録が無い）。exit-check.txt に 01:37:24 の ps と画面を写し、(d) を試した。review-3（diff-fix）は2つとも直ったとし、新しい指摘なし（ok）
+- 選んだこと | AC 2 (d) の試しを、1件目（count）のチケットを閉じたあとに、同じコンテナ・同じ製品・同じ PM の会話で、PM が起票した2件目のチケットを PM の番にして行った。1件目の途中では PM の番で入力を待つ時点が無く、AC の (d) は試すことを求めているため（読み手 review-1・review-2 の直し方の案）。2件目は合意の依頼で止めたままにした。AC 1 の「1件」は1件目だけを数える
+- 起票の候補 | AC 3 の2つは起票していない（PM の共通の指示: 起票は監督が決める）。(1) Ubuntu 24.04 の Python 3.12.3 で pdh.py request close <番号> --ticket-dir <DIR> <本文> が unrecognized arguments で終わる（Python の版による。PDH は Python 3.11 以降を求める）。(2) PDH を入れた製品で最初のチケットを閉じると main に ?? tickets/done/<名前>/tmp/ が残り、次の worktree からの close が Main repo has uncommitted changes で止まる見込み（OS によらない。止まるのは未確認）
+- request | Q3 | open | human | # 完了の承認: PDH を Linux で実際の CLI に通した結果を known-limits に反映した版を閉じてよいか（GitHub issue 103）
+- request | Q3 | cancelled | 会話の問いの番号の決まり（12/20 依頼者の指示）に合わせ、本文に会話の番号 Q1472 を書いて記録 Q4 で聞き直す。会話の Q1472 は記録 Q4 に当たる。中身は変えない
+- request | Q4 | open | human | # 完了の承認: PDH を Linux で実際の CLI に通した結果を known-limits に反映した版を閉じてよいか（GitHub issue 103）
+- request | Q4 | closed | 依頼者が 2026-12-20 に会話で Q1472（記録 Q4）に「1」と答えた（候補版 c5505305 を閉じてよい。監督が中継した依頼者本人の答え）
+- approval | c5505305dc595f64909ad14e901a667531a8c906 | 依頼者が 2026-12-20 に会話で Q1472（記録 Q4）に「1」と答えた（候補版を閉じてよい。監督が中継した依頼者本人の答え）

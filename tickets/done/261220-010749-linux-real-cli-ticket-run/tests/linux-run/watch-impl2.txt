@@ -1,0 +1,20 @@
+found implement-2 running at 2026-12-20T01:37:06Z
+after Ctrl-C x2 at 2026-12-20T01:37:09Z
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+-- ps
+ 147305       1  147304    1132 Z    [claude] <defunct>
+ 147639  147627  147627     366 Sl+  claude
+ 151331       1  151331       3 Ss   bash /home/dev/memo-103.worktrees/261220-013152-count-subcommand/pdh/scripts/spawn-worker.sh /home/dev/memo-103.w
+ 151345  151331  151331       3 Sl   node /usr/local/bin/codex exec resume 01a29115-8830-77a2-8d5e-be0c03897a22 --dangerously-bypass-approvals-and-san
+ 151360  151345  151331       3 Sl   /usr/local/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-arm64/vendor/aarch64-unknown-linux-mus
+-- worker wait implement-2 --seconds 3
+RUNNING name=implement-2 engine=codex waited=3s
+まだ終わっていない（終了コード 75 は失敗ではない）。同じコマンドをそのまま呼び直す: python3 pdh/scripts/pdh.py worker wait implement-2
+終わると、この出力の1行目が DONE／FAILED などになり、結果の場所（result=）が出る。出力を捨てず、自分で待つ仕組みを作らない
+--- 出力の最後の 2 行 ---
+1a948bd 一覧を目で数えずに同じ件数を確認できるよう count を追加
+48678bc memo: add and list
+rc=75

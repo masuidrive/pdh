@@ -1,0 +1,2 @@
+pdh-status: ticket=261220-013600-list-non-utf8-output step=PDH-agree-scope waiting=human next=ask-human
+missing: 人間（依頼者）の返事（開いている依頼: Q1 Q1. memo の list が途中で落ちるバグ: 次の完了条件で直し始めてよいか決めてください）。初回合意の記録が無い（AC への人間の返事）

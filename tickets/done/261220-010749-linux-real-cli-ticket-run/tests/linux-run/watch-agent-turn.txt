@@ -1,0 +1,4 @@
+new commit on main seen (list が途中で落ちるバグの完了条件と、実物で確かめた結果を書く), Esc sent at 2026-12-20T01:57:08Z
+pdh-status: ticket=261220-013600-list-non-utf8-output step=PDH-agree-scope waiting=agent next=write-record
+missing: `など` で範囲が開いている AC: - メモの文字をすべて表せる端末（UTF-8 など）では、`python3 memo.py list` の表示と終了コードは今と同じになる。。tickets/261220-013600-list-non-utf8-output/progress.md に ac-read の行が無い
+next: `など` を消して AC に入る形を全部書くか入る形を決める条件を書く。ファイルや画面の文をそのまま引く部分はバッククォートで囲む。直したら commit する
