@@ -17,3 +17,13 @@
 - request | Q1 | open | human | pdh（GitHub issue 262）: request close・update・cancel が古い Python で番号と本文のあいだの option を断る問題を、どの広さで直すか決めてください（会話の問いの番号は Q1500。AC を聞いた版 2cfd3495）
 - request | Q1 | closed | Q1500=1（依頼者本人の答え。12/20、監督が中継）: 解析を直し、試験を足し、CI に Python 3.11 を足し、古い worktree へ回す場面は known-limits に書く案で進める
 - first-agreement | 2cfd3495cdd0952fd02de08ee5464c9615e78d3f | Q1=1（会話の Q1500=1。依頼者本人の答えを監督が中継。12/20）: scope.md の AC の全部で直す。解析を直し、通常の試験を足し、CI に Python 3.11 を足し、古い worktree へ回す場面は known-limits に書く
+- 12/20 実装試験 | Docker の Python 3.11.18 で `RequestTest.test_request_option_between_number_and_body` を実行。変更前の 9bce801b のスクリプトでは close・update・cancel の3場面が `unrecognized arguments` と終了値 2 で失敗し、修正後は3場面とも記録を commit して通った。
+- 12/20 転送の確認 | Python 3.11.18 で修正前のスクリプトを持つ別 worktree へ `request` を転送。チケットを明示した場合と候補が1件の場合の両方で、`--file`・`--subject` を番号と本文の間に置くと転送先が終了値 2 で断った。本文の後ろに置き直すと、転送先で記録を commit した。
+- 12/20 読み手の結果 | review-1（counterexample）と review-2（diff-full）が同じ1件を挙げた: あいだと本文の後ろの両方に option を置いて末尾に余った `--` を付けると、候補版が 3.11.18・3.12.3・3.12.6・3.13.0 で断らずに記録する（基準の 3.14.2 は終了値 2）。PM が 3.11.18 で再現した。判定はどちらも needs-fix。全体試験はまだ回していない（next が直したあとの版で回す）。main が進んだので、直す前に取り込む
+- 12/20 差し戻しの回帰試験 | Python 3.11.18 で `test_request_option_between_number_and_body` に、番号と本文の間と本文の後に option を置き、末尾に余った `--` を加えた例を追加。b3433fd5 は終了値 0 で記録を commit して失敗し、修正後は終了値 2 で断り、記録も HEAD も変わらず通った。
+- 12/20 修正のあと | implement-2（8fa7eba8）が末尾に余った `--` の判定を直した。PM は d8be8dd2 で、反例の3つの形が docker の 3.11.18・3.12.3・3.12.6・3.13.0 で終了値 2 になり記録しないこと、ticket test の 30 の並びが5つの版で基準と同じこと、足した通常の試験が 9bce801b の scripts に対して 3.11.18 で落ちること、3.11.18 の全体試験が終了値0で通ることを確かめ、証拠と counterexample の行を d8be8dd2 に取り直した。diff-review は next が起こす修正の差分の読み手で取り直す
+- 12/20 差分の読み手 | review-3（diff-fix、605bdbc5）が review-2 の指摘は直り、新しい指摘は無いと返した。diff-review の行を ok にした。main が #261 の直し（scripts/pdh_request.py の番号の取り方と open の --id）を入れて進んだので取り込む（merge-tree では衝突なし）
+- 12/20 main の取り込みのあと | 2ebad845（main の 4fe12223、GitHub issue 261 の直しを取り込んだ版）で、ticket test の 30 の並び（5つの版とも differ=0）、反例の3つの形（4つの版とも終了値 2）、足した通常の試験（9bce801b の scripts と組にすると 3.11.18 で落ち、2ebad845 で通る）、docker の 3.11.18 の全体試験（終了値0）を取り直し、証拠と counterexample の行を 2ebad845 にした。merge-tree では衝突が無く、#261 の open の --id は今回の解析の経路（update・close・cancel）の外
+- request | Q13 | open | human | pdh（GitHub issue 262）: request close・update・cancel の番号と本文のあいだの option を、古い Python でも受けるようにした版を閉じてよいか決めてください（会話の問いの番号は Q1501。候補版 169114e2）
+- request | Q13 | closed | Q1501=1（依頼者本人の答え「推奨」。12/20、監督が中継）: 候補版 169114e2 で閉じてよい
+- approval | 169114e2a3f837d0663f289e3984d531f17b91ad | Q13=1（会話の Q1501=1。依頼者本人の答え「推奨」を監督が中継。12/20）: 候補版 169114e2 で閉じてよい

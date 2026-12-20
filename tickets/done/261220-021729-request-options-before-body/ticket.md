@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "request close・update・cancel が、番号と本文のあいだに option を置くと Python 3.11、3.12.0〜3.12.6、3.13.0 で unrecognized arguments で終わる（GitHub issue 262）"
 created_at: "2026-12-20T02:17:29Z"
 started_at: 2026-12-20T03:34:17Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-20T06:02:12Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -36,3 +36,13 @@ GitHub issue 262 を直す。Ubuntu 24.04 の標準の Python（3.12.3）で、`
 ## 同時に進むチケット
 
 GitHub issue 261 のチケット（261220-020920-request-number-unique-across-tickets）も `scripts/pdh_request.py` を変える見込み（番号の取り方と `open` の `--id`）。このチケットが変えるのは `main` の引数の解析で、`open` に引数を足すあちらと同じ関数に触る。
+
+## 結果（12/20、依頼者が会話の Q1500=1 で範囲を選び、Q1501=1 で候補版 169114e2 の完了を承認した）
+
+- `scripts/pdh_request.py` の `main` は、`close`・`update`・`cancel` だけを subparser の `parse_known_intermixed_args` で解析する。`--` のあとの語、負の数に見える語、末尾に余った `--` は、Python 3.14 と同じに扱うよう印を付けて渡す。`open`・`show` の解析は今までどおり。
+- Python 3.11.18・3.12.3・3.12.6・3.13.0・3.14.2 で 30 の並びを打ち、直す前の版を 3.14.2 で打ったときと終了値・出力・記録が同じであることを確かめた（チケットの試験 `tests/test-ticket-local.sh`）。
+- 通常の試験に `RequestTest.test_request_option_between_number_and_body` を足した。直す前の `scripts/` に対しては 3.11 で落ちる。
+- CI の workflow は Python 3.11 と 3.12 の matrix で全体試験を回す（GitHub Actions の実物では未確認）。
+- `docs/known-limits.md` に、古い `pdh.py` を持つ worktree へ `request` を回すとき、`--file`・`--subject` をあいだに置いた並びが残って断られる制約を1行足した。
+- 反例と差分の読み手が挙げた1件（あいだと後ろの両方に option を置き、末尾に余った `--` を付けた並びを古い版で受け付ける）は、同じ AC のまま直した。
+- 原因の違うバグ（本文と `--file` を両方渡すと本文を捨てる）は GitHub issue 264 に起票した（監督）。

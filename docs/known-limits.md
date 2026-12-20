@@ -6,6 +6,8 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 
 ## 受け入れた制約
 
+- 修正後の `pdh.py` が、開始済みチケットの別の worktree に `request` を回すとき（`--ticket-dir` で指したとき、または `current-ticket` が無く候補がその1件だけのとき）、番号と本文のあいだに置いた `--file`・`--subject` は同じ並びで届く（GitHub issue 262。12/20 に依頼者が受け入れた。会話の Q1500=1） / 転送先が修正前の版なら、ベースを取り込むまで Python 3.11、3.12.0〜3.12.6、3.13.0 では `unrecognized arguments` で断られる / option を本文の後ろに置く / 回避が必要な事例が1件報告されたら、転送する引数の並びを見直す / `scripts/pdh_request.py` の `main`、`scripts/pdh_status.py` の `elsewhere` / 見張り: 試験なし
+
 - worktree の外へ書けない sandbox の中で PM が動くと、start の前に起こした読み手を start のあとにチケットの worktree で受け取るとき、`worker wait` は元の checkout の出力のディレクトリに書けない（GitHub issue 241） / Claude の読み手の `result.md` を書けずに止まり、読み手の checkout を消せずに note が出る見込み（試していない） / 読み手の終わりを start の前に受け取る / この形で止まった報告が出たら、書く場所を見直す / `scripts/pdh_worker.py` の `wait`・`retire_tree` / 見張り: 試験なし
 
 - 直す前の版で、配布物からディレクトリごとファイルが消える更新をした製品の `pdh/` に残った空のディレクトリは、直した版へ更新しても消えない（GitHub issue 219） / `pdh/github-bot` などが作業ツリーに残り、git も `install.py --check` も知らせない / `find pdh -depth -type d -empty -delete` で消す / 残ったディレクトリで製品の検査や試験が失敗した報告が出たら、更新のときに `pdh/` の下の空のディレクトリを消す形を検討する / `install.py` の `Plan.apply` / 見張り: 試験なし

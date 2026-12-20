@@ -62,3 +62,63 @@
 ## Q1 closed | human | 2026-12-20T03:34:09Z@16e5dd692cf4cc95fe719310cae5ad9fb5c11d32 | pdh（GitHub issue 262）: request close・update・cancel が古い Python で番号と本文のあいだの option を断る問題を、どの広さで直すか決めてください（会話の問いの番号は Q1500。AC を聞いた版 2cfd3495）
     Q1500=1（依頼者本人の答え。12/20、監督が中継）: 解析を直し、試験を足し、CI に Python 3.11 を足し、古い worktree へ回す場面は known-limits に書く案で進める
 
+## Q13 open | human | 2026-12-20T04:54:46Z#approval@169114e2a3f837d0663f289e3984d531f17b91ad | pdh（GitHub issue 262）: request close・update・cancel の番号と本文のあいだの option を、古い Python でも受けるようにした版を閉じてよいか決めてください（会話の問いの番号は Q1501。候補版 169114e2）
+    pdh（GitHub issue 262）: request close・update・cancel の番号と本文のあいだの option を、古い Python でも受けるようにした版を閉じてよいか決めてください（会話の問いの番号は Q1501。候補版 169114e2）
+    
+    ## このチケットで達成したこと
+    
+    - PDH を使う coding agent（会話でも bot でも）が、Python 3.11、3.12.0〜3.12.6、3.13.0 でも、`pdh.py request close|update|cancel <番号> --ticket-dir <DIR> <本文>` のように番号と本文のあいだに option を置いて、返事・差し替え・取り下げを記録できるようになりました。Ubuntu 24.04（3.12.3）や Debian 12（3.11）の標準の Python のままで使えます。結果は、直す前の版を Python 3.14.2 で打ったときと同じです。
+    - 今通る並び（option を番号の前か本文の後ろに置く、`open`、`show`）と、引数の誤りの扱いは変わりません。
+    - CI（GitHub Actions）は、Python 3.12 に加えて 3.11 でも全体試験を回します。3.11 で壊れる変更が入ると、CI が落ちて気づけます。
+    - 直し方: `scripts/pdh_request.py` の `main` は、`close`・`update`・`cancel` だけ、Python の版によらず同じに動く argparse の解析（`parse_known_intermixed_args`）を使います。`--` のあとの語、負の数に見える語、末尾の `--` を、3.14 と同じに扱うための処理も足しました。
+    
+    ## 利用者が確かめる方法
+    
+    - docker の Ubuntu 24.04（標準の Python 3.12.3）に、候補版の `scripts/` を `pdh/scripts/` として置いた git repo を作ります。チケットを1つ作り、`python3 pdh/scripts/pdh.py request open --ticket-dir <T> 質問` のあと `python3 pdh/scripts/pdh.py request close Q1 --ticket-dir <T> 返事` を打ちます。直したあとは終了値 0 で返事を記録し、commit します。直す前の版（9bce801b）は `unrecognized arguments: 返事` と終了値 2 で断ります。
+    - まとめて確かめるときは、候補版の worktree で `bash pdh/scripts/test-ticket-local.sh 261220-021729-request-options-before-body` を打ちます。docker の image（pdh262-py311:local、pdh103-ubuntu:local、pdh262-py3126:local、pdh262-py3130:local）が要ります。最後の行が5つの版とも `ok AC1 …` と `ok AC2 …` なら成功です。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    - AC1（5つの版で、直す前の版の 3.14.2 と同じ結果）: PM の ticket test で、30 の並びを 3.11.18・3.12.3・3.12.6・3.13.0・3.14.2 で実際に打ちました。比べたのは終了値、出力、`requests.md`・`progress.md`、commit の件名です。5つの版とも違いは 0 件でした。直す前の版は、3.14.2 以外の4つの版で、あいだに option を置いた 12 件をすべて断りました。版は 2ebad845 です。
+    - AC2（今通る並びと、引数の誤りを変えない）: 同じ ticket test で、直す前の版がその Python で通した並び（12 件か 24 件）を比べ、違いは 0 件でした。誤り5件は終了値 2、`--help` は終了値 0 です。版は 2ebad845 です。
+    - AC3（通常の試験を足す）: `RequestTest.test_request_option_between_number_and_body` を足しました。直す前の `scripts/` と組にすると docker の 3.11.18 で落ち、直した版では通ります。版は 2ebad845 です。手元の 3.14 では直す前の版でも通るので、この試験が戻りを拾うのは 3.11 で回したときです。
+    - AC4（CI に 3.11 を足す）: workflow の matrix は `3.11` と `3.12` です。docker の 3.11.18（Node v20.19.2、root でない利用者、履歴のある clone）で、2ebad845 の全体試験が終了値 0 で通りました。
+    - AC5（known-limits の1行）: 下の「合意のあとに known-limits に足した行」の1行を足しました。古い worktree へ回す場面は、実装の worker と差分の読み手が 3.11.18 で再現しました。版は 2ebad845 です。
+    - AC6（手元の macOS の全体試験）: `next` の全体試験が 1407e146 で終了値 0 でした。1407e146 は 2ebad845 に記録の commit だけを足した版です。
+    
+    ## 読み手の結果
+    
+    - 反例の読み手と差分の読み手が、同じ1件を挙げました。番号と本文のあいだと本文の後ろの両方に option を置き、末尾に余った `--` を付けると、古い4つの版だけが断らずに記録してしまう、というものです。直したあと、PM がその形を4つの版で打ち、すべて終了値 2 で断ることを確かめました。修正の差分の読み手は、新しい指摘を挙げませんでした。
+    
+    ## 確かめていないこと・懸念
+    
+    - GitHub Actions の実物では回していません（push しないため）。CI の Node は 22 で、docker の確かめでは Node 20 を使いました。
+    - 古い worktree へ回す場面を、PM は 3.12.3 では打っていません（worker と読み手が 3.11.18 で確かめました）。
+    - 解析の直しは、argparse の版の違いを吸収するための処理を含むので、短くはありません（`main` の 26 行）。読み手は、AC1 の「同じ終了値」に要るものと読みました。
+    - 取り込んだ main の GitHub issue 261 の直し（`open` の `--id`、番号の取り方）とは衝突しませんでした。取り込んだあとの版で、上の確かめを取り直しました。
+    
+    ## このチケットで起票したもの
+    
+    - 原因の違うバグとして、`close`・`cancel` に本文と `--file` を両方渡すと本文を黙って捨てる件を、監督が GitHub issue 264 に起票しました。このチケットでは直していません。
+    
+    ## 選んでください
+    
+    - Q1501=1: 候補版 169114e2 で閉じてよい。
+    - Q1501=2: 閉じない。直すことを書いてください。
+    
+    返事を受けたら、Q1501=1 なら監督の指示を待って close し、Q1501=2 なら書かれたことを直します。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 修正後の `pdh.py` が、開始済みチケットの別の worktree に `request` を回すとき（`--ticket-dir` で指したとき、または `current-ticket` が無く候補がその1件だけのとき）、番号と本文のあいだに置いた `--file`・`--subject` は同じ並びで届く（GitHub issue 262。12/20 に依頼者が受け入れた。会話の Q1500=1） / 転送先が修正前の版なら、ベースを取り込むまで Python 3.11、3.12.0〜3.12.6、3.13.0 では `unrecognized arguments` で断られる / option を本文の後ろに置く / 回避が必要な事例が1件報告されたら、転送する引数の並びを見直す / `scripts/pdh_request.py` の `main`、`scripts/pdh_status.py` の `elsewhere` / 見張り: 試験なし
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `169114e2a3f837d0663f289e3984d531f17b91ad`。初回合意の版 `2cfd3495cdd0952fd02de08ee5464c9615e78d3f`。
+    - 全体試験を通した版（`suite-pass`）`1407e146b2e4960c89c41e8127aac254f801e0a9`。その版から候補版までに変わったファイルは `tickets/261220-021729-request-options-before-body/checklist.md`、`tickets/261220-021729-request-options-before-body/coverage-results.json`、`tickets/261220-021729-request-options-before-body/evidence.md`、`tickets/261220-021729-request-options-before-body/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q13 closed | human | 2026-12-20T06:01:38Z@8dd2fffd7ff0bc540f0511273278267f4c333114 | pdh（GitHub issue 262）: request close・update・cancel の番号と本文のあいだの option を、古い Python でも受けるようにした版を閉じてよいか決めてください（会話の問いの番号は Q1501。候補版 169114e2）
+    Q1501=1（依頼者本人の答え「推奨」。12/20、監督が中継）: 候補版 169114e2 で閉じてよい
+

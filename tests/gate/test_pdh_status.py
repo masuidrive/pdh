@@ -2864,6 +2864,37 @@ class RequestTest(Fixture):
         self.assertEqual(set(self.git("diff", "--name-only", before, "HEAD").splitlines()),
                          {f"{WORK}/requests.md", f"{WORK}/progress.md"})
 
+    def test_request_option_between_number_and_body(self):
+        self.file_for_brief_agreement()
+        self.write("body.txt", "ファイルの本文\n")
+        cases = (
+            ("close", ("--ticket-dir", WORK), "返事です。", "closed"),
+            ("update", ("--subject", "新しい件名"), "差し替えです。", "updated"),
+            ("cancel", (f"--ticket-dir={WORK}", "--"), "--help", "cancelled"),
+        )
+        for index, (action, options, body, state) in enumerate(cases, 1):
+            with self.subTest(action=action):
+                code, _, output = self.request("open", "--to", "browser-agent", "確認してください。")
+                self.assertEqual(code, 0, output)
+                number = f"Q{index}"
+                if action == "close":
+                    records = self.request_records()
+                    code, _, output = self.request(
+                        action, number, "--file", "body.txt", body, "--ticket-dir", WORK, "--"
+                    )
+                    self.assertEqual((code, self.request_records()), (2, records), output)
+                    self.assertIn("unrecognized arguments: --", output)
+                before = self.git("rev-parse", "HEAD")
+                code, _, output = self.request(action, number, *options, body)
+                self.assertEqual(code, 0, output)
+                self.assertIn(f'<request id="{number}" action="{action}" to="browser-agent">', output)
+                self.assert_request_commit(before)
+                records = self.git("show", f"HEAD:{WORK}/requests.md")
+                self.assertIn(f"## {number} {state} | browser-agent | ", records)
+                self.assertIn(f"    {body}", records)
+                progress = self.git("show", f"HEAD:{WORK}/progress.md")
+                self.assertIn(f"- request | {number} | {state} | ", progress)
+
     def test_update_replaces_the_body_and_subject_of_an_open_request(self):
         self.build("product")
         self.request("open", "更新前の質問。")

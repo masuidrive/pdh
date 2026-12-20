@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "test": "app-test-old-311-fails",
+      "mode": "manual",
+      "sha": "979bb7e94844f36d1e9930009f305181012968ec",
+      "observation": "2ebad845: RequestTest.test_request_option_between_number_and_body を 9bce801b の scripts と組にすると 3.11.18 で close・update・cancel が FAIL、2ebad845 の scripts と組にすると OK",
+      "mapping": [
+        [
+          "C3",
+          "足した試験が変える前の版に対して 3.11 で落ちる",
+          "manual",
+          "app-test-old-311-fails"
+        ]
+      ]
+    },
+    {
+      "test": "ci-matrix-311-suite",
+      "mode": "manual",
+      "sha": "979bb7e94844f36d1e9930009f305181012968ec",
+      "observation": "2ebad845: workflow の matrix が 3.11 と 3.12。docker の 3.11.18（Node v20.19.2、利用者 dev、履歴のある clone）で scripts/test-all.sh が終了値0。Actions の実物は未確認",
+      "mapping": [
+        [
+          "C4",
+          "CI の matrix と 3.11 の全体試験",
+          "manual",
+          "ci-matrix-311-suite"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-forward-line",
+      "mode": "manual",
+      "sha": "979bb7e94844f36d1e9930009f305181012968ec",
+      "observation": "2ebad845: docs/known-limits.md の受け入れた制約に転送の1行がある。転送のコードは変わっていない",
+      "mapping": [
+        [
+          "C5",
+          "known-limits の転送の行",
+          "manual",
+          "known-limits-forward-line"
+        ]
+      ]
+    },
+    {
+      "test": "macos-suite",
+      "mode": "manual",
+      "sha": "2c91b3ccbed6bb3a141513aa283d4427158324d7",
+      "observation": "1407e146: next の全体試験 suite-1 が手元の macOS の 3.14.2 で scripts/test-all.sh を終了値0で終えた（all checks passed）",
+      "mapping": [
+        [
+          "C6",
+          "手元の macOS の全体試験",
+          "manual",
+          "macos-suite"
+        ]
+      ]
+    },
+    {
+      "test": "orders-matrix-ac1",
+      "mode": "manual",
+      "sha": "979bb7e94844f36d1e9930009f305181012968ec",
+      "observation": "2ebad845: ticket test で 30 の並びを 3.11.18・3.12.3・3.12.6・3.13.0・3.14.2 で打ち、変える前の版の 3.14.2 の結果と比べた。5つの版とも differ=0。変える前の版は 3.14.2 以外であいだの 12 件を unrecognized arguments で断った",
+      "mapping": [
+        [
+          "C1",
+          "あいだに option を置いた並びを5つの版で打ち、変える前の版の 3.14.2 と比べる",
+          "manual",
+          "orders-matrix-ac1"
+        ]
+      ]
+    },
+    {
+      "test": "orders-matrix-ac2",
+      "mode": "manual",
+      "sha": "979bb7e94844f36d1e9930009f305181012968ec",
+      "observation": "2ebad845: 変える前の版がその Python で通した並び（12 件か 24 件）を変えたあとの版と比べ、5つの版とも differ=0。誤り5件は終了値 2、--help は終了値 0 で usage",
+      "mapping": [
+        [
+          "C2",
+          "今通る並びと引数の誤りが変わらない",
+          "manual",
+          "orders-matrix-ac2"
+        ]
+      ]
+    }
+  ]
+}

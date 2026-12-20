@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	あいだに option を置いた並びを5つの版で打ち、変える前の版の 3.14.2 と比べる	manual	orders-matrix-ac1
+C2	今通る並びと引数の誤りが変わらない	manual	orders-matrix-ac2
+C3	足した試験が変える前の版に対して 3.11 で落ちる	manual	app-test-old-311-fails
+C4	CI の matrix と 3.11 の全体試験	manual	ci-matrix-311-suite
+C5	known-limits の転送の行	manual	known-limits-forward-line
+C6	手元の macOS の全体試験	manual	macos-suite
