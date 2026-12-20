@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "依頼者がチケットをまたいで決めた決まりを、製品の repo の product-rules.md に履歴つきで置く（GitHub issue 266）"
 created_at: "2026-12-20T06:21:01Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-20T12:58:49Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
