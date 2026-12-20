@@ -65,3 +65,25 @@
     
     ほかの指示があれば自由に書いてください。返事のあと、ログインが済んでいれば `./ticket.sh start` から run を始めます。
 
+## Q2 open | human | 2026-12-20T01:18:48Z#human-agreement@a9f537564cb2b8a61b42edfde53a4ac695934259 | # 操作の依頼: PDH を Linux で通す run のために、コンテナの中で Claude Code と Codex にログインする（GitHub issue 103）
+    # 操作の依頼: PDH を Linux で通す run のために、コンテナの中で Claude Code と Codex にログインする（GitHub issue 103）
+    
+    ## 背景と理由
+    
+    PDH を Linux で実際の CLI に通す run（合意の依頼の AC 1）には、Docker のコンテナ `pdh103-run`（Ubuntu 24.04）の中の Claude Code と Codex CLI のログインが要ります。ログインの情報を Mac から写すことはしないので、コンテナの中で本人にログインしてもらう必要があります。ログインの情報はコンテナの中（利用者 dev のホーム）にだけ残り、repo・記録・issue には書きません。コンテナと image を消すかは、あとで依頼者が決めます。
+    
+    合意の依頼で別の AC を選んだ場合も、Claude Code と Codex の両方を使うので、この操作は同じです。
+    
+    ## 手順（Mac のターミナルで）
+    
+    1. `docker exec -it pdh103-run bash -l` でコンテナに入る。
+    2. `claude auth login` を打つ。出た URL をブラウザで開いてサインインし、表示されたコードを端末の「Paste code here」に貼る。
+    3. `codex login --device-auth` を打つ。出た URL（auth.openai.com/codex/device）をブラウザで開いてサインインし、端末に出た使い捨てのコードを入れる。
+    4. 確かめる: `claude auth status` が `"loggedIn": true` を返し、`codex login status` が `Logged in` で始まる行を返す。
+    5. `exit` でコンテナから出る。
+    
+    ## 返し方
+    
+    - `Q2=1`: 済んだ（4 の2つが見えた）。PM がコンテナの中で run を始めます（合意の返事のあと）
+    - `Q2=2`: できなかった。どこで止まったかと表示を添えてください（トークンやコードは書かないでください）
+

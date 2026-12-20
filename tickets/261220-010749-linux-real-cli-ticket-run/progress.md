@@ -12,3 +12,4 @@
 - ac-check | main との分かれ目から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `docs/known-limits.md` だけ | 差分の対象は docs/known-limits.md だけで、製品のコードは変えない。チケットの記録は tickets/ の下 | 前提のとおり
 - ac-check | `tickets/` の下を除いて閉じる版と同じ内容の版で、手元の macOS の `bash scripts/test-all.sh` と、AC 1 のコンテナに写した同じ版の `bash scripts/test-all.sh` が、どちらも終了値0で終わる | 同じコンテナで、7b218188 の配布元の写しを claude と codex が PATH に無い状態で bash scripts/test-all.sh で回した（command -v claude codex は何も返さなかった）。手元の macOS の test-all はほかのチケットが使っている | Linux で終了値0、所要190秒、最後の行は test-all: all checks passed。前提のとおり
 - request | Q1 | open | human | # 合意の依頼: PDH を Linux で実際の CLI に通す（GitHub issue 103）
+- request | Q2 | open | human | # 操作の依頼: PDH を Linux で通す run のために、コンテナの中で Claude Code と Codex にログインする（GitHub issue 103）
