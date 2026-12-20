@@ -15,3 +15,4 @@
 - request | Q2 | open | human | # 操作の依頼: PDH を Linux で通す run のために、コンテナの中で Claude Code と Codex にログインする（GitHub issue 103）
 - request | Q1 | closed | 依頼者が 2026-12-20 に会話で Q1470（記録 Q1）に「1」と答えた（この AC で進める。監督が中継した依頼者本人の答え）
 - request | Q2 | closed | 依頼者が 2026-12-20 に会話で Q1471（記録 Q2）に「1」と答えた（コンテナの中でログインした。監督が claude auth status と codex login status で確かめた）
+- first-agreement | 6aee8f70ab034529a0fc923448f43ba0fc1f94af | 依頼者が 2026-12-20 に会話で Q1470（記録 Q1）に「1」と答えた（この AC で進める。監督が中継した依頼者本人の答え）
