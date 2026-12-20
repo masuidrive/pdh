@@ -1248,6 +1248,41 @@ with (Path(os.environ["CODEX_HOME"]) / "config.toml").open("a") as config:
         self.assertEqual(list(outside.iterdir()), [])
         self.assertFalse((self.project / ".ticket-config.yaml").exists())
 
+    def test_fresh_install_ignores_finished_ticket_tmp(self):
+        self.install()
+        for path in ("tickets/example/tmp/output.txt", "tickets/done/example/tmp/output.txt"):
+            with self.subTest(path=path):
+                self.assertEqual(self.run_git(self.project, "check-ignore", "--no-index", "--", path).strip(),
+                                 path)
+
+    def test_install_ignores_ticket_tmp_when_product_ignores_extensionless_files(self):
+        self.write(self.project / ".gitignore", "*\n!*/\n!*.*\n")
+        self.commit(self.project, "ignore extensionless files")
+
+        self.install()
+
+        for path in ("tickets/x/tmp/result.md", "tickets/done/x/tmp/result.md"):
+            with self.subTest(path=path):
+                self.assertEqual(self.run_git(self.project, "check-ignore", "--no-index", "--", path).strip(),
+                                 path)
+
+    def test_update_adds_only_the_finished_ticket_tmp_rule(self):
+        ignore = self.project / ".gitignore"
+        previous = ("local-generated.txt\n\n# PDH-generated paths\n"
+                    "/current-ticket\n/current-ticket.md\n/current-note.md\n/tickets/*/tmp/\n")
+        self.write(ignore, previous)
+        self.commit(self.project, "keep the previous installer's ignore rules")
+
+        self.install()
+
+        updated = ignore.read_bytes()
+        previous_bytes = previous.encode()
+        self.assertTrue(updated.startswith(previous_bytes))
+        added = updated[len(previous_bytes):].splitlines()
+        self.assertEqual([line for line in added if line and not line.startswith(b"#")],
+                         [b"/tickets/done/*/tmp/"])
+        self.assert_install_is_current()
+
     def test_only_known_untracked_worktree_local_files_are_ignored(self):
         config = """default_branch: trunk
 worktree_copy_files:

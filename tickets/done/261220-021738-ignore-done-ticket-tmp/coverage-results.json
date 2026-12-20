@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "test": "ac1-check-ignore",
+      "mode": "manual",
+      "sha": "e1793c16290d9d1319cd746baa273af82c44c633",
+      "observation": "候補 e1793c16（main c2990d9d を取り込んだ版）と c01eb7e7 の install.py を使い捨ての製品に入れた（ticket test）。候補は tickets/x/tmp/f と tickets/done/x/tmp/f が [0, 0]、直す前は [0, 1]。「*」「!*/」「!*.*」の製品でも候補は [0, 0]、直す前は [1, 1]。通常の試験3件は候補で OK",
+      "mapping": [
+        [
+          "C1",
+          "done の tmp を無視する",
+          "manual",
+          "ac1-check-ignore"
+        ]
+      ]
+    },
+    {
+      "test": "ac2-close-twice",
+      "mode": "manual",
+      "sha": "e1793c16290d9d1319cd746baa273af82c44c633",
+      "observation": "候補 e1793c16 で、1枚目の close のあと status 空、2枚目も rc=0 で Ticket completed。worktree_mode: false でも status 空。直す前は ?? tickets/done/<名前>/tmp/ が残り2枚目は Main repo has uncommitted changes（ticket test）",
+      "mapping": [
+        [
+          "C2",
+          "close のあと status が空で2枚目も閉じる",
+          "manual",
+          "ac2-close-twice"
+        ]
+      ]
+    },
+    {
+      "test": "ac3-cancel",
+      "mode": "manual",
+      "sha": "e1793c16290d9d1319cd746baa273af82c44c633",
+      "observation": "候補 e1793c16 で、worktree からもブランチからも cancel の commit に tmp の下が無く status 空。直す前は output.txt が commit に入った（ticket test）",
+      "mapping": [
+        [
+          "C3",
+          "cancel が tmp を commit しない",
+          "manual",
+          "ac3-cancel"
+        ]
+      ]
+    },
+    {
+      "test": "ac4-update",
+      "mode": "manual",
+      "sha": "e1793c16290d9d1319cd746baa273af82c44c633",
+      "observation": "候補 e1793c16 で、直す前の版で入れて1枚目を閉じた製品を更新すると、元の .gitignore が先頭に残り足された無視の行は /tickets/done/*/tmp/ だけ、commit 後 status 空、出力ファイル残存、--check は up to date、2枚目も閉じた。直す前の版では行が足されず2枚目は止まる（ticket test）",
+      "mapping": [
+        [
+          "C4",
+          "更新で1行足され2枚目が閉じる",
+          "manual",
+          "ac4-update"
+        ]
+      ]
+    },
+    {
+      "test": "diff-scope",
+      "mode": "manual",
+      "sha": "e1793c16290d9d1319cd746baa273af82c44c633",
+      "observation": "e1793c16 で git diff main...HEAD --name-only の tickets/ の外は install.py と tests/test_install_minimal.py だけ",
+      "mapping": [
+        [
+          "C5",
+          "tickets の外の差分が許した範囲に収まる",
+          "manual",
+          "diff-scope"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "6006256fac8e8e42f638b806e7224f6fd7afb749",
+      "observation": "next が起こした全体試験 suite-2 が 6006256f（main c2990d9d を取り込んだ版）で終了値 0（shared gate 411 件、test-all: all checks passed）",
+      "mapping": [
+        [
+          "C6",
+          "全体試験が終了値 0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    }
+  ]
+}

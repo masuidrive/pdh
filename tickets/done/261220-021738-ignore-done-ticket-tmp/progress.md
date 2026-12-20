@@ -8,3 +8,8 @@
 - request | Q1 | open | human | pdh（GitHub issue 263）: PDH を入れた製品でチケットを閉じると残る tickets/done/<チケット>/tmp/ を、どの広さで直すか決めてください（会話の問いの番号は Q1510。AC を聞いた版 07be3ac1b7a85facc4714af07eea08ea7938db27）
 - request | Q1 | closed | Q1510=1（依頼者本人の答え。12/20、監督が中継）。推奨の案: install.py が tickets/done/*/tmp/ も無視させる。AC 1〜6 で進める
 - first-agreement | 07be3ac1b7a85facc4714af07eea08ea7938db27 | Q1510=1（依頼者本人の答え。12/20、監督が中継。requests.md の Q1）。推奨の案: install.py が tickets/done/*/tmp/ も無視させる。AC 1〜6 で進める
+- 2026-12-20、AC 1・4 の新しい通常試験2件は旧 install.py で done の check-ignore が終了値1、更新で1行が追加されず失敗。候補 478436b7 では python3 -m unittest tests.test_install_minimal が71件成功。macOS の ticket test でも AC 1〜4 が成功し、旧版の close 後の未追跡 tmp、2枚目の close の停止、cancel の tmp 混入を再現した。
+- review | 12/20 反例の読み手 review-1 と差分の読み手 review-2（7678c5d7）がそれぞれ1件を挙げ、どちらも needs-fix として implement-2（8e8bfad1）で直した。反例: 拡張子の無いファイルを無視する .gitignore の製品で tmp の2行が足されない（探りが拡張子の無い1つの名前だったため。/tickets/*/tmp/ の探りは直す前からの作りだが、AC 1 が新しく入れた製品で両方が無視されることを求めるので直した）。差分: AC 4 に要らない見出しの下に続けて書く分岐を外した。main 16e5dd69 を 8b7fd422 で取り込み、証拠を 9d8f70cc で取り直した。review-3 が直しの差分を読み指摘なし
+- request | Q2 | open | human | pdh（GitHub issue 263）: PDH を入れた製品で閉じたチケットの tmp/ が残る件の直しを、候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよいか決めてください（会話の問いの番号は Q1511）
+- request | Q2 | closed | Q1511=1（依頼者本人の答え。12/20、監督が中継）。候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよい
+- approval | c00b567e278061c24c0b4b28f80f03004a5e5ead | Q1511=1（依頼者本人の答え。12/20、監督が中継。requests.md の Q2）。候補版 c00b567e で閉じてよい

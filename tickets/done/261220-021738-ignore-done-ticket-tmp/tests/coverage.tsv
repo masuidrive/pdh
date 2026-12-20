@@ -1,0 +1,7 @@
+ac	scenario	kind	test
+C1	done の tmp を無視する	manual	ac1-check-ignore
+C2	close のあと status が空で2枚目も閉じる	manual	ac2-close-twice
+C3	cancel が tmp を commit しない	manual	ac3-cancel
+C4	更新で1行足され2枚目が閉じる	manual	ac4-update
+C5	tickets の外の差分が許した範囲に収まる	manual	diff-scope
+C6	全体試験が終了値 0	manual	suite-run

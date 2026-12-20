@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "PDH を入れた製品でチケットを閉じると、ベースのブランチに git が追っていない tickets/done/<チケット>/tmp/ が残り、次の close が止まる（GitHub issue 263）"
 created_at: "2026-12-20T02:17:38Z"
 started_at: 2026-12-20T02:26:44Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-20T03:59:41Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -26,3 +26,11 @@ PDH を `install.py` で入れた製品で、チケットを `./ticket.sh close`
 
 - `ticket.sh`（上流の写し）は変えない（AGENTS.md）。cancel が `tickets/done/` の下の無視されないファイルをまとめて commit する上流の振る舞いは、このチケットでは直さない。
 - PDH の配布元自身（`tickets/.gitignore` に `done/*/tmp/` がある）。
+
+## 結果
+
+- 合意は Q1510=1（依頼者の答え）。`install.py` が製品の `.gitignore` に `/tickets/done/*/tmp/` も足す（まだ無視されていないときだけ）。すでに入れた製品は pdh-update で1行が足され、残っていた `tmp/` は消さずに無視される。
+- 反例の読み手の指摘で、tmp の2行を足すかの探りを、拡張子の無い名前と `.md` の名前の2つにした（拡張子の無いファイルを無視する製品で、`/tickets/*/tmp/` も足されなかったため）。差分の読み手の指摘で、既存の見出しの下に続けて書く分岐を外した。
+- チケットの試験（`tests/test-ticket-local.sh`）が、直す前（c01eb7e7）と候補を並べて、close・cancel・更新を worktree の有無の両方で比べる。通常の試験は `tests/test_install_minimal.py` の3件。
+- 承認は Q1511=1（依頼者の答え）、候補版 c00b567e。main c2990d9d を取り込んだあと、証拠と全体試験を取り直した（6006256f）。
+- 範囲の外: 過去の cancel で commit された `tmp/` は追跡されたまま残る。ticket.sh の cancel が `tickets/done/` の下の無視されないファイルをまとめて commit する件は、上流に起票する（監督）。

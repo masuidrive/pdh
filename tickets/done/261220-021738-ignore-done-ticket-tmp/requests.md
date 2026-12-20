@@ -66,3 +66,60 @@
 ## Q1 closed | human | 2026-12-20T02:26:39Z@8f0c79645c39035f19a3711c16e0fd00d077fad0 | pdh（GitHub issue 263）: PDH を入れた製品でチケットを閉じると残る tickets/done/<チケット>/tmp/ を、どの広さで直すか決めてください（会話の問いの番号は Q1510。AC を聞いた版 07be3ac1b7a85facc4714af07eea08ea7938db27）
     Q1510=1（依頼者本人の答え。12/20、監督が中継）。推奨の案: install.py が tickets/done/*/tmp/ も無視させる。AC 1〜6 で進める
 
+## Q2 open | human | 2026-12-20T03:05:34Z#approval@c00b567e278061c24c0b4b28f80f03004a5e5ead | pdh（GitHub issue 263）: PDH を入れた製品で閉じたチケットの tmp/ が残る件の直しを、候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよいか決めてください（会話の問いの番号は Q1511）
+    pdh（GitHub issue 263）: PDH を入れた製品で閉じたチケットの tmp/ が残る件の直しを、候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよいか決めてください（会話の問いの番号は Q1511）
+    
+    ## このチケットで達成したこと
+    
+    PDH を `install.py` で入れた製品（新しく入れる製品と、pdh-update で更新する製品）で、チケットを close・cancel したあと、ベースのブランチの作業ツリーに `tickets/done/<チケット>/tmp/` が git の追わないまま残らなくなりました。次のチケットの close も「Main repo has uncommitted changes」で止まりません。cancel の commit に読み手の出力（`tmp/workers/` の下）が入ることもなくなりました。
+    
+    - 直した所: `install.py` が製品の `.gitignore` に `/tickets/done/*/tmp/` も足します（足すのは、まだ無視されていないときだけ）。
+    - すでに入れた製品は、pdh-update で1行が足されます。残っていた `tmp/` は消さずに無視されるので、更新を commit すれば次の close は止まりません。
+    - 反例の読み手が見つけた場面も直しました。製品がもともと拡張子の無いファイルを無視する `.gitignore`（`*`、`!*/`、`!*.*`）を持つと、直す前は `/tickets/*/tmp/` も足されませんでした（直す前からの作り）。今は、拡張子の無い名前と `.md` の名前の両方が無視されるときだけ「もう無視されている」と見ます。
+    - 差分の読み手が指摘した、AC に要らない分岐（既存の見出しの下に続けて書く処理）は外しました。更新で足す行は、前の版と同じく見出しを付けて末尾に足します。
+    - `ticket.sh`（上流の写し）は変えていません。変わったファイルは `install.py` と `tests/test_install_minimal.py`（試験3件）とチケットの記録だけです。
+    
+    試験の開始条件: 手元の macOS で、`tmp/` の下に作った使い捨ての製品（git の user は架空の値）を使いました。AC のとおり `pre_close_command` を `true` に替えています（PDH の検査は `tmp/` を動かす前に走り、移る先を変えないため）。claude・codex の CLI は起こしていません。
+    
+    ## AC ごとの確かめ（evidence.md）
+    
+    1. done の tmp も無視される: 版 9d8f70cc。チケットの試験で、候補は `tickets/x/tmp/f` と `tickets/done/x/tmp/f` の check-ignore が [0, 0]、直す前（c01eb7e7）は [0, 1]。反例の `.gitignore` の製品でも候補は [0, 0]、直す前は [1, 1]。通常の試験2件は候補で通り、直す前の `install.py` で落ちる。
+    2. close のあと status が空で2枚目も閉じる: 版 9d8f70cc。候補は1枚目のあと status が空で、2枚目も Ticket completed。`worktree_mode: false` でも空。直す前は `?? tickets/done/<名前>/tmp/` が残り、2枚目は Main repo has uncommitted changes で止まった。
+    3. cancel が tmp を commit しない: 版 9d8f70cc。候補は worktree からもブランチからも、cancel の commit に tmp の下が無く status が空。直す前は commit に `tmp/workers/ac-read-1/output.txt` が入った。
+    4. 更新で1行足され、2枚目が閉じる: 版 9d8f70cc。直す前の版で入れて1枚目を閉じた製品に候補を当てると、元の `.gitignore` が先頭に残り、足された無視の行は `/tickets/done/*/tmp/` だけ。commit 後の status は空で、出力のファイルは残った。`--check` は PDH already up to date、2枚目の close も閉じた。
+    5. 変わるファイルの範囲: 版 9d8f70cc。`git diff main...HEAD` の `tickets/` の外は `install.py` と `tests/test_install_minimal.py` だけ。
+    6. 全体試験: 版 f6ff0ee7。`bash scripts/test-all.sh` が終了値 0（shared gate 409 件）。
+    
+    証拠を取った 9d8f70cc・f6ff0ee7 から候補版 c00b567e までに、`tickets/` の外の差分はありません（記録だけ）。
+    
+    ## 利用者が確かめる方法
+    
+    配布元の候補版の worktree のルートで `./pdh/scripts/test-ticket-local.sh` を打つと、直す前と候補を並べて AC 1〜4 を回し、候補の行がすべて `ok`、最後の行が `ok comparison` で終了値 0 になります（約40秒）。手で見るなら、新しい空の git repo に候補の `install.py --target <repo>` を当て、`.gitignore` の `# PDH-generated paths` の下に `/tickets/done/*/tmp/` があることを見ます。
+    
+    ## 未確認のことと懸念
+    
+    - 過去の cancel で commit された `tickets/done/*/tmp/` の下のファイルは、追跡されたまま残ります（Q1510=1 で範囲の外にした）。close は止めません。
+    - Linux では回していません。`.gitignore` の照合は git の振る舞いで OS によらず、Linux の全体試験は CI が回します。
+    - 拡張子の無いファイルを無視する製品で確かめたのは、無視の判定と `--check` までです（close と cancel は、無視の判定が同じなので通していない）。
+    - 製品の `.gitignore` が `*.md` と拡張子の無いファイルの両方を無視する場面などでは、探りの2つの名前がどちらも無視され、行が足されないことがあります（試していない。まれと見ています）。
+    - ticket.sh の cancel が `tickets/done/` の下の無視されないファイルをまとめて commit する件は、監督が上流に起票します（会話の Q1520=1）。
+    - このチケットで新しく起票した issue はありません。
+    
+    ## 返し方
+    
+    `Q1511=1`（候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよい）か、`Q1511=2`（差し戻す。理由を添える）で返してください。1 なら承認を記録して `./ticket.sh close` で閉じます。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    合意のあとに足した行はありません。
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `c00b567e278061c24c0b4b28f80f03004a5e5ead`。初回合意の版 `07be3ac1b7a85facc4714af07eea08ea7938db27`。
+    - 全体試験を通した版（`suite-pass`）`f6ff0ee71f450c6a7a34cb8c3b88affef575df8d`。その版から候補版までに変わったファイルは `tickets/261220-021738-ignore-done-ticket-tmp/checklist.md`、`tickets/261220-021738-ignore-done-ticket-tmp/coverage-results.json`、`tickets/261220-021738-ignore-done-ticket-tmp/evidence.md`、`tickets/261220-021738-ignore-done-ticket-tmp/progress.md`、`tickets/261220-021738-ignore-done-ticket-tmp/suite-pass`、`tickets/261220-021738-ignore-done-ticket-tmp/workers.json`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-20T03:34:08Z@1d4809e48c65f416584be2dead064aab9ca1721b | pdh（GitHub issue 263）: PDH を入れた製品で閉じたチケットの tmp/ が残る件の直しを、候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよいか決めてください（会話の問いの番号は Q1511）
+    Q1511=1（依頼者本人の答え。12/20、監督が中継）。候補版 c00b567e278061c24c0b4b28f80f03004a5e5ead で閉じてよい
+
