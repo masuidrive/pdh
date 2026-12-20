@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "alternatives-1",
+      "role": "alternatives",
+      "engine": "codex",
+      "model": null,
+      "effort": "medium",
+      "pm_engine": "claude",
+      "commit": "18f9833d6b18a2d5079d6f8958a5031f5c6bc83b",
+      "request": "next:alternatives",
+      "request_sha256": "ecdb9ff23d0f51c370ce2660283525864328a9c7343857894d55b52b1f6d74f4",
+      "started_at": "2026-12-20T06:23:50Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261220-062101-requester-rules-in-repo/tmp/workers/alternatives-1",
+      "pdh_release": "de2415d7396dd44ea93fd55cd8fbcbce5f770e23",
+      "tree": "tickets/261220-062101-requester-rules-in-repo/tmp/workers/alternatives-1/.tree",
+      "kind": "alternatives",
+      "ticket": "tickets/261220-062101-requester-rules-in-repo",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
