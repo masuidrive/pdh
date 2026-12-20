@@ -26,7 +26,7 @@ bash pdh/checks/ticket-name.sh tickets/261118-103129-export-report
      ./ticket.sh new example --created-at "$created_at"
    ```
 
-2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。会話を引き継がない読み手に AC を読ませた結果も `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check` と `ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。全体試験を起こす前の `pdh.py next` の検査と `ready` は、この commit に AC ごとの `ac-check` の行と `ac-read` の行が無いと止まる。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空なら、どちらの検査も止まる。回答の欄は 2026-12-02 の d8b67296（#96）で入った。合意した版の `pdh.py` にこの欄の決まりが無いチケットは、`- first-agreement | 完全SHA` のまま通る。
+2. `scope.md` に完了条件を書き、AC ごとに前提を実物で確かめた結果を `progress.md` に `- ac-check | AC の原文 | 開いて確かめたもの | 結果` の形で1行ずつ書く。どのチケットでも `pdh.py next --alternatives <依頼の原文のファイル>` で会話を引き継がない読み手を合意の前に1回起こし、`- alternatives | 根本の原因 | 同じ原因の issue と known-limits の行 | 合意の問いに並べる案` を1行書く。続いて `pdh.py next` で会話を引き継がない読み手に AC を読ませ、結果を `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` の1行で書く。Brief・scope・`ac-check`・`alternatives`・`ac-read` の行が揃った状態を commit し、人間（依頼者）に合意を求める。広さの違う案は1つの問いに並べ、1番は書いた AC での合意にする。違う広さが選ばれたら AC を書き直して変えた AC の `ac-check` を足し、AC の全文を示す新しい問いで合意を聞く。作らない案なら `./ticket.sh cancel` で取り下げる。全体試験を起こす前の `pdh.py next` の検査と `ready` は、この commit に AC ごとの `ac-check` や `ac-read` の行が無いと止まる。`alternatives` の検査がある版で合意した場合は、この行が無い場合にも止まり、後から足すには再合意が要る。明示の返事を受けたら、その完全 SHA を `progress.md` に `- first-agreement | 完全SHA | 人の明示回答` の1行で記録し、commit する。回答欄には質問番号と本人が選んだ内容を残す。回答欄が空なら、どちらの検査も止まる。回答の欄は 2026-12-02 の d8b67296（#96）で入った。合意した版の `pdh.py` にこの欄の決まりが無いチケットは、`- first-agreement | 完全SHA` のまま通る。
 3. `./ticket.sh start <名前>` を実行し、表示されたチケットの worktree に移る。再開も同じ `start` で既存の worktree に戻れる。作業場所でリンクを復元するには `./ticket.sh restore` を実行する。`./current_ticket/` は `current-ticket/` の固定の別名。どのチケットを指すかは worktree ごとに ticket.sh が設定する。worktree を新設したときは、`post_start_command` が [`pdh.py status`](scripts/README.md#今のステップと誰の番かを調べる) を呼び、今のステップと誰の番かを表示する。人の返事つきの `first-agreement` が無ければ `waiting=human` と出る。プロジェクトの準備を足すときは、同じ `post_start_command` の行に書く（[書き方](INSTALL.md#start-の直後に表示する状態)）。
 4. 全体試験は `python3 pdh/scripts/pdh.py next` が行う（[今のステップを進める](scripts/README.md#今のステップを進める)）。自分で実行するときは `scripts/test-all.sh` を使う。前の版は、その版の worktree を作り、そこで同じコマンドを実行する。明示の完了承認を受け、対象の版と返事を `progress.md` に記録・commit した後、チケットの worktree で `./ticket.sh close` を実行する。通常の close は commit 済みの初回合意を読み `ready` を実行する。既定ではリモートへの push・リモートブランチの削除は無効。
 
@@ -46,7 +46,7 @@ PDH を更新したあとの記録の書き換えは、[既知の移行手順](I
 
 1. 対象のACの原文と、何を試し、どの事実が制約になったかを示す。変更を提案する場合は、新しいACの文面も示す。
 2. 会話の次の質問番号で、元の約束を維持する場合と変更する場合の結果を並べる。維持には別の実装や追加予算が要るなら明記する。実現する手段がない場合の維持案は、そのACを未達のまま保留すること。各案で利用者ができること、失うこと、Brief の目的への影響を伝える。変更コストは戻しやすさと残る保守負担で比較する。本人の作業・待ち時間、期限、追加料金が判断に響く場合は別に示す。先送りなら再開の条件・時期（未定ならその旨）も示す。
-   再合意の問いでは、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、PM が解釈して足した部分を見出しを分けて示し、依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える。
+   初回合意と再合意の問いでは、依頼の原文や issue の本文に書かれた直し方は、出典を添えた案の1つとして示す。前の問いで依頼者が選んだ答えは、問いの番号を添えて決まった向きとして示す。依頼者の言葉と PM が解釈して足した部分は見出しを分ける。
 3. 回答待ちの間は未合意の変更とそれに依存する完了判断を止め、独立して進められる作業を続ける。元のACを維持する回答なら、その条件で対応する。ACの変更を明示的に選んだら Brief または `scope.md` を改訂し、変えた AC の `ac-check` の行を足して同じ commit に入れ、`progress.md` に次の1行を記録して commit する。
 
    ```text

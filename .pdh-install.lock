@@ -73,7 +73,7 @@
     "pdh/USAGE.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "ea0c0d2da8fb68ce5bed4d4cd71dbef1ffe6b98ffe037ad93e9ed3d0c94f6951"
+      "sha256": "62a8208bc8efbbbdd28933b8e14b39ba1c5f97ccd26f90af13903f6af6c33bef"
     },
     "pdh/checks/check-headers.sh": {
       "executable": true,
@@ -113,7 +113,7 @@
     "pdh/docs/known-limits.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "52153269abfb1eca572bc6b39b5b4ec9d1e3299350d15dce2c6314c1ffc8a1f6"
+      "sha256": "3750811f8c1bc3d1ce4a466649f2c746b9f15db5e8167ba736cb85790ac58015"
     },
     "pdh/install.py": {
       "executable": false,
@@ -153,7 +153,7 @@
     "pdh/scripts/README.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "b4f45569cc20ea3623482fc342fc7746793f237e956e82661430b85f35681dd4"
+      "sha256": "6dd64a73c4e5f92efbf78ed7c6284c4d1b1ac8dcfa15a8a34cb7388fdf0abf3f"
     },
     "pdh/scripts/check_ticket_name.py": {
       "executable": false,
@@ -188,7 +188,7 @@
     "pdh/scripts/pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "4e7cfefda6b74eb6f17413c09a5af1bd46f073f5b2b35cad0576580a9503d49e"
+      "sha256": "f749442e8a6807cbe4aba7a99bdc4e02b0f8546edd5f19d10ef5a8b57daa034c"
     },
     "pdh/scripts/pdh_branch.py": {
       "executable": false,
@@ -203,7 +203,7 @@
     "pdh/scripts/pdh_next.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "d2b6f04102f22bc60fbb388166e5af8b7c9681188ea03ab2f9f42365a44c9b1e"
+      "sha256": "5547201560cc53c8938257438699c7bee8463a5a63bff08ea7103de288150874"
     },
     "pdh/scripts/pdh_relabel.py": {
       "executable": false,
@@ -218,7 +218,7 @@
     "pdh/scripts/pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "84fa1900b791fcc3f29ca58bc10b92dd51d6c8cf5cc649b5d0e08e862a93d45c"
+      "sha256": "a62424f2c8373c865b5febf08fd349593de6bd01d0f72820485d0387971e12f4"
     },
     "pdh/scripts/pdh_worker.py": {
       "executable": false,
@@ -253,7 +253,7 @@
     "pdh/skills/pdh/SKILL.md": {
       "executable": false,
       "kind": "file",
-      "sha256": "9f62927a20969f2f1e8a48e96c022b3c3c5762db37560b57c9f1205eedf78218"
+      "sha256": "cae4599aaead92f885b8a8d00773a6a16d476f81139116ee626ab8a140dd01b0"
     },
     "pdh/skills/pdh/references/brief.md": {
       "executable": false,
@@ -273,7 +273,7 @@
     "pdh/tests/gate/test_pdh.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "b747edc606f88574735ae602ff75d1b0e81f4698e53ce8e18cf9c4c656bbd404"
+      "sha256": "1eddcff1acd6054e371ce913decb3c035ef55ae2ccb35f6b4961de467b3b4f78"
     },
     "pdh/tests/gate/test_pdh_cleanup.py": {
       "executable": false,
@@ -293,12 +293,12 @@
     "pdh/tests/gate/test_pdh_status.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "0865efba69a1409ad59a22fc75cdea2e9e1333b4dc8160e3b9227a0c148a3698"
+      "sha256": "df23e749cc88740b0d8cbf4e44943905ed1184ab2e0cbd14079d340519806903"
     },
     "pdh/tests/gate/test_pdh_ticket.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "5ced2d3d6cf3d577721c6c45a728c31147a79f7220869f79657108686aed046a"
+      "sha256": "0cb7cf2600014924c546ede87edfd013f953015dbdadcc423b12edc99dcdbb88"
     },
     "pdh/tests/gate/test_pdh_worker.py": {
       "executable": false,
@@ -338,7 +338,7 @@
     "pdh/tests/test_install_minimal.py": {
       "executable": false,
       "kind": "file",
-      "sha256": "a3f2615b83a01388b892ebd41a4887e982157a7c752523b645e1bfa2406f2c7b"
+      "sha256": "759749fff755571409cde1d75443ee1e7dcd9645c40ab23e4fb6dd6bd336438f"
     },
     "pdh/tests/test_pdh_usage.py": {
       "executable": false,
@@ -431,7 +431,7 @@
       "sha256": "b30686a885c98fcb1ef17653404473712fdbe24d59e02bc79bef8b3994fa150a"
     }
   },
-  "release": "8596c6405c7548cd2f78b63e0f3bf7ee141a605a",
+  "release": "50b55e32fed002b531217e9fec715791a464b0aa",
   "ticket_config": {
     "default_content": "bbc3eec086e3d9e8a891c916d425051caa6a8006d590e6e4d0f7e8b812716fd6",
     "pre_close_command": "05f3604867069b92565aed284ba0ff68251cd396ebeb8dc69b013b118390f0e6",

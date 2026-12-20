@@ -53,7 +53,18 @@ BRIEF_GUIDE = "pdh/skills/pdh/references/brief.md"
 SAME_ENGINE = ('PM と別の engine の CLI が無い環境では、.pdh-config.json に `{"workers": {"implement": {"engine": "pm"}}}` を書くと、'
                "PM と同じ engine で実装の worker を起こせる")
 # The lines a reader's result is written into, and the kinds of work `next` records for that reader.
-READERS = {"ac-read": ("ac-read",), "diff-review": ("diff-full", "diff-fix"), "counterexample": ("counterexample",)}
+READERS = {"alternatives": ("alternatives",), "ac-read": ("ac-read",), "diff-review": ("diff-full", "diff-fix"), "counterexample": ("counterexample",)}
+
+RECORD_ALTERNATIVES = "progress.md に `alternatives` の行を書いて commit する"
+ASK_ALTERNATIVES = (
+    f"どのチケットでも、ac-read の前に1回 `{NEXT} --alternatives <依頼の原文のファイル>` で読み手を起こし、"
+    f"`- alternatives | {' | '.join(pdh.ALTERNATIVES_FORMAT)}` を1行書いて commit する"
+)
+AGREEMENT_OPTIONS = (
+    "`alternatives` の行の案を、合意を聞く1つの問いの選択肢として並べ、1番は書いた AC での合意にする。案ごとに別の問いを開かない。"
+    "違う広さが選ばれたら AC を書き直して、変えた AC の `ac-check` の行を足し、AC の全文を示す新しい問いで合意を聞く。"
+    "作らない案が選ばれたら `./ticket.sh cancel` で取り下げる"
+)
 
 
 class Unmet(Exception):
@@ -480,23 +491,25 @@ def forms(key, work, agreed=None):
     allowed = "`accepted` の処置は `impact: 利用者への影響 / workaround: 回避 / revisit: 再判断の条件` の形で書く"
     issue_number = "起票した issue の番号（同じバグの issue に発生を足したならその番号、チケットに起票したならチケットの名前）"
     if key == "ac-records" and not agreed:
-        return ["`ac-check`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
+        return ["`ac-check`・`alternatives`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
                 "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
                 "`- ac-check | " + " | ".join(pdh.AC_CHECK_FORMAT) + "` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
                 "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
                 AC_COMPARISON_BASE_GUIDANCE,
+                ASK_ALTERNATIVES,
                 "`- ac-read | " + " | ".join(pdh.AC_READING_FORMAT) + "` を1行。読み手の答えが意図と違う AC は書き直す。"
                 "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
                 "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く。"
                 "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く。"
                 "今の版で正しく動く場面なら、起票も known-limits への記入もしない。"
-                f"この3つのどれにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。"
-                "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
-                f"DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 {NEXT} --alternatives <依頼の原文のファイル> で"
-                "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す"]
+                f"この3つのどれにしたかと決めた決まりと、{issue_number}を `ac-read` の行の処置の欄に書く。"
+                "`alternatives` の行の根本の原因と同じ原因から起きている場面は、起票か known-limits への記入に加えて合意の問いの広い案に入れる。"
+                "同じ原因でない場面は依頼者への問いにはしない。"
+                "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる"]
     agreement_guidance = (
-        "合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
-        "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"
+        "合意の依頼では、依頼の原文や issue の本文に書かれた直し方は、出典を添えた案の1つとして示す。"
+        "前の問いで依頼者が選んだ答えは、問いの番号を添えて決まった向きとして示す。"
+        "依頼者の言葉と PM が解釈して足した部分は見出しを分ける"
     )
     if agreed and key in ("ac-records", OPEN_AC_RANGE):
         needs = ["再" + agreement_guidance]
@@ -504,7 +517,7 @@ def forms(key, work, agreed=None):
             needs.append(AC_COMPARISON_BASE_GUIDANCE)
         return needs
     if key == "human-agreement":
-        needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`ac-read` の行を含む commit",
+        needs = [f"回答の欄には、{REQUEST} close で残した返事と同じ質問番号と、本人が選んだ内容を書く。完全SHA は Brief・scope・`ac-check`・`alternatives`・`ac-read` の行を含む commit",
                  agreement_guidance]
         changed = brief_diff_lines(work)
         if changed:
@@ -1207,8 +1220,11 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                         "`など` を消して AC に入る形を全部書くか入る形を決める条件を書く。"
                         "ファイルや画面の文をそのまま引く部分はバッククォートで囲む。直したら commit する",
                         OPEN_AC_RANGE) from None
-        if not agreed and not labelled(progress, "ac-read"):
-            unreflected_note(work, "ac-read", notes)
+        if not agreed:
+            context["agreement_reader"] = "ac-read" if labelled(progress, "alternatives") else "alternatives"
+            for label in ("alternatives", "ac-read"):
+                if not labelled(progress, label):
+                    unreflected_note(work, label, notes)
         if agreed:
             # After the first agreement: the reader of the AC is not started again (once, before the agreement).
             reason = str(error) if open_ac_range else one_line(error)
@@ -1218,18 +1234,19 @@ def inspect(work, notes, context=None, *, parallel_readers=False, ready_check=ru
                         OPEN_AC_RANGE if open_ac_range else "ac-records") from None
         raise Unmet(step, "agent", f"合意前の AC の記録（{one_line(error)}）",
                     "AC ごとの `ac-check` の行を progress.md に書いて commit し、"
-                    f"{NEXT} で `ac-read` の読み手を起こす",
+                    f"{NEXT} --alternatives <依頼の原文のファイル> で別の進め方を受け取って記録し、{NEXT} で `ac-read` の読み手を起こす",
                     "ac-records") from None
     context.update(agreement=agreement)
-    if labelled(progress, "ac-read"):
-        reader_note(work, "ac-read", notes)
+    for label in ("alternatives", "ac-read"):
+        if labelled(progress, label):
+            reader_note(work, label, notes)
     if state != "answered":
         missing = ("初回合意の記録が無い" if state == "none" else "初回合意に人の明示回答の欄が無いか空")
         raise Unmet(step, "human", f"{missing}（AC への人間の返事）",
                     "人間（依頼者）に、誰が何をできるようになるか・AC の全文・今回やらないこと・"
                     "確かめられなかった前提・PM が決まりで選んだこと（`progress.md` の `ac-read` の行の処置の欄と、"
                     "選んだことを書いた行にあるもの。AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む）"
-                    "を見せて返事を求める。返事を受けたら "
+                    f"を見せて返事を求める。{AGREEMENT_OPTIONS}。返事を受けたら "
                     f"`{INITIAL}` を {work}/progress.md に記録して commit する", "human-agreement")
     notes.append("初回合意の人の明示回答を書くのは agent なので、この記録は人が承認した証明にはならない")
 
@@ -1551,7 +1568,8 @@ def judge(located, notes, context, *, ready_check=run_ready, copy_problem=None):
         return {**turn, "waiting": waiting, "missing": missing, "action": action, "needs": [], "command": action,
                 "key": "worker"}
     # Only a role that the step at hand starts: failures of another one are left behind once the step has moved on.
-    roles = ("ac-read",) if unmet.key == "ac-records" and not context.get("agreed") else NEEDS_ROLE.get(unmet.key, ())
+    reader = context.get("agreement_reader") if unmet.key == "ac-records" else None
+    roles = (reader,) if reader else NEEDS_ROLE.get(unmet.key, ())
     stuck = failing_workers(located.work, notes, roles)
     if stuck:
         role, names, cause = stuck

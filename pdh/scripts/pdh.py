@@ -47,6 +47,7 @@ SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 REAGREEMENT_FORMAT = ("変更を提案する根拠", "維持案の得失", "変更案の得失", "人の明示回答")
 FIRST_AGREEMENT_FORMAT = ("完全SHA", "人の明示回答")
 AC_CHECK_FORMAT = ("AC の原文", "開いて確かめたもの", "結果")
+ALTERNATIVES_FORMAT = ("根本の原因", "同じ原因の issue と known-limits の行", "合意の問いに並べる案")
 AC_READING_FORMAT = ("読み手が答えた、誰が何をできるようになるか", "読み手の指摘", "処置")
 AC_RANGE_MARKER = "など"
 SECTIONS = {"counterexample": "判定 | SHA | 操作 | 観察結果 | 処置", "diff-review": "判定 | SHA | 読んだ範囲 | 指摘 | 処置"}
@@ -607,7 +608,7 @@ def progress_records(work, revision, label, names):
 
 def check_ac_confirmations(work, agreed, agreement, *, before_agreement=False):
     # An AC is checked against the real product and read by someone outside the conversation
-    # before a human agrees to it, so both records have to be in the agreed revision itself.
+    # before a human agrees to it, so the records have to be in the agreed revision itself.
     scope = None
     open_range = None
     if agreed_with(agreed, "AC_RANGE_MARKER"):
@@ -634,7 +635,7 @@ def check_ac_confirmations(work, agreed, agreement, *, before_agreement=False):
 
 
 def missing_ac_records(work, agreed, agreement, scope, before_agreement):
-    """What check_ac_confirmations reports of the ac-check and ac-read lines, or None. A line of the wrong form raises."""
+    """What check_ac_confirmations reports of the pre-agreement records, or None. A line of the wrong form raises."""
     progress = f"{work}/progress.md"
     if agreed_with(agreed, "AC_CHECK_FORMAT"):
         confirmed = {fields[1] for fields in progress_records(work, agreement, "ac-check", AC_CHECK_FORMAT)}
@@ -647,6 +648,12 @@ def missing_ac_records(work, agreed, agreement, scope, before_agreement):
             return (f"{progress} at the agreement {agreement} has no ac-check line for: "
                     + " / ".join(missing)
                     + "。合意の前に AC の前提を実物で確かめた記録が要る。後から足すには再合意が要る")
+    if (before_agreement or agreed_with(agreed, "ALTERNATIVES_FORMAT")) and not list(
+            progress_records(work, agreement, "alternatives", ALTERNATIVES_FORMAT)):
+        if before_agreement:
+            return f"{progress} に alternatives の行が無い"
+        return (f"{progress} at the agreement {agreement} has no alternatives line。"
+                "合意の前に別の進め方を受け取った記録が要る。後から足すには再合意が要る")
     if agreed_with(agreed, "AC_READING_FORMAT") and not list(
             progress_records(work, agreement, "ac-read", AC_READING_FORMAT)):
         if before_agreement:

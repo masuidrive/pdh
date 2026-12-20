@@ -19,6 +19,7 @@ import pdh_status
 import pdh_worker
 
 NEXT = pdh_status.NEXT
+WRITE_BRIEF = f"{pdh_status.BRIEF_GUIDE} を読み、{pdh.BRIEF} を書いて commit する"
 DIFF_LIMIT = 150_000  # characters of diff put into a reader's material; beyond it the reader runs git itself
 # How often a reader is started for one ticket. This table is where the numbers are kept:
 # the AC are read once before the agreement, another way of proceeding is asked for once, the whole
@@ -56,9 +57,17 @@ ASKS = {
         "3. Brief の「使う人」と「完成時の操作と結果」に書かれた場面のうち、AC が扱っていない場面。\n\n"
         "作り方の案と、依頼者が AC の前提を確かめた記録は、この資料に入れていません。"),
     "alternatives": (
-        "下の依頼の原文、Product Brief、今回の完了条件（AC）だけを読み、この目的を達する別の進め方を返してください。"
-        "「作らない」も案に含めます。案ごとに、利用者が得るものと、元に戻す難しさ（既存データの移行、"
-        "外部が使う API・CLI の契約）を書いてください。\n\n依頼者が考えている作り方の案は、この資料に入れていません。"),
+        "下の依頼の原文、Product Brief、今回の完了条件（AC）を読み、次の4つを返してください。\n\n"
+        "1. 依頼や issue に書かれた直し方にとらわれずに見立てた根本の原因と、その確かめ方。"
+        "バグでない依頼なら、Brief のどの文がまだ満たされていないかと、その確かめ方。\n"
+        "2. 同じ原因から起きている、起票先で開いている issue と known-limits の行。"
+        "Git の origin が github.com なら、その起票先の issue を gh で読んで構いません。"
+        "それ以外は tickets/ の done を除くチケットを読んでください。下に挙げる known-limits のファイルも読んで構いません。"
+        "読めなかったものは、無いと書かずに読めなかったと書いてください。\n"
+        "3. 直す広さの違う案。作らない案、今の AC より狭い案、今の AC、同じ原因をまとめて直す広い案を挙げ、"
+        "意味のある違いが無い広さは理由を書いて省いてください。\n"
+        "4. 案ごとの効き目（根本の原因を取り除くか、それをどう確かめるか）と変更コスト"
+        "（導入後も保守するコードと仕組み、元に戻す難しさ）。依頼者の待ち時間か計算料金が選択を左右するときは別に書いてください。"),
     "diff-full": (
         "下の Product Brief、今回の完了条件（AC）、既知の制約と、このチケットの差分の全体を読んでください。\n\n"
         + DIFF_FINDINGS),
@@ -144,6 +153,10 @@ def material(kind, work, head, base=None, request=None, tree=None, previous_resu
     parts.append(goal_sections(work))
     if previous_results is not None:
         parts.append(previous_results)
+    if kind == "alternatives":
+        names = [name for name in pdh_status.known_limits_paths() if (pdh.ROOT / name).is_file()]
+        parts.append(f"## 既知の制約のファイル（{pdh.PROSE}）\n\n" +
+                     ("".join(f"- {name}\n" for name in names) if names else "該当するファイルは見つからなかった。\n"))
     if kind in ("diff-full", "diff-fix", "counterexample"):
         limits = known_limits()
         parts.append("## 既知の制約\n\n" + ("".join(f"### {name}\n\n{text.rstrip()}\n\n" for name, text in limits)
@@ -200,6 +213,9 @@ def start_worker(kind, located, body, request, base=None, more=None, resume=None
             word = "launch-failed"  # the CLI is there; starting it failed
         if kind == "implement" and error.code == pdh_worker.EX_UNAVAILABLE:
             detail += "。" + pdh_status.SAME_ENGINE
+        if kind == "alternatives" and error.code == pdh_worker.EX_UNAVAILABLE and error.missing_cli:
+            detail += ('。PM と別の engine の CLI が無い環境では、.pdh-config.json に '
+                       '`{"workers": {"alternatives": {"engine": "pm"}}}` を書くと、PM と同じ engine で読み手を起こせる')
         return Outcome("agent", "refused", error=word, detail=detail)
     if started["note"]:
         located.notes.append(started["note"])
@@ -487,7 +503,9 @@ def advance(args, located, unmet, context, notes):
             return Outcome(unmet.waiting, "out-of-order", needs=needs)
         earlier = recorded(work, ("alternatives",))
         if earlier:
-            return used("alternatives", earlier[-1], "採った案か、採らなかった理由を progress.md に1行残す")
+            return used("alternatives", earlier[-1], pdh_status.RECORD_ALTERNATIVES)
+        if read(pdh.BRIEF) is None:
+            return Outcome("agent", "needs-pm", needs=WRITE_BRIEF)
         return start_worker("alternatives", located, material("alternatives", work, head, request=args.alternatives),
                             "next:alternatives")
 
@@ -504,21 +522,28 @@ def advance(args, located, unmet, context, notes):
     if key == "ac-records" and not context.get("agreed"):
         try:
             confirmed = {fields[1] for fields in pdh.progress_records(work, head, "ac-check", pdh.AC_CHECK_FORMAT)}
+            unconfirmed = sorted(context["scope"] - confirmed)
+            if unconfirmed:
+                return Outcome("agent", "needs-pm",
+                               needs="AC の前提を実物で確かめ、progress.md に `ac-check` の行を1行ずつ書いて commit する。行が無い AC: "
+                                     + " / ".join(unconfirmed))
+            alternatives = list(pdh.progress_records(work, head, "alternatives", pdh.ALTERNATIVES_FORMAT))
+            if not alternatives:
+                earlier = recorded(work, ("alternatives",))
+                if earlier:
+                    return used("alternatives", earlier[-1], pdh_status.RECORD_ALTERNATIVES)
+                if read(pdh.BRIEF) is None:
+                    return Outcome("agent", "needs-pm", needs=WRITE_BRIEF)
+                return Outcome("agent", "needs-pm")
             reading = list(pdh.progress_records(work, head, "ac-read", pdh.AC_READING_FORMAT))
         except pdh.GateError as error:
             return Outcome("agent", "needs-pm", needs=f"progress.md の行の形を直して commit する（{pdh_status.one_line(error)}）")
-        unconfirmed = sorted(context["scope"] - confirmed)
-        if unconfirmed:
-            return Outcome("agent", "needs-pm",
-                           needs="AC の前提を実物で確かめ、progress.md に `ac-check` の行を1行ずつ書いて commit する。行が無い AC: "
-                                 + " / ".join(unconfirmed))
         if not reading:
             earlier = recorded(work, ("ac-read",))
             if earlier:
                 return used("ac-read", earlier[-1], "progress.md に `ac-read` の行を書いて commit する")
             if read(pdh.BRIEF) is None:
-                return Outcome("agent", "needs-pm",
-                               needs=f"{pdh_status.BRIEF_GUIDE} を読み、{pdh.BRIEF} を書いて commit する")
+                return Outcome("agent", "needs-pm", needs=WRITE_BRIEF)
             return start_worker("ac-read", located, material("ac-read", work, head), "next:ac-read")
 
     if key == "product":

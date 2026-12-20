@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import call, patch
 from pathlib import Path
 
-from test_pdh import (ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PLACEHOLDER_CASES, ACCEPTED_PLACEHOLDER_FIX,
+from test_pdh import (ALTERNATIVES, ACCEPTED_ACTION, ACCEPTED_FORMAT_ERROR, ACCEPTED_PLACEHOLDER_CASES, ACCEPTED_PLACEHOLDER_FIX,
                       ACCEPTED_PREAMBLE_FIX, ACCEPTED_PREAMBLE_REASON, ACCEPTED_PREAMBLES, ACCEPTED_TODO_PREAMBLE,
                       ACCEPTED_WRITTEN_MARKERS, COUNT_SUITE, PRINT_SHELL, REVIEW_SHAPE_ERRORS, SUITE_HEADER,
                       install_alternate_bash)
@@ -51,8 +51,9 @@ BRIEF_BEFORE = "# Brief\n\n元の説明\n共通の説明\n---\n"
 BRIEF_AFTER = "# Brief\n\n新しい説明\n共通の説明\nQ1 追加の説明\n"
 BRIEF_DIFF = ["-元の説明", "+新しい説明", "----", "+Q1 追加の説明"]
 AGREEMENT_GUIDANCE = (
-    "needs: 合意の依頼では、依頼者がすでに言葉で決めた向き（依頼の原文、issue の本文に書いた直し方、前の問いの答え）を写した部分と、"
-    "PM が解釈して足した部分を見出しを分けて示す。依頼者の言葉には出典（どの文書か、どの問いの答えか）を添える"
+    "needs: 合意の依頼では、依頼の原文や issue の本文に書かれた直し方は、出典を添えた案の1つとして示す。"
+    "前の問いで依頼者が選んだ答えは、問いの番号を添えて決まった向きとして示す。"
+    "依頼者の言葉と PM が解釈して足した部分は見出しを分ける"
 )
 REAGREEMENT_PREFIX = "needs: 再合意の依頼では、"
 REAGREEMENT_GUIDANCE = AGREEMENT_GUIDANCE.replace("needs: 合意の依頼では、", REAGREEMENT_PREFIX, 1)
@@ -111,7 +112,7 @@ class SkillTest(unittest.TestCase):
 
     def test_skill_describes_parallel_readers_and_suite(self):
         skill = (ROOT / "pdh/skills/pdh/SKILL.md").read_text(encoding="utf-8")
-        self.assertLessEqual(len(skill), 8642)
+        self.assertLessEqual(len(skill), 8915)
         self.assertNotIn("<report", skill)
         self.assertNotIn("report:", skill)
         self.assertIn("`next` の `goal:` の問いを確かめる", skill)
@@ -269,7 +270,7 @@ class Fixture(unittest.TestCase):
     def file_for_brief_agreement(self):
         self.ticket()
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
-        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n" + ALTERNATIVES)
         return self.commit("File the ticket and record the AC check")
 
     def record_brief_ac_read(self):
@@ -301,6 +302,8 @@ class Fixture(unittest.TestCase):
         progress = "" if "ac-check" in omit else f"- ac-check | {CRITERION} | 一覧の画面と保存の処理 | 表示できる\n"
         if extra_criterion:
             progress += f"- ac-check | {extra_criterion} | API の仕様 | 結果を取得できる\n"
+        if "alternatives" not in omit:
+            progress += ALTERNATIVES
         if "ac-reading" not in omit:
             progress += "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n"
         self.write(f"{WORK}/progress.md", progress + "作業の経緯。\n")
@@ -454,8 +457,10 @@ runpy.run_path(str(hook_path), run_name="__main__")
                             "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く",
                             "今の版で正しく動く場面なら、起票も known-limits への記入もしない",
                             "この3つのどれにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、"
-                            "チケットに起票したならチケットの名前）を `ac-read` の行の処置の欄に書き",
-                            "依頼者への問いにはしない",
+                            "チケットに起票したならチケットの名前）を `ac-read` の行の処置の欄に書く",
+                            "`alternatives` の行の根本の原因と同じ原因から起きている場面は、"
+                            "起票か known-limits への記入に加えて合意の問いの広い案に入れる",
+                            "同じ原因でない場面は依頼者への問いにはしない",
                             "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, reading)
@@ -1179,7 +1184,7 @@ sys.exit(1)
         # The lines were written, and no reader was started through `next`: the step is not held, the note says so.
         self.build()
         output = self.expect("PDH-close-ticket", "agent", AGENT, "なし")
-        for label in ("ac-read", "diff-review", "counterexample"):
+        for label in ("alternatives", "ac-read", "diff-review", "counterexample"):
             self.assertIn(f"note: `{label}` の行はあるが、", output)
 
     def test_each_missing_record_comes_with_the_form_of_the_line_to_write(self):
@@ -1551,19 +1556,22 @@ sys.exit(1)
     def test_comparison_base_is_told_where_criteria_records_are_asked(self):
         self.build("agreement", "ac-check", "ac-reading", "product", "suite", "approval")
         expected = [
-            "needs: `ac-check`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
+            "needs: `ac-check`・`alternatives`・`ac-read` の行は ` | ` で欄を区切るので、欄の中に ` | `（前後に空白のある縦棒）を書かない。"
             "コマンドの例は `a|b` のように空白を詰めるか、言葉で書く（合意のあとに見つかると、直すのに再合意が要る）",
             "needs: `- ac-check | AC の原文 | 開いて確かめたもの | 結果` を AC ごとに1行。前提にしている画面・API・データ・外部仕様を、"
             "コード・実データ・公式の仕様を開いて確かめる。確かめられなかった前提は結果に `未確認` と書き、AC と並べて人に伝える",
             COMPARISON_BASE_NEED,
+            "needs: どのチケットでも、ac-read の前に1回 `python3 pdh/scripts/pdh.py next --alternatives <依頼の原文のファイル>` で読み手を起こし、"
+            "`- alternatives | 根本の原因 | 同じ原因の issue と known-limits の行 | 合意の問いに並べる案` を1行書いて commit する",
             "needs: `- ac-read | 読み手が答えた、誰が何をできるようになるか | 読み手の指摘 | 処置` を1行。読み手の答えが意図と違う AC は書き直す。"
             "Brief にあって AC が扱っていないと読み手が挙げた場面のうち、依頼を果たすのに要る場面だけを AC に入れる。"
             "ほかの場面は AC に入れない。今の版でもおかしく動くバグなら `pdh/skills/pdh-file-issue/SKILL.md` に従ってこの番で起票するか known-limits に書く。"
             "バグではないが今の版で思いどおりに動かない場面（制約）なら known-limits に書く。今の版で正しく動く場面なら、起票も known-limits への記入もしない。"
             "この3つのどれにしたかと決めた決まりと、起票した issue の番号（同じバグの issue に発生を足したならその番号、チケットに起票したならチケットの名前）"
-            "を `ac-read` の行の処置の欄に書き、依頼者への問いにはしない。読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
-            "needs: DB のスキーマか、外部が使う API・CLI の契約を変えるなら、合意の前に1回 python3 pdh/scripts/pdh.py next --alternatives <依頼の原文のファイル> で"
-            "別の進め方を受け取り、採った案か回さなかった理由を progress.md に1行残す",
+            "を `ac-read` の行の処置の欄に書く。"
+            "`alternatives` の行の根本の原因と同じ原因から起きている場面は、起票か known-limits への記入に加えて合意の問いの広い案に入れる。"
+            "同じ原因でない場面は依頼者への問いにはしない。"
+            "読み手の指摘で AC の範囲を書き直すときも、依頼を果たすのに要るものだけを AC に挙げる",
         ]
         missing_check = f"ac-check の行が無い AC: {CRITERION}"
         check_need = ("needs: AC の前提を実物で確かめ、progress.md に `ac-check` の行を1行ずつ書いて commit する。"
@@ -1572,6 +1580,7 @@ sys.exit(1)
         code, _, opened = self.request("open", subject)
         self.assertEqual(code, 0, opened)
         status_need = ("needs: 返事を待つあいだに進められる作業: AC ごとの `ac-check` の行を progress.md に書いて commit し、"
+                       "python3 pdh/scripts/pdh.py next --alternatives <依頼の原文のファイル> で別の進め方を受け取って記録し、"
                        "python3 pdh/scripts/pdh.py next で `ac-read` の読み手を起こす")
         open_need = (f"needs: 開いている依頼: Q1 {subject}（人の返事を待っている）。"
                      "返事を待つあいだに進められる作業（reason=needs-pm）: 上の needs: のとおり")
@@ -1609,7 +1618,7 @@ sys.exit(1)
                     self.assertIn(COMPARISON_BASE_NEED, actual)
                     self.assertEqual(actual, needs)
 
-        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n" + ALTERNATIVES)
         agreed = self.record_brief_ac_read()
         self.write(f"{WORK}/progress.md", f"- first-agreement | {agreed} | Q1=1 進める\n", append=True)
         self.commit("Record the agreement")
@@ -1685,7 +1694,7 @@ sys.exit(1)
         check_output(step, "agent", AGENT, open_range)
 
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
-        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n" + ALTERNATIVES)
         self.commit("Close the AC range and check the AC")
         fake = self.repo / WORK / "tmp/fake"
         hold = 'while [ ! -f "$FAKE_DIR/release-reader" ]; do sleep 0.05; done'
@@ -3609,7 +3618,7 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
         self.write(f"{WORK}/checklist.md", "## 利用場面の試験計画\n")
         self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                   "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                   "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
         return self.commit("File the ticket and record the AC checks")
 
     def open_first_agreement_request(self, *, started=False):
@@ -5206,15 +5215,25 @@ class NextTest(Fixture):
         self.assert_brief_needs(["+# Brief", "+", "++++", "+末尾に改行のない行"])
 
     def test_next_points_to_brief_rules_without_starting_the_reader(self):
-        self.file_for_brief_agreement()
-        (self.repo / "product-brief.md").unlink()
-        self.commit("Remove the Brief")
-        code, lines, output = self.next()
-        self.assertEqual(code, AGENT, output)
-        self.assertTrue(lines[0].startswith(f"pdh-next: ticket={NAME} step=PDH-agree-scope did=none waiting=agent"), output)
-        self.assertTrue(any(line.startswith("needs: ") and BRIEF_GUIDE in line
-                            and "product-brief.md を書いて commit する" in line for line in lines), output)
-        self.assertEqual(self.workers(), [])
+        self.ticket()
+        self.write(f"{WORK}/scope.md", f"- {CRITERION}\n")
+        progress = f"{WORK}/progress.md"
+        self.write(progress, f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n")
+        self.write("request.md", "一覧を直してほしい。\n")
+        (self.repo / "product-brief.md").rename(self.repo / ".git/saved-brief.md")
+        self.commit("Record the AC check without a Brief")
+        for stage, args in (("before alternatives", ()), ("explicit alternatives", ("--alternatives", "request.md")),
+                            ("before ac-read", ())):
+            with self.subTest(stage=stage):
+                if stage == "before ac-read":
+                    self.write(progress, ALTERNATIVES, append=True)
+                    self.commit("Record the alternatives")
+                code, lines, output = self.next(*args)
+                self.assertEqual(code, AGENT, output)
+                self.assertTrue(lines[0].startswith(f"pdh-next: ticket={NAME} step=PDH-agree-scope did=none waiting=agent"), output)
+                self.assertTrue(any(line.startswith("needs: ") and BRIEF_GUIDE in line
+                                    and "product-brief.md を書いて commit する" in line for line in lines), output)
+                self.assertEqual(self.workers(), [])
 
     def test_open_ac_ranges_are_reported_before_the_reader_or_human_is_asked(self):
         """制約: 列挙の表現は「など」だけを数える。"""
@@ -5228,7 +5247,8 @@ class NextTest(Fixture):
             with self.subTest(records=records):
                 if records == "checked":
                     self.write(f"{WORK}/progress.md",
-                               "".join(f"- ac-check | {ac} | 一覧画面 | 表示できる\n" for ac in (quoted, *open_criteria)))
+                               "".join(f"- ac-check | {ac} | 一覧画面 | 表示できる\n" for ac in (quoted, *open_criteria))
+                               + ALTERNATIVES)
                     self.commit("Check the AC")
                 elif records == "read":
                     self.record_brief_ac_read()
@@ -5361,7 +5381,7 @@ class NextTest(Fixture):
         subject = self.git("log", "-1", "--format=%B")
         self.assertRegex(subject, rf"^\[{NAME}\] worker ac-read-1 [^\n]+$")
         workers = json.loads(self.git("show", f"HEAD:{WORK}/workers.json"))["workers"]
-        self.assertEqual(workers[0]["state"], state)
+        self.assertEqual(next(worker["state"] for worker in workers if worker["name"] == "ac-read-1"), state)
 
     def test_failed_reader_commits_keep_the_pm_changes(self):
         self.git("branch", "-m", "release")
@@ -5482,14 +5502,44 @@ class NextTest(Fixture):
         self.assertIn(f"行が無い AC: {CRITERION}", output)
         self.assertEqual(self.workers(), [])
         self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面と保存の処理 | 表示できる\n")
-        head = self.commit("Check the AC against the product")
+        self.commit("Check the AC against the product")
+        for code, lines, output in (self.status(), self.next()):
+            self.assertEqual(code, AGENT, output)
+            self.assertIn("step=PDH-agree-scope", lines[0])
+            self.assertIn("alternatives の行が無い", output)
+            self.assertIn("needs: どのチケットでも、ac-read の前に1回", output)
+            self.assertIn("next --alternatives <依頼の原文のファイル>", output)
+            self.assertIn("`- alternatives | 根本の原因 | 同じ原因の issue と known-limits の行 | 合意の問いに並べる案`", output)
+        self.assertEqual(self.workers(), [])
         wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1"
         inspection = {"FAKE_TICKET": WORK, "FAKE_RECORD_MARK": "一覧の画面と保存の処理"}
+        # Another way of proceeding is asked for once, with the request as the human wrote it.
+        output = self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
+                                      "next=python3 pdh/scripts/pdh.py worker wait alternatives-1",
+                              "--alternatives", "request.md", **inspection)
+        self.assertEqual(self.workers()[-1]["engine"], "codex")
+        self.assert_reader_checkout("alternatives-1")
+        prompt = self.receive("alternatives-1")
+        for item in ("## 依頼の原文\n\n一覧を直してほしい。", "# Brief", f"- {CRITERION}",
+                     "- docs/known-limits.md", "根本の原因と、その確かめ方", "Brief のどの文がまだ満たされていないか",
+                     "起票先で開いている issue と known-limits の行", "gh で読んで構いません",
+                     "無いと書かずに読めなかったと書いてください",
+                     "作らない案、今の AC より狭い案、今の AC、同じ原因をまとめて直す広い案",
+                     "意味のある違いが無い広さは理由", "根本の原因を取り除くか、それをどう確かめるか",
+                     "導入後も保守するコードと仕組み、元に戻す難しさ", "待ち時間か計算料金が選択を左右するときは別"):
+            self.assertIn(item, prompt)
+        self.assertNotIn("# 現在の制約", prompt)
+        used = self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=write-record")
+        self.assertIn("progress.md に `alternatives` の行を書いて commit", used)
+        self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=write-record",
+                     "--alternatives", "request.md")
+        self.write(f"{WORK}/progress.md", ALTERNATIVES, append=True)
+        head = self.commit("Record the alternatives")
         output = self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}", **inspection)
         self.assert_worker_commit("RUNNING", head)
         launch = self.git("rev-parse", "HEAD")
         self.assertEqual(self.git("status", "--porcelain"), "")
-        worker, = self.workers()
+        worker = self.workers()[-1]
         self.assertEqual({key: worker[key] for key in ("name", "role", "engine", "kind", "ticket", "commit", "source")},
                          {"name": "ac-read-1", "role": "ac-read", "engine": "claude", "kind": "ac-read", "ticket": WORK,
                           "commit": head, "source": "next"})
@@ -5517,16 +5567,7 @@ class NextTest(Fixture):
         for command, shown in (("next", output), ("status", self.status()[2])):
             with self.subTest(command=command):
                 self.assert_ac_read_needs(shown)
-        self.assertEqual(len(self.workers()), 1)
-        # Another way of proceeding is asked for once, with the request as the human wrote it.
-        output = self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
-                                      "next=python3 pdh/scripts/pdh.py worker wait alternatives-1",
-                              "--alternatives", "request.md", **inspection)
-        self.assertEqual(self.workers()[-1]["engine"], "codex")
-        self.assert_reader_checkout("alternatives-1")
-        self.assertIn("## 依頼の原文\n\n一覧を直してほしい。", self.receive("alternatives-1"))
-        self.advance(AGENT, "step=PDH-agree-scope did=none waiting=agent reason=read-used next=write-record",
-                     "--alternatives", "request.md")
+        self.assertEqual(len(self.workers()), 2)
         self.write(f"{WORK}/progress.md", "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n", append=True)
         agreed = self.commit("Record the reading")
         output = self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=needs-human next=ask-human")
@@ -5539,10 +5580,17 @@ class NextTest(Fixture):
                             if line.startswith(prefix) and "誰が何をできるようになるか" in line]
                 for item in ("AC の全文", "今回やらないこと", "確かめられなかった前提", "PM が決まりで選んだこと",
                              "`progress.md`", "`ac-read` の行の処置の欄", "選んだことを書いた行",
-                             "AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む"):
+                             "AC に入れなかった読み手の場面を known-limits に書いたか起票したかと、起票した issue の番号を含む",
+                             "`alternatives` の行の案を、合意を聞く1つの問いの選択肢",
+                             "1番は書いた AC での合意", "案ごとに別の問いを開かない",
+                             "変えた AC の `ac-check` の行を足し、AC の全文を示す新しい問い",
+                             "作らない案が選ばれたら `./ticket.sh cancel`"):
                     with self.subTest(requirement=item):
                         self.assertIn(item, action)
                 self.assertNotIn("起票の候補", action)
+        self.assertIn(AGREEMENT_GUIDANCE, output)
+        self.assertIn(AGREEMENT_GUIDANCE, status)
+        self.assertNotIn("note: `alternatives` の行はあるが、", output)
         self.assertNotIn("note: `ac-read` の行はあるが、", output)
         # No implementation before the human's answer, through `next` or through the entry itself.
         self.advance(HUMAN, "step=PDH-agree-scope did=none waiting=human reason=out-of-order next=ask-human",
@@ -5563,7 +5611,7 @@ class NextTest(Fixture):
             self.ticket(work)
             self.write(f"{work}/scope.md", f"- {criterion}\n")
             self.write(f"{work}/checklist.md", "## 利用場面の試験計画\n")
-            self.write(f"{work}/progress.md", f"- ac-check | {criterion} | 一覧の画面と保存の処理 | 表示できる\n")
+            self.write(f"{work}/progress.md", f"- ac-check | {criterion} | 一覧の画面と保存の処理 | 表示できる\n" + ALTERNATIVES)
         self.commit("Write the AC of two tickets")
         wait = "python3 pdh/scripts/pdh.py worker wait ac-read-1 --ticket-dir "
         self.advance(WORKER, f"step=PDH-agree-scope did=started-worker waiting=worker next={wait}{WORK}", "--ticket-dir", WORK)
@@ -7643,7 +7691,7 @@ raise SystemExit(pdh.main())
                 for wording in ("at the agreement", "合意した版", "再合意"):
                     self.assertNotIn(wording, missing)
 
-        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n")
+        self.write(f"{WORK}/progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n" + ALTERNATIVES)
         self.commit("Check the AC")
         status = self.status()
         started = self.next()
@@ -7749,6 +7797,70 @@ raise SystemExit(pdh.main())
                          [f"needs: 全体試験の worker を起こしたときから HEAD が変わった（{suite_head} → {head}）"], output)
         self.assertNotIn("scripts/test-all.sh の1行目", output)
 
+    def test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment(self):
+        self.build("agreement", "alternatives", "ac-reading", "product", "suite", "approval")
+        self.write("request.md", "一覧を直してほしい。\n")
+        result = self.pdh("next", "--alternatives", "request.md", "--pm-engine", "claude",
+                          env={**self.environment(), "PATH": "/usr/bin:/bin"})
+        self.assertEqual(result.returncode, FAILED, result.stdout + result.stderr)
+        self.assertIn("error=no-cli", result.stdout)
+        self.assertIn('`{"workers": {"alternatives": {"engine": "pm"}}}`', result.stdout)
+        self.write(f"{WORK}/tmp/workers/alternatives-1/rc.txt", "1\n")
+        self.expect("PDH-agree-scope", "agent", AGENT, "alternatives の行が無い")
+        self.write(f"{WORK}/tmp/workers/alternatives-2/rc.txt", "2\n")
+        output = self.expect("PDH-agree-scope", "human", HUMAN, "alternatives の worker が続けて 2 回")
+        self.assertIn("worker を起こせる環境にしてもらう", output)
+
+        self.write(f"{WORK}/progress.md", ALTERNATIVES, append=True)
+        self.commit("Record the alternatives from another reader")
+        output = self.expect("PDH-agree-scope", "agent", AGENT, "ac-read の行が無い")
+        self.assertIn("`ac-read` の読み手を起こす", output)
+        self.assertNotIn("note: `alternatives` の行はあるが、", output)
+        self.advance(WORKER, "step=PDH-agree-scope did=started-worker waiting=worker "
+                             "next=python3 pdh/scripts/pdh.py worker wait ac-read-1")
+        self.receive("ac-read-1")
+
+    def test_alternatives_record_is_required_in_the_agreement_that_had_the_rule(self):
+        for has_rule in (True, False):
+            with self.subTest(has_rule=has_rule):
+                self.setUp()
+                gate_path = "pdh/scripts/pdh.py"
+                gate = (self.repo / gate_path).read_text(encoding="utf-8")
+                if not has_rule:
+                    self.git("branch", "-M", "main")
+                    self.write(".ticket-config.yaml", f"default_branch: main\n{PRE_CLOSE_COMMAND}\n")
+                    self.write(gate_path, "".join(line for line in gate.splitlines(keepends=True)
+                                                  if not line.startswith("ALTERNATIVES_FORMAT = ")))
+                    self.commit("Use a gate from before the alternatives requirement")
+                self.build("alternatives", "suite", "approval")
+                if has_rule:
+                    self.write(f"{WORK}/progress.md", ALTERNATIVES, append=True)
+                    self.commit("Add the alternatives after agreement")
+                else:
+                    self.write(gate_path, gate)
+                    candidate = self.commit("Install the current gate")
+                    self.evidence((), candidate)
+                    tested = self.commit("Record observations for the current gate")
+                    self.write(f"{WORK}/suite-pass", tested + "\n")
+                    approved = self.commit("Record the suite")
+                    self.write(f"{WORK}/progress.md", f"- approval | {approved} | Q2=1 閉じてよい\n", append=True)
+                    self.commit("Record the approval")
+                ready = self.pdh("ready", WORK, self.agreed)
+                code, lines, output = self.next()
+                if has_rule:
+                    self.assertEqual(ready.returncode, 1, ready.stdout + ready.stderr)
+                    self.assertEqual(code, AGENT, output)
+                    self.assertIn("step=PDH-agree-scope did=none", lines[0])
+                    for result in (ready.stderr, output):
+                        self.assertIn("has no alternatives line", result)
+                        self.assertIn("後から足すには再合意が要る", result)
+                    self.assertEqual(self.workers(), [])
+                else:
+                    self.assertNotIn("has no alternatives line", output)
+                    self.assertNotIn("has no alternatives line", ready.stderr)
+                    self.assertIn("step=PDH-close-ticket", lines[0], output)
+                    self.assertEqual(ready.returncode, 0, ready.stdout + ready.stderr)
+
     def test_alternatives_with_malformed_agreement_reports_only_the_ordering_rule(self):
         self.build("checklist", "product", "suite", "approval")
         path = self.repo / WORK / "progress.md"
@@ -7790,7 +7902,8 @@ raise SystemExit(pdh.main())
                     self.commit("Check one AC")
                 elif records == "checked":
                     self.write(progress, f"- ac-check | {CRITERION} | 一覧画面 | 表示できる\n", append=True)
-                    self.commit("Check the other AC")
+                    self.write(progress, ALTERNATIVES, append=True)
+                    self.commit("Check the other AC and record the alternatives")
                 elif records == "read":
                     self.record_brief_ac_read()
                 elif records == "malformed":
