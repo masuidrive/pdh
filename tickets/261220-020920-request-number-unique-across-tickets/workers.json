@@ -22,6 +22,28 @@
       "ticket": "tickets/261220-020920-request-number-unique-across-tickets",
       "base": null,
       "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "0c10f0647217318b28ac9cb856c477ea9fb3f131",
+      "request": "next:ac-read",
+      "request_sha256": "58bfcaa0be2952bc914ec8af971bcea4f2ac2ab68ca8f22c17093f444bb6fafb",
+      "started_at": "2026-12-20T02:12:20Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261220-020920-request-number-unique-across-tickets/tmp/workers/ac-read-1",
+      "pdh_release": "0270ff2a1d9d5d28f475e8d89f0dce5889792db3",
+      "tree": "tickets/261220-020920-request-number-unique-across-tickets/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261220-020920-request-number-unique-across-tickets",
+      "base": null,
+      "source": "next"
     }
   ]
 }
