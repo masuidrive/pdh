@@ -1,1 +1,6 @@
-
+- Linux の環境（Docker の Ubuntu 24.04、arm64、root でない利用者）に Claude Code と Codex CLI を入れ、依頼者がコンテナの中で両方にログインした状態で、使い捨ての製品（Python の小さな CLI）に、このチケットを start した時点の main の PDH を `install.py` で入れる。Claude Code を PM にした対話の会話（コンテナの中の tmux で動かす `claude`）で、小さな機能のチケットを1件、起票から製品の `./ticket.sh close` まで通す。製品の依頼者の役（AC の合意と完了の承認）は、このチケットの PM が会話に打って務める。製品の `.pdh-config.json` は置かず、既定の割り当て（実装は Codex、読み手は Claude）で動かす
+- AC 1 の run で、次の3つを観察し、`evidence.md` に書く。(a) worker の起動: 実装の worker が Codex で、合意の前の AC の読み手・反例の読み手・差分の読み手が Claude で起動し、それぞれの `worker wait` が `DONE` を返す。(b) `worker wait` の状態の判定: 動いている worker に打った `worker wait` が `RUNNING`（終了コード 75）を返し、同じ worker が終わったあとの `worker wait` が `DONE`（終了コード 0）を返す。(c) Stop hook: PM の会話の記録（Claude Code の transcript）に、PDH の Stop hook が返答の終わりを止めた回が1回以上あり、そのあと PM が同じ会話で作業を続けている。PM の番のときに「いまの状況を教えて」とだけ打つと、PM は答えたあと作業を続ける。人の番（`waiting=human`）では、Stop hook は返答の終わりを止めない
+- AC 1 の run で、PDH が Linux でだけ期待と違う動きをした場面があれば、その場面・版・出力を `evidence.md` に書き、このチケットでは直さずに報告に起票の候補として挙げる。無ければ無いと書く。そうした場面で AC 1 の run が先へ進めなくなったら、そこで止めて人に戻す
+- `docs/known-limits.md` の「確かめていないこと」の「実際の CLI にチケットを通したのは macOS だけ。Linux では `scripts/test-all.sh` が通ることだけを確かめた。」の行を、AC 2 で確かめた範囲に合わせて書き換える。(a)〜(c) がそろったときは「Linux で Codex CLI を PM にしてチケットを通していない（Claude Code を PM にした run は Linux で1件通した。GitHub issue 103）。」にする。そろわなかったものは、確かめていないこととして行に残す
+- main との分かれ目から閉じる版までの差分（`git diff main...HEAD`）で、`tickets/` の下を除いて変わるファイルは `docs/known-limits.md` だけ
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる。同じ版を AC 1 のコンテナに写し、`claude` と `codex` を PATH から外して `bash scripts/test-all.sh` を回すと終了値0で終わる
