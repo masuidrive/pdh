@@ -22,6 +22,28 @@
       "ticket": "tickets/261220-034304-try-approach-before-agreement",
       "base": null,
       "source": "next"
+    },
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "43487ebd7376d982f28d19211ff1ee915b95452a",
+      "request": "next:ac-read",
+      "request_sha256": "5d935974ac8c1f7c4013bec2e7b6477b3f49c37386d10619eac5378cf21e5921",
+      "started_at": "2026-12-20T03:49:02Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261220-034304-try-approach-before-agreement/tmp/workers/ac-read-1",
+      "pdh_release": "50b55e32fed002b531217e9fec715791a464b0aa",
+      "tree": "tickets/261220-034304-try-approach-before-agreement/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261220-034304-try-approach-before-agreement",
+      "base": null,
+      "source": "next"
     }
   ]
 }
