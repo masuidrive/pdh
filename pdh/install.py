@@ -143,7 +143,6 @@ def avoid_generated_files(target, plan, config, config_path):
         "current-ticket": "/current-ticket",
         "current-ticket.md": "/current-ticket.md",
         "current-note.md": "/current-note.md",
-        "tickets/example-ticket/tmp/pdh-install-probe": "/tickets/*/tmp/",
     }
     _, blocks = parse_config(config, config_path)
     copies = blocks.get("worktree_copy_files", (0, 0, ""))[2]
@@ -154,6 +153,15 @@ def avoid_generated_files(target, plan, config, config_path):
             names[path] = "/" + path
     missing = [pattern for path, pattern in names.items()
                if git(target, "check-ignore", "--quiet", "--no-index", "--", path, optional=True) is None]
+    ticket_tmp = {
+        "tickets/example-ticket/tmp": "/tickets/*/tmp/",
+        "tickets/done/example-ticket/tmp": "/tickets/done/*/tmp/",
+    }
+    for directory, pattern in ticket_tmp.items():
+        # A file rule can ignore one probe without covering the directory's contents.
+        if any(git(target, "check-ignore", "--quiet", "--no-index", "--", f"{directory}/{probe}",
+                   optional=True) is None for probe in ("pdh-install-probe", "pdh-install-probe.md")):
+            missing.append(pattern)
     if not missing:
         return
     current = read_file(target, ".gitignore")
