@@ -195,6 +195,21 @@ class TicketIntegrationTest(unittest.TestCase):
                         for name in copied:
                             self.assertIn(name, output)
 
+    def test_constraint_product_rules_with_front_matter_is_listed_as_a_ticket(self):
+        """制約: 1行目が --- の依頼者の決まりはチケットの一覧に出る。"""
+        with tempfile.TemporaryDirectory() as temporary:
+            base = self.make_base(temporary)
+            rules = "tickets/product-rules.md"
+            self.write(base, rules, "---\ntitle: 依頼者の決まり\n---\n\n# 依頼者の決まり\n")
+            self.commit(base, "Add product rules with front matter")
+            output = self.run_command(base, "./ticket.sh", "list")
+            self.assertIn(rules, output)
+
+            self.write(base, rules, "# 依頼者の決まり\n")
+            self.commit(base, "Start product rules with a heading")
+            output = self.run_command(base, "./ticket.sh", "list")
+            self.assertNotIn(rules, output)
+
     def test_constraint_copy_file_argument_is_not_in_the_configured_list(self):
         with tempfile.TemporaryDirectory() as temporary:
             _, worktree, agreed = self.start_with_copies(temporary, "", "--copy-file", ".env.local")
