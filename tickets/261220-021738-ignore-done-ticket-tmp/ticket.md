@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "PDH を入れた製品でチケットを閉じると、ベースのブランチに git が追っていない tickets/done/<チケット>/tmp/ が残り、次の close が止まる（GitHub issue 263）"
 created_at: "2026-12-20T02:17:38Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-20T02:26:44Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
