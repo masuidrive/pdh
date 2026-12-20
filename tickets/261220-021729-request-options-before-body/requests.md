@@ -59,3 +59,6 @@
     
     `Q1500=1` のように番号で答えてください。AC の文の直しや、別の広さの指定も自由に書けます。返事を受けたら、選んだ AC で初回合意を記録して実装に進みます。
 
+## Q1 closed | human | 2026-12-20T03:34:09Z@16e5dd692cf4cc95fe719310cae5ad9fb5c11d32 | pdh（GitHub issue 262）: request close・update・cancel が古い Python で番号と本文のあいだの option を断る問題を、どの広さで直すか決めてください（会話の問いの番号は Q1500。AC を聞いた版 2cfd3495）
+    Q1500=1（依頼者本人の答え。12/20、監督が中継）: 解析を直し、試験を足し、CI に Python 3.11 を足し、古い worktree へ回す場面は known-limits に書く案で進める
+
