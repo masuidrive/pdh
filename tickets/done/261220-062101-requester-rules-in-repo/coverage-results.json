@@ -1,0 +1,116 @@
+{
+  "rows": [
+    {
+      "test": "approval-request-body",
+      "mode": "manual",
+      "sha": "aef4c532491771f4d62568b5059a0f786a5c57e5",
+      "observation": "完了の承認の依頼の本文（チケットの tmp/q1545.md。request open にそのまま渡す）を候補版の tickets/product-rules.md と照らした: 空行を除く62行がすべて本文にあり（見出しは1段下げ）、「8つを取り込んだ元」の表に 1〜8 の8行があり、手書きのファイルの名前と節を挙げている。開いたあと requests.md の本文でも確かめる",
+      "mapping": [
+        [
+          "C5",
+          "完了の承認の依頼の本文に全文と取り込んだ元が載っている",
+          "manual",
+          "approval-request-body"
+        ]
+      ]
+    },
+    {
+      "test": "diff-files",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "git diff --name-only main...HEAD（2cb674d9）で tickets/ の外は INSTALL.md・PRINCIPLES.md・docs/known-limits.md・tests/gate/test_pdh_ticket.py の4つだけ。scripts/ install.py migration.py skills/ checks/ product-brief.md AGENTS.md CLAUDE.md pdh/ の差分は無い",
+      "mapping": [
+        [
+          "C7",
+          "main...HEAD の変わるファイルの一覧",
+          "manual",
+          "diff-files"
+        ]
+      ]
+    },
+    {
+      "test": "disposable-product",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "2cb674d9 で claude と codex を PATH から外し、PDH_PRIVATE_PATTERNS を渡して tests/test-ticket-local.sh を回した（rc=0）: c23fd38b の PDH を入れた製品で、1行目が # の tickets/product-rules.md だけを未 push の commit と作業ツリーで変えると Stop hook の返事に「ベースのブランチに変更があります」が無く、対照の製品に other.txt を足すとその文が出た。ticket.sh list に product-rules が無く、pdh.py status は終了値12で ticket=none。候補版の PDH を入れ直すと tickets/product-rules.md の sha256 は同じで、pdh/product-rules.md と pdh/tickets は無い",
+      "mapping": [
+        [
+          "C2",
+          "使い捨ての製品で Stop hook・ticket.sh list・status・入れ直しを確かめる（tests/test-ticket-local.sh）",
+          "manual",
+          "disposable-product"
+        ]
+      ]
+    },
+    {
+      "test": "install-table",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "git diff main...HEAD -- INSTALL.md（2cb674d9）: 導入後の配置の表で product-brief.md・tickets/・scripts/test-all.sh の行の用途が「目的・チケット・依頼者の決まり（tickets/product-rules.md）・通常試験」になり、ほかの行は差分が無い",
+      "mapping": [
+        [
+          "C3",
+          "INSTALL.md の導入後の配置の表の差分を見る",
+          "manual",
+          "install-table"
+        ]
+      ]
+    },
+    {
+      "test": "known-limits-lines",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "2cb674d9 の docs/known-limits.md の受け入れた制約に GitHub issue 266 の4行（決めていない決まりを止めない・出典を調べない／worktree は取り込むまで読まない／読ませるのは PRINCIPLES の1文だけ／1行目が --- だと ticket.sh list がチケットとして挙げ start で止まる。回避は 1行目を --- 以外にする）があり、6つの欄の形。4行目の見張り test_constraint_product_rules_with_front_matter_is_listed_as_a_ticket を tools/test-shared-gate.sh と同じ配置で回して OK（--- のとき list に tickets/product-rules.md が出て、# に書き換えると出ない）。check-links が通った",
+      "mapping": [
+        [
+          "C6",
+          "docs/known-limits.md の3行と check-links",
+          "manual",
+          "known-limits-lines"
+        ]
+      ]
+    },
+    {
+      "test": "macos-suite",
+      "mode": "manual",
+      "sha": "aef4c532491771f4d62568b5059a0f786a5c57e5",
+      "observation": "next が起こした全体試験 suite-1 が手元の macOS で 41f06e8a の bash scripts/test-all.sh を回し、終了値0で test-all: all checks passed。suite-pass は 41f06e8a。その後の commit は tickets/ の記録だけ",
+      "mapping": [
+        [
+          "C8",
+          "手元の macOS の全体試験",
+          "manual",
+          "macos-suite"
+        ]
+      ]
+    },
+    {
+      "test": "principles-lines",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "git diff -U0 main...HEAD -- PRINCIPLES.md（2cb674d9）: 差分の塊は5行目と13行目の2つだけ。5行目に「製品の tickets/product-rules.md があれば、Brief の次に読む。」、13行目に日付と依頼者の言葉か問いの番号を添えてベースのブランチの tickets/product-rules.md に残す文",
+      "mapping": [
+        [
+          "C1",
+          "PRINCIPLES.md の差分を合意前の版と比べる",
+          "manual",
+          "principles-lines"
+        ]
+      ]
+    },
+    {
+      "test": "rules-file",
+      "mode": "manual",
+      "sha": "2cb674d938a97352cc30ac441514eb97187b8153",
+      "observation": "2cb674d9 の tickets/product-rules.md を PM の下書きと cmp で比べて一致。見出しは 1. 書き方〜8. この repo の手順の8つで、各項目に日付と出典（無いものは「元の問いの番号は残っていない」）がある。チケットの試験で /Users/ /private/ /home/ /tmp/ と、環境変数で渡した実名・メールアドレス・アカウント名・ほかの製品の名前の文字列が0件",
+      "mapping": [
+        [
+          "C4",
+          "tickets/product-rules.md を下書きと比べ、手元のパスと個人の情報を探す",
+          "manual",
+          "rules-file"
+        ]
+      ]
+    }
+  ]
+}

@@ -127,6 +127,11 @@ PDH のスクリプトと手順に残っている制約と、まだ確かめて�
 - 製品内の Git submodule（例: `vendor/lib`）に cwd があると、登録された Stop hook のコマンドは submodule のルートで hook を探し、見つからずに出力なしで終了コード 0 を返す。PDH のチケットの判定も動かない。Stop hook の Python スクリプトを直接呼ぶと判定は動く / submodule に `cd` したまま返答を終えた会話は、ベースのブランチに止めるべき変更があっても止まらない / 製品のルートに戻ってから返答を終える。文の決まりの1行は残る / submodule の中で止まらなかった会話が1件報告されたら、要約のあとの hook と同じように入口のコマンドが親の作業ツリーをたどる形を検討する / `migration.py` の `STOP_COMMAND` / 見張り: 試験なし
 - 人が手で置いた変更や commit、並行する別の会話の変更や commit も、ベースにあればその repo の会話を Stop hook が止める / いまの会話が作ったものかどうかは判定しない / 人や別の会話の変更は戻さず人に知らせる / 無関係な作業の停止が繰り返し報告されたら見直す / `scripts/pdh-stop-hook.py` / 見張り: 試験なし
 
+- agent が依頼者の決めていない決まりを `tickets/product-rules.md` に書いても PDH は止めず、出典の日付・言葉・問いの番号が正しいかも調べない（12/20、GitHub issue 266、依頼者の答え Q1543=1） / 依頼者が決めていないことが後のチケットにも適用されうる / 依頼者が Git の履歴で `tickets/product-rules.md` の差分を確かめる / 決めていないことや誤った出典が残った例が1件報告されたら見直す / `PRINCIPLES.md` の9、`scripts/pdh-stop-hook.py` / 見張り: 試験なし
+- チケットの worktree で作業する会話は、ベースのブランチにあとから書いた決まりを、そのブランチを取り込むまで読まない（12/20、GitHub issue 266、依頼者の答え Q1543=1） / 作業中のチケットには新しい決まりが届かない / ベースのブランチを取り込んで `tickets/product-rules.md` を読み直す / 新しい決まりを読まずに進めて手戻りが起きた例が1件報告されたら見直す / チケットの worktree、`PRINCIPLES.md` の1 / 見張り: 試験なし
+- `tickets/product-rules.md` を読ませるのは `PRINCIPLES.md` の1の1文だけで、インストーラーが製品の `CLAUDE.md`・`AGENTS.md` に足す行と、`pdh.py next` が読み手に渡す資料には入らない（12/20、GitHub issue 266、依頼者の答え Q1543=1） / 原則を読まない agent や `next` が起こす読み手に決まりが届かないことがある / 依頼者か PM が必要な決まりを該当する agent に伝える / 決まりが届かず手戻りが起きた例が1件報告されたら見直す / `PRINCIPLES.md` の1、`migration.py`、`scripts/pdh_next.py` / 見張り: 試験なし
+- 製品の `tickets/product-rules.md` の1行目が `---` だと、`./ticket.sh list` がこのファイルをチケットとして挙げ、挙がった名前で `./ticket.sh start` するとブランチと worktree ができて止まる。上流の `ticket.sh` は `tickets/` 直下の `.md` のうち1行目が `---` のものをチケットとして読む（12/20、GitHub issue 266、依頼者の答え Q1544=1） / チケットの一覧に偽のチケットが1件出る。start すると不要なブランチと worktree ができる / 1行目を `---` 以外にする（例: `#` で始まる見出し） / この形で困った例が1件報告されたら見直す / `tickets/product-rules.md`、`integration/ticket.sh` のチケットの列挙 / 見張り: `test_constraint_product_rules_with_front_matter_is_listed_as_a_ticket`
+
 ## 確かめていないこと
 
 - Linux で実際の CLI にチケットを通したのは、Docker の Ubuntu 24.04（arm64）で、Claude Code を PM にした既定の割り当て（実装は Codex、読み手は Claude）の1件だけ。Codex CLI を PM にした run、x86_64、ほかの distribution、コンテナでない Linux では通していない（GitHub issue 103）。

@@ -1,0 +1,9 @@
+ac	scenario	kind	test
+C1	PRINCIPLES.md の差分を合意前の版と比べる	manual	principles-lines
+C2	使い捨ての製品で Stop hook・ticket.sh list・status・入れ直しを確かめる（tests/test-ticket-local.sh）	manual	disposable-product
+C3	INSTALL.md の導入後の配置の表の差分を見る	manual	install-table
+C4	tickets/product-rules.md を下書きと比べ、手元のパスと個人の情報を探す	manual	rules-file
+C6	docs/known-limits.md の3行と check-links	manual	known-limits-lines
+C7	main...HEAD の変わるファイルの一覧	manual	diff-files
+C5	完了の承認の依頼の本文に全文と取り込んだ元が載っている	manual	approval-request-body
+C8	手元の macOS の全体試験	manual	macos-suite
