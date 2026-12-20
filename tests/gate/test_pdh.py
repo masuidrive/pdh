@@ -16,6 +16,7 @@ TICKET_NAME = "261125-120000-fix-login"
 WORK = f"work/{TICKET_NAME}"
 TICKET = f"tickets/{TICKET_NAME}"
 CRITERION = "利用者が結果を確認できる"
+ALTERNATIVES = "- alternatives | 表示の条件 | 同じ原因の記録なし | 今の AC、作らない案\n"
 COMPARISON = ("上流は位置の代わりに範囲を返す", "元の意味を保つが位置を返せない", "範囲を返せるが値の意味が変わる")
 COUNTEREXAMPLE = "- ok | {revision} | 一覧を再読込した | 結果が残った | 継続\n"
 REVIEW = "\n## diff-review\n- ok | {revision} | 合意からの差分全体 | 指摘なし | 継続\n"
@@ -158,6 +159,7 @@ class GateTest(unittest.TestCase):
         # An agreement made with the current gate needs each AC confirmed in the same revision.
         if confirm and path.name == "scope.md":
             with (path.parent / "progress.md").open("a", encoding="utf-8") as progress:
+                progress.write(ALTERNATIVES)
                 progress.write("- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
                 for line in contents.splitlines():
                     if line.startswith("- "):
@@ -1333,8 +1335,8 @@ os.openpty = unavailable
             ("no record", read, CRITERION),
             ("one AC left out", read + confirmed, second),
             ("empty result", read + confirmed + f"- ac-check | {second} | 履歴の表 | \n", "expected ac-check"),
-            ("no independent reading", both, "ac-read"),
-            ("reading without a disposition", both + "- ac-read | 結果を見られる | 指摘なし | \n", "expected ac-read"),
+            ("no independent reading", both + ALTERNATIVES, "ac-read"),
+            ("reading without a disposition", both + ALTERNATIVES + "- ac-read | 結果を見られる | 指摘なし | \n", "expected ac-read"),
         ):
             with self.subTest(label):
                 self.write(f"{TICKET}/scope.md", scope, confirm=False)
@@ -1343,7 +1345,7 @@ os.openpty = unavailable
                 self.agreed = self.commit(f"Agree with {label}")
                 self.assertIn(missing, self.gate("test", success=False))
                 # A line written after the agreement was not checked before it.
-                self.write(f"{TICKET}/progress.md", read + both)
+                self.write(f"{TICKET}/progress.md", read + both + ALTERNATIVES)
                 self.commit("Confirm after the agreement")
                 self.assertIn("progress.md", self.gate("test", success=False))
         self.agreed = self.git("rev-parse", "HEAD")
@@ -1536,7 +1538,7 @@ os.openpty = unavailable
         self.write(f"{TICKET}/scope.md", f"- {CRITERION}\n", confirm=False)
         self.write(f"{TICKET}/checklist.md", "- [x] 結果を判別できる。\n  根拠: 表示に対象の名前がある。\n")
         self.write(f"{TICKET}/progress.md", "- AC通読 | 利用者が結果を見られる | 指摘なし | 直しなし\n"
-                                            f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n")
+                                            f"- AC確認 | {CRITERION} | 一覧の画面 | 表示できる\n" + ALTERNATIVES)
         self.agreed = self.commit("Agree under the former labels")
         with (self.repo / TICKET / "progress.md").open("a", encoding="utf-8") as progress:
             progress.write(f"- 初回合意 | {self.agreed} | {ANSWER}\n")

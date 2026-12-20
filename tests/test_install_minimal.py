@@ -1042,6 +1042,7 @@ class InstallerTest(unittest.TestCase):
         criterion = "利用者が一覧で結果を見られる"
         self.write(ticket / "scope.md", f"- {criterion}\n")
         self.write(ticket / "progress.md", f"- ac-check | {criterion} | 一覧の画面 | 表示できる\n"
+                                           "- alternatives | 表示の条件 | 同じ原因の記録なし | 今の AC、作らない案\n"
                                            "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
         self.commit(self.project, "propose the scope")
         started = self.ticket("start", name)

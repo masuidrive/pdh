@@ -4,7 +4,7 @@ base_branch: default  # Override base branch for start/close (default: use defau
 description: "合意の前に、症状の根本の原因と同じ原因の issue を確かめ、直す広さと手間の違う案を依頼者に選ばせる（GitHub issue 260・238）"
 created_at: "2026-12-20T01:14:32Z"
 started_at: 2026-12-20T01:30:53Z # Do not modify manually
-closed_at: null   # Do not modify manually
+closed_at: 2026-12-20T03:34:30Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -40,3 +40,19 @@ GitHub issue 260 と 238 を1枚のチケットで直す。12/20 に依頼者が
 - 監督が PM に渡す共通の指示（配布元の外のファイル）の文。見直しは監督に報告する。
 - PDH 原則（`PRINCIPLES.md`）と Brief の文。直す広さを合意で選ぶ形は、今の原則 2〜4 の中で書ける。
 - `pdh-file-issue` の起票の書き方（原因を書かない決まり）。
+
+## 結果（12/20）
+
+依頼者が Q1480=1（案 1）を選び、版 27555aa8 の AC 1〜8 で合意した。
+
+- 合意の前の順を `ac-check` → `alternatives` → `ac-read` にした。どのチケットでも `pdh.py next --alternatives <依頼の原文のファイル>` で読み手を1回起こし、`- alternatives | 根本の原因 | 同じ原因の issue と known-limits の行 | 合意の問いに並べる案` を書くまで、`next` は ac-read を起こさず、`status` と `next` は人の合意の番に進まない（`scripts/pdh_next.py`、`scripts/pdh.py` の `missing_ac_records`）。
+- 別の進め方の読み手の依頼を、根本の原因（バグでない依頼は Brief のどの文が満たされていないか）、同じ原因の開いている issue（`gh` で読んでよい、読めなければ読めなかったと書く）と known-limits の行、作らない・狭い・今の AC・広い案、案ごとの効き目と変更コストの4つにし、資料に known-limits のファイル名を入れた。Brief が無いときは起こさない（反例の読み手 review-1 の指摘）。
+- `ALTERNATIVES_FORMAT` を印にして、この版の pdh.py で合意したチケットだけ、合意の版に `alternatives` の行が無いと全体試験の前の検査と `ready` が止まる。前の版で合意したチケットはそのまま通る。この repo では `pdh/` の入れ替え後に合意したチケットから効く。
+- 合意の聞き方: 案を1つの問いに並べ（1番は書いた AC）、違う広さなら AC を書き直して新しい問い、作らないなら cancel。依頼や issue の直し方は出典を添えた案の1つとして示し、前の問いの答えだけを決まった向きとする（初回合意と再合意で同じ）。
+- ac-read の処置: 同じ原因の場面は、起票か known-limits への記入に加えて合意の問いの広い案に入れる。同じ原因でない場面は今までどおり依頼者に聞かない（#137 の決まりを保つ）。
+- 合意の前に続けて失敗した読み手を数える役に alternatives を足した（行を書いたら ac-read の失敗だけを数える。差分の読み手 review-2 の指摘）。別の engine の CLI が無いときは `.pdh-config.json` で alternatives を PM の engine にする設定を返す。
+- SKILL.md の `PDH-agree-scope` に要点を足し、長さの上限の試験を 8,642 から 8,915 文字に上げた（`docs/known-limits.md` 91 行の数も同じ。要約で切られる境 20,000 文字から遠い）。`scripts/README.md`・`USAGE.md` を合わせた。`AGENTS.md` と消さない3つは変えていない。
+
+規則を足す前の再現（AGENTS.md）: 12/16〜12/17 の done のチケットの記録で、同じ原因の場面が合意の前に見えていたのに別のチケットに分けた例を3つ確かめた（#240 → #244、#244 → #245・#246、#255 → #259）。どれも、別の進め方の読み手は回っていない（done の 123 枚のうち 9 枚でしか回っていない）。#238 の「手間の大きすぎる案を流れの中で止める役が無い」は、流れの中で人の合意まで届いた例を数えていない。今の AC の読み手が大きすぎる AC を指摘するかは試していない。新しい依頼文で読み手が実際に同じ原因の issue を挙げるかも1回も見ていない（LLM の答えなので、実装後の1回は例として見る）。
+
+直す前と後の比べ: 直す前の版（26234411）の scripts/ では AC の試験4つがどれも落ち、今の版では通る（`tests/test-ticket-local.sh`）。全体試験は main を取り込んだ 6955d011 で通った（suite-3）。

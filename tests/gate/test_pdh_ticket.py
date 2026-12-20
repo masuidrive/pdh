@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_pdh import COUNT_SUITE, SUITE_HEADER
+from test_pdh import ALTERNATIVES, COUNT_SUITE, SUITE_HEADER
 from test_pdh_worker import CLAUDE, stop_unended_workers
 
 
@@ -93,7 +93,7 @@ class TicketIntegrationTest(unittest.TestCase):
                 base = self.make_base(Path(temporary).resolve())
                 self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
                 self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
-                self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 画面 | 表示できる\n")
+                self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 画面 | 表示できる\n" + ALTERNATIVES)
                 self.commit(base, "Check the AC")
                 fake = base.parent / "fake"
                 release = fake / "release-reader"
@@ -227,7 +227,7 @@ class TicketIntegrationTest(unittest.TestCase):
         self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
         self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
         progress = (f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                    "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                    "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
         self.write(base, WORK / "progress.md", progress)
         agreed = self.commit(base, "Agree on the scope")
         progress += f"- first-agreement | {agreed} | Q1=1 この AC で進める\n"
@@ -420,7 +420,7 @@ class TicketIntegrationTest(unittest.TestCase):
                 self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
                 self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
                 progress = (f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                            "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                            "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
                 self.write(base, WORK / "progress.md", progress)
                 agreed = self.commit(base, "Agree on the scope")
                 progress += f"- first-agreement | {agreed} | Q1=1 この AC で進める\n"
@@ -500,7 +500,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.assertEqual(self.status(base)[0], 12)
             self.write(base, WORK / "scope.md", f"- {CRITERION}\n")
             self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
             agreed = self.commit(base, "Record agreed scope")
 
             self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
@@ -702,7 +702,7 @@ class TicketIntegrationTest(unittest.TestCase):
                              "--branch", "agent/issue-7")
             self.write(checkout, work / "scope.md", f"- {CRITERION}\n")
             self.write(checkout, work / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
             agreed = self.commit(checkout, "Propose the scope")
             self.write(checkout, work / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(checkout, "Record original agreement SHA")
@@ -751,7 +751,7 @@ class TicketIntegrationTest(unittest.TestCase):
             self.run_command(base, "./ticket.sh", "new", "pdh-close", "--created-at", "261125-120000")
             self.write(base, WORK / "scope.md", f"## independent-acceptance\n- {CRITERION}\n")
             self.write(base, WORK / "progress.md", f"- ac-check | {CRITERION} | 一覧の画面 | 表示できる\n"
-                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n")
+                       "- ac-read | 利用者が結果を見られる | 指摘なし | 直しなし\n" + ALTERNATIVES)
             agreed = self.commit(base, "Record agreed scope")
             self.write(base, WORK / "progress.md", f"- first-agreement | {agreed} | Q1=1 この完了条件で進める\n")
             self.commit(base, "Record original agreement SHA")

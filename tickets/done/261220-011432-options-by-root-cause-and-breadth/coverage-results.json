@@ -1,0 +1,192 @@
+{
+  "rows": [
+    {
+      "test": "baseline-vs-candidate",
+      "mode": "manual",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "main を取り込んだ 265b33a468489ec36f6b86fdb57588dbec1f1ea9 で tests/test-ticket-local.sh を claude・codex を PATH から外し OPENAI_API_KEY を外して回し終了値0。直す前の版 26234411（main との分かれ目）の scripts/ では4つの試験がどれも落ち、今の版では4つとも通った。読み手が読んだ版 a613ebb0 の scripts/ では Brief の試験（反例 review-1）と alternatives の失敗の試験（review-2 の指摘2）が落ちることを 4e1c0a7a の前に確かめた",
+      "mapping": [
+        [
+          "C1",
+          "直す前の版で同じ試験が落ち、今の版で通る",
+          "manual",
+          "baseline-vs-candidate"
+        ],
+        [
+          "C3",
+          "直す前の版で同じ試験が落ち、今の版で通る",
+          "manual",
+          "baseline-vs-candidate"
+        ],
+        [
+          "C4",
+          "直す前の版で同じ試験が落ち、今の版で通る",
+          "manual",
+          "baseline-vs-candidate"
+        ]
+      ]
+    },
+    {
+      "test": "docs-review",
+      "mode": "manual",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "main を取り込んだ 265b33a468489ec36f6b86fdb57588dbec1f1ea9 で git diff main...HEAD を読んだ。AGENTS.md・PRINCIPLES.md・product-brief.md に差分なし。tickets の外で変わるのは USAGE.md・docs/known-limits.md（91 行の SKILL.md の上限の数だけ）・scripts/README.md・scripts/pdh.py・pdh_next.py・pdh_status.py・skills/pdh/SKILL.md・tests。SKILL.md の差分は PDH-agree-scope の2段落目の後半、足した3段落目、成果物の行の名前だけで、流れ図・見出し・目的・次へ・ac-check の工程・ac-read と diff-review の記述は main と同じ。8,915 文字。USAGE.md・scripts/README.md の説明はコードと食い違わない",
+      "mapping": [
+        [
+          "C7",
+          "SKILL.md・README・USAGE の記述とコードの照合、AGENTS.md と消さない3つの差分なし",
+          "manual",
+          "docs-review"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "6955d011a8c799f5e5cafb3ffba4f60a0b7390d6",
+      "observation": "6955d011a8c799f5e5cafb3ffba4f60a0b7390d6 の全体試験 suite-3（main を取り込んだ版、next が起こした、手元の macOS）が終了値0、test-all: all checks passed",
+      "mapping": [
+        [
+          "C8",
+          "閉じる版の全体試験が終了値0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "mode": "auto",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human",
+      "runner": [
+        "bash",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+        "test_pdh_status.NextTest.test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_agreement_gets_one_reader_and_then_waits_for_the_human\" />",
+      "mapping": [
+        [
+          "C1",
+          "ac-check のあと alternatives の行が無いと status・next が ac-read を起こさず合意の番に進まず、--alternatives と行の形を返す。行を足すと ac-read を起こす",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C2",
+          "--alternatives の読み手の prompt.md に依頼の原文・Brief・AC・known-limits のファイル名と4つの問いが入り、known-limits の全文は入らない",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C5",
+          "合意の番の next の needs と status の next に案を1つの問いに並べる聞き方が出て、合意の依頼の案内が issue の直し方を案の1つとして扱う",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ],
+        [
+          "C6",
+          "ac-read の行を書く番の needs に、同じ原因の場面を広い案に入れることと、そうでない場面は依頼者に聞かないことが出る",
+          "auto",
+          "test_pdh_status.NextTest::test_agreement_gets_one_reader_and_then_waits_for_the_human"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+      "mode": "auto",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+      "runner": [
+        "bash",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+        "test_pdh_status.NextTest.test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment\" />",
+      "mapping": [
+        [
+          "C3",
+          "alternatives の読み手が2回続けて失敗すると人の番。別の engine の CLI が無いと PM の engine の設定を返す",
+          "auto",
+          "test_pdh_status.NextTest::test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+      "mode": "auto",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+      "runner": [
+        "bash",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+        "test_pdh_status.NextTest.test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_alternatives_record_is_required_in_the_agreement_that_had_the_rule\" />",
+      "mapping": [
+        [
+          "C4",
+          "印のある版で合意し行が無いと next と ready が止まり再合意が要ると返す。印の無い版で合意したチケットは通る",
+          "auto",
+          "test_pdh_status.NextTest::test_alternatives_record_is_required_in_the_agreement_that_had_the_rule"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader",
+      "mode": "auto",
+      "sha": "265b33a468489ec36f6b86fdb57588dbec1f1ea9",
+      "observation": "JUnit pass: test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader",
+      "runner": [
+        "bash",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.NextTest.test_agreement_gets_one_reader_and_then_waits_for_the_human",
+        "test_pdh_status.NextTest.test_alternatives_failure_points_to_the_pm_engine_then_asks_for_a_working_environment",
+        "test_pdh_status.NextTest.test_alternatives_record_is_required_in_the_agreement_that_had_the_rule",
+        "test_pdh_status.NextTest.test_next_points_to_brief_rules_without_starting_the_reader"
+      ],
+      "sources": [
+        "tests/gate/test_pdh_status.py",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/gate-junit.sh",
+        "tickets/261220-011432-options-by-root-cause-and-breadth/tests/junit.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.NextTest\" name=\"test_next_points_to_brief_rules_without_starting_the_reader\" />",
+      "mapping": [
+        [
+          "C2",
+          "Brief が無い製品で next と next --alternatives が読み手を起こさず Brief を書く案内を返す（反例の読み手 review-1 の場面）",
+          "auto",
+          "test_pdh_status.NextTest::test_next_points_to_brief_rules_without_starting_the_reader"
+        ]
+      ]
+    }
+  ]
+}
