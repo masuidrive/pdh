@@ -90,3 +90,6 @@
 ## Q1 closed | human | 2026-12-20T01:30:06Z@2220fe7b73b93d5c133100ebc5a874a1d302a935 | # 合意の依頼: PDH を Linux で実際の CLI に通す（GitHub issue 103）
     依頼者が 2026-12-20 に会話で Q1470（記録 Q1）に「1」と答えた（この AC で進める。監督が中継した依頼者本人の答え）
 
+## Q2 closed | human | 2026-12-20T01:30:06Z@1a3183053886cfea50009ecb284d9d5f251f987b | # 操作の依頼: PDH を Linux で通す run のために、コンテナの中で Claude Code と Codex にログインする（GitHub issue 103）
+    依頼者が 2026-12-20 に会話で Q1471（記録 Q2）に「1」と答えた（コンテナの中でログインした。監督が claude auth status と codex login status で確かめた）
+
