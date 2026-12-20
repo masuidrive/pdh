@@ -8,7 +8,10 @@ line in progress.md per change.
 The answer is written by the agent. The record does not prove that a human gave it.
 """
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
+import fcntl
+import os
 from pathlib import Path
 import re
 import sys
@@ -20,7 +23,8 @@ FILE = "requests.md"
 ENTRY = "python3 pdh/scripts/pdh.py request"
 HUMAN = "human"
 # Text below each heading is indented so that it cannot be read as a heading or record line.
-HEADING = re.compile(r"^## (Q[1-9][0-9]*) (open|updated|closed|cancelled) \| ([^|]*) \| ([^|]*) \| (.*)$")
+REQUEST_ID = r"Q[1-9][0-9]*"
+HEADING = re.compile(rf"^## ({REQUEST_ID}) (open|updated|closed|cancelled) \| ([^|]*) \| ([^|]*) \| (.*)$")
 INDENT = "    "
 FAILED = 2
 TURN_LOCK_WAIT = 60
@@ -75,7 +79,9 @@ def one_line(text):
 def append(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     before = path.read_text(encoding="utf-8") if path.exists() else ""
-    path.write_text(before + ("" if not before or before.endswith("\n") else "\n") + text, encoding="utf-8")
+    # Other worktrees can scan requests.md while an update, close or cancel appends to it.
+    with path.open("a", encoding="utf-8") as output:
+        output.write(("" if not before or before.endswith("\n") else "\n") + text)
 
 
 def store(work, number, state, to, subject, text, progress, reason=None):
@@ -165,8 +171,80 @@ class Serial:
         self.lock.__exit__(*details)
 
 
+@contextmanager
+def clone_number_lock():
+    common = None
+    try:
+        git_dir = pdh.git("rev-parse", "--git-common-dir")
+        common = (pdh.ROOT / os.fsdecode(git_dir.removesuffix(b"\n"))).resolve()
+        lock = (common / "pdh-request.lock").open("a")
+    except (pdh.GateError, OSError) as error:
+        yield common, pdh_status.one_line(error)
+        return
+    with lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield common, None
+
+
+def recorded_request_paths(work, common, scan_errors):
+    own = pdh.ROOT / work / FILE
+    yield own
+    for pattern in (f"tickets/*/{FILE}", f"tickets/done/*/{FILE}"):
+        yield from (path for path in pdh.ROOT.glob(pattern) if path != own)
+
+    if common is None:
+        scan_errors.append("Git の共通ディレクトリが分からない")
+        return
+    try:
+        listing = pdh.git("worktree", "list", "--porcelain")
+    except pdh.GateError as error:
+        scan_errors.append(pdh_status.one_line(error))
+        return
+    # Plain porcelain can contain line breaks in the path. HEAD marks the end of a checkout path.
+    for record in re.split(rb"\n\n(?=worktree |\Z)", listing):
+        place, head, _ = record.rpartition(b"\nHEAD ")
+        if not head or not place.startswith(b"worktree "):
+            continue
+        root = Path(os.fsdecode(place[len(b"worktree "):]))
+        if root == common:
+            # Git can list the Git directory in place of the main checkout of a submodule.
+            try:
+                setting = pdh.git("config", "--file", str(common / "config"), "--get", "core.worktree")
+                root = (common / os.fsdecode(setting.removesuffix(b"\n"))).resolve()
+            except pdh.GateError:
+                git_dir = pdh.git_result("rev-parse", "--git-dir")
+                if git_dir.returncode == 0:
+                    own_git_dir = pdh.ROOT / os.fsdecode(git_dir.stdout.removesuffix(b"\n"))
+                    if own_git_dir.resolve() == root:
+                        continue
+                scan_errors.append(f"{common}: core.worktree から作業ツリーの場所を特定できない")
+                continue
+        if root != pdh.ROOT:
+            yield from root.glob(f"tickets/*/{FILE}")
+
+
+def next_number(work, requested, common, scan_errors):
+    highest = 0
+    for path in recorded_request_paths(work, common, scan_errors):
+        try:
+            lines = path.read_text(encoding="utf-8").split("\n")
+        except (OSError, ValueError):
+            continue
+        for line in lines:
+            heading = HEADING.match(line)
+            if heading:
+                highest = max(highest, int(heading[1][1:]))
+    if requested is None:
+        return f"Q{highest + 1}"
+    if int(requested[1:]) <= highest:
+        raise Refused("bad-id", f"--id は記録の最大の番号 Q{highest} より大きい番号を渡す")
+    return requested
+
+
 def opened(args, located):
     work = located.work
+    if args.id is not None and not re.fullmatch(REQUEST_ID, args.id):
+        raise Refused("bad-id", "--id は Q に続けて 0 で始まらない正の整数を渡す（例: Q1491）")
     body = given(args)
     with Serial(work):
         return write_opening(args, located, body)
@@ -184,9 +262,6 @@ def ready_for_open(work, agreed, checked_head):
 
 def write_opening(args, located, body):
     work = located.work
-    recorded = load(work)
-    numbers = [int(entry["id"][1:]) for entry in recorded]
-    number = f"Q{max(numbers, default=0) + 1}"
     unnumbered = re.search(r"(?<![A-Za-z0-9{])Q=[0-9]", body)  # a choice written before the number was known
     to = one_line(args.to)
     reason = "question" if to == HUMAN else None
@@ -202,21 +277,27 @@ def write_opening(args, located, body):
         except Exception as error:  # the question is recorded even when the ticket cannot be judged
             turn = None
             judgment_error = pdh_status.one_line(error) or type(error).__name__
-    if reason == "human-agreement":
-        changed = pdh_status.brief_diff_lines(work)
-        missing = [line for line in changed if line not in body]
+    changed = pdh_status.brief_diff_lines(work) if reason == "human-agreement" else []
+    missing = [line for line in changed if line not in body]
+    scan_errors = []
+    with clone_number_lock() as (common, lock_error):
+        number = next_number(work, args.id, common, scan_errors)
         if missing and not any(all(line.replace("{Q}", entry["id"]) in entry["body"] for line in changed)
-                               for entry in recorded if entry["to"] == HUMAN):
+                               for entry in load(work) if entry["to"] == HUMAN):
             detail = "\ndetail: ".join(["合意の依頼に次の Brief の差分の行を足す", *missing])
             raise Refused("brief-diff", detail)
-    subject = (args.subject or args.body) if args.file is not None else None
-    body, subject = question(number, body, subject)
-    if sections:
-        body += "\n\n" + "\n".join(sections)
-    store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
+        subject = (args.subject or args.body) if args.file is not None else None
+        body, subject = question(number, body, subject)
+        if sections:
+            body += "\n\n" + "\n".join(sections)
+        store(work, number, "open", to, subject, body, f"{to} | {subject}", reason)
     mark = f" for={reason}" if reason else ""
     print(f"pdh-request: ticket={Path(work).name} id={number} state=open to={to}{mark}")
     print(tagged(number, "open", to, body))
+    if lock_error is not None:
+        print(f"note: clone で共有する依頼番号の lock を開けなかった（{lock_error}）。同時に開くと番号が重なることがある")
+    for error in scan_errors:
+        print(f"note: ほかの作業ツリーの記録を数えられなかった（{error}）。番号が重なることがある")
     if judgment_error:
         print(f"note: 番を判定できなかった（{judgment_error}）。合意か完了承認を聞く依頼なら、"
               f"`pdh.py status` で番を確かめてから `pdh.py request cancel {number}` で取り下げて開き直す")
@@ -314,6 +395,7 @@ def main(argv):
     opening = commands.add_parser("open", help="次の番号を取り、依頼を記録する")
     opening.add_argument("body", nargs="?", metavar="本文", help="短い依頼の文。長い依頼は --file で渡す")
     opening.add_argument("--to", default=HUMAN, help="宛先。既定は human（人間。依頼者）。例 browser-agent")
+    opening.add_argument("--id", metavar="Q<n>", help="記録の最大より大きい番号を指定する")
     updating = commands.add_parser("update", help="開いている依頼の本文と件名を差し替える")
     closing = commands.add_parser("close", help="依頼を閉じ、返事を記録する")
     cancelling = commands.add_parser("cancel", help="依頼を取り下げ、理由を記録する")
@@ -351,6 +433,8 @@ def main(argv):
         return {"open": opened, "update": change, "close": change, "cancel": change, "show": shown}[args.command](args, located)
     except Refused as refused:
         number = getattr(args, "id", None) or "none"
+        if refused.word == "bad-id" and not re.fullmatch(REQUEST_ID, number):
+            number = "none"
         print(f"pdh-request: ticket={name} id={number} state=none error={refused.word}")
         print(f"detail: {refused.detail}")
         return FAILED

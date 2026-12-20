@@ -1,0 +1,18 @@
+ac	scenario	kind	test
+C1	同じ作業ツリーの2枚と done の Q12 があると Q13・Q14 を取る	auto	test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets
+C1	linked worktree と main の作業ツリーで交互に打つと Q1・Q2・Q3	auto	test_pdh_status.RequestTest::test_request_numbers_include_linked_worktrees
+C1	実の worktree 2つ、読めない記録、打ったチケットの記録を読めないときの断り方	manual	ticket-worktrees
+C2	worktree 117 個の clone で所要を旧版と比べる	manual	ticket-benchmark
+C3	2つの worktree で同時に20組を打って重ならない	manual	ticket-worktrees
+C3	共有の lock を開けなくても記録して note を出す	auto	test_pdh_status.RequestTest::test_request_is_saved_when_the_clone_lock_cannot_open
+C4	--id の境界（最大+1 で開く、最大以下と形違いは bad-id で記録しない）	auto	test_pdh_status.RequestTest::test_request_explicit_number_must_be_above_the_recorded_maximum
+C5	別のチケットの番号を close・update・cancel に渡すと no-request で記録しない	auto	test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets
+C5	変える前の版では別のチケットの Q1 を閉じられる	manual	ticket-worktrees
+C6	done 123 枚の request show と relabel・closed-with-acceptance が旧版と同じ	manual	ticket-compatibility
+C6	変える前に Q1・Q2 を開いたチケットで次が Q13	manual	ticket-worktrees
+C7	README・SKILL.md・known-limits の記述を読む	manual	docs-read
+C7	known-limits の行の見張り	auto	test_pdh_status.RequestTest::test_constraint_request_numbers_can_be_reused_outside_visible_records
+C8	閉じる版の全体試験が終了値0	manual	suite-run
+C1	submodule の main の作業ツリーを core.worktree から数える（反例 review-1）	auto	test_pdh_status.RequestTest::test_request_numbers_include_the_main_checkout_of_a_submodule
+C1	-z を断る古い git や一覧を読めない git でも記録して note を出す（diff-review の退行）	auto	test_pdh_status.RequestTest::test_request_open_with_legacy_or_unavailable_git_queries
+C7	場所の決まらない main の作業ツリー（--separate-git-dir）で note を出す、known-limits の見張り	auto	test_pdh_status.RequestTest::test_constraint_request_open_warns_when_main_checkout_cannot_be_located

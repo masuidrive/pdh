@@ -1,0 +1,362 @@
+{
+  "rows": [
+    {
+      "test": "docs-read",
+      "mode": "manual",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322（main の 261220-011432 の変更を取り込んだ版）で scripts/README.md の request の段落に、今回の番号の取り方・--id・bad-id・共有の lock と note・数えられないときの note があり、「そのチケットで最後に発行した番号の次」と「同時に実行しても番号は重なりません」の文が無いことを grep と読みで確かめた。SKILL.md は main の変更のみで今回は変えていない。known-limits の行と見張り2件がある",
+      "mapping": [
+        [
+          "C7",
+          "README・SKILL.md・known-limits の記述を読む",
+          "manual",
+          "docs-read"
+        ]
+      ]
+    },
+    {
+      "test": "suite-run",
+      "mode": "manual",
+      "sha": "c3400f4c5e0a04db987b52d65f0de6759a31282c",
+      "observation": "c3400f4c5e0a04db987b52d65f0de6759a31282c（main を 2dbdc142 で取り込んだ版。製品はそこから変わっていない）で、claude と codex を PATH から外して bash scripts/test-all.sh を手元の macOS で回し、test-all: all checks passed、終了値0",
+      "mapping": [
+        [
+          "C8",
+          "閉じる版の全体試験が終了値0",
+          "manual",
+          "suite-run"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_constraint_request_numbers_can_be_reused_outside_visible_records",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_constraint_request_numbers_can_be_reused_outside_visible_records",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_constraint_request_numbers_can_be_reused_outside_visible_records\" />",
+      "mapping": [
+        [
+          "C7",
+          "known-limits の行の見張り",
+          "auto",
+          "test_pdh_status.RequestTest::test_constraint_request_numbers_can_be_reused_outside_visible_records"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_constraint_request_open_warns_when_main_checkout_cannot_be_located",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_constraint_request_open_warns_when_main_checkout_cannot_be_located",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_constraint_request_open_warns_when_main_checkout_cannot_be_located\" />",
+      "mapping": [
+        [
+          "C7",
+          "場所の決まらない main の作業ツリー（--separate-git-dir）で note を出す、known-limits の見張り",
+          "auto",
+          "test_pdh_status.RequestTest::test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_explicit_number_must_be_above_the_recorded_maximum",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_explicit_number_must_be_above_the_recorded_maximum",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_explicit_number_must_be_above_the_recorded_maximum\" />",
+      "mapping": [
+        [
+          "C4",
+          "--id の境界（最大+1 で開く、最大以下と形違いは bad-id で記録しない）",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_explicit_number_must_be_above_the_recorded_maximum"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_is_saved_when_the_clone_lock_cannot_open",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_is_saved_when_the_clone_lock_cannot_open",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_is_saved_when_the_clone_lock_cannot_open\" />",
+      "mapping": [
+        [
+          "C3",
+          "共有の lock を開けなくても記録して note を出す",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_is_saved_when_the_clone_lock_cannot_open"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_numbers_include_current_done_and_other_active_tickets\" />",
+      "mapping": [
+        [
+          "C1",
+          "同じ作業ツリーの2枚と done の Q12 があると Q13・Q14 を取る",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets"
+        ],
+        [
+          "C5",
+          "別のチケットの番号を close・update・cancel に渡すと no-request で記録しない",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_numbers_include_current_done_and_other_active_tickets"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_numbers_include_linked_worktrees",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_numbers_include_linked_worktrees",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_numbers_include_linked_worktrees\" />",
+      "mapping": [
+        [
+          "C1",
+          "linked worktree と main の作業ツリーで交互に打つと Q1・Q2・Q3",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_numbers_include_linked_worktrees"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_numbers_include_the_main_checkout_of_a_submodule",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_numbers_include_the_main_checkout_of_a_submodule",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_numbers_include_the_main_checkout_of_a_submodule\" />",
+      "mapping": [
+        [
+          "C1",
+          "submodule の main の作業ツリーを core.worktree から数える（反例 review-1）",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_numbers_include_the_main_checkout_of_a_submodule"
+        ]
+      ]
+    },
+    {
+      "test": "test_pdh_status.RequestTest::test_request_open_with_legacy_or_unavailable_git_queries",
+      "mode": "auto",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "JUnit pass: test_pdh_status.RequestTest::test_request_open_with_legacy_or_unavailable_git_queries",
+      "runner": [
+        "bash",
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "{junit}",
+        "test_pdh_status.RequestTest.test_request_numbers_include_current_done_and_other_active_tickets",
+        "test_pdh_status.RequestTest.test_request_numbers_include_linked_worktrees",
+        "test_pdh_status.RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records",
+        "test_pdh_status.RequestTest.test_request_explicit_number_must_be_above_the_recorded_maximum",
+        "test_pdh_status.RequestTest.test_request_is_saved_when_the_clone_lock_cannot_open",
+        "test_pdh_status.RequestTest.test_request_numbers_include_the_main_checkout_of_a_submodule",
+        "test_pdh_status.RequestTest.test_request_open_with_legacy_or_unavailable_git_queries",
+        "test_pdh_status.RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located"
+      ],
+      "sources": [
+        "tickets/261220-020920-request-number-unique-across-tickets/tests/gate-junit.sh",
+        "tests/gate/test_pdh_status.py",
+        "scripts/pdh_request.py"
+      ],
+      "junit": "<testcase classname=\"test_pdh_status.RequestTest\" name=\"test_request_open_with_legacy_or_unavailable_git_queries\" />",
+      "mapping": [
+        [
+          "C1",
+          "-z を断る古い git や一覧を読めない git でも記録して note を出す（diff-review の退行）",
+          "auto",
+          "test_pdh_status.RequestTest::test_request_open_with_legacy_or_unavailable_git_queries"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-benchmark",
+      "mode": "manual",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322 で test-ticket-local.sh -- benchmark: worktree 117 個の使い捨て clone で、旧版 1.028・1.005・1.001・1.058・1.129 秒（中央値 1.028）、変えた版 1.062・0.894・1.089・1.016・0.870 秒（中央値 1.016）、差 -0.012 秒",
+      "mapping": [
+        [
+          "C2",
+          "worktree 117 個の clone で所要を旧版と比べる",
+          "manual",
+          "ticket-benchmark"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-compatibility",
+      "mode": "manual",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322 で test-ticket-local.sh -- compatibility: tickets/done/ 126 枚で request show 計 490 回、relabel --check、closed-with-acceptance.sh が 26234411 の pdh/ と変えた scripts/ で終了値・stdout・stderr とも同じ",
+      "mapping": [
+        [
+          "C6",
+          "done 123 枚の request show と relabel・closed-with-acceptance が旧版と同じ",
+          "manual",
+          "ticket-compatibility"
+        ]
+      ]
+    },
+    {
+      "test": "ticket-worktrees",
+      "mode": "manual",
+      "sha": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322",
+      "observation": "2dbdc1422fcbf3735f0f10ef7ea59a8ace61e322（main を取り込んだ版）で test-ticket-local.sh -- worktrees: 実の worktree 2つで、変える前の版の Q1・Q2 のあとが Q13、同時に open する組20回で 40 件すべて違う番号、--id Q1491、ほかの worktree の記録を読めなくしても読めた最大+1、打ったチケットの記録を読めないときは 26234411 と同じ error=internal・終了値2。終了値0",
+      "mapping": [
+        [
+          "C1",
+          "実の worktree 2つ、読めない記録、打ったチケットの記録を読めないときの断り方",
+          "manual",
+          "ticket-worktrees"
+        ],
+        [
+          "C3",
+          "2つの worktree で同時に20組を打って重ならない",
+          "manual",
+          "ticket-worktrees"
+        ],
+        [
+          "C5",
+          "変える前の版では別のチケットの Q1 を閉じられる",
+          "manual",
+          "ticket-worktrees"
+        ],
+        [
+          "C6",
+          "変える前に Q1・Q2 を開いたチケットで次が Q13",
+          "manual",
+          "ticket-worktrees"
+        ]
+      ]
+    }
+  ]
+}

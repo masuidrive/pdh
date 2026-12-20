@@ -3,8 +3,8 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "依頼の番号を、チケットごとではなく同じ clone のチケットをまたいで重ならないように取る（GitHub issue 261）"
 created_at: "2026-12-20T02:09:20Z"
-started_at: null  # Do not modify manually
-closed_at: null   # Do not modify manually
+started_at: 2026-12-20T02:26:43Z # Do not modify manually
+closed_at: 2026-12-20T04:32:18Z # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
 
@@ -36,3 +36,10 @@ GitHub issue 261 を直す。1つの会話で2枚以上のチケットを進め�
 
 - 監督が PM に渡す共通の指示（配布元の外のファイル）の、会話の番号と記録の番号の対応を手で残す決まり。直したあとの見直しは監督に報告する。
 - repo をまたいで番号を重ならないようにすること（#77）。
+
+## 結果（12/20、候補版 733797e3 を依頼者が承認。Q1492=1、Q1493=1）
+
+- `pdh.py request open` は、同じ clone の作業ツリーで読める記録（打った作業ツリーの `tickets/` と `tickets/done/`、ほかの作業ツリーの `tickets/` 直下）の最大+1 を取る。clone で共有する lock（Git の共通ディレクトリの `pdh-request.lock`）で、数えてから書くまでを順に並べる。lock を開けないとき、一覧や共通ディレクトリを読めないとき、main の作業ツリーの場所が分からないときも依頼は記録し、`note:` で知らせる。
+- `request open --id Q<n>` で、会話の側で振った番号を記録の番号に使える。記録の最大以下と形の違う値は `error=bad-id` で断る。
+- 別のチケットの番号への返事は `no-request` で断る。記録の形は変えていないので、閉じたチケットの記録は前と同じに読める。
+- 読み手の指摘で、submodule の main の作業ツリー（`core.worktree`）、Git 2.36 より前の `-z`、誤った note を直した。残る制約（別の clone、古い `pdh.py`、場所の分からない作業ツリーなど）は `docs/known-limits.md` の1行にあり、依頼者が承認で受け入れた。

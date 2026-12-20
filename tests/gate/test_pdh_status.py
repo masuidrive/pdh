@@ -2855,9 +2855,9 @@ class RequestTest(Fixture):
         self.assertIn("- request | Q1 | closed | Q1=1\n", (self.repo / WORK / "progress.md").read_text(encoding="utf-8"))
         self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=0")
 
-    def request_records(self):
+    def request_records(self, work=WORK):
         return (self.git("rev-parse", "HEAD"), self.git("status", "--porcelain"),
-                *((self.repo / WORK / name).read_bytes() for name in ("requests.md", "progress.md")))
+                *((self.repo / work / name).read_bytes() for name in ("requests.md", "progress.md")))
 
     def assert_request_commit(self, before):
         self.assertNotEqual(self.git("rev-parse", "HEAD"), before)
@@ -3869,6 +3869,171 @@ sed '1s/^/[PROJ-1] /' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
         self.assertEqual(numbers, ["Q1", "Q2", "Q3", "Q4"])
         self.assertEqual(self.request("show")[1][0], f"pdh-request: ticket={NAME} open=4")
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_request_numbers_include_current_done_and_other_active_tickets(self):
+        other = "tickets/261201-000001-other"
+        for work in (WORK, other):
+            self.ticket(work)
+        self.write("tickets/done/old/requests.md", "## Q12 closed | human | x | 完了した依頼\n")
+        self.commit("File two tickets and keep an archived request")
+        for work, number in ((WORK, "Q13"), (other, "Q14")):
+            code, lines, output = self.request("open", "質問。{Q}=1", "--to", "browser-agent", "--ticket-dir", work)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f" id={number} state=open ", lines[0])
+            self.assertIn(f'<request id="{number}" action="open" to="browser-agent">\n{number}. 質問。{number}=1', output)
+        before = self.request_records(other)
+        for command in ("close", "update", "cancel"):
+            with self.subTest(command=command):
+                code, lines, output = self.request(command, "Q13", "返事", "--ticket-dir", other)
+                self.assertEqual(code, FAILED, output)
+                self.assertTrue(lines[0].endswith(" error=no-request"), output)
+                self.assertEqual(self.request_records(other), before)
+
+    def test_request_numbers_include_linked_worktrees(self):
+        other = "tickets/261201-000001-other"
+        for work in (WORK, other):
+            self.ticket(work)
+        self.commit("File two tickets")
+        linked = self.repo / "linked tree\nwith a newline"
+        self.git("worktree", "add", "--detach", str(linked))
+        for root, work, number in ((linked, WORK, "Q1"), (self.repo, other, "Q2"), (linked, WORK, "Q3")):
+            code, lines, output = self.request("open", "質問", "--to", "browser-agent", "--ticket-dir", work, cwd=root)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f" id={number} state=open ", lines[0])
+            self.assertIn(f"## {number} open |", (root / work / "requests.md").read_text(encoding="utf-8"))
+
+    def test_request_open_with_legacy_or_unavailable_git_queries(self):
+        self.ticket()
+        self.commit("File a ticket")
+        shim = self.repo / ".git/bin/git"
+        self.write(".git/bin/git", """#!/bin/sh
+case "$*" in
+    *"worktree list --porcelain -z") echo "unknown option: z" >&2; exit 129 ;;
+    *"rev-parse --path-format=absolute --git-common-dir")
+        if [ "$PDH_TEST_GIT" != legacy-list ]; then
+            echo "unknown option: path-format" >&2; exit 129
+        fi ;;
+    *"worktree list --porcelain")
+        if [ "$PDH_TEST_GIT" = no-list ]; then
+            echo "worktree list unavailable" >&2; exit 129
+        fi ;;
+    *"rev-parse --git-common-dir")
+        if [ "$PDH_TEST_GIT" = no-common ]; then
+            echo "git-common-dir unavailable" >&2; exit 129
+        fi ;;
+esac
+exec "$PDH_REAL_GIT" "$@"
+""")
+        shim.chmod(0o755)
+        for number, mode in enumerate(("legacy-list", "legacy-both", "no-list", "no-common"), 1):
+            with self.subTest(mode=mode):
+                before = self.git("rev-parse", "HEAD")
+                env = {"PATH": str(shim.parent) + os.pathsep + os.environ["PATH"],
+                       "PDH_REAL_GIT": shutil.which("git"), "PDH_TEST_GIT": mode}
+                code, lines, output = self.request(
+                    "open", "質問", "--to", "browser-agent", "--ticket-dir", WORK, env=env)
+                self.assertEqual(code, 0, output)
+                self.assertIn(f" id=Q{number} state=open ", lines[0])
+                note = "note: ほかの作業ツリーの記録を数えられなかった"
+                if mode.startswith("no-"):
+                    self.assertIn(note, output)
+                else:
+                    self.assertNotIn(note, output)
+                self.assert_request_commit(before)
+
+    def test_request_numbers_include_the_main_checkout_of_a_submodule(self):
+        other = "tickets/261201-000001-other"
+        for work in (WORK, other):
+            self.ticket(work)
+        self.commit("File two tickets")
+        superproject = self.repo / "super"
+        self.git("init", "-q", str(superproject))
+        self.git("-C", str(superproject), "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(self.repo), "app")
+        checkout = superproject / "app"
+        self.git("-C", str(checkout), "config", "user.name", "PDH Test")
+        self.git("-C", str(checkout), "config", "user.email", "pdh@example.invalid")
+        self.git("-C", str(checkout), "config", "commit.gpgsign", "false")
+        linked = superproject / "linked"
+        self.git("-C", str(checkout), "worktree", "add", "-q", "--detach", str(linked))
+        args = ("open", "質問", "--to", "browser-agent", "--ticket-dir")
+        code, lines, output = self.request(*args, WORK, cwd=checkout)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q1 state=open ", lines[0])
+        code, lines, output = self.request(*args, other, cwd=linked)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q2 state=open ", lines[0])
+        code, lines, output = self.request("close", "Q1", "返事", "--ticket-dir", other, cwd=linked)
+        self.assertEqual(code, FAILED, output)
+        self.assertTrue(lines[0].endswith(" error=no-request"), output)
+
+    def test_constraint_request_open_warns_when_main_checkout_cannot_be_located(self):
+        """制約: Git ディレクトリと分離した main の作業ツリーは場所が分からなければ数えない。"""
+        self.ticket()
+        before = self.commit("File a ticket")
+        self.git("init", "-q", "--separate-git-dir", str(self.repo / "git-data"))
+        linked = self.repo / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked))
+        self.write(f"{WORK}/requests.md", "## Q1 open | browser-agent | x | main の依頼\n")
+        args = ("open", "質問", "--to", "browser-agent", "--ticket-dir", WORK)
+        scan_note = "note: ほかの作業ツリーの記録を数えられなかった"
+        code, lines, output = self.request(*args, cwd=linked)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q1 state=open ", lines[0])
+        self.assertIn(scan_note, output)
+        self.assertEqual(self.git("-C", str(linked), "diff", "--name-only", before, "HEAD").splitlines(),
+                         [f"{WORK}/progress.md", f"{WORK}/requests.md"])
+
+        code, lines, output = self.request(*args)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q2 state=open ", lines[0])
+        self.assertNotIn(scan_note, output)
+        self.assert_request_commit(before)
+
+    def test_constraint_request_numbers_can_be_reused_outside_visible_records(self):
+        """制約: 消した worktree の依頼番号は再利用される。"""
+        self.ticket()
+        self.commit("File a ticket without requests")
+        linked = self.repo / "linked"
+        self.git("worktree", "add", "--detach", str(linked))
+        args = ("open", "質問", "--to", "browser-agent", "--ticket-dir", WORK)
+        code, lines, output = self.request(*args, cwd=linked)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q1 state=open ", lines[0])
+        linked.rename(self.repo / "removed")
+        self.assertIn("prunable", self.git("worktree", "list", "--porcelain"))
+        code, lines, output = self.request(*args)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q1 state=open ", lines[0])
+
+    def test_request_explicit_number_must_be_above_the_recorded_maximum(self):
+        self.ticket()
+        self.write(f"{WORK}/requests.md", "## Q1 open | browser-agent | x | 質問\n")
+        self.write(f"{WORK}/progress.md", "- request | Q1 | open | browser-agent | 質問\n")
+        self.write("tickets/done/old/requests.md", "## Q12 open | human | x | 以前の依頼\n")
+        self.commit("Record the previous request")
+        args = ("open", "質問", "--to", "browser-agent", "--ticket-dir", WORK)
+        before = self.request_records()
+        for number in ("Q12", "Q11", "Q007", "Q0", "20", "Qx", "Q13\nQ14"):
+            with self.subTest(number=number):
+                code, lines, output = self.request(*args, "--id", number)
+                self.assertEqual(code, FAILED, output)
+                self.assertTrue(lines[0].endswith(" error=bad-id"), output)
+                self.assertTrue(lines[1].startswith("detail: "), output)
+                self.assertEqual(self.request_records(), before)
+        for flag, number in ((("--id", "Q13"), "Q13"), ((), "Q14")):
+            code, lines, output = self.request(*args, *flag)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f" id={number} state=open ", lines[0])
+
+    def test_request_is_saved_when_the_clone_lock_cannot_open(self):
+        self.ticket()
+        before = self.commit("File a ticket")
+        (self.repo / ".git/pdh-request.lock").mkdir()
+        code, lines, output = self.request("open", "質問", "--to", "browser-agent", "--ticket-dir", WORK)
+        self.assertEqual(code, 0, output)
+        self.assertIn(" id=Q1 state=open ", lines[0])
+        self.assertRegex(output, r"(?m)^note: .*同時に開くと番号が重なることがある$")
+        self.assert_request_commit(before)
 
     def test_gate_reads_a_ticket_with_requests_as_before(self):
         self.build()

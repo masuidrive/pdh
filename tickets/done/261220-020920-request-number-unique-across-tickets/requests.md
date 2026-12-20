@@ -81,3 +81,101 @@
 ## Q1 closed | human | 2026-12-20T02:26:38Z@ce407e584c082e5215825a8253427ca97a87e59f | pdh（GitHub issue 261）: 問いの番号がチケットごとに Q1 から振り直される問題を、どの広さで直すか決めてください（会話の問いの番号は Q1491。AC を聞いた版 9cac32b1466a1ad8a15cef624a366e826101c1a8）
     Q1=1（会話の Q1491=1。12/20、依頼者本人の答えを監督が中継した。案 1 で、版 9cac32b1 の AC 1〜8 で進める）
 
+## Q2 open | human | 2026-12-20T04:23:18Z#approval@733797e3bffceb21be630ebaa66cf7a249e5c7ce | pdh（GitHub issue 261）: 依頼の番号を clone の中で重ならないように取る変更を、候補版 733797e3 で閉じてよいかと、`request open` の番号の既定の振り方を変えてよいかを決めてください（会話の問いの番号は Q1492 と Q1493）
+    pdh（GitHub issue 261）: 依頼の番号を clone の中で重ならないように取る変更を、候補版 733797e3 で閉じてよいかと、`request open` の番号の既定の振り方を変えてよいかを決めてください（会話の問いの番号は Q1492 と Q1493）
+    
+    ## このチケットで達成したこと
+    
+    対象は、coding agent に1つの会話で2枚以上のチケットを進めさせる人です。PDH の配布元のソース（`scripts/pdh_request.py`）を変えました。
+    
+    - **番号が重ならない**: 同じ clone の中なら、チケットをまたいでも `pdh.py request open` の番号が重なりません。同じ作業ツリーのチケットでも、`./ticket.sh start` で作った別の worktree のチケットでも、`tickets/done/` の記録より大きい番号を取ります。たとえばこの repo なら、次に取る番号は Q13 以上です。
+      - 2つの worktree から同時に打っても重なりません。
+      - submodule として置いた製品でも重なりません。読み手が見つけた反例を直しました。
+    - **取り違えた返事を断る**: 依頼者が番号だけで答え、その返事を別のチケットで `request close` しようとすると、PDH は `error=no-request` で断ります。前の版では、別のチケットの同じ番号の問いへの返事として記録していました。
+    - **会話の番号をそのまま使える**: 監督のように会話の側で番号を振る使い方では、`request open --id Q1491` で、その番号を記録の番号にそのまま使えます。記録の最大以下の番号や形の違う値は `error=bad-id` で断り、何も書きません。
+    - **記録の形は同じ**: 見出しと `progress.md` の行の形は変えていません。閉じたチケット 126 枚の記録は、前の版と同じに読めます。
+    - **書けない・読めない環境でも記録する**: 次の場面でも依頼は記録し、番号が重なりうることを `note:` で知らせます。
+      - clone で共有する lock を開けない（sandbox が書き込みを止めたときなど）。
+      - 古い Git（2.36 より前）で worktree の一覧を読めない。
+      - main の作業ツリーの場所が分からない（`--separate-git-dir` など）。
+    
+    これは PDH の配布元のソースの変更です。この repo の `pdh/` の写しと、導入した製品には、閉じたあとの `pdh/` の入れ替えか `pdh-update` で入ります。
+    
+    ## 利用者が確かめる方法
+    
+    - **準備**: 候補版を写した使い捨ての clone の main の作業ツリーで、`./ticket.sh new a` と `./ticket.sh new b` を打って commit します。
+    - **操作**: それぞれのチケットに `python3 pdh/scripts/pdh.py request open '確認です。Q2=1' --to browser-agent --ticket-dir tickets/<名前>` を打ちます。`pdh/` に候補版の `scripts/` を写しておきます。
+    - **成功の印**: 2つ目の1行目が `id=Q2` 以上になります。前の版ではどちらも `id=Q1` です。
+    - **断る場面**: 1つ目の番号を、2つ目のチケットの `request close <番号> 返事 --ticket-dir tickets/<2つ目>` に渡すと、`error=no-request` が出ます。
+    - **試験を打ち直す**: `./pdh/scripts/test-ticket-local.sh 261220-020920-request-number-unique-across-tickets -- worktrees` を、claude と codex を PATH から外して打ちます。`compatibility` と `benchmark` も同じ形で打てます。
+    
+    ## AC ごとの確かめ（`evidence.md`。版は main を取り込んだ 2dbdc142。全体試験の版は下の「機械で確かめたこと」の suite-pass）
+    
+    1. 番号は、打った作業ツリーの `tickets/` と `tickets/done/`、ほかの作業ツリーの `tickets/` の記録より大きい。
+       - 通常の試験4件で確かめました。同じ作業ツリー、linked worktree、submodule、古い Git の場面です。
+       - ticket test の worktrees では、実の worktree で確かめました。変える前の Q1・Q2 のあとが Q13 になり、読めない記録があっても進み、打ったチケットの記録を読めないときは前の版と同じに断りました。
+    2. 所要は2秒以内の増加。worktree 117 個の clone で5回ずつ測り、中央値の差は -0.012 秒でした。機械の混み具合で揺れ、前の版で測った分も +0.078〜+0.720 秒で、すべて2秒以内です。
+    3. 同時に打っても重ならない。2つの worktree で同時に打つ組を20回繰り返し、40 件すべて違う番号でした。lock を開けないときは、記録して `note:` を出しました（通常の試験）。
+    4. `--id` は、記録の最大+1 で開きます。最大以下、`Q007`、`Q0`、`20`、`Qx` は `bad-id` で断り、記録も HEAD も変わりませんでした（通常の試験）。
+    5. 別のチケットの番号は、close・update・cancel のどれも `no-request` で断ります（通常の試験と submodule の反例）。
+    6. 閉じたチケット 126 枚の `request show`（計 490 回）、`relabel --check`、`closed-with-acceptance.sh` は、前の版（26234411）と終了値・出力が同じでした。
+    7. `scripts/README.md` の説明を書き直し、`docs/known-limits.md` に1行足しました（下の節）。`skills/pdh/SKILL.md` は変えていません。
+    8. 全体試験 `bash scripts/test-all.sh` は、手元の macOS で終了値0でした（`suite-pass`）。
+    
+    ## 読み手が見つけて直したもの
+    
+    - **反例の読み手**: submodule と `--separate-git-dir` の checkout では、番号が重なっていました。main の作業ツリーの場所を `core.worktree` から決めるよう直し、決まらないときは `note:` を出します。
+    - **差分の読み手**:
+      - Git 2.36 より前では、`request open` が落ちて依頼を記録しませんでした（退行）。古い Git でも記録するよう直しました。
+      - 余分なコード2件を外しました。
+      - 自分自身について誤った `note:` を出していたのを直しました。
+    - **残る指摘**: 修正の差分を読ませたのは2回（上限）で、最後の読み手の指摘は無しでした。
+    
+    ## 未確認のことと懸念
+    
+    - 実際の Codex CLI の sandbox の中では試していません。共有の lock を開けない場面は、ファイル操作を失敗させる試験と、読み手が `sandbox-exec` で `.git` への書き込みを止めた試しで確かめました。
+    - Git 2.31 より前の実物では試していません。Git 2.34.1 の実物では、読み手が確かめました。
+    - submodule で `sparse-checkout` を使うと、`core.worktree` が別のファイルに移り、worktree の番号が main と重なります（`note:` は出ます）。下の known-limits の行の「場所が分からない作業ツリー」に入ります。
+    - このチケットで起票した issue はありません。
+    - 監督が PM に渡す共通の指示には、「会話の番号と記録の番号の対応を手で残す」決まりがあります。閉じて `pdh/` を入れ替えたあとに、`--id` で会話の番号を渡す形へ見直せます（配布元の外なので、範囲の外です）。
+    - 同時に進んだ #260・#238 のチケットの変更（main の 2dbdc142 まで）を取り込みました。衝突は無く、取り込んだ版で試験を取り直しました。
+    
+    ## API の非互換の変更
+    
+    - **変わる API**: `pdh.py request open` が取る番号（1行目の `id=Q<n>` と `<request id="Q<n>">`）の既定の振り方。
+    - **変更前と後**:
+      - 前: そのチケットの記録の最大+1。新しいチケットの最初の依頼は、いつも Q1 でした。
+      - 後: 同じ clone の作業ツリーで読める全チケットの記録の最大+1。新しいチケットでも Q13 などになります。
+      - 出力の形は変わりません。`--id` は省略できる引数として足しただけです。
+    - **影響を受ける利用者**: 「新しいチケットの最初の依頼は Q1」と決め打ちして `request close Q1` などを打つ呼び手です。PDH の SKILL.md と案内は、返された番号を使うよう書いているので影響しません。製品の側でそう決め打ちしているかは、確かめていません。
+    - **移行の手順と期間**: 要りません。返された `<request>` の番号を使えば、前と同じに動きます。
+    - **戻し方と戻せなくなる点**:
+      - `scripts/pdh_request.py` を前の版に戻せば、前の振り方に戻ります。
+      - 戻したあとも、すでに大きな番号で開いた記録はそのまま読めます。ただし、そのチケットで次に取る番号は、そのチケットの最大+1 です。
+      - `--id` を使い始めた呼び手は、戻すと `--id` を断られます。
+    
+    ## 決めてほしいこと
+    
+    - **Q1493**: `request open` の番号の既定の振り方を、上の「API の非互換の変更」のとおり変えてよいか。
+      - Q1493=1: 変えてよい。
+      - Q1493=2: 変えない（直し方を相談する）。
+    - **Q1492**: 候補版 `733797e3bffceb21be630ebaa66cf7a249e5c7ce` でこのチケットを閉じてよいか。
+      - Q1492=1: 閉じてよい。
+      - Q1492=2: 直すことがある（何を直すかを添える）。
+    
+    返事は `Q1493=1, Q1492=1` のように返してください。両方が 1 なら、承認を記録して `./ticket.sh close` を打ちます。close は、監督の明示の指示を受けてから打ちます。どちらかが 2 なら、返事に書かれた点に対応するステップへ戻ります。
+    
+    ## 合意のあとに known-limits に足した行
+    閉じてよいと答えると、下の行の制約を受け入れたことになります。
+    - 依頼番号の重複を防ぐ範囲は、更新後の `pdh.py` が同じ clone の作業ツリーで読める記録（実行した作業ツリーの `tickets/` と `tickets/done/`、ほかの作業ツリーの `tickets/` 直下） / 更新前に取った番号どうし、ベースを取り込んでいない worktree の古い `pdh.py` が取る番号、別の clone（run ごとに clone する bot を含む）、消した worktree、取り込んでいないブランチの記録、PDH の外で振った番号、`git init --separate-git-dir` などで Git ディレクトリと分離され `core.worktree` からも場所が分からない作業ツリーの番号とは重なりうる / 会話の側で番号を振るなら `request open --id Q<n>` で渡す / 読める記録の範囲外で重複し、どの依頼への返事か決まらなかった例が報告されたら見直す / `scripts/pdh_request.py` の `next_number` / 見張り: `tests/gate/test_pdh_status.py` の `RequestTest.test_constraint_request_numbers_can_be_reused_outside_visible_records`、`RequestTest.test_constraint_request_open_warns_when_main_checkout_cannot_be_located`
+    
+    ## 機械で確かめたこと
+    `pdh.py request open` が記録から書いた内容です。
+    - 候補版 `733797e3bffceb21be630ebaa66cf7a249e5c7ce`。初回合意の版 `9cac32b1466a1ad8a15cef624a366e826101c1a8`。
+    - 全体試験を通した版（`suite-pass`）`7d429a1d87b3a84f258b93753e9ed7bc5d45e983`。その版から候補版までに変わったファイルは `tickets/261220-020920-request-number-unique-across-tickets/suite-pass`。
+    - 候補版で `pdh.py ready` の検査が通りました（閉じたほかのチケットの検査を除く）。
+    - 機械では確かめていないことは、AC を満たすかどうかと、チケットの試験が初回合意の版で落ちるかどうかです。
+
+## Q2 closed | human | 2026-12-20T04:31:47Z@1d9d45ae7a8518edf75e1c382bfc707ffa913c4c | pdh（GitHub issue 261）: 依頼の番号を clone の中で重ならないように取る変更を、候補版 733797e3 で閉じてよいかと、`request open` の番号の既定の振り方を変えてよいかを決めてください（会話の問いの番号は Q1492 と Q1493）
+    Q2=1（会話の Q1493=1、Q1492=1。12/20、依頼者本人の答えを監督が中継した。推奨のとおり、request open の番号の既定の振り方を変えてよい。候補版 733797e3bffceb21be630ebaa66cf7a249e5c7ce で閉じてよい。submodule の中で sparse-checkout を使う場面で AC 1 の後半の文が守れないことを、known-limits の行（場所の分からない作業ツリー）として受け入れた）
+
