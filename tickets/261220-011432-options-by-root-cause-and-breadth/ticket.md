@@ -3,7 +3,7 @@ priority: 2
 base_branch: default  # Override base branch for start/close (default: use default_branch from config)
 description: "合意の前に、症状の根本の原因と同じ原因の issue を確かめ、直す広さと手間の違う案を依頼者に選ばせる（GitHub issue 260・238）"
 created_at: "2026-12-20T01:14:32Z"
-started_at: null  # Do not modify manually
+started_at: 2026-12-20T01:30:53Z # Do not modify manually
 closed_at: null   # Do not modify manually
 canceled_at: null # Do not modify manually
 ---
