@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "workers": [
+    {
+      "name": "ac-read-1",
+      "role": "ac-read",
+      "engine": "claude",
+      "model": null,
+      "effort": "high",
+      "pm_engine": "claude",
+      "commit": "40f02c79cf45086e4e4043a29db52661b6193d2e",
+      "request": "next:ac-read",
+      "request_sha256": "1f39bac39001be88162bf2033788bb879b74c72e7ccf8a80d2d607fa3ee828ac",
+      "started_at": "2026-12-20T01:15:03Z",
+      "ended_at": null,
+      "exit_code": null,
+      "state": "RUNNING",
+      "dir": "tickets/261220-010749-linux-real-cli-ticket-run/tmp/workers/ac-read-1",
+      "pdh_release": "0270ff2a1d9d5d28f475e8d89f0dce5889792db3",
+      "tree": "tickets/261220-010749-linux-real-cli-ticket-run/tmp/workers/ac-read-1/.tree",
+      "kind": "ac-read",
+      "ticket": "tickets/261220-010749-linux-real-cli-ticket-run",
+      "base": null,
+      "source": "next"
+    }
+  ]
+}
