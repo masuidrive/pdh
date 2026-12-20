@@ -410,7 +410,37 @@ def main(argv):
         command.add_argument("--ticket-dir", metavar="DIR", help="チケット。既定は status と同じ決め方")
     for command in (opening, updating, closing, cancelling):
         command.add_argument("--file", metavar="FILE", help="本文のファイル。- で標準入力")
-    args = parser.parse_args(argv)
+    changes = {"update": updating, "close": closing, "cancel": cancelling}
+    start = 1 if argv[:1] == ["--"] else 0
+    verb = argv[start] if start < len(argv) else None
+    if verb in changes:
+        command = changes[verb]
+        words = argv[start + 1:]
+        boundary = words.index("--") if "--" in words else len(words)
+        # Protect literals from intermixed parsing's second pass and use Python 3.14's
+        # negative-number recognition on older versions. A CLI argument cannot contain NUL.
+        escaped = ["\0" + word if index > boundary or re.match(r"-\.?\d", word) else word
+                   for index, word in enumerate(words)]
+        before_separator = None
+        if 0 < boundary == len(words) - 1:
+            class BeforeSeparator(str):
+                pass
+
+            # Track the token without changing how argparse classifies it.
+            before_separator = BeforeSeparator(escaped[-2])
+            escaped[-2] = before_separator
+        args, extras = command.parse_known_intermixed_args(escaped)
+        # A trailing separator is extra when an option follows the supplied body.
+        if not extras and before_separator is not None and args.body is not None and args.body is not before_separator:
+            extras = ["--"]
+        if extras:
+            parser.error("unrecognized arguments: " + " ".join(word.removeprefix("\0") for word in extras))
+        for key, value in vars(args).items():
+            if value is not None:
+                setattr(args, key, value.removeprefix("\0"))
+        args.command = verb
+    else:
+        args = parser.parse_args(argv)
     name = "none"
     try:
         located = pdh_status.locate(args.ticket_dir)
