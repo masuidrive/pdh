@@ -1,1 +1,7 @@
-
+- AC と AC ごとの `ac-check` の行と `ac-read` の行がそろった合意の前のチケットで、`progress.md` に `alternatives` の行が無いと、`pdh.py status` と `pdh.py next` は人の合意の番に進まず、`needs:` に `pdh.py next --alternatives <依頼の原文のファイル>` と `alternatives` の行の形を返す。DB のスキーマも外部が使う API・CLI の契約も変えないチケットでも同じ
+- `pdh.py next --alternatives <ファイル>` が起こす読み手の資料（出力のディレクトリの `prompt.md`）に、依頼の原文、Brief、AC、`pdh/scripts/pdh-prose.txt` が挙げる known-limits の全文と、次の4つを返す依頼が入る: (1) 依頼や issue に書かれた直し方にとらわれずに見立てた、症状の根本の原因とその確かめ方 (2) 同じ原因から起きている、起票先で開いている issue と known-limits の行 (3) 直す広さの違う案（作らない案、今の AC より狭い案、今の AC、同じ原因をまとめて直す広い案） (4) 案ごとの効き目（根本の原因を取り除くか、それをどう確かめるか）と手間（導入後も保守するコードと仕組み、元に戻す難しさ、agent の時間と計算料金の見込み）
+- この変更のあとの `pdh.py` で合意したチケットは、合意の版の `progress.md` に `alternatives` の行が無いと、全体試験の前の検査（`pdh.py next`）と `ready` が止まる。変更の前の `pdh.py`（main の ba4ef14e の版）で合意したチケットは、この行が無くても今までどおり通る
+- 人の合意を聞く番の `needs:` が、`alternatives` の行に書いた直す広さの違う案を、合意を聞く1つの問いの選択肢として並べ（案ごとに別の問いを開かない）、どの広さで作るかを依頼者に選んでもらうことを返す。依頼や issue の本文に書かれた直し方は、依頼者がすでに決めた向きとしてではなく、出典を添えた案の1つとして示すことを返す
+- `ac-read` の行を書く番の `needs:` が、読み手が挙げた AC の扱っていない場面のうち、AC と同じ原因から起きている場面を、起票か known-limits への記入に加えて、合意の依頼の広い案に入れることを返す。同じ原因でない場面の扱い（起票、known-limits、何もしない。依頼者への問いにしない）は今と同じ
+- `skills/pdh/SKILL.md` の `PDH-agree-scope` に、根本の原因と同じ原因の issue・known-limits の行を確かめて `alternatives` の行に残すことと、直す広さを合意の問いで依頼者が選ぶことが書かれている。`AGENTS.md` が消さないと決めた3つは残る。`scripts/README.md` と `USAGE.md` の別の進め方と合意の前の記録の説明が、新しい振る舞いと食い違わない
+- 閉じる版で、手元の macOS で `bash scripts/test-all.sh` が終了値0で終わる
